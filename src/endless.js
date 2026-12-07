@@ -23,9 +23,32 @@ export const LEVELS = [
   { cap: 8, shapes: [[2, 2, 1, 1], [3, 2, 1, 1], [1, 1, 1, 1, 1], [4, 2, 1, 1]] },
   { cap: 8, shapes: [[3, 2, 1, 1], [2, 1, 1, 1, 1], [3, 2, 2, 1], [2, 2, 2, 1, 1], [3, 3, 1, 1]] },
 ];
-export const PER_LEVEL = 5;                       // good matches to the next level
-export const levelOf = good => Math.min(LEVELS.length, 1 + Math.floor(good / PER_LEVEL));
-const clampLv = level => Math.max(1, Math.min(LEVELS.length, level));
+// Levels are earned with points: a mix's points (3, 2 or 1 by its band) fill the level's bar. Each level costs more than
+// the one before, 6 points to leave level 1 and 2 more for every level after, up to NEED_MAX, and the levels never end
+// (the recipes are as hard as they get from the last entry of LEVELS on).
+// Endless's own scoring on top of the bands: a match of 100% is worth EXACT.pts, and only it is called Perfect here
+// (95% and up without it: NEAR_WORD). Every target is a recipe the bowl can make, so 100% can always be had.
+export const EXACT = { at: 100, pts: 5, word: 'Perfect!' };
+export const NEAR_WORD = 'Excellent!';
+export const NEED_0 = 6, NEED_STEP = 2, NEED_MAX = 60;
+export const needAt = lv => Math.min(NEED_MAX, NEED_0 + NEED_STEP * (Math.max(1, lv) - 1));
+// Where a total of level points stands: { lv, into: points into that level, need: points the level takes }.
+export function levelAt(xp) {
+  let lv = 1, left = Math.max(0, Math.floor(xp || 0));
+  while (left >= needAt(lv)) { left -= needAt(lv); lv++; }
+  return { lv, into: left, need: needAt(lv) };
+}
+export const levelOf = xp => levelAt(xp).lv;
+// A save from before the points counted held `good`, its mixes of 85% or better, five to a level and twelve levels at
+// most: as level points, the same level and as far along it.
+export const OLD_PER_LEVEL = 5;
+export function xpOfGood(good) {
+  const lv = Math.min(LEVELS.length, 1 + Math.floor(good / OLD_PER_LEVEL)), part = lv < LEVELS.length ? (good % OLD_PER_LEVEL) / OLD_PER_LEVEL : 0;
+  let xp = 0;
+  for (let i = 1; i < lv; i++) xp += needAt(i);
+  return xp + Math.round(part * needAt(lv));
+}
+export const clampLv = level => Math.max(1, Math.min(LEVELS.length, level));
 
 // What a new paint is for, shown as it is unlocked: a line, and a small sum (two paints and what they make).
 export const UNLOCK = {
@@ -45,12 +68,12 @@ export function paintsAt(level, own = []) {
 }
 // The paint reaching a level unlocks for this player (null: none, or one they already own).
 export function unlockAt(level, own = []) {
-  const k = LEVELS[clampLv(level) - 1].add;
+  const k = level <= LEVELS.length ? LEVELS[clampLv(level) - 1].add : null;
   return k && !own.includes(k) && !START.includes(k) ? k : null;
 }
 // The next paint still to come after a level: { k, lv }, or null once the player has them all.
 export function nextUnlock(level, own = []) {
-  for (let lv = clampLv(level) + 1; lv <= LEVELS.length; lv++) { const k = unlockAt(lv, own); if (k) return { k, lv }; }
+  for (let lv = Math.max(1, level) + 1; lv <= LEVELS.length; lv++) { const k = unlockAt(lv, own); if (k) return { k, lv }; }
   return null;
 }
 
