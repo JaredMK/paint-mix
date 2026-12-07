@@ -321,6 +321,7 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .jar:active { translate: 0 3px; }
 .plank { display: block; height: 10px; margin-top: 2px; border-radius: 5px; background: var(--ink); }
 .pmband { fill: var(--panel); } .pmlid { fill: var(--ink); opacity: .16; }
+.pmrule { fill: none; stroke: var(--ink); stroke-width: 1.8; } .pmdot { stroke: var(--ink); stroke-width: 1.8; }
 .pmsh { fill: none; stroke: var(--panel); stroke-width: 2.5; stroke-linecap: round; opacity: .7; }
 .mode { background: var(--red); color: var(--panel); box-shadow: 5px 5px 0 var(--ink); padding: 6px 12px; }
 .mode.alt { background: var(--blue); color: var(--panel); box-shadow: 5px 5px 0 var(--ink); }
