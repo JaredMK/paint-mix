@@ -1,5 +1,7 @@
-# Paint Mix
+# Perfect Palette
 
+
+Formerly "Paint Mix" (the repository keeps that name).
 Match the colour by squirting red, yellow, blue, black and white into the bowl, then Mix. A spin-off of the Paint Mix
 mini-game in Tic Tac Chaos (its colour maths, scoring bands and table are copied from there, `src/mix.js`).
 

@@ -5,6 +5,7 @@
 // The debug tools (src/debug.js, hidden behind the stats screen) play on a test copy of the save.
 // Everything lives in localStorage; nothing goes over the network.
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
+import { WORDMARK } from './wordmark.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
@@ -103,11 +104,11 @@ function slot(i, n) { const a = i * 2.39996, d = n <= 1 ? 0 : 10.5 * Math.sqrt(i
 function times(m) { const mixAt = paintSum(m) * PMT.drop + PMT.pre, col = mixAt + PMT.swirl, side = col + PMT.slide; return { mixAt, col, side, say: side + PMT.count }; }
 const late = (cls, t) => `class="${cls} late" style="--t:${Math.round(t)}ms"`;
 
-const tin = c => `<svg viewBox="0 0 44 46" aria-hidden="true"><path class="pmtin" d="M6 14v22c0 3.6 6.3 6.5 16 6.5s16-2.9 16-6.5V14z"/><path class="pmlab" d="M6 22v9c0 3.6 6.3 6.5 16 6.5s16-2.9 16-6.5v-9c0 3.6-6.3 6.5-16 6.5S6 25.6 6 22z" fill="${c}"/><ellipse class="pmtop" cx="22" cy="14" rx="16" ry="6.5" fill="${c}"/><path class="pmdrip" d="M30 18.5c0 3 .3 6.5 2.2 6.5s2.2-3.2 2.3-8.2z" fill="${c}"/><ellipse class="pmsh" cx="17" cy="12.5" rx="6" ry="1.8"/></svg>`;
+const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"><path d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z" fill="${c}"/><rect class="pmband" x="6" y="31" width="44" height="14"/><rect x="6" y="31" width="44" height="14" fill="${c}" opacity=".18"/><circle cx="28" cy="38" r="4.5" fill="${c}"/><ellipse cx="28" cy="20" rx="22" ry="10" fill="${c}"/><ellipse class="pmlid" cx="28" cy="20" rx="22" ry="10"/><ellipse cx="28" cy="19" rx="17" ry="6.5" fill="${c}"/><path class="pmsh" d="M17 17q5-3 12-3"/></svg>`;
 // A pot. tag 'new': the paint this level unlocked (a NEW flag); 'pop': the same, on its first showing (it pops in).
 const pot = (k, n, on, tag) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}">${tin(rgb(PM_PAINT[k].c))}${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i></button>`;
 // The place of the next paint to come: a blank tin and the level that unlocks it (`ready`: it has just been reached).
-const ghostPot = (lv, ready) => `<div class="pmpot ghost${ready ? ' ready' : ''}" aria-label="A new paint at level ${lv}"><svg viewBox="0 0 44 46" aria-hidden="true"><path class="pmtin" d="M6 14v22c0 3.6 6.3 6.5 16 6.5s16-2.9 16-6.5V14z"/><ellipse class="pmtop" cx="22" cy="14" rx="16" ry="6.5"/><text x="22" y="37.5" text-anchor="middle">?</text></svg><i class="pmlv">Lv ${lv}</i></div>`;
+const ghostPot = (lv, ready) => `<div class="pmpot ghost${ready ? ' ready' : ''}" aria-label="A new paint at level ${lv}"><svg viewBox="0 0 56 60" aria-hidden="true"><path class="pmtin" d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z"/><ellipse class="pmtop" cx="28" cy="20" rx="22" ry="10"/><text x="28" y="50" text-anchor="middle">?</text></svg><i class="pmlv">Lv ${lv}</i></div>`;
 
 // The table: the target on a paint chip at the left, the bowl at the right with a measure mark for every squirt it holds.
 // After a mix: the squirts drop in, swirl into one colour, the bowl slides to the chip and dabs the mix beside the target.
@@ -119,16 +120,33 @@ function table(r, anim, justAdded) {
   const fin = res ? `<circle class="pmfin${anim ? ' go' : ''}" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}" fill="${rgb(mixed)}"/>` : '';
   const arms = anim ? PM_ALL.filter(k => res.m[k]) : [], arm = `M${BOWL.x} ${BOWL.y}m0-5a5 5 0 0 1 5 5a10 10 0 0 1-10 10a16 16 0 0 1-16-16a23 23 0 0 1 23-23a30 30 0 0 1 30 30`;
   const swirl = anim ? `<g class="pmswl" clip-path="url(#pmwellc)"><g class="pmarms">${arms.map((k, i) => `<path d="${arm}" stroke="${rgb(PM_PAINT[k].c)}" transform="rotate(${Math.round(360 * i / arms.length)} ${BOWL.x} ${BOWL.y})"/>`).join('')}</g></g>` : '';
-  const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"><circle class="pmrim" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.rim}"/><circle class="pmwell" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/><g class="pmblobs${res ? (anim ? ' go' : ' gone') : ''}">${blobs}</g>${swirl}${fin}<circle class="pmedge" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>${marks}</g>`;
+  const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"><circle class="pmoff" cx="${BOWL.x + 3}" cy="${BOWL.y + 3}" r="${BOWL.rim}"/><circle class="pmrim" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.rim}"/><circle class="pmwell" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/><g class="pmblobs${res ? (anim ? ' go' : ' gone') : ''}">${blobs}</g>${swirl}${fin}<circle class="pmedge" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>${marks}</g>`;
   const top = CHIP.h - CHIP.strip, R = CHIP.rx;
   const dab = res ? `<g clip-path="url(#pmclip)"><circle class="pmdab${anim ? ' go' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${CHIP.y + top / 2}" r="25" fill="${rgb(mixed)}"/></g>` : '';
-  const chip = `<g class="pmchip"><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${CHIP.y + top}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2" x="${CHIP.x + CHIP.w / 2}" y="${CHIP.y + CHIP.h - 8}" text-anchor="middle">MATCH</text></g>`;
+  const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${CHIP.y + top}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2" x="${CHIP.x + CHIP.w / 2}" y="${CHIP.y + CHIP.h - 8}" text-anchor="middle">MATCH</text></g>`;
   const defs = `<defs><clipPath id="pmclip"><path d="M${CHIP.x} ${CHIP.y + R}a${R} ${R} 0 0 1 ${R}-${R}h${CHIP.w - 2 * R}a${R} ${R} 0 0 1 ${R} ${R}v${top - R}h-${CHIP.w}z"/></clipPath><clipPath id="pmwellc"><circle cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/></clipPath></defs>`;
   return `<svg class="pmsvg" viewBox="0 0 200 124" role="img" aria-label="The colour to match, and the mixing bowl">${defs}${chip}${bowl}</svg>`;
 }
 
 // ── Screens ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const LOGO = `<svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="62" r="50" fill="#fbf8ef" stroke="#161210" stroke-width="5"/><circle cx="60" cy="62" r="40" fill="#e6dfcd"/><circle cx="46" cy="52" r="15" fill="rgb(226,40,70)" stroke="#161210" stroke-width="3"/><circle cx="74" cy="52" r="15" fill="rgb(252,214,28)" stroke="#161210" stroke-width="3"/><circle cx="60" cy="76" r="15" fill="rgb(44,84,208)" stroke="#161210" stroke-width="3"/><circle cx="60" cy="62" r="40" fill="none" stroke="#161210" stroke-width="3.5"/></svg>`;
+// The home screen's jars and the printer's colour bar under the wordmark.
+const INK = { r: [226, 69, 43, 10], y: [246, 191, 28, 16], b: [42, 86, 198, 10], w: [251, 246, 234, 25], k: [36, 32, 31, 6] };
+const INK_NAME = { r: 'Red', y: 'Yellow', b: 'Blue', w: 'White', k: 'Black' };
+const CBAR = ['#e2452b', '#ef8a24', '#f6bf1c', '#3f8f5a', '#2a56c6', '#1c2a4a'];
+// The Easter egg: a tap on a jar repaints PER, the next tap FECT, and so on in turn; PALETTE's ends follow and its middle
+// letters take the two mixed as paints mix. Red to yellow again whenever the home screen is drawn.
+let egg = { n: 0, a: 'r', b: 'y' };
+function eggTap(k) {
+  if (!INK[k]) return;
+  if (egg.n % 2 === 0) egg.a = k; else egg.b = k;
+  egg.n++;
+  const A = INK[egg.a], B = INK[egg.b];
+  const ks = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
+  const mixAt = t => { const wa = (1 - t) * A[3], wb = t * B[3]; return rgb([0, 1, 2].map(i => { const q = (wa * ks(A[i]) + wb * ks(B[i])) / (wa + wb); return Math.round(Math.max(0, Math.min(255, 255 * (1 + q - Math.sqrt(q * q + 2 * q))))); })); };
+  const m = egg.a === 'r' && egg.b === 'y' ? ['#ea6325', '#f1851f', '#f5a51c'] : [mixAt(.25), mixAt(.5), mixAt(.75)];
+  const el = app.querySelector('.home'); if (!el) return;
+  const s = el.style; s.setProperty('--pa', rgb(A)); s.setProperty('--pb', rgb(B)); s.setProperty('--m1', m[0]); s.setProperty('--m2', m[1]); s.setProperty('--m3', m[2]);
+}
 
 // Paintings open at this Endless level (and stay open: a level is never lost). New: open and not tried yet.
 const PT_LEVEL = 6;
@@ -147,9 +165,12 @@ function ptSub() {
 function homeHtml() {
   const started = S.rounds > 0;
   const sub = started ? `Level ${level()} · best streak ${S.best}` : 'Match the colour';
+  egg = { n: 0, a: 'r', b: 'y' };
   return `<div class="scr home">
-    <div>${LOGO}</div>
-    <h1 id="title">Paint <span>Mix</span></h1>
+    <div class="hero">
+      <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
+      <div class="shelf"><div class="jars">${Object.keys(INK).map(k => `<button class="jar" data-act="jar" data-v="${k}" aria-label="${INK_NAME[k]} paint">${tin(rgb(INK[k]))}</button>`).join('')}</div><i class="plank"></i></div>
+    </div>
     <div class="modes">
       <button class="mode" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
       ${ptLocked() ? `<button class="mode alt locked" data-act="gallery" aria-label="Paintings: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Paintings</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
@@ -187,7 +208,7 @@ function playHtml(anim, justAdded, popKey) {
   const plus = `<em class="lvplus${grew ? ' in' : ''}">${!anim && res && res.pts > 0 ? `+${res.pts}` : ''}</em>`;   // its room is always kept
   const pips = `<div class="lvrow"><div class="lvbar${at.need <= 24 ? ' tk' : ''}${grew ? (res.lvUp ? ' grow up' : ' grow') : ''}" style="--n:${at.need};--from:${pc(old.into, old.need)};--to:${pc(at.into, at.need)}" role="img" aria-label="${at.into} of ${at.need} points to level ${lv + 1}"><i></i></div>${plus}</div>`;
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
-  const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#161210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="lvl"><b>Level ${lv}</b>${pips}</div>
     <div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>Streak</small><b>${streak}</b></div><div class="st"><small>Best</small><b>${best}</b></div></div></div>`;
   const gift = res && S.unlock ? S.unlock : null;                // this mix unlocked a paint: Next leads to its moment
@@ -245,7 +266,7 @@ const starsOf = avg => STAR_AT.filter(a => avg >= a).length;
 const starSvg = on => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>`;
 const stars = (n, cls = '') => `<span class="stars ${cls}" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => starSvg(i < n)).join('')}</span>`;
 const avgOf = a => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0);
-const backBtn = act => `<button class="back" data-act="${act}" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#161210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`;
+const backBtn = act => `<button class="back" data-act="${act}" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`;
 const ptRound = () => (paintingOf(S.pt.open) ? S.pt.cur[S.pt.open] || null : null);
 // The round's target and bowl, from the painting (worked out on the way in, never trusted from the save).
 function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.colors.length - 1), k = p.colors[i]; r.target = { m: k.m, c: k.c }; r.cap = p.cap; r.keys = p.keys; }
@@ -296,7 +317,7 @@ function exhibitCardHtml(x) {
 }
 function exhibitHtml() {
   const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
-  const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#161210"/><path d="M12 10.5v9" fill="none" stroke="#161210" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
+  const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
   return `<div class="scr gal room"><div class="top">${backBtn('gallery')}<div class="lvl"><b>${x.name}</b><small>${done ? `${done} of ${n} painted` : x.when}</small></div>${info}</div>
     <div class="galgrid scroll">${x.paintings.map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
 }
@@ -307,8 +328,8 @@ function exhibitHtml() {
 // leads to: a framed picture (the painting alone), a palette (back to the bowl). On a very short screen the painting
 // is left out of the mixing view (the stylesheet's doing). o: anim (the mix is playing on the table), fill (the paint
 // is going on), justAdded.
-const ICON_ART = '<svg viewBox="0 0 32 28" aria-hidden="true"><rect x="3" y="4" width="26" height="20" rx="3" fill="#fffdf6" stroke="#161210" stroke-width="2.4"/><circle cx="22.5" cy="10.5" r="2.7" fill="#f6c21b" stroke="#161210" stroke-width="1.6"/><path d="M5 22.5l6.5-9 5 6.2 3-3.4 7.5 6.2z" fill="#4e9d3a" stroke="#161210" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-const ICON_PALETTE = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M16 3C8.3 3 2.5 8 2.5 14.5S8 25.5 14.2 25.5c2.6 0 3.3-1.7 2.6-3.4-.8-2 .5-3.6 2.7-3.6h4.2c3.4 0 5.8-2.2 5.8-5.6C29.5 7.1 23.5 3 16 3z" fill="#fffdf6" stroke="#161210" stroke-width="2.4" stroke-linejoin="round"/><circle cx="8.6" cy="14.6" r="2.5" fill="rgb(226,40,70)" stroke="#161210" stroke-width="1.3"/><circle cx="12" cy="8.8" r="2.5" fill="rgb(252,214,28)" stroke="#161210" stroke-width="1.3"/><circle cx="18.6" cy="7.6" r="2.5" fill="rgb(44,84,208)" stroke="#161210" stroke-width="1.3"/><circle cx="24.3" cy="11.4" r="2.5" fill="#161210"/></svg>';
+const ICON_ART = '<svg viewBox="0 0 32 28" aria-hidden="true"><rect x="3" y="4" width="26" height="20" rx="3" fill="#fffdf6" stroke="#1c2a4a" stroke-width="2.4"/><circle cx="22.5" cy="10.5" r="2.7" fill="#f6c21b" stroke="#1c2a4a" stroke-width="1.6"/><path d="M5 22.5l6.5-9 5 6.2 3-3.4 7.5 6.2z" fill="#4e9d3a" stroke="#1c2a4a" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const ICON_PALETTE = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M16 3C8.3 3 2.5 8 2.5 14.5S8 25.5 14.2 25.5c2.6 0 3.3-1.7 2.6-3.4-.8-2 .5-3.6 2.7-3.6h4.2c3.4 0 5.8-2.2 5.8-5.6C29.5 7.1 23.5 3 16 3z" fill="#fffdf6" stroke="#1c2a4a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="8.6" cy="14.6" r="2.5" fill="rgb(226,40,70)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="12" cy="8.8" r="2.5" fill="rgb(252,214,28)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="18.6" cy="7.6" r="2.5" fill="rgb(44,84,208)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="24.3" cy="11.4" r="2.5" fill="#1c2a4a"/></svg>';
 function paintHtml(o = {}) {
   const p = paintingOf(S.pt.open), r = ptRound(), res = r.res, n = p.colors.length;
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
@@ -538,6 +559,7 @@ const round = () => (S.screen === 'paint' ? ptRound() : S.round);      // the ro
 const ACT = {
   play: () => go('play'),
   home: () => go('home'),
+  jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
   room: toRoom,
   // An exhibit's card in the gallery: into its room (its opening card first, the first time), or what it still needs.

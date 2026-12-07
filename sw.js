@@ -1,7 +1,7 @@
-// Paint Mix's service worker: every file cached on the first visit, then served from the cache (it plays with no network).
+// Perfect Palette's service worker: every file cached on the first visit, then served from the cache (it plays with no network).
 // Bump VERSION with every change to a file below, so phones pick the new files up on their next visit.
-const VERSION = 'pm-v11';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'src/app.js', 'src/mix.js', 'src/endless.js', 'src/paintings.js', 'src/exhibits.js', 'src/exhibit-woodblock.js', 'src/debug.js', 'src/style.css', 'src/fonts.css',
+const VERSION = 'pm-v12';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'src/app.js', 'src/mix.js', 'src/endless.js', 'src/paintings.js', 'src/exhibits.js', 'src/exhibit-woodblock.js', 'src/debug.js', 'src/wordmark.js', 'src/style.css', 'src/fonts.css',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
