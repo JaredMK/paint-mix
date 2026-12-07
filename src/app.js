@@ -1,7 +1,9 @@
 // Paint Mix: the app. Home, Endless (Tic Tac Chaos's Paint Mix loop: squirt paint into the bowl, Mix, see how near
-// you got, next colour), and a hidden stats screen for the test week (a long press on the title).
+// you got, next colour), Paintings (the same loop, each colour mixed painted into a picture: a gallery, the painting
+// under way, the finished one beside the original) and a hidden stats screen for the test week (a long press on the title).
 // Everything lives in localStorage; nothing goes over the network.
 import { BANDS, GOOD, LEVELS, PER_LEVEL, PMT, PM_KEYS, PM_PAINT, emptyRecipe, levelOf, newTarget, paintMix, paintScore, paintSum } from './mix.js';
+import { PAINTINGS, PT_H, PT_W, paintingOf, paintingSvg } from './paintings.js';
 
 const KEY = 'paintmix.v1';
 const SESSION_GAP = 10 * 60 * 1000;               // a new session after ten minutes away
@@ -9,9 +11,13 @@ const HOLD_MS = 700;                               // the long press that opens 
 const app = document.getElementById('app');
 
 // ── State ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const fresh = () => ({ v: 1, screen: 'home', good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, round: null, recent: [], sessions: [] });
+// pt is Paintings: open (the painting on screen), cur (each painting under way, by id: { cols: the paint mixed for each
+// colour so far, pcts, pts, seq, res }), done (each finished painting's best version: { cols, pcts, avg, pts, at, n times
+// painted }), last (the one just finished, for its result screen) and the mode's totals.
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0 });
+const fresh = () => ({ v: 1, screen: 'home', good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, round: null, recent: [], sessions: [], pt: freshPt() });
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(fresh(), s); } catch (e) { /* a broken save: start again */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { const out = Object.assign(fresh(), s); out.pt = Object.assign(freshPt(), s.pt && typeof s.pt === 'object' ? s.pt : null); return out; } } catch (e) { /* a broken save: start again */ }
   return fresh();
 }
 let S = load();
@@ -20,13 +26,22 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = 
 const level = () => levelOf(S.good);
 
 // ── Sessions (the test week's numbers, kept on the phone) ────────────────────────────────────────────────────────────
+// A session also keeps the time spent in each mode (te Endless, tp Paintings: the time between two touches, a minute
+// at most, goes to the mode on screen) and what was painted (p: { n colours, scores, done paintings }).
+const PT_SCREENS = ['gallery', 'paint', 'done'];
 function session() {
   const now = Date.now(); let s = S.sessions[S.sessions.length - 1];
   if (!s || now - s.last > SESSION_GAP) { s = { start: now, last: now, rounds: 0, pts: 0, scores: [], best: 0, lv: level() }; S.sessions.push(s); if (S.sessions.length > 300) S.sessions.shift(); }
-  else s.last = now;
+  else {
+    const k = S.screen === 'play' ? 'te' : PT_SCREENS.includes(S.screen) ? 'tp' : '';
+    if (k) s[k] = (s[k] || 0) + Math.min(60000, now - s.last);
+    s.last = now;
+  }
   return s;
 }
 function touch() { session(); save(); }
+// To another screen (the time until now counted for the screen being left).
+function go(screen) { session(); S.screen = screen; peek = false; save(); render(); }
 
 // ── Haptics: the Vibration API where there is one; on iPhone Safari (no Vibration API), the tick iOS 18 gives a switch
 // toggled by a tap. Silent wherever neither works. ───────────────────────────────────────────────────────────────────────
@@ -79,6 +94,11 @@ function table(r, anim, justAdded) {
 // ── Screens ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const LOGO = `<svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="62" r="50" fill="#fbf8ef" stroke="#161210" stroke-width="5"/><circle cx="60" cy="62" r="40" fill="#e6dfcd"/><circle cx="46" cy="52" r="15" fill="rgb(226,40,70)" stroke="#161210" stroke-width="3"/><circle cx="74" cy="52" r="15" fill="rgb(252,214,28)" stroke="#161210" stroke-width="3"/><circle cx="60" cy="76" r="15" fill="rgb(44,84,208)" stroke="#161210" stroke-width="3"/><circle cx="60" cy="62" r="40" fill="none" stroke="#161210" stroke-width="3.5"/></svg>`;
 
+function ptSub() {
+  const p = paintingOf(S.pt.open), r = p && S.pt.cur[p.id], done = PAINTINGS.filter(q => S.pt.done[q.id]).length;
+  if (r && r.cols.length) return `${p.name} · ${Math.min(r.cols.length + (r.res ? 0 : 1), p.colors.length)} of ${p.colors.length}`;
+  return done ? `${done} of ${PAINTINGS.length} painted` : 'Colour them in';
+}
 function homeHtml() {
   const started = S.rounds > 0;
   const sub = started ? `Level ${level()} · best streak ${S.best}` : 'Match the colour';
@@ -88,7 +108,7 @@ function homeHtml() {
     <p class="sub">${started ? `${S.rounds} rounds · ${S.points} points` : ''}</p>
     <div class="modes">
       <button class="mode" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
-      <button class="mode soon" disabled><b>Paintings</b><small>coming soon</small></button>
+      <button class="mode alt" data-act="gallery"><b>Paintings</b><small>${ptSub()}</small></button>
     </div>
     <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
@@ -104,6 +124,16 @@ function playHtml(anim, justAdded) {
   const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#161210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="lvl"><b>Level ${lv}${maxed ? ' · top' : ''}</b>${pips}</div>
     <div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>Streak</small><b>${streak}</b></div><div class="st"><small>Best</small><b>${best}</b></div></div></div>`;
+  const M = mixerParts(r, anim, { justAdded, note: S.rounds === 0 ? 'Match the colour on the card' : '' });
+  let burst = M.burst;
+  if (anim && res.lvUp) burst += `<div class="burst lv" style="--t:${T.say + (res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!</span></div>`;
+  return `<div class="scr play" style="${M.vars}">${topBar}<div class="pmbox">${table(r, anim, justAdded)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
+}
+
+// What Endless and Paintings share round the table: the result's line, the bands' key, the target's recipe after a mix,
+// the pots and the buttons (o: note, a line for an empty bowl; nextLabel; nextNow, Next usable while the result plays).
+function mixerParts(r, anim, o = {}) {
+  const res = r.res, T = res ? times(res.m) : null;
   let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '';
   if (res) {
     const band = res.band >= 0 ? BANDS[res.band] : null, word = band ? `${band.word} +${res.pts}` : 'Miss';
@@ -112,34 +142,96 @@ function playHtml(anim, justAdded) {
     const dots = seqOf(r.target.m).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('');
     recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${dots}</div>`;
     if (anim && res.band === 0) burst += `<div class="burst" style="--t:${T.say}ms"><span>Perfect!</span></div>`;
-    if (anim && res.lvUp) burst += `<div class="burst lv" style="--t:${T.say + (res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!</span></div>`;
-  } else if (S.rounds === 0 && !r.seq.length) line = '<p class="pmline note">Match the colour on the card</p>';
+  } else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
   const hit = res && res.pts ? res.band : -1;
-  const key = BANDS.map((b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}><b>${b.at}%+</b> = ${b.pts}</span>`).join('');
+  const key = `<div class="pmlegend" aria-label="Scoring">${BANDS.map((b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}><b>${b.at}%+</b> = ${b.pts}</span>`).join('')}</div>`;
   const m = counts(r.seq), can = !res && r.seq.length < r.cap;
   const pots = `<div class="pmpots">${PM_KEYS.map(k => pot(k, res ? 0 : m[k], can)).join('')}</div>`;
-  const go = res ? `<button class="big pmgo next" data-act="next"${anim ? ' disabled' : ''}>Next ›</button>` : `<button class="big pmgo" data-act="mix"${r.seq.length ? '' : ' disabled'}>Mix!</button>`;
+  const go = res ? `<button class="big pmgo next" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo" data-act="mix"${r.seq.length ? '' : ' disabled'}>Mix!</button>`;
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && r.seq.length ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && r.seq.length ? '' : ' disabled'}>Clear</button>${go}</div>`;
   const vars = T ? `--tm:${T.mixAt}ms;--tw:${PMT.swirl}ms;--tc:${T.col}ms;--tl:${PMT.slide}ms;--ts:${T.side}ms` : '';
-  return `<div class="scr play" style="${vars}">${topBar}<div class="pmbox">${table(r, anim, justAdded)}${burst}</div>${line}<div class="pmlegend" aria-label="Scoring">${key}</div>${recipe}${pots}${btns}</div>`;
+  return { T, line, key, recipe, pots, btns, vars, burst };
+}
+
+// ── Paintings ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+const STAR_AT = [70, 85, 92];                     // a painting's average match for one, two and three stars
+const starsOf = avg => STAR_AT.filter(a => avg >= a).length;
+const starSvg = on => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>`;
+const stars = (n, cls = '') => `<span class="stars ${cls}" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => starSvg(i < n)).join('')}</span>`;
+const avgOf = a => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0);
+const backBtn = act => `<button class="back" data-act="${act}" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#161210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`;
+const ptRound = () => (paintingOf(S.pt.open) ? S.pt.cur[S.pt.open] || null : null);
+// The round's target and bowl, from the painting (worked out on the way in, never trusted from the save).
+function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.colors.length - 1), k = p.colors[i]; r.target = { m: k.m, c: k.c }; r.cap = p.cap; }
+
+function galleryHtml() {
+  const done = PAINTINGS.filter(p => S.pt.done[p.id]).length;
+  const tiles = PAINTINGS.map(p => {
+    const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;
+    const cols = under ? r.cols : d ? d.cols : [];
+    const sub = under ? `<small>${r.cols.length} of ${n}${d ? ` · best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${n} colours</small>`;
+    return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
+  }).join('');
+  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Paintings</b><small>${done ? `${done} of ${PAINTINGS.length} painted` : 'Pick one to colour in'}</small></div></div><div class="galgrid scroll">${tiles}</div></div>`;
+}
+
+// A painting under way. The box shows the table (the colour to match, the bowl) while mixing, then the painting with the
+// colour just mixed brushed into its shapes; a tap on the box or on the little painting at the top right swaps the two.
+// o: anim (the mix is playing on the table), fill (the paint is going on), justAdded.
+function paintHtml(o = {}) {
+  const p = paintingOf(S.pt.open), r = ptRound(), res = r.res, n = p.colors.length;
+  const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
+  const art = o.fill ? true : o.anim ? false : (!!res !== peek);
+  const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, nextLabel: last ? 'Finish ›' : 'Next ›', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
+  const doneN = shown.length;
+  const top = `<div class="top">${backBtn('gallery')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
+    <button class="ptpeek${art ? ' on' : ''}" data-act="peek" aria-label="${art ? 'Show the bowl' : 'Show the painting'}">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'tiny' })}</button></div>`;
+  const box = art
+    ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}</div>`
+    : `<div class="pmbox" data-act="peek">${table(r, !!o.anim, !!o.justAdded)}${M.burst}</div>`;
+  return `<div class="scr play paint" style="${M.vars}">${top}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
+}
+
+// A finished painting: yours over the original, the average match and its stars. Just finished (S.pt.last) it is that
+// version; opened from the gallery, the best one kept.
+function doneHtml(anim) {
+  const p = paintingOf(S.pt.open), L = S.pt.last && S.pt.last.id === p.id ? S.pt.last : null, d = L || S.pt.done[p.id], best = S.pt.done[p.id];
+  const n = p.colors.length, st = starsOf(d.avg), nxt = PAINTINGS.find(q => q.id !== p.id && !S.pt.done[q.id]);
+  const note = L ? (L.first ? 'Finished!' : L.best ? 'New best!' : `Best ${best.avg}%`) : `Painted ${best.n} time${best.n === 1 ? '' : 's'}`;
+  const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
+  return `<div class="scr done${anim ? ' fresh' : ''}"><div class="top">${backBtn('gallery')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div></div>
+    <div class="dpair"><figure>${paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` })}<figcaption>Yours</figcaption></figure><figure>${paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` })}<figcaption>Original</figcaption></figure></div>
+    <div class="dscore">${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${d.pts} of ${n * BANDS[0].pts} points · ${d.pcts.filter(x => x >= BANDS[0].at).length} perfect</p></div>
+    <div class="pmbtns three"><button class="big" data-act="gallery">Gallery</button><button class="big" data-act="again">Again</button><button class="big pmgo next" data-act="nextpt"${nxt ? '' : ' disabled'}>Next ›</button></div></div>`;
 }
 
 function statsText() {
   const d = t => new Date(t);
   const when = t => d(t).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const avg = a => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0);
+  const avg = avgOf, min = ms => Math.round((ms || 0) / 60000);
   const all = S.sessions.flatMap(s => s.scores);
   const lines = [
     'Paint Mix test stats',
     `Exported ${when(Date.now())}`,
-    `Sessions ${S.sessions.length} · rounds ${S.rounds} · points ${S.points} · level ${level()}`,
+    `Sessions ${S.sessions.length} · Endless: rounds ${S.rounds} · points ${S.points} · level ${level()}`,
     `Best streak ${S.best} · perfect matches ${S.perfect} · good (85%+) ${S.good} · average match ${avg(all)}%`,
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
+    `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Paintings ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
     '',
+    `Paintings: ${S.pt.finished} finished (${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length} different) · ${S.pt.colours} colours mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
   ];
+  PAINTINGS.forEach(p => {
+    const d = S.pt.done[p.id], r = S.pt.cur[p.id], bits = [];
+    if (d) bits.push(`painted ${d.n}x, best ${d.avg}% (${starsOf(d.avg)} stars, ${d.pts} of ${p.colors.length * BANDS[0].pts} pts)`);
+    if (r && r.cols.length) bits.push(`under way ${r.cols.length} of ${p.colors.length}`);
+    if (bits.length) lines.push(`   ${p.name}: ${bits.join(' · ')}`);
+  });
+  lines.push('');
   S.sessions.slice().reverse().forEach((s, i) => {
-    lines.push(`#${S.sessions.length - i} ${when(s.start)} · ${Math.max(1, Math.round((s.last - s.start) / 60000))} min · ${s.rounds} rounds · avg ${avg(s.scores)}% · ${s.pts} pts · best streak ${s.best} · started L${s.lv}`);
+    lines.push(`#${S.sessions.length - i} ${when(s.start)} · ${Math.max(1, Math.round((s.last - s.start) / 60000))} min (Endless ${min(s.te)}, Paintings ${min(s.tp)}) · ${s.rounds} rounds · avg ${avg(s.scores)}% · ${s.pts} pts · best streak ${s.best} · started L${s.lv}`);
     if (s.scores.length) lines.push(`   matches: ${s.scores.join(' ')}`);
+    if (s.p && s.p.n) lines.push(`   paintings: ${s.p.n} colours · avg ${avg(s.p.scores)}% · finished ${s.p.done}${s.p.names && s.p.names.length ? ` (${s.p.names.join(', ')})` : ''}`, `   painting matches: ${s.p.scores.join(' ')}`);
   });
   return lines.join('\n');
 }
@@ -149,11 +241,17 @@ function statsHtml() {
 }
 
 // ── Render ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+let peek = false;                                  // Paintings: the box swapped (the painting while mixing, the table after)
 function render(opts = {}) {
   if (!opts.keepTimers) clearTimers();
   if (S.screen === 'play' && !S.round) startRound();
-  app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded) : S.screen === 'stats' ? statsHtml() : homeHtml();
+  if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(); if (r) ptTarget(p, r); else S.screen = 'gallery'; }
+  if (S.screen === 'done' && !(paintingOf(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
+  const keep = S.screen === 'gallery' && app.querySelector('.galgrid') ? app.querySelector('.galgrid').scrollTop : 0;
+  app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
+    : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : homeHtml();
   if (opts.anim) countUp();
+  if (keep) app.querySelector('.galgrid').scrollTop = keep;
   if (S.screen === 'home') bindHold();
 }
 function countUp() {
@@ -192,15 +290,90 @@ function mix() {
 }
 function next() { const r = S.round; if (r && r.res) r.res.flash = ''; touch(); startRound(); render(); }
 
+// ── Painting ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+const FILL = { wait: 380, ms: 850 };               // after the match has counted up: a beat, then the brush paints it in
+function ptOpen(id, again) {
+  const p = paintingOf(id); if (!p) return;
+  let r = S.pt.cur[id];
+  if (again || !r || !Array.isArray(r.cols) || r.cols.length > p.colors.length) r = S.pt.cur[id] = { cols: [], pcts: [], pts: 0, seq: [], res: null };
+  session(); S.pt.open = id; S.pt.last = null; S.screen = 'paint'; peek = false; save(); render();
+}
+function ptMix() {
+  const p = paintingOf(S.pt.open), r = ptRound(); if (!p || !r || r.res || !r.seq.length || r.cols.length >= p.colors.length) return;
+  const s = session(), m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), i = r.cols.length;
+  r.cols.push(c); r.pcts.push(sc.pct); r.pts += sc.pts;
+  r.res = { i, m, c, pct: sc.pct, pts: sc.pts, band: sc.band };
+  S.pt.colours++; S.pt.pts += sc.pts; if (sc.band === 0) S.pt.perfect++;
+  if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
+  s.p.n++; s.p.scores.push(sc.pct);
+  peek = false; save();
+  haptic('mix');
+  render({ anim: true });
+  const T = times(m), at = T.say + FILL.wait;
+  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true, fill: true }); brush(FILL.ms); }, at);
+  later(() => { render(); }, at + FILL.ms + 120);              // the last timer: a plain render, so none is left pending
+}
+function ptNext() {
+  const p = paintingOf(S.pt.open), r = ptRound(); if (!p || !r || !r.res) return;
+  r.res = null; r.seq = []; peek = false;
+  if (r.cols.length < p.colors.length) { touch(); render(); return; }
+  // the last colour: the painting is finished. Its best version is the one kept for the gallery.
+  const s = session(), avg = avgOf(r.pcts), d = S.pt.done[p.id];
+  const fin = { cols: r.cols, pcts: r.pcts, avg, pts: r.pts, at: Date.now(), n: (d ? d.n : 0) + 1 };
+  const best = !d || avg > d.avg || (avg === d.avg && r.pts > d.pts);
+  if (best) S.pt.done[p.id] = fin; else d.n++;
+  S.pt.last = { id: p.id, cols: r.cols, pcts: r.pcts, avg, pts: r.pts, best, first: !d };
+  delete S.pt.cur[p.id]; S.pt.finished++;
+  if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
+  s.p.done++; (s.p.names = s.p.names || []).push(`${p.name} ${avg}%`);
+  S.screen = 'done'; save();
+  haptic(starsOf(avg) >= 2 ? 'perfect' : 'good');
+  render({ anim: true });
+}
+// The brush: the new paint lies under a mask, and a fat zigzag stroke drawn into the mask over `ms` uncovers it row by
+// row, a little brush riding its end. Each frame sets the stroke's offset by hand (an attribute changed always repaints,
+// where an animated mask does not in every browser). If anything here fails, the render that follows shows it painted.
+function brush(ms) {
+  try {
+    const svg = app.querySelector('.pmbox .ptsvg'), path = svg && svg.querySelector('#ptbrush'), tip = svg && svg.querySelector('#ptbr');
+    const news = svg ? Array.from(svg.querySelectorAll('.ptnew')) : [];
+    if (!path || !news.length) return;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const e of news) { const b = e.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+    x0 = Math.max(-2, x0 - 2); y0 = Math.max(-2, y0 - 2); x1 = Math.min(PT_W + 2, x1 + 2); y1 = Math.min(PT_H + 2, y1 + 2);
+    const h = Math.max(4, y1 - y0), rows = Math.max(2, Math.min(6, Math.round(h / 18))), pitch = h / rows, tilt = pitch * 0.18;
+    let d = '';
+    for (let k = 0; k < rows; k++) { const y = y0 + pitch * (k + 0.5), a = k % 2 ? x1 : x0, b = k % 2 ? x0 : x1; d += `${k ? 'L' : 'M'}${a.toFixed(1)} ${(y - tilt).toFixed(1)}L${b.toFixed(1)} ${(y + tilt).toFixed(1)}`; }
+    path.setAttribute('d', d); path.setAttribute('stroke-width', (pitch * 1.8).toFixed(1));
+    const len = path.getTotalLength(), t0 = performance.now();
+    path.setAttribute('stroke-dasharray', `${len.toFixed(1)} ${(len + 20).toFixed(1)}`); path.setAttribute('stroke-dashoffset', len.toFixed(1));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1;
+    const step = now => {
+      if (!path.isConnected) return;
+      const k = Math.min(1, Math.max(0, (now - t0) / ms)), e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
+      path.setAttribute('stroke-dashoffset', (len * (1 - e)).toFixed(1));
+      if (tip) { const q = path.getPointAtLength(len * e); tip.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`); tip.style.display = k < 1 ? '' : 'none'; }
+      if (k < 1) requestAnimationFrame(step); else news.forEach(el => el.removeAttribute('mask'));
+    };
+    requestAnimationFrame(step);
+  } catch (e) { /* the next render shows the paint on */ }
+}
+
 // ── Input ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const round = () => (S.screen === 'paint' ? ptRound() : S.round);      // the round the pots and buttons act on
 const ACT = {
-  play: () => { S.screen = 'play'; touch(); render(); },
-  home: () => { S.screen = 'home'; save(); render(); },
-  add: el => { const r = S.round, k = el.dataset.v; if (!r || r.res || !PM_KEYS.includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); touch(); haptic('tap'); render({ justAdded: true }); },
-  undo: () => { const r = S.round; if (!r || r.res || !r.seq.length) return; r.seq.pop(); touch(); haptic('tap'); render(); },
-  clear: () => { const r = S.round; if (!r || r.res || !r.seq.length) return; r.seq = []; touch(); haptic('tap'); render(); },
-  mix,
-  next,
+  play: () => go('play'),
+  home: () => go('home'),
+  gallery: () => go('gallery'),
+  open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; go('done'); } else ptOpen(id); },
+  again: () => ptOpen(S.pt.open, true),
+  nextpt: () => { const n = PAINTINGS.find(q => q.id !== S.pt.open && !S.pt.done[q.id]); if (n) ptOpen(n.id); },
+  peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || timers.length) return; peek = !peek; haptic('tap'); render(); },
+  add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !PM_KEYS.includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap'); render({ justAdded: true }); },
+  undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap'); render(); },
+  clear: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq = []; peek = false; touch(); haptic('tap'); render(); },
+  mix: () => (S.screen === 'paint' ? ptMix() : mix()),
+  next: () => (S.screen === 'paint' ? ptNext() : next()),
   copy: () => copyText(statsText()),
 };
 app.addEventListener('click', e => {
@@ -219,14 +392,14 @@ async function copyText(text) {
 function bindHold() {
   const h = document.getElementById('title'); if (!h) return;
   let t = null; const stop = () => { clearTimeout(t); t = null; };
-  h.addEventListener('pointerdown', () => { stop(); t = setTimeout(() => { t = null; haptic('good'); S.screen = 'stats'; save(); render(); }, HOLD_MS); });
+  h.addEventListener('pointerdown', () => { stop(); t = setTimeout(() => { t = null; haptic('good'); go('stats'); }, HOLD_MS); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => h.addEventListener(ev, stop));
   h.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 // No pinch or double-tap zoom, no long-press menus.
 ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
-document.addEventListener('touchmove', e => { if (!e.target.closest('pre')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('pre, .scroll')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('pre')) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touch(); });
 
