@@ -20,6 +20,8 @@ mini-game in Tic Tac Chaos (its colour maths, scoring bands and table are copied
   `src/mix.js`, `PM_EXHIBIT`), and opens with a card about them. To add an exhibit: a file like the woodblock one
   (`id`, names, `keys` for its pots, a `card`, its `paintings`, and `after`, the exhibit that must be finished
   first, none for the starters), listed in `src/exhibits.js` and in `sw.js`.
+- A new paint in Endless brings a short lesson (`LESSON` in `src/endless.js`): the next five targets are small mixes
+  (2 or 3 squirts) that each hold it, with a different partner each time, before the level's own recipes return.
 - Works offline once loaded (service worker), installs to the home screen. Progress, the round in progress and the
   test-week stats live in localStorage. Long-press the title on the home screen for the stats, "Copy as text" and
   "Start Endless over" (two taps; the paintings and the sessions' log stay).

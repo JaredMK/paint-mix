@@ -98,4 +98,31 @@ export function newTarget(level, keys, recent, must, rnd = Math.random) {
   return pick;
 }
 
+// The lesson after a new paint is unlocked: the next few targets are small and each holds the new paint, so a player
+// sees what it does with one other paint at a time before it turns up in the level's bigger recipes. Each step is the
+// squirts of the new paint and of the paints mixed with it: first the pair its card showed, then another partner,
+// then uneven amounts either way, then two partners at once.
+export const LESSON = [[1, [1]], [1, [1]], [1, [2]], [2, [1]], [1, [1, 1]]];
+// Step `i` of the lesson for paint `k`: { m, c, with: the partners used }. `used` are the partners the lesson's earlier
+// steps took: fresh ones come first, so the new paint is met with as many of the others as there are.
+export function lessonTarget(k, i, keys, used = [], recent, rnd = Math.random) {
+  const [n, others] = LESSON[Math.max(0, Math.min(LESSON.length - 1, i))];
+  const rest = keys.filter(x => x !== k), demo = UNLOCK[k] && UNLOCK[k].demo.find(x => x !== k);
+  let pick = null;
+  for (let a = 0; a < 30; a++) {
+    const pool = rest.slice();
+    for (let j = pool.length - 1; j > 0; j--) { const t = Math.floor(rnd() * (j + 1)), x = pool[j]; pool[j] = pool[t]; pool[t] = x; }
+    pool.sort((x, y) => (used.includes(x) ? 1 : 0) - (used.includes(y) ? 1 : 0));
+    if (i === 0 && a === 0 && rest.includes(demo)) { pool.splice(pool.indexOf(demo), 1); pool.unshift(demo); }
+    const m = {}; for (const x of PM_ALL) m[x] = 0;
+    m[k] = n;
+    const mates = pool.slice(0, others.length);
+    mates.forEach((x, j) => { m[x] = others[j]; });
+    const c = paintMix(m);
+    pick = { m, c, with: mates };
+    if (!(recent || []).some(r => paintMatch(r, c) > 88)) break;
+  }
+  return pick;
+}
+
 export const paintNames = keys => keys.map(k => PM_PAINT[k].name).join(', ');
