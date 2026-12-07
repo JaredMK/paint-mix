@@ -131,20 +131,20 @@ function table(r, anim, justAdded) {
 
 // ── Screens ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The home screen's jars and the printer's colour bar under the wordmark.
-const INK = { r: [226, 69, 43, 10], y: [246, 191, 28, 16], b: [42, 86, 198, 10], w: [251, 246, 234, 25], k: [36, 32, 31, 6] };
+const INK = ['r', 'y', 'b', 'w', 'k'];                                    // the jars: the game's own paints, so a jar is the pot's colour
 const INK_NAME = { r: 'Red', y: 'Yellow', b: 'Blue', w: 'White', k: 'Black' };
 const CBAR = ['#e2452b', '#ef8a24', '#f6bf1c', '#3f8f5a', '#2a56c6', '#1c2a4a'];
 // The Easter egg: a tap on a jar repaints PER, the next tap FECT, and so on in turn; PALETTE's ends follow and its middle
 // letters take the two mixed as paints mix. Red to yellow again whenever the home screen is drawn.
 let egg = { n: 0, a: 'r', b: 'y' };
 function eggTap(k) {
-  if (!INK[k]) return;
+  if (!INK.includes(k)) return;
   if (egg.n % 2 === 0) egg.a = k; else egg.b = k;
   egg.n++;
-  const A = INK[egg.a], B = INK[egg.b];
-  const ks = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
-  const mixAt = t => { const wa = (1 - t) * A[3], wb = t * B[3]; return rgb([0, 1, 2].map(i => { const q = (wa * ks(A[i]) + wb * ks(B[i])) / (wa + wb); return Math.round(Math.max(0, Math.min(255, 255 * (1 + q - Math.sqrt(q * q + 2 * q))))); })); };
-  const m = egg.a === 'r' && egg.b === 'y' ? ['#ea6325', '#f1851f', '#f5a51c'] : [mixAt(.25), mixAt(.5), mixAt(.75)];
+  // mixed by the game's own mix (mix.js paintMix), as 3:1, 1:1 and 1:3 squirts: what the bowl would show
+  const A = PM_PAINT[egg.a].c, B = PM_PAINT[egg.b].c;
+  const at = (x, y) => { const m = {}; m[egg.a] = x; m[egg.b] = (m[egg.b] || 0) + y; return rgb(paintMix(m)); };
+  const m = [at(3, 1), at(1, 1), at(1, 3)];
   const el = app.querySelector('.home'); if (!el) return;
   const s = el.style; s.setProperty('--pa', rgb(A)); s.setProperty('--pb', rgb(B)); s.setProperty('--m1', m[0]); s.setProperty('--m2', m[1]); s.setProperty('--m3', m[2]);
 }
@@ -170,7 +170,7 @@ function homeHtml() {
   return `<div class="scr home">
     <div class="hero">
       <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
-      <div class="shelf"><div class="jars">${Object.keys(INK).map(k => `<button class="jar" data-act="jar" data-v="${k}" aria-label="${INK_NAME[k]} paint">${tin(rgb(INK[k]))}</button>`).join('')}</div><i class="plank"></i></div>
+      <div class="shelf"><div class="jars">${INK.map(k => `<button class="jar" data-act="jar" data-v="${k}" aria-label="${INK_NAME[k]} paint">${tin(rgb(PM_PAINT[k].c))}</button>`).join('')}</div><i class="plank"></i></div>
     </div>
     <div class="modes">
       <button class="mode" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
