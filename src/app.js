@@ -110,6 +110,11 @@ function table(r, anim, justAdded) {
 // ── Screens ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const LOGO = `<svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="62" r="50" fill="#fbf8ef" stroke="#161210" stroke-width="5"/><circle cx="60" cy="62" r="40" fill="#e6dfcd"/><circle cx="46" cy="52" r="15" fill="rgb(226,40,70)" stroke="#161210" stroke-width="3"/><circle cx="74" cy="52" r="15" fill="rgb(252,214,28)" stroke="#161210" stroke-width="3"/><circle cx="60" cy="76" r="15" fill="rgb(44,84,208)" stroke="#161210" stroke-width="3"/><circle cx="60" cy="62" r="40" fill="none" stroke="#161210" stroke-width="3.5"/></svg>`;
 
+// Paintings open at this Endless level (and stay open: a level is never lost). New: open and not tried yet.
+const PT_LEVEL = 6;
+const ptLocked = () => level() < PT_LEVEL;
+const ptNew = () => !S.pt.colours && !S.pt.finished;
+const LOCKED = '<svg class="mlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
 function ptSub() {
   const p = paintingOf(S.pt.open), r = p && S.pt.cur[p.id], done = PAINTINGS.filter(q => S.pt.done[q.id]).length;
   if (r && r.cols.length) return `${p.name} · ${Math.min(r.cols.length + (r.res ? 0 : 1), p.colors.length)} of ${p.colors.length}`;
@@ -121,10 +126,10 @@ function homeHtml() {
   return `<div class="scr home">
     <div>${LOGO}</div>
     <h1 id="title">Paint <span>Mix</span></h1>
-    <p class="sub">${started ? `${S.rounds} rounds · ${S.points} points` : ''}</p>
     <div class="modes">
       <button class="mode" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
-      <button class="mode alt" data-act="gallery"><b>Paintings</b><small>${ptSub()}</small></button>
+      ${ptLocked() ? `<button class="mode alt locked" data-act="gallery" aria-label="Paintings: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Paintings</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
+    : `<button class="mode alt" data-act="gallery"><b>Paintings</b><small>${ptSub()}</small>${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>`}
     </div>
     <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
@@ -162,6 +167,7 @@ function playHtml(anim, justAdded, popKey) {
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (anim && res.lvUp) burst += `<div class="burst lv" style="--t:${T.say + (res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!</span></div>`;
+  if (anim && res.lvUp === PT_LEVEL) burst += `<div class="burst ptopen" style="--t:${T.say + (res.band === 0 ? 1000 : 150) + 250}ms"><span>Paintings unlocked!</span></div>`;
   return `<div class="scr play" style="${M.vars}">${topBar}<div class="pmbox">${table(r, anim, justAdded)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : ''}</div>`;
 }
 
@@ -212,9 +218,14 @@ function galleryHtml() {
   return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Paintings</b><small>${done ? `${done} of ${PAINTINGS.length} painted` : 'Pick one to colour in'}</small></div></div><div class="galgrid scroll">${tiles}</div></div>`;
 }
 
-// A painting under way. The box shows the table (the colour to match, the bowl) while mixing, then the painting with the
-// colour just mixed brushed into its shapes; a tap on the box or on the little painting at the top right swaps the two.
-// o: anim (the mix is playing on the table), fill (the paint is going on), justAdded.
+// A painting under way. While mixing, the box holds the painting (the part being painted pulsing) over the table (the
+// colour to match, the bowl); after a mix the painting takes the whole box and the colour just mixed is brushed into its
+// shapes. The button at the top right, or a tap on the painting, swaps the two views, and the button shows the one it
+// leads to: a framed picture (the painting alone), a palette (back to the bowl). On a very short screen the painting
+// is left out of the mixing view (the stylesheet's doing). o: anim (the mix is playing on the table), fill (the paint
+// is going on), justAdded.
+const ICON_ART = '<svg viewBox="0 0 32 28" aria-hidden="true"><rect x="3" y="4" width="26" height="20" rx="3" fill="#fffdf6" stroke="#161210" stroke-width="2.4"/><circle cx="22.5" cy="10.5" r="2.7" fill="#f6c21b" stroke="#161210" stroke-width="1.6"/><path d="M5 22.5l6.5-9 5 6.2 3-3.4 7.5 6.2z" fill="#4e9d3a" stroke="#161210" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const ICON_PALETTE = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M16 3C8.3 3 2.5 8 2.5 14.5S8 25.5 14.2 25.5c2.6 0 3.3-1.7 2.6-3.4-.8-2 .5-3.6 2.7-3.6h4.2c3.4 0 5.8-2.2 5.8-5.6C29.5 7.1 23.5 3 16 3z" fill="#fffdf6" stroke="#161210" stroke-width="2.4" stroke-linejoin="round"/><circle cx="8.6" cy="14.6" r="2.5" fill="rgb(226,40,70)" stroke="#161210" stroke-width="1.3"/><circle cx="12" cy="8.8" r="2.5" fill="rgb(252,214,28)" stroke="#161210" stroke-width="1.3"/><circle cx="18.6" cy="7.6" r="2.5" fill="rgb(44,84,208)" stroke="#161210" stroke-width="1.3"/><circle cx="24.3" cy="11.4" r="2.5" fill="#161210"/></svg>';
 function paintHtml(o = {}) {
   const p = paintingOf(S.pt.open), r = ptRound(), res = r.res, n = p.colors.length;
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
@@ -223,10 +234,10 @@ function paintHtml(o = {}) {
   const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, nextLabel: last ? 'Finish ›' : 'Next ›', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
   const doneN = shown.length;
   const top = `<div class="top">${backBtn('gallery')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
-    <button class="ptpeek${art ? ' on' : ''}" data-act="peek" aria-label="${art ? 'Show the bowl' : 'Show the painting'}">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'tiny' })}</button></div>`;
+    <button class="ptpeek${art ? ' on' : ''}" data-act="peek" aria-label="${art ? 'Back to the bowl' : 'The painting alone'}">${art ? ICON_PALETTE : ICON_ART}</button></div>`;
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}</div>`
-    : `<div class="pmbox" data-act="peek">${table(r, !!o.anim, !!o.justAdded)}${M.burst}</div>`;
+    : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded)}${M.burst}</div>`;
   return `<div class="scr play paint" style="${M.vars}">${top}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
 }
 
@@ -283,6 +294,7 @@ function statsHtml() {
 let peek = false;                                  // Paintings: the box swapped (the painting while mixing, the table after)
 function render(opts = {}) {
   if (!opts.keepTimers) clearTimers();
+  if (PT_SCREENS.includes(S.screen) && ptLocked()) S.screen = 'home';      // Paintings: not before its level
   if (S.screen === 'play' && !S.round) startRound();
   if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(); if (r) ptTarget(p, r); else S.screen = 'gallery'; }
   if (S.screen === 'done' && !(paintingOf(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
@@ -426,7 +438,7 @@ const round = () => (S.screen === 'paint' ? ptRound() : S.round);      // the ro
 const ACT = {
   play: () => go('play'),
   home: () => go('home'),
-  gallery: () => go('gallery'),
+  gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
   open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; go('done'); } else ptOpen(id); },
   again: () => ptOpen(S.pt.open, true),
   nextpt: () => { const n = PAINTINGS.find(q => q.id !== S.pt.open && !S.pt.done[q.id]); if (n) ptOpen(n.id); },

@@ -189,11 +189,26 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 /* a painting under way: the top bar names the colour, the little painting at the right swaps the box */
 .ptbar { height: 7px; margin-top: 4px; max-width: 150px; border: 1.8px solid var(--ink); border-radius: 4px; background: #fff; overflow: hidden; }
 .ptbar i { display: block; height: 100%; background: var(--green); }
-.paint .top { grid-template-columns: 52px 1fr 64px; height: 52px; }
-.ptpeek { width: 64px; height: 52px; margin: 0; padding: 3px; border: 2.5px solid var(--ink); border-radius: 10px; background: var(--panel); box-shadow: 0 3px 0 var(--ink); cursor: pointer; display: grid; place-items: center; }
+.paint .top { grid-template-columns: 52px 1fr 58px; height: 52px; }
+.ptpeek { width: 58px; height: 48px; margin: 0; padding: 4px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--panel); box-shadow: 0 3px 0 var(--ink); cursor: pointer; display: grid; place-items: center; }
+.ptpeek svg { width: 40px; height: 35px; display: block; }
 .ptpeek:active { translate: 0 3px; box-shadow: none; }
 .ptpeek.on { background: #f6c21b; }
-.paint .pmbox { cursor: pointer; }
+.pmbox.art { cursor: pointer; }
+/* while mixing: the painting over the table, sharing the box (the table 43% of its height at most) */
+.pmbox.split { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.split .pmsvg { flex: none; width: min(100cqw - 4px, (43cqh - 8px) * 200 / 124); }
+.ptview { flex: none; display: block; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.split .ptsvg.lg { width: min(100cqw - 4px, (100cqh - 24px - min((100cqw - 4px) * .62, 43cqh - 8px)) * 4 / 3); }
+@container (max-height: 239px) { .split .ptview { display: none; } .split .pmsvg { width: min(100cqw - 4px, (100cqh - 10px) * 200 / 124); } }
+/* Paintings locked on the home screen (it opens at an Endless level), and the line that says it has opened */
+.mode { position: relative; }
+.mode.alt.locked { background: transparent; color: var(--muted); border-style: dashed; border-color: var(--muted); box-shadow: none; }
+.mode.alt.locked:active { translate: none; }
+.mlock { width: 24px; height: 24px; margin: -4px 7px 0 0; vertical-align: middle; fill: var(--muted); stroke: var(--muted); stroke-width: 2.6; stroke-linecap: round; }
+.mode .pmnew { left: -5px; top: -10px; height: 24px; padding: 5px 9px 0; font-size: 14px; line-height: 14px; }
+.burst.ptopen { place-items: end center; padding-bottom: 5%; }
+.burst.ptopen span { font-size: 25px; color: #fff; -webkit-text-stroke: 1.6px var(--ink); text-shadow: 2px 2px 0 var(--ink); }
 
 /* a finished painting: yours over the original, stars and the average match */
 .dpair { flex: 1 1 0 !important; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 10px; container-type: size; }

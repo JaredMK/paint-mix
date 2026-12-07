@@ -9,7 +9,7 @@ mini-game in Tic Tac Chaos (its colour maths, scoring bands and table are copied
   it always needs the new paint. Between unlocks the targets get more involved (more paints, uneven amounts) and from
   level 8 the bowl holds 7, then 8 squirts. A target is always a recipe of the paints you have, so it can be mixed
   exactly. A player from before the unlocks keeps black and white.
-- **Paintings**: eight colouring-book pictures, from 8 colours to 20 (`src/paintings.js`: flat SVG shapes drawn by
+- **Paintings** (opens at Endless level 6): eight colouring-book pictures, from 8 colours to 20 (`src/paintings.js`: flat SVG shapes drawn by
   hand, each colour a recipe the bowl can make). One colour at a time: match it, and the paint you actually mixed is
   brushed into its part of the picture. Finished, your version sits beside the original with its average match and
   stars (70 / 85 / 92%). The gallery keeps your best version of each; a painting left part way waits where it was.
