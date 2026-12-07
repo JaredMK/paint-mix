@@ -9,7 +9,10 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 // The paints Endless mode unlocks on top of those five (src/endless.js): they mix by the same sum. PM_ALL is every paint
 // the mixer knows; a recipe may hold any of them.
 export const PM_EXTRA = ['m', 'c'];
-export const PM_ALL = PM_KEYS.concat(PM_EXTRA);
+export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
+// The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
+export const PM_EXHIBIT = ['p', 'i', 'v', 'e'];
+export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
   r: { name: 'Red', c: [226, 40, 70], s: 10 },
@@ -19,6 +22,12 @@ export const PM_PAINT = {
   w: { name: 'White', c: [250, 248, 242], s: 25 },
   m: { name: 'Magenta', c: [216, 46, 168], s: 10 },
   c: { name: 'Cyan', c: [20, 170, 214], s: 10 },
+  // Japanese woodblock prints: Prussian blue (the deep, clean blue of the 1830s), indigo (older, darker, greyer),
+  // vermilion (an orange red) and the cream of the paper, which is the prints' white.
+  p: { name: 'Prussian blue', c: [28, 66, 142], s: 10 },
+  i: { name: 'Indigo', c: [46, 54, 80], s: 9 },
+  v: { name: 'Vermilion', c: [222, 70, 42], s: 9 },
+  e: { name: 'Cream', c: [240, 227, 196], s: 34 },
 };
 const ksOf = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
 const KS = {}; for (const k of PM_ALL) KS[k] = PM_PAINT[k].c.map(ksOf);
