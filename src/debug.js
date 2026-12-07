@@ -149,7 +149,7 @@ function commit(screen) { const s = S(); if (screen) s.screen = screen; api.save
 function toLevel(lv, almost) {
   const s = S(); lv = Math.max(1, lv);
   s.xp = xpFor(lv) + (almost ? needAt(lv) - 1 : 0); s.round = null; s.unlock = null; s.recent = [];
-  s.must = lv <= LEVELS.length ? unlockAt(lv, s.own) : null;
+  { const k = lv <= LEVELS.length ? unlockAt(lv, s.own) : null; s.must = null; s.teach = k ? { k, i: 0, used: [] } : null; }
   close(); commit('play');
 }
 // A painting as far as its last colour, every colour before it mixed exactly.

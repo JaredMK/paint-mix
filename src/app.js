@@ -5,7 +5,7 @@
 // The debug tools (src/debug.js, hidden behind the stats screen) play on a test copy of the save.
 // Everything lives in localStorage; nothing goes over the network.
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
-import { EXACT, LEVELS, NEAR_WORD, UNLOCK, clampLv, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
+import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
@@ -25,9 +25,10 @@ const app = document.getElementById('app');
 const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {} });
 // Endless: e is the save's Endless format (2: the paints are unlocked on the way up; 3: the levels are earned with
 // points, xp, each costing more than the last, not counted in good mixes). own: paints a player has whatever their level. unlock: a paint just unlocked whose
-// moment has not been shown yet. must: the paint the next target has to hold. good: mixes of 85% or better, a stat now.
+// moment has not been shown yet. teach: the lesson a new paint brings, { k: the paint, i: the step to come, used: the paints it has met } (must: its
+// older form, the one next target that had to hold the paint). good: mixes of 85% or better, a stat now.
 // perfect: mixes of 95% or better; exact: those of 100%.
-const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, pt: freshPt() });
+const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt() });
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(saveKey(KEY)));
@@ -41,6 +42,9 @@ function load() {
       // A save from before the points earned the levels: the same level, as far along it as its good mixes were.
       if (!(s.e >= 3)) { out.xp = xpOfGood(out.good || 0); out.e = 3; }
       if (!(out.xp >= 0)) out.xp = 0;
+      if (out.must && !out.teach) out.teach = { k: out.must, i: 0, used: [] };
+      out.must = null;
+      if (out.teach && !(typeof out.teach === 'object' && PM_PAINT[out.teach.k] && out.teach.i >= 0 && Array.isArray(out.teach.used))) out.teach = null;
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
       return out;
     }
@@ -403,10 +407,12 @@ function toast(text, ms = 1600) { const t = document.createElement('div'); t.cla
 
 // ── Play ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 function startRound() {
-  const lv = level(), keys = paints(), t = newTarget(lv, keys, S.recent, S.must);
-  S.round = { target: t, seq: [], res: null, cap: LEVELS[clampLv(lv) - 1].cap, lv, keys };
+  const lv = level(), keys = paints(), L = S.teach && keys.includes(S.teach.k) && S.teach.i < LESSON.length ? S.teach : null;
+  // A paint just unlocked: its lesson's next small mix. Otherwise a target of the level's own.
+  const t = L ? lessonTarget(L.k, L.i, keys, L.used, S.recent) : newTarget(lv, keys, S.recent, null);
+  S.round = { target: { m: t.m, c: t.c }, seq: [], res: null, cap: LEVELS[clampLv(lv) - 1].cap, lv, keys };
   S.recent = [t.c].concat(S.recent).slice(0, 4);
-  S.must = null;
+  S.teach = L && L.i + 1 < LESSON.length ? { k: L.k, i: L.i + 1, used: L.used.concat(t.with.filter(x => !L.used.includes(x))) } : null;
   save();
 }
 function mix() {
@@ -437,7 +443,7 @@ function next() {
 // On from a new paint's moment: the first colour with it, its pot popping into the row.
 function got() {
   const k = S.unlock; if (!k || S.screen !== 'play') return;
-  S.unlock = null; S.must = k;
+  S.unlock = null; S.teach = { k, i: 0, used: [] };
   touch(); startRound(); haptic('good'); render({ pop: k });
 }
 // Endless from the start again (the stats screen, two taps): its progress goes; the paintings and the test week's
