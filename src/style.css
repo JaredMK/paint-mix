@@ -1,7 +1,7 @@
 /* Perfect Palette: the Print Shop look (flat inks, no outlines, a hard navy offset under everything raised, pale paint
    splashes on warm white), one-handed and portrait. */
 :root {
-  --bg: #faf7f0; --panel: #fffaf0; --panel-2: #ebe5d7; --ink: #1c2a4a; --muted: #68708a; --green: #3f8f5a; --gold: #f6bf1c; --red: #e2452b; --blue: #2a56c6;
+  --bg: #f0ede6; --panel: #fffaf0; --panel-2: #e5dfd1; --ink: #1c2a4a; --muted: #68708a; --green: #3f8f5a; --gold: #f6bf1c; --red: #e2452b; --blue: #2a56c6;
   --font-display: 'Titan One', 'Arial Black', sans-serif;
   --font-text: 'Karla', system-ui, sans-serif;
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
@@ -118,16 +118,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .pmlegend.k4 { gap: 4px; } .pmlegend.k4 .pmk { padding: 0 7px; font-size: 13.5px; }
 .pmk b { font-weight: 700; } .pmk.hit { background: var(--ink); color: #fff; }
 .pmk.hit.late { animation: pmhit .3s var(--t, 0ms) cubic-bezier(.3, 1.5, .5, 1) both; }
-/* Endless: a flame in each pill that keeps the streak, and a bracket under those pills that says so */
+/* Endless: a flame in each pill that keeps the streak, and the same flame by the Streak and Best counters in the top bar */
 .flame { flex: none; width: 10px; height: 12px; fill: #f08a1c; stroke: var(--ink); stroke-width: 1.1; stroke-linejoin: round; overflow: visible; }
 .pmk.hit .flame { stroke: #fff; stroke-width: .7; }
-.pmlegend.stk { height: 42px; align-items: flex-start; }
 .pmlegend.stk .pmk { gap: 2px; padding: 0 6px; }
-.pmgrp { position: relative; display: inline-flex; gap: 4px; height: 42px; }
-.pmbr { position: absolute; left: 10px; right: 10px; top: 27px; height: 7px; border: 2px solid var(--muted); border-top: 0; border-radius: 0 0 7px 7px; }
-.pmbr small { position: absolute; left: 50%; top: 0; translate: -50% 0; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; background: var(--bg); white-space: nowrap; font: 700 12.5px/14px var(--font-text); font-style: normal; color: var(--muted); letter-spacing: .01em; }
-.pmbr .flame { width: 8px; height: 10px; stroke-width: 1.2; }
-@media (max-width: 340px) { .pmlegend.stk, .pmgrp { gap: 3px; } .pmlegend.stk .pmk { padding: 0 5px; font-size: 13px; } }
+@media (max-width: 340px) { .pmlegend.stk { gap: 3px; } .pmlegend.stk .pmk { padding: 0 5px; font-size: 13px; } }
 @keyframes pmhit { from { background: #fff; color: var(--ink); transform: scale(1); } 60% { transform: scale(1.14); } to { transform: scale(1); } }
 .recipe { height: 22px; display: flex; justify-content: center; align-items: center; gap: 5px; font: 700 14px/1 var(--font-text); color: var(--muted); }
 .recipe i { width: 14px; height: 14px; border-radius: 50%; border: 0; }
@@ -337,6 +332,9 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .lvl b { padding-top: 0; }
 .lvbar { height: 11px; background: var(--panel-2); }
 .st { background: var(--panel-2); padding: 4px 8px 3px; }
+.st small { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.st small .flame { width: 8px; height: 10px; margin-top: -1px; }
+.st.hot .flame { fill: var(--red); }
 .st b { padding-top: 1px; }
 .pmsvg { background: var(--panel-2); box-shadow: none; border-radius: 18px; }
 .pmoff { fill: var(--ink); }
@@ -349,8 +347,6 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .pmk { background: var(--panel-2); } .pmk.hit { background: var(--ink); }
 @keyframes pmhit { from { background: var(--panel-2); color: var(--ink); transform: scale(1); } 60% { transform: scale(1.14); } to { transform: scale(1); } }
 .flame { stroke: none; } .pmk.hit .flame { stroke: none; }
-.pmbr small { background: none; top: 5px; }
-.pmbr { border-width: 0 0 2px; border-radius: 0; height: 4px; }
 .recipe i, .unldemo i, .xpot i { box-shadow: 1.5px 1.5px 0 var(--ink); }
 .pmpots { position: relative; padding-bottom: 9px; }
 .pmpots::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; border-radius: 4px; background: var(--ink); }
@@ -379,7 +375,9 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .tile { border-radius: 6px; padding: 7px 7px 8px; }
 .tile:nth-of-type(odd) { rotate: -1.2deg; } .tile:nth-of-type(even) { rotate: 1deg; }
 .galgrid { padding: 8px 12px 16px 8px; margin: 0 -6px; gap: 16px 14px; }
-.star path { fill: var(--panel-2); stroke: none; } .star.on path { fill: var(--gold); }
+/* a star not earned: pale with a dark edge, so it reads as empty on any background */
+.star path { fill: var(--panel); stroke: var(--muted); stroke-width: 1.7; } .star.on path { fill: var(--gold); stroke: none; }
+.stars.sm .star path, .xtxt small .star path { stroke-width: 2.4; } .stars.sm .star.on path, .xtxt small .star.on path { stroke: none; }
 .dscore .star.on, .tile .star.on { filter: drop-shadow(1.5px 1.5px 0 var(--ink)); }
 .dpair figcaption { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); padding: 0 9px; line-height: 22px; }
 .xcard { border-radius: 8px; }

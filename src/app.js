@@ -210,7 +210,7 @@ function playHtml(anim, justAdded, popKey) {
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="lvl"><b>Level ${lv}</b>${pips}</div>
-    <div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>Streak</small><b>${streak}</b></div><div class="st"><small>Best</small><b>${best}</b></div></div></div>`;
+    <div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = res && S.unlock ? S.unlock : null;                // this mix unlocked a paint: Next leads to its moment
   const newKey = unlockAt(r.lv, S.own), nx = nextUnlock(r.lv, S.own);
   const M = mixerParts(r, anim, { justAdded, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
@@ -223,14 +223,14 @@ function playHtml(anim, justAdded, popKey) {
 // What Endless and Paintings share round the table: the result's line, the bands' key, the target's recipe after a mix,
 // the pots and the buttons (o: note, a line for an empty bowl; nextLabel, nextCls; nextNow, Next usable while the result
 // plays; keys, the pots shown, the five where none are given; order, the recipe's dots in the pots' order; tag, a pot's flag by its paint;
-// ghost, a place after the pots; bands, a scoring key of its own whose first entry is the 100% a result marked `exact` earned: Endless's).
+// ghost, a place after the pots; noPts, no points said and no scoring key: Paintings, which goes by the match and the stars; bands, a scoring key of its own whose first entry is the 100% a result marked `exact` earned: Endless's).
 const FLAME = '<svg class="flame" viewBox="0 0 12 14" aria-hidden="true"><path d="M6.2.6c.5 2.3-.6 3.3-1.8 4.6C3.2 6.5 1.6 7.7 1.6 9.8a4.4 4.4 0 0 0 8.8 0c0-1.5-.6-2.6-1.3-3.5-.2 1-.7 1.6-1.4 1.9C8.3 5.6 7.9 2.5 6.2.6Z"/></svg>';
 function mixerParts(r, anim, o = {}) {
   const res = r.res, T = res ? times(res.m) : null;
   let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '';
   const list = o.bands || BANDS, hit = res && res.band >= 0 ? (o.bands ? (res.exact ? 0 : res.band + 1) : res.band) : -1;
   if (res) {
-    const band = hit >= 0 ? list[hit] : null, word = band ? `${band.word} +${res.pts}` : 'Miss';
+    const band = hit >= 0 ? list[hit] : null, word = band ? (o.noPts ? band.word : `${band.word} +${res.pts}`) : 'Miss';
     const pct = anim ? `<b class="cnt" data-delay="${T.side}" data-ms="${PMT.count}">${res.pct}</b>` : `<b>${res.pct}</b>`;
     line = `<p ${anim ? late('pmline ' + (res.pts ? 'ok' : 'no'), T.side) : `class="pmline ${res.pts ? 'ok' : 'no'}"`} role="status">${pct}% match <span ${anim ? late('pmtail', T.say) : 'class="pmtail"'}>· ${word}</span></p>`;
     const dots = seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('');
@@ -243,14 +243,11 @@ function mixerParts(r, anim, o = {}) {
   } else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
   const pk = res ? null : mixerPeek(r, seqOf(r.target.m, o.order), counts(r.seq));   // debug mode: the recipe, the match so far
   if (pk) { recipe = pk.recipe || recipe; line = pk.line || line; }
-  // Endless's key also says which matches keep the streak (GOOD or better): a flame in each of those pills and a bracket
-  // under them, "keeps streak". The pill under GOOD scores too but stays plain. Paintings has no streak, so its key has neither.
+  // Endless's key also says which matches keep the streak (GOOD or better): a flame in each of those pills, the same flame
+  // the Streak and Best counters carry in the top bar. The pill under GOOD scores too but stays plain. Paintings has no streak, so no flames.
   const keeps = b => !!o.bands && b.at >= GOOD;
-  const pill = (b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}>${keeps(b) ? FLAME : ''}<b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`;
-  const nKeep = list.filter(keeps).length;   // the bands run best first, so the ones that keep the streak lead the row
-  const key = nKeep
-    ? `<div class="pmlegend k${list.length} stk" aria-label="Scoring"><span class="pmgrp" aria-label="${GOOD}% or better keeps your streak">${list.slice(0, nKeep).map(pill).join('')}<i class="pmbr"><small>${FLAME}keeps streak</small></i></span>${list.slice(nKeep).map((b, i) => pill(b, i + nKeep)).join('')}</div>`
-    : `<div class="pmlegend k${list.length}" aria-label="Scoring">${list.map(pill).join('')}</div>`;
+  const pill = (b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}${keeps(b) ? ' title="Keeps your streak"' : ''}>${keeps(b) ? FLAME : ''}<b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`;
+  const key = o.noPts ? '' : `<div class="pmlegend k${list.length}${list.some(keeps) ? ' stk' : ''}" aria-label="${list.some(keeps) ? `Scoring: ${GOOD}% or better keeps your streak` : 'Scoring'}">${list.map(pill).join('')}</div>`;
   const m = counts(r.seq), can = !res && r.seq.length < r.cap;
   const keys = o.keys || PM_KEYS;
   const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}">${keys.map(k => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '')).join('')}${o.ghost || ''}</div>`;
@@ -335,7 +332,7 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
   const doneN = shown.length;
   const top = `<div class="top">${backBtn('room')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
     <button class="ptpeek${art ? ' on' : ''}" data-act="peek" aria-label="${art ? 'Back to the bowl' : 'The painting alone'}">${art ? ICON_PALETTE : ICON_ART}</button></div>`;
@@ -356,7 +353,7 @@ function doneHtml(anim) {
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   return `<div class="scr done${anim ? ' fresh' : ''}${p.ex ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div></div>
     <div class="dpair"><figure>${paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` })}<figcaption>Yours</figcaption></figure><figure>${paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` })}<figcaption>Original</figcaption></figure></div>
-    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${d.pts} of ${n * BANDS[0].pts} points · ${d.pcts.filter(x => x >= BANDS[0].at).length} perfect</p></div>
+    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${n} colours · ${d.pcts.filter(x => x >= BANDS[0].at).length} at ${BANDS[0].at}% or better</p></div>
     <div class="pmbtns three"><button class="big" data-act="room">${p.ex ? 'Exhibit' : 'Gallery'}</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
 }
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
@@ -489,7 +486,7 @@ function reset() {
 
 // ── Painting ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 const FILL = { wait: 380, ms: 850 };               // after the match has counted up: a beat, then the brush paints it in
-const PT_AUTO = 1500;                              // then the result stays this long and the next colour comes by itself
+const PT_AUTO = 1000;                              // then the result stays this long and the next colour comes by itself
 let autoWait = false;                              // the only timer pending is that wait (the views can still be swapped)
 function ptOpen(id, again) {
   const p = paintingOf(id); if (!p || (p.ex && !exhibitOpen(exhibitOf(p.ex), S.pt.done))) return;
