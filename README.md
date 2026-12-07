@@ -23,6 +23,12 @@ mini-game in Tic Tac Chaos (its colour maths, scoring bands and table are copied
 - Works offline once loaded (service worker), installs to the home screen. Progress, the round in progress and the
   test-week stats live in localStorage. Long-press the title on the home screen for the stats, "Copy as text" and
   "Start Endless over" (two taps; the paintings and the sessions' log stay).
+- Debug mode (`src/debug.js`), for testing: on the stats screen, tap the "Test stats" heading five times, or open
+  the page with `#debug`. Switched on, the game plays on a test copy of the save (a striped strip at the top says
+  so; tap it for the panel) and the real save is left alone: jump to any Endless level, see each colour's recipe
+  while mixing and tap it to fill the bowl, see the bowl's match as it fills, open every exhibit, skip a painting or
+  a whole room to its last colour, start the copy over as a new player. Only "Replace the real save with this test
+  copy" (two taps) writes the real save, and it keeps a backup that "Put back the real save" restores.
 
 Plain static files: open `index.html` through any web server. Deployed by GitHub Pages from `main`.
 When you change a file, bump `VERSION` in `sw.js` so installed copies pick it up.
