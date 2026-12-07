@@ -2,13 +2,16 @@
 // you got, next colour), Paintings (the same loop, each colour mixed painted into a picture: a gallery, the painting
 // under way, the finished one beside the original; then the exhibits, rooms of real art with pots of their own, each
 // opened by finishing the room before it) and a hidden stats screen for the test week (a long press on the title).
+// The debug tools (src/debug.js, hidden behind the stats screen) play on a test copy of the save.
 // Everything lives in localStorage; nothing goes over the network.
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
 import { EXACT, LEVELS, NEAR_WORD, UNLOCK, clampLv, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
-import { ALL_PAINTINGS, EXHIBITS, exhibitOf, exhibitOpen, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
+import { ALL_PAINTINGS, EXHIBITS, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
+import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 
 const KEY = 'paintmix.v1';
+const exhibitOpen = (x, done) => unlockAll() || exhibitEarned(x, done);   // debug mode can open every exhibit
 const SESSION_GAP = 10 * 60 * 1000;               // a new session after ten minutes away
 const HOLD_MS = 700;                               // the long press that opens the stats
 const app = document.getElementById('app');
@@ -27,7 +30,7 @@ const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, 
 const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, pt: freshPt() });
 function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY));
+    const s = JSON.parse(localStorage.getItem(saveKey(KEY)));
     if (s && s.v === 1) {
       const out = Object.assign(fresh(), s); out.pt = Object.assign(freshPt(), s.pt && typeof s.pt === 'object' ? s.pt : null);
       if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
@@ -46,7 +49,7 @@ function load() {
 }
 let S = load();
 let storeOk = true;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } }
+function save() { try { localStorage.setItem(saveKey(KEY), JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } }
 const level = () => levelOf(S.xp);
 // Endless's scoring key: the bands, with 100% on top of them and the name Perfect kept for it.
 const EBANDS = [EXACT, Object.assign({}, BANDS[0], { word: NEAR_WORD })].concat(BANDS.slice(1));
@@ -125,7 +128,7 @@ const LOGO = `<svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><circle
 
 // Paintings open at this Endless level (and stay open: a level is never lost). New: open and not tried yet.
 const PT_LEVEL = 6;
-const ptLocked = () => level() < PT_LEVEL;
+const ptLocked = () => !unlockAll() && level() < PT_LEVEL;                // debug mode can open it early
 const ptNew = () => !S.pt.colours && !S.pt.finished;
 const LOCKED = '<svg class="mlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
 function ptSub() {
@@ -212,6 +215,8 @@ function mixerParts(r, anim, o = {}) {
     if (live && res.exact) burst += `<div class="burst ace" style="--t:${t0}ms"><i class="bray"></i><div class="bdrops">${Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36 + 8}deg;--d:${(i % 5) * 40}ms;background:${rgb(res.c)}"></b>`).join('')}</div><span>${band.word}<small>100%</small></span></div>`;
     else if (live && res.band === 0) burst += `<div class="burst" style="--t:${t0}ms"><span>${band.word}</span></div>`;
   } else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
+  const pk = res ? null : mixerPeek(r, seqOf(r.target.m, o.order), counts(r.seq));   // debug mode: the recipe, the match so far
+  if (pk) { recipe = pk.recipe || recipe; line = pk.line || line; }
   const key = `<div class="pmlegend k${list.length}" aria-label="Scoring">${list.map((b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}><b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`).join('')}</div>`;
   const m = counts(r.seq), can = !res && r.seq.length < r.cap;
   const keys = o.keys || PM_KEYS;
@@ -536,6 +541,8 @@ const ACT = {
   add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap'); render({ justAdded: true }); },
   undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap'); render(); },
   clear: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq = []; peek = false; touch(); haptic('tap'); render(); },
+  // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
+  dbgfill: () => { const r = round(), p = S.screen === 'paint' ? paintingOf(S.pt.open) : null; if (!canFill() || !r || r.res || !r.target) return; r.seq = seqOf(r.target.m, (p && p.keys) || r.keys || PM_KEYS).slice(0, r.cap); peek = false; touch(); haptic('tap'); render(); },
   mix: () => (S.screen === 'paint' ? ptMix() : mix()),
   next: () => (S.screen === 'paint' ? ptNext() : next()),
   got,
@@ -573,4 +580,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 if (S.screen === 'stats') S.screen = 'home';
 touch();
 render();
+// The debug tools: handed the save in memory, a way to load the other save (the real one, or the test copy) and show
+// home, and the rooms of paintings.
+initDebug({
+  key: KEY, state: () => S, save, render,
+  reload: () => { S = load(); S.screen = 'home'; peek = false; card = false; render(); },
+  rooms: () => [{ id: '', name: 'the first paintings', paintings: PAINTINGS }].concat(EXHIBITS), painting: paintingOf,
+  locks: true, locked: x => !!x.id && !exhibitEarned(x, S.pt.done),
+});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
