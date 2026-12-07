@@ -335,14 +335,14 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, nextLabel: last ? 'Finish ›' : 'Next ›', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
   const doneN = shown.length;
   const top = `<div class="top">${backBtn('room')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
     <button class="ptpeek${art ? ' on' : ''}" data-act="peek" aria-label="${art ? 'Back to the bowl' : 'The painting alone'}">${art ? ICON_PALETTE : ICON_ART}</button></div>`;
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}</div>`
     : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded)}${M.burst}</div>`;
-  return `<div class="scr play paint" style="${M.vars}">${top}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
+  return `<div class="scr play paint" style="${M.vars};--pa:${PT_AUTO}ms">${top}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
 }
 
 // A finished painting: yours over the original, the average match and its stars. Just finished (S.pt.last) it is that
@@ -409,7 +409,7 @@ function statsHtml() {
 // ── Render ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 let peek = false;                                  // Paintings: the box swapped (the painting while mixing, the table after)
 function render(opts = {}) {
-  if (!opts.keepTimers) clearTimers();
+  if (!opts.keepTimers) { clearTimers(); autoWait = false; }
   if (PT_SCREENS.includes(S.screen) && ptLocked()) S.screen = 'home';      // Paintings: not before its level
   if (S.screen === 'play' && !S.round) startRound();
   if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
@@ -423,6 +423,8 @@ function render(opts = {}) {
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
+  // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
+  if (S.screen === 'paint' && !opts.anim && !opts.keepTimers && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO); }
 }
 function countUp() {
   app.querySelectorAll('.cnt').forEach(el => {
@@ -487,6 +489,8 @@ function reset() {
 
 // ── Painting ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 const FILL = { wait: 380, ms: 850 };               // after the match has counted up: a beat, then the brush paints it in
+const PT_AUTO = 1500;                              // then the result stays this long and the next colour comes by itself
+let autoWait = false;                              // the only timer pending is that wait (the views can still be swapped)
 function ptOpen(id, again) {
   const p = paintingOf(id); if (!p || (p.ex && !exhibitOpen(exhibitOf(p.ex), S.pt.done))) return;
   let r = S.pt.cur[id];
@@ -573,7 +577,7 @@ const ACT = {
   open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; go('done'); } else ptOpen(id); },
   again: () => ptOpen(S.pt.open, true),
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
-  peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || timers.length) return; peek = !peek; haptic('tap'); render(); },
+  peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
   add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap'); render({ justAdded: true }); },
   undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap'); render(); },
   clear: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq = []; peek = false; touch(); haptic('tap'); render(); },

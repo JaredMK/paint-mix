@@ -156,6 +156,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .pmbtns .big { height: 58px; }
 .pmgo { background: var(--ink); color: #fff; }
 .pmgo.next { background: var(--green); }
+.pmgo.next.auto { position: relative; overflow: hidden; }
+.pmgo.next.auto::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(255, 255, 255, .8); transform-origin: left; animation: ptauto var(--pa, 1500ms) linear both; }
+@keyframes ptauto { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .pmgo.next.gift { background: var(--gold); color: var(--ink); white-space: nowrap; font-size: 18px; padding-left: 4px; padding-right: 4px; }
 .pmgo.next.gift:not(:disabled) { animation: giftpulse 1s ease-in-out infinite; }
 @keyframes giftpulse { 50% { transform: scale(1.05); } }
