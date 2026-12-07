@@ -2,6 +2,8 @@
 // as flat shapes with brushwork and shading (paintings.js T and D: tones and details of the colour the player mixed).
 // Its pots: the five basics and yellow ochre, the old masters' earth.
 import { P, T, D, l, o } from './paintings.js';
+import { MS_STARRY } from './real-ms-starry.js';
+import { MS_SCREAM } from './real-ms-scream.js';
 import { dice, blob, line, edge, stroke, dab, oval, poly, box, strokes } from './artkit.js';
 
 const TAU = Math.PI * 2;
@@ -284,5 +286,9 @@ export const MASTERS = {
     pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', o: 'Ochre' },
     foot: 'Ochre is new here. A little of it in white makes skin and candlelight.',
   },
-  paintings: [starry(), scream(), pearl(), mona(), lilies()],
+  paintings: [
+    { id: 'ms-starry', name: 'Starry Night', cap: 7, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889', real: MS_STARRY,
+      names: ['Sky blue', 'Cypress', 'Night blue', 'Pale sky', 'Midnight', 'Star halo', 'Pale cloud', 'Dark green', 'Starlight', 'Grey green', 'Moon yellow', 'Green glow'] },
+    { id: 'ms-scream', name: 'The Scream', cap: 7, title: 'The Scream', by: 'Edvard Munch', year: '1893', real: MS_SCREAM,
+      names: ['Shadow', 'Dark earth', 'Dull earth', 'Red sky', 'Fjord green', 'Orange sky', 'Bridge brown', 'Pale yellow', 'Ochre', 'Rust', 'Brown'] }, pearl(), mona(), lilies()],
 };
