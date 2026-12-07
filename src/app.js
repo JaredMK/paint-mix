@@ -3,7 +3,7 @@
 // under way, the finished one beside the original) and a hidden stats screen for the test week (a long press on the title).
 // Everything lives in localStorage; nothing goes over the network.
 import { BANDS, GOOD, PMT, PM_ALL, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
-import { LEVELS, UNLOCK, clampLv, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
+import { EXACT, LEVELS, NEAR_WORD, UNLOCK, clampLv, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, PT_H, PT_W, paintingOf, paintingSvg } from './paintings.js';
 
 const KEY = 'paintmix.v1';
@@ -19,7 +19,8 @@ const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, 
 // Endless: e is the save's Endless format (2: the paints are unlocked on the way up; 3: the levels are earned with
 // points, xp, each costing more than the last, not counted in good mixes). own: paints a player has whatever their level. unlock: a paint just unlocked whose
 // moment has not been shown yet. must: the paint the next target has to hold. good: mixes of 85% or better, a stat now.
-const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, pt: freshPt() });
+// perfect: mixes of 95% or better; exact: those of 100%.
+const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, pt: freshPt() });
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -42,6 +43,8 @@ let S = load();
 let storeOk = true;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } }
 const level = () => levelOf(S.xp);
+// Endless's scoring key: the bands, with 100% on top of them and the name Perfect kept for it.
+const EBANDS = [EXACT, Object.assign({}, BANDS[0], { word: NEAR_WORD })].concat(BANDS.slice(1));
 const paints = () => paintsAt(level(), S.own);                  // Endless's pots, in their order
 
 // ── Sessions (the test week's numbers, kept on the phone) ────────────────────────────────────────────────────────────
@@ -64,7 +67,7 @@ function go(screen) { session(); S.screen = screen; peek = false; save(); render
 
 // ── Haptics: the Vibration API where there is one; on iPhone Safari (no Vibration API), the tick iOS 18 gives a switch
 // toggled by a tap. Silent wherever neither works. ───────────────────────────────────────────────────────────────────────
-const VIBE = { tap: 8, mix: 14, good: [18, 60, 18], perfect: [20, 50, 20, 50, 30], miss: 40 };
+const VIBE = { tap: 8, mix: 14, good: [18, 60, 18], perfect: [20, 50, 20, 50, 30], exact: [35, 45, 35, 45, 35, 45, 90], miss: 40 };
 function haptic(kind) {
   try {
     if (navigator.vibrate) { navigator.vibrate(VIBE[kind] || 8); return; }
@@ -74,6 +77,7 @@ function haptic(kind) {
 
 // ── Timers for a mix's animation (cleared when the screen changes) ───────────────────────────────────────────────────
 let timers = [];
+const LAND_MS = 60;                                           // a result is said, then lands (the top bar, Next) this much later
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 
@@ -167,29 +171,34 @@ function playHtml(anim, justAdded, popKey) {
     <div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>Streak</small><b>${streak}</b></div><div class="st"><small>Best</small><b>${best}</b></div></div></div>`;
   const gift = res && S.unlock ? S.unlock : null;                // this mix unlocked a paint: Next leads to its moment
   const newKey = unlockAt(r.lv, S.own), nx = nextUnlock(r.lv, S.own);
-  const M = mixerParts(r, anim, { justAdded, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
+  const M = mixerParts(r, anim, { justAdded, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
-  if (anim && res.lvUp) burst += `<div class="burst lv" style="--t:${T.say + (res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!</span></div>`;
+  if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!</span></div>`;
   return `<div class="scr play" style="${M.vars}">${topBar}<div class="pmbox">${table(r, anim, justAdded)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : ''}</div>`;
 }
 
 // What Endless and Paintings share round the table: the result's line, the bands' key, the target's recipe after a mix,
 // the pots and the buttons (o: note, a line for an empty bowl; nextLabel, nextCls; nextNow, Next usable while the result
-// plays; keys, the pots shown, the five where none are given; tag, a pot's flag by its paint; ghost, a place after the pots).
+// plays; keys, the pots shown, the five where none are given; tag, a pot's flag by its paint; ghost, a place after the pots;
+// bands, a scoring key of its own whose first entry is the 100% a result marked `exact` earned: Endless's).
 function mixerParts(r, anim, o = {}) {
   const res = r.res, T = res ? times(res.m) : null;
   let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '';
+  const list = o.bands || BANDS, hit = res && res.band >= 0 ? (o.bands ? (res.exact ? 0 : res.band + 1) : res.band) : -1;
   if (res) {
-    const band = res.band >= 0 ? BANDS[res.band] : null, word = band ? `${band.word} +${res.pts}` : 'Miss';
+    const band = hit >= 0 ? list[hit] : null, word = band ? `${band.word} +${res.pts}` : 'Miss';
     const pct = anim ? `<b class="cnt" data-delay="${T.side}" data-ms="${PMT.count}">${res.pct}</b>` : `<b>${res.pct}</b>`;
     line = `<p ${anim ? late('pmline ' + (res.pts ? 'ok' : 'no'), T.side) : `class="pmline ${res.pts ? 'ok' : 'no'}"`} role="status">${pct}% match <span ${anim ? late('pmtail', T.say) : 'class="pmtail"'}>· ${word}</span></p>`;
     const dots = seqOf(r.target.m).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('');
     recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${dots}</div>`;
-    if (anim && res.band === 0) burst += `<div class="burst" style="--t:${T.say}ms"><span>Perfect!</span></div>`;
+    // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
+    // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
+    const live = anim || res.fx, t0 = anim ? T.say : -LAND_MS;
+    if (live && res.exact) burst += `<div class="burst ace" style="--t:${t0}ms"><i class="bray"></i><div class="bdrops">${Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36 + 8}deg;--d:${(i % 5) * 40}ms;background:${rgb(res.c)}"></b>`).join('')}</div><span>${band.word}<small>100%</small></span></div>`;
+    else if (live && res.band === 0) burst += `<div class="burst" style="--t:${t0}ms"><span>${band.word}</span></div>`;
   } else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
-  const hit = res && res.pts ? res.band : -1;
-  const key = `<div class="pmlegend" aria-label="Scoring">${BANDS.map((b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}><b>${b.at}%+</b> = ${b.pts}</span>`).join('')}</div>`;
+  const key = `<div class="pmlegend k${list.length}" aria-label="Scoring">${list.map((b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}><b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`).join('')}</div>`;
   const m = counts(r.seq), can = !res && r.seq.length < r.cap;
   const keys = o.keys || PM_KEYS;
   const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}">${keys.map(k => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '')).join('')}${o.ghost || ''}</div>`;
@@ -261,7 +270,7 @@ function statsText() {
     'Paint Mix test stats',
     `Exported ${when(Date.now())}`,
     `Sessions ${S.sessions.length} · Endless: rounds ${S.rounds} · points ${S.points} · level ${level()} (${levelAt(S.xp).into} of ${levelAt(S.xp).need} points into it)`,
-    `Best streak ${S.best} · perfect matches ${S.perfect} · good (85%+) ${S.good} · average match ${avg(all)}%`,
+    `Best streak ${S.best} · perfect (100%) ${S.exact || 0} · 95%+ ${S.perfect} · good (85%+) ${S.good} · average match ${avg(all)}%`,
     `Paints ${paints().length} of ${PM_ALL.length}: ${paintNames(paints())}`,
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
     `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Paintings ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
@@ -325,19 +334,19 @@ function mix() {
   const r = S.round; if (!r || r.res || !r.seq.length) return;
   const s = session(), m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), lvBefore = level();
   const before = { xp: S.xp, streak: S.streak, best: S.best };
-  const good = sc.pct >= GOOD;
-  S.rounds++; S.points += sc.pts; S.xp += sc.pts; if (sc.band === 0) S.perfect++;
+  const good = sc.pct >= GOOD, exact = sc.pct >= EXACT.at, pts = exact ? EXACT.pts : sc.pts;
+  S.rounds++; S.points += pts; S.xp += pts; if (sc.band === 0) S.perfect++; if (exact) S.exact = (S.exact || 0) + 1;
   if (good) { S.good++; S.streak++; } else S.streak = 0;
   S.best = Math.max(S.best, S.streak);
-  s.rounds++; s.pts += sc.pts; s.scores.push(sc.pct); s.best = Math.max(s.best, S.streak);
+  s.rounds++; s.pts += pts; s.scores.push(sc.pct); s.best = Math.max(s.best, S.streak);
   const lvUp = level() > lvBefore ? level() : 0;
   if (lvUp) S.unlock = unlockAt(lvUp, S.own);                     // a new paint: its moment comes with Next
-  r.res = { m, c, pct: sc.pct, pts: sc.pts, band: sc.band, before, lvUp, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
+  r.res = { m, c, pct: sc.pct, pts, band: sc.band, exact, before, lvUp, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
   save();
   haptic('mix');
   render({ anim: true });
   const T = times(m);
-  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); }, T.say + 60);
+  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); }, T.say + LAND_MS);
 }
 function next() {
   const r = S.round; if (!r || !r.res) return;

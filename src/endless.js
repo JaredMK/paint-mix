@@ -26,6 +26,10 @@ export const LEVELS = [
 // Levels are earned with points: a mix's points (3, 2 or 1 by its band) fill the level's bar. Each level costs more than
 // the one before, 6 points to leave level 1 and 2 more for every level after, up to NEED_MAX, and the levels never end
 // (the recipes are as hard as they get from the last entry of LEVELS on).
+// Endless's own scoring on top of the bands: a match of 100% is worth EXACT.pts, and only it is called Perfect here
+// (95% and up without it: NEAR_WORD). Every target is a recipe the bowl can make, so 100% can always be had.
+export const EXACT = { at: 100, pts: 5, word: 'Perfect!' };
+export const NEAR_WORD = 'Excellent!';
 export const NEED_0 = 6, NEED_STEP = 2, NEED_MAX = 60;
 export const needAt = lv => Math.min(NEED_MAX, NEED_0 + NEED_STEP * (Math.max(1, lv) - 1));
 // Where a total of level points stands: { lv, into: points into that level, need: points the level takes }.
