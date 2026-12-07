@@ -3,7 +3,7 @@
 // under way, the finished one beside the original) and a hidden stats screen for the test week (a long press on the title).
 // Everything lives in localStorage; nothing goes over the network.
 import { BANDS, GOOD, PMT, PM_ALL, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
-import { LEVELS, PER_LEVEL, UNLOCK, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt } from './endless.js';
+import { LEVELS, UNLOCK, clampLv, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, PT_H, PT_W, paintingOf, paintingSvg } from './paintings.js';
 
 const KEY = 'paintmix.v1';
@@ -16,9 +16,10 @@ const app = document.getElementById('app');
 // colour so far, pcts, pts, seq, res }), done (each finished painting's best version: { cols, pcts, avg, pts, at, n times
 // painted }), last (the one just finished, for its result screen) and the mode's totals.
 const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0 });
-// Endless: e is the save's Endless format (2: the paints are unlocked on the way up). own: paints a player has whatever
-// their level. unlock: a paint just unlocked whose moment has not been shown yet. must: the paint the next target has to hold.
-const fresh = () => ({ v: 1, e: 2, screen: 'home', good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, pt: freshPt() });
+// Endless: e is the save's Endless format (2: the paints are unlocked on the way up; 3: the levels are earned with
+// points, xp, each costing more than the last, not counted in good mixes). own: paints a player has whatever their level. unlock: a paint just unlocked whose
+// moment has not been shown yet. must: the paint the next target has to hold. good: mixes of 85% or better, a stat now.
+const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, pt: freshPt() });
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -28,6 +29,9 @@ function load() {
       // white. A round left open keeps the five pots it was dealt for.
       if (!s.e) { out.own = s.rounds > 0 ? ['k', 'w'] : []; out.unlock = null; out.must = null; }
       if (!Array.isArray(out.own)) out.own = [];
+      // A save from before the points earned the levels: the same level, as far along it as its good mixes were.
+      if (!(s.e >= 3)) { out.xp = xpOfGood(out.good || 0); out.e = 3; }
+      if (!(out.xp >= 0)) out.xp = 0;
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
       return out;
     }
@@ -37,7 +41,7 @@ function load() {
 let S = load();
 let storeOk = true;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } }
-const level = () => levelOf(S.good);
+const level = () => levelOf(S.xp);
 const paints = () => paintsAt(level(), S.own);                  // Endless's pots, in their order
 
 // ── Sessions (the test week's numbers, kept on the phone) ────────────────────────────────────────────────────────────
@@ -149,9 +153,14 @@ function unlockHtml(k) {
 function playHtml(anim, justAdded, popKey) {
   const r = S.round, res = r.res, T = res ? times(res.m) : null;
   const before = res && anim ? res.before : null;               // the top bar keeps its old figures until the result lands
-  const good = before ? before.good : S.good, streak = before ? before.streak : S.streak, best = before ? before.best : S.best;
-  const lv = levelOf(good), maxed = lv >= LEVELS.length, done = good % PER_LEVEL;
-  const pips = maxed ? '<small>Top level</small>' : `<div class="pips" aria-label="${done} of ${PER_LEVEL} to the next level">${Array.from({ length: PER_LEVEL }, (_, i) => `<i${i < done ? ' class="on"' : ''}></i>`).join('')}</div>`;
+  const xp = before ? before.xp : S.xp, streak = before ? before.streak : S.streak, best = before ? before.best : S.best;
+  const at = levelAt(xp), lv = at.lv;
+  // The level's bar, as long as the level's points (a notch a point while they are few enough to tell apart). As a
+  // result lands (res.fx) it fills from where it was by the points just earned, through the top and on from empty where
+  // they reach the next level, and "+N" stands by it while the result shows.
+  const grew = !anim && res && res.fx && res.pts > 0, old = grew ? levelAt(res.before.xp) : at, pc = (n, of) => `${(100 * n / of).toFixed(2)}%`;
+  const plus = `<em class="lvplus${grew ? ' in' : ''}">${!anim && res && res.pts > 0 ? `+${res.pts}` : ''}</em>`;   // its room is always kept
+  const pips = `<div class="lvrow"><div class="lvbar${at.need <= 24 ? ' tk' : ''}${grew ? (res.lvUp ? ' grow up' : ' grow') : ''}" style="--n:${at.need};--from:${pc(old.into, old.need)};--to:${pc(at.into, at.need)}" role="img" aria-label="${at.into} of ${at.need} points to level ${lv + 1}"><i></i></div>${plus}</div>`;
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#161210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="lvl"><b>Level ${lv}</b>${pips}</div>
@@ -251,7 +260,7 @@ function statsText() {
   const lines = [
     'Paint Mix test stats',
     `Exported ${when(Date.now())}`,
-    `Sessions ${S.sessions.length} · Endless: rounds ${S.rounds} · points ${S.points} · level ${level()}`,
+    `Sessions ${S.sessions.length} · Endless: rounds ${S.rounds} · points ${S.points} · level ${level()} (${levelAt(S.xp).into} of ${levelAt(S.xp).need} points into it)`,
     `Best streak ${S.best} · perfect matches ${S.perfect} · good (85%+) ${S.good} · average match ${avg(all)}%`,
     `Paints ${paints().length} of ${PM_ALL.length}: ${paintNames(paints())}`,
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
@@ -307,7 +316,7 @@ function toast(text) { const t = document.createElement('div'); t.className = 't
 // ── Play ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 function startRound() {
   const lv = level(), keys = paints(), t = newTarget(lv, keys, S.recent, S.must);
-  S.round = { target: t, seq: [], res: null, cap: LEVELS[lv - 1].cap, lv, keys };
+  S.round = { target: t, seq: [], res: null, cap: LEVELS[clampLv(lv) - 1].cap, lv, keys };
   S.recent = [t.c].concat(S.recent).slice(0, 4);
   S.must = null;
   save();
@@ -315,24 +324,24 @@ function startRound() {
 function mix() {
   const r = S.round; if (!r || r.res || !r.seq.length) return;
   const s = session(), m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), lvBefore = level();
-  const before = { good: S.good, streak: S.streak, best: S.best };
+  const before = { xp: S.xp, streak: S.streak, best: S.best };
   const good = sc.pct >= GOOD;
-  S.rounds++; S.points += sc.pts; if (sc.band === 0) S.perfect++;
+  S.rounds++; S.points += sc.pts; S.xp += sc.pts; if (sc.band === 0) S.perfect++;
   if (good) { S.good++; S.streak++; } else S.streak = 0;
   S.best = Math.max(S.best, S.streak);
   s.rounds++; s.pts += sc.pts; s.scores.push(sc.pct); s.best = Math.max(s.best, S.streak);
   const lvUp = level() > lvBefore ? level() : 0;
   if (lvUp) S.unlock = unlockAt(lvUp, S.own);                     // a new paint: its moment comes with Next
-  r.res = { m, c, pct: sc.pct, pts: sc.pts, band: sc.band, before, lvUp, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
+  r.res = { m, c, pct: sc.pct, pts: sc.pts, band: sc.band, before, lvUp, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
   save();
   haptic('mix');
   render({ anim: true });
   const T = times(m);
-  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true }); r.res.flash = ''; save(); }, T.say + 60);
+  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); }, T.say + 60);
 }
 function next() {
   const r = S.round; if (!r || !r.res) return;
-  r.res.flash = '';
+  r.res.flash = ''; r.res.fx = 0;
   if (S.unlock) { r.gift = true; touch(); haptic('perfect'); render(); return; }
   touch(); startRound(); render();
 }
