@@ -1,10 +1,12 @@
 // Paint Mix: the app. Home, Endless (Tic Tac Chaos's Paint Mix loop: squirt paint into the bowl, Mix, see how near
 // you got, next colour), Paintings (the same loop, each colour mixed painted into a picture: a gallery, the painting
-// under way, the finished one beside the original) and a hidden stats screen for the test week (a long press on the title).
+// under way, the finished one beside the original; then the exhibits, rooms of real art with pots of their own, each
+// opened by finishing the room before it) and a hidden stats screen for the test week (a long press on the title).
 // Everything lives in localStorage; nothing goes over the network.
-import { BANDS, GOOD, PMT, PM_ALL, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
+import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
 import { EXACT, LEVELS, NEAR_WORD, UNLOCK, clampLv, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
-import { PAINTINGS, PT_H, PT_W, paintingOf, paintingSvg } from './paintings.js';
+import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
+import { ALL_PAINTINGS, EXHIBITS, exhibitOf, exhibitOpen, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
 
 const KEY = 'paintmix.v1';
 const SESSION_GAP = 10 * 60 * 1000;               // a new session after ten minutes away
@@ -14,8 +16,10 @@ const app = document.getElementById('app');
 // ── State ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // pt is Paintings: open (the painting on screen), cur (each painting under way, by id: { cols: the paint mixed for each
 // colour so far, pcts, pts, seq, res }), done (each finished painting's best version: { cols, pcts, avg, pts, at, n times
-// painted }), last (the one just finished, for its result screen) and the mode's totals.
-const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0 });
+// painted }), last (the one just finished, for its result screen) and the mode's totals. room: the exhibit on screen (its
+// id). seen: the exhibits whose opening card has been read. An exhibit's paintings are kept in cur and done by their ids
+// like any other, so a save from before the exhibits needs nothing done to it.
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {} });
 // Endless: e is the save's Endless format (2: the paints are unlocked on the way up; 3: the levels are earned with
 // points, xp, each costing more than the last, not counted in good mixes). own: paints a player has whatever their level. unlock: a paint just unlocked whose
 // moment has not been shown yet. must: the paint the next target has to hold. good: mixes of 85% or better, a stat now.
@@ -26,6 +30,7 @@ function load() {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && s.v === 1) {
       const out = Object.assign(fresh(), s); out.pt = Object.assign(freshPt(), s.pt && typeof s.pt === 'object' ? s.pt : null);
+      if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
       // A save from before the unlocks: all its progress stands, and a player who has mixed in Endless keeps black and
       // white. A round left open keeps the five pots it was dealt for.
       if (!s.e) { out.own = s.rounds > 0 ? ['k', 'w'] : []; out.unlock = null; out.must = null; }
@@ -50,7 +55,7 @@ const paints = () => paintsAt(level(), S.own);                  // Endless's pot
 // ── Sessions (the test week's numbers, kept on the phone) ────────────────────────────────────────────────────────────
 // A session also keeps the time spent in each mode (te Endless, tp Paintings: the time between two touches, a minute
 // at most, goes to the mode on screen) and what was painted (p: { n colours, scores, done paintings }).
-const PT_SCREENS = ['gallery', 'paint', 'done'];
+const PT_SCREENS = ['gallery', 'exhibit', 'paint', 'done'];
 function session() {
   const now = Date.now(); let s = S.sessions[S.sessions.length - 1];
   if (!s || now - s.last > SESSION_GAP) { s = { start: now, last: now, rounds: 0, pts: 0, scores: [], best: 0, lv: level() }; S.sessions.push(s); if (S.sessions.length > 300) S.sessions.shift(); }
@@ -63,7 +68,7 @@ function session() {
 }
 function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
-function go(screen) { session(); S.screen = screen; peek = false; save(); render(); }
+function go(screen) { session(); S.screen = screen; peek = false; card = false; save(); render(); }
 
 // ── Haptics: the Vibration API where there is one; on iPhone Safari (no Vibration API), the tick iOS 18 gives a switch
 // toggled by a tap. Silent wherever neither works. ───────────────────────────────────────────────────────────────────────
@@ -84,7 +89,7 @@ const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 // ── Drawing helpers ────────────────────────────────────────────────────────────────────────────────────────────────────
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const counts = seq => { const m = {}; for (const k of PM_ALL) m[k] = 0; for (const k of seq) m[k]++; return m; };
-const seqOf = m => { const out = []; for (const k of PM_ALL) for (let i = 0; i < (m[k] || 0); i++) out.push(k); return out; };
+const seqOf = (m, order = PM_ALL) => { const out = []; for (const k of order) for (let i = 0; i < (m[k] || 0); i++) out.push(k); return out; };
 const BOWL = { x: 147, y: 62, rim: 47, r: 39 };
 const CHIP = { x: 12, y: 12, w: 78, h: 100, strip: 24, rx: 9 };
 function slot(i, n) { const a = i * 2.39996, d = n <= 1 ? 0 : 10.5 * Math.sqrt(i + 0.25); return [BOWL.x + Math.cos(a) * d, BOWL.y + Math.sin(a) * d, n <= 3 ? 12 : n <= 5 ? 10.5 : 9.5]; }
@@ -121,6 +126,10 @@ const LOGO = `<svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><circle
 function ptSub() {
   const p = paintingOf(S.pt.open), r = p && S.pt.cur[p.id], done = PAINTINGS.filter(q => S.pt.done[q.id]).length;
   if (r && r.cols.length) return `${p.name} · ${Math.min(r.cols.length + (r.res ? 0 : 1), p.colors.length)} of ${p.colors.length}`;
+  // the starter paintings all done: the exhibit to go on with (the first one open with something left to paint)
+  const x = done === PAINTINGS.length ? EXHIBITS.find(e => exhibitOpen(e, S.pt.done) && e.paintings.some(q => !S.pt.done[q.id])) : null;
+  if (x) { const n = x.paintings.filter(q => S.pt.done[q.id]).length; return n ? `${x.name} · ${n} of ${x.paintings.length}` : `New exhibit: ${x.name}`; }
+  if (done === PAINTINGS.length) return `${ALL_PAINTINGS.filter(q => S.pt.done[q.id]).length} of ${ALL_PAINTINGS.length} painted`;
   return done ? `${done} of ${PAINTINGS.length} painted` : 'Colour them in';
 }
 function homeHtml() {
@@ -180,8 +189,8 @@ function playHtml(anim, justAdded, popKey) {
 
 // What Endless and Paintings share round the table: the result's line, the bands' key, the target's recipe after a mix,
 // the pots and the buttons (o: note, a line for an empty bowl; nextLabel, nextCls; nextNow, Next usable while the result
-// plays; keys, the pots shown, the five where none are given; tag, a pot's flag by its paint; ghost, a place after the pots;
-// bands, a scoring key of its own whose first entry is the 100% a result marked `exact` earned: Endless's).
+// plays; keys, the pots shown, the five where none are given; order, the recipe's dots in the pots' order; tag, a pot's flag by its paint;
+// ghost, a place after the pots; bands, a scoring key of its own whose first entry is the 100% a result marked `exact` earned: Endless's).
 function mixerParts(r, anim, o = {}) {
   const res = r.res, T = res ? times(res.m) : null;
   let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '';
@@ -190,7 +199,7 @@ function mixerParts(r, anim, o = {}) {
     const band = hit >= 0 ? list[hit] : null, word = band ? `${band.word} +${res.pts}` : 'Miss';
     const pct = anim ? `<b class="cnt" data-delay="${T.side}" data-ms="${PMT.count}">${res.pct}</b>` : `<b>${res.pct}</b>`;
     line = `<p ${anim ? late('pmline ' + (res.pts ? 'ok' : 'no'), T.side) : `class="pmline ${res.pts ? 'ok' : 'no'}"`} role="status">${pct}% match <span ${anim ? late('pmtail', T.say) : 'class="pmtail"'}>· ${word}</span></p>`;
-    const dots = seqOf(r.target.m).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('');
+    const dots = seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('');
     recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${dots}</div>`;
     // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
     // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
@@ -217,17 +226,57 @@ const avgOf = a => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.lengt
 const backBtn = act => `<button class="back" data-act="${act}" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#161210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`;
 const ptRound = () => (paintingOf(S.pt.open) ? S.pt.cur[S.pt.open] || null : null);
 // The round's target and bowl, from the painting (worked out on the way in, never trusted from the save).
-function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.colors.length - 1), k = p.colors[i]; r.target = { m: k.m, c: k.c }; r.cap = p.cap; }
+function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.colors.length - 1), k = p.colors[i]; r.target = { m: k.m, c: k.c }; r.cap = p.cap; r.keys = p.keys; }
 
+// A painting's tile in a gallery.
+function tile(p) {
+  const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;
+  const cols = under ? r.cols : d ? d.cols : [];
+  const sub = under ? `<small>${r.cols.length} of ${n}${d ? ` · best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${p.by ? `${p.by} · ` : ''}${n} colours</small>`;
+  return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
+}
+const LOCK = '<svg class="xlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
+// An exhibit's card in the gallery: its cover, its name and how far along it is; locked, what opens it.
+function exhibitCard(x) {
+  const open = exhibitOpen(x, S.pt.done), cover = paintingOf(x.cover) || x.paintings[0], n = x.paintings.length;
+  const done = x.paintings.filter(p => S.pt.done[p.id]).length, need = neededFor(x), got = need.filter(p => S.pt.done[p.id]).length;
+  const d = S.pt.done[cover.id], r = S.pt.cur[cover.id];
+  const art = paintingSvg(cover, open ? (r && r.cols.length ? r.cols : d ? d.cols : []) : [], { cls: 'thumb', label: x.long });
+  const fresh = open && !S.pt.seen[x.id];
+  const st = x.paintings.reduce((t, p) => t + (S.pt.done[p.id] ? starsOf(S.pt.done[p.id].avg) : 0), 0);
+  const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `Paint ${x.after ? `the ${exhibitOf(x.after).name}` : `all ${need.length} paintings`} to open`;
+  const bar = open ? '' : `<div class="ptbar" aria-label="${got} of ${need.length}"><i style="width:${Math.round(got / need.length * 100)}%"></i></div><small class="xgot">${got} of ${need.length}</small>`;
+  return `<button class="xcard${open ? '' : ' locked'}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b><small>${sub}</small>${bar}</span>${fresh ? '<i class="pmnew">New</i>' : ''}</button>`;
+}
+// The gallery: the starter paintings, and the exhibits (above them once one is open, a locked one waiting below).
 function galleryHtml() {
   const done = PAINTINGS.filter(p => S.pt.done[p.id]).length;
-  const tiles = PAINTINGS.map(p => {
-    const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;
-    const cols = under ? r.cols : d ? d.cols : [];
-    const sub = under ? `<small>${r.cols.length} of ${n}${d ? ` · best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${n} colours</small>`;
-    return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
-  }).join('');
-  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Paintings</b><small>${done ? `${done} of ${PAINTINGS.length} painted` : 'Pick one to colour in'}</small></div></div><div class="galgrid scroll">${tiles}</div></div>`;
+  const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), shut = EXHIBITS.filter(x => !exhibitOpen(x, S.pt.done));
+  const head = t => `<h3 class="galh">${t}</h3>`;
+  const body = (open.length ? head('Exhibits') + open.map(exhibitCard).join('') + head('First paintings') : '') + PAINTINGS.map(tile).join('') + (shut.length ? head(open.length ? 'Next exhibit' : 'Exhibits') + shut.map(exhibitCard).join('') : '');
+  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Paintings</b><small>${done ? `${done} of ${PAINTINGS.length} painted` : 'Pick one to colour in'}</small></div></div><div class="galgrid scroll">${body}</div></div>`;
+}
+
+// An exhibit's room: its paintings, and (the first time in, or from the "i" at the top) its card: what this art is and
+// the paints it was made with, which are the pots here.
+let card = false;                                  // the card reopened from the room
+function exhibitCardHtml(x) {
+  const pots = x.keys.map(k => `<span class="xpot"><i style="background:${rgb(PM_PAINT[k].c)}"></i>${(x.card.pots && x.card.pots[k]) || PM_PAINT[k].name}</span>`).join('');
+  return `<div class="unl xin" role="dialog" aria-label="${x.long}"><div class="unlcard">
+    <p class="xinw">${S.pt.seen[x.id] ? 'Exhibit' : 'New exhibit'}</p>
+    <p class="xinh">${x.long}</p>
+    <p class="xind">${x.when} · ${x.who}</p>
+    <p class="xinsay">${x.card.say}</p>
+    <div class="xpots">${pots}</div>
+    <p class="xinsay sm">${x.card.foot}</p>
+    <button class="big pmgo next" data-act="exgo">${S.pt.seen[x.id] ? `Back to the ${x.noun}s` : `See the ${x.noun}s ›`}</button>
+  </div></div>`;
+}
+function exhibitHtml() {
+  const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
+  const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#161210"/><path d="M12 10.5v9" fill="none" stroke="#161210" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
+  return `<div class="scr gal room"><div class="top">${backBtn('gallery')}<div class="lvl"><b>${x.name}</b><small>${done ? `${done} of ${n} painted` : x.when}</small></div>${info}</div>
+    <div class="galgrid scroll">${x.paintings.map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
 }
 
 // A painting under way. The box shows the table (the colour to match, the bowl) while mixing, then the painting with the
@@ -238,9 +287,9 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, nextLabel: last ? 'Finish ›' : 'Next ›', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, nextLabel: last ? 'Finish ›' : 'Next ›', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
   const doneN = shown.length;
-  const top = `<div class="top">${backBtn('gallery')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
+  const top = `<div class="top">${backBtn('room')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
     <button class="ptpeek${art ? ' on' : ''}" data-act="peek" aria-label="${art ? 'Show the bowl' : 'Show the painting'}">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'tiny' })}</button></div>`;
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}</div>`
@@ -252,14 +301,26 @@ function paintHtml(o = {}) {
 // version; opened from the gallery, the best one kept.
 function doneHtml(anim) {
   const p = paintingOf(S.pt.open), L = S.pt.last && S.pt.last.id === p.id ? S.pt.last : null, d = L || S.pt.done[p.id], best = S.pt.done[p.id];
-  const n = p.colors.length, st = starsOf(d.avg), nxt = PAINTINGS.find(q => q.id !== p.id && !S.pt.done[q.id]);
+  const n = p.colors.length, st = starsOf(d.avg), nx = nextStop(p), gift = nx && nx.x && !S.pt.seen[nx.x.id];
   const note = L ? (L.first ? 'Finished!' : L.best ? 'New best!' : `Best ${best.avg}%`) : `Painted ${best.n} time${best.n === 1 ? '' : 's'}`;
   const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
-  return `<div class="scr done${anim ? ' fresh' : ''}"><div class="top">${backBtn('gallery')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div></div>
+  const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : 'Next ›'}</button>`;
+  const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
+  return `<div class="scr done${anim ? ' fresh' : ''}${p.ex ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div></div>
     <div class="dpair"><figure>${paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` })}<figcaption>Yours</figcaption></figure><figure>${paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` })}<figcaption>Original</figcaption></figure></div>
-    <div class="dscore">${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${d.pts} of ${n * BANDS[0].pts} points · ${d.pcts.filter(x => x >= BANDS[0].at).length} perfect</p></div>
-    <div class="pmbtns three"><button class="big" data-act="gallery">Gallery</button><button class="big" data-act="again">Again</button><button class="big pmgo next" data-act="nextpt"${nxt ? '' : ' disabled'}>Next ›</button></div></div>`;
+    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${d.pts} of ${n * BANDS[0].pts} points · ${d.pcts.filter(x => x >= BANDS[0].at).length} perfect</p></div>
+    <div class="pmbtns three"><button class="big" data-act="room">${p.ex ? 'Exhibit' : 'Gallery'}</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
 }
+// Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
+// { x } an open exhibit with something left to paint (the ones this room opens first); else nothing.
+function nextStop(p) {
+  const q = roomOf(p).find(o => o.id !== p.id && !S.pt.done[o.id]); if (q) return { p: q };
+  const left = x => exhibitOpen(x, S.pt.done) && x.id !== p.ex && x.paintings.some(o => !S.pt.done[o.id]);
+  const x = opensAfter(p.ex).find(left) || EXHIBITS.find(left);
+  return x ? { x } : null;
+}
+// Back to the room a painting hangs in.
+function toRoom() { const p = paintingOf(S.pt.open); if (p && p.ex) { S.pt.room = p.ex; go('exhibit'); } else go('gallery'); }
 
 function statsText() {
   const d = t => new Date(t);
@@ -271,13 +332,13 @@ function statsText() {
     `Exported ${when(Date.now())}`,
     `Sessions ${S.sessions.length} · Endless: rounds ${S.rounds} · points ${S.points} · level ${level()} (${levelAt(S.xp).into} of ${levelAt(S.xp).need} points into it)`,
     `Best streak ${S.best} · perfect (100%) ${S.exact || 0} · 95%+ ${S.perfect} · good (85%+) ${S.good} · average match ${avg(all)}%`,
-    `Paints ${paints().length} of ${PM_ALL.length}: ${paintNames(paints())}`,
+    `Paints ${paints().length} of ${PM_ENDLESS.length}: ${paintNames(paints())}`,
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
     `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Paintings ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
     '',
-    `Paintings: ${S.pt.finished} finished (${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length} different) · ${S.pt.colours} colours mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
+    `Paintings: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colours} colours mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
   ];
-  PAINTINGS.forEach(p => {
+  ALL_PAINTINGS.forEach(p => {
     const d = S.pt.done[p.id], r = S.pt.cur[p.id], bits = [];
     if (d) bits.push(`painted ${d.n}x, best ${d.avg}% (${starsOf(d.avg)} stars, ${d.pts} of ${p.colors.length * BANDS[0].pts} pts)`);
     if (r && r.cols.length) bits.push(`under way ${r.cols.length} of ${p.colors.length}`);
@@ -302,14 +363,16 @@ let peek = false;                                  // Paintings: the box swapped
 function render(opts = {}) {
   if (!opts.keepTimers) clearTimers();
   if (S.screen === 'play' && !S.round) startRound();
-  if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(); if (r) ptTarget(p, r); else S.screen = 'gallery'; }
+  if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
   if (S.screen === 'done' && !(paintingOf(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
-  const keep = S.screen === 'gallery' && app.querySelector('.galgrid') ? app.querySelector('.galgrid').scrollTop : 0;
+  if (S.screen === 'exhibit' && !(exhibitOf(S.pt.room) && exhibitOpen(exhibitOf(S.pt.room), S.pt.done))) S.screen = 'gallery';
+  const was = app.querySelector('.galgrid'), keep = was && was.dataset.scr === S.screen + (S.screen === 'exhibit' ? S.pt.room : '') ? was.scrollTop : 0;
   if (S.screen !== 'stats') resetArmed = false;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
-    : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : homeHtml();
+    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : homeHtml();
   if (opts.anim) countUp();
-  if (keep) app.querySelector('.galgrid').scrollTop = keep;
+  const grid = app.querySelector('.galgrid');
+  if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
 }
 function countUp() {
@@ -373,10 +436,10 @@ function reset() {
 // ── Painting ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 const FILL = { wait: 380, ms: 850 };               // after the match has counted up: a beat, then the brush paints it in
 function ptOpen(id, again) {
-  const p = paintingOf(id); if (!p) return;
+  const p = paintingOf(id); if (!p || (p.ex && !exhibitOpen(exhibitOf(p.ex), S.pt.done))) return;
   let r = S.pt.cur[id];
   if (again || !r || !Array.isArray(r.cols) || r.cols.length > p.colors.length) r = S.pt.cur[id] = { cols: [], pcts: [], pts: 0, seq: [], res: null };
-  session(); S.pt.open = id; S.pt.last = null; S.screen = 'paint'; peek = false; save(); render();
+  session(); S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; S.screen = 'paint'; peek = false; card = false; save(); render();
 }
 function ptMix() {
   const p = paintingOf(S.pt.open), r = ptRound(); if (!p || !r || r.res || !r.seq.length || r.cols.length >= p.colors.length) return;
@@ -445,9 +508,18 @@ const ACT = {
   play: () => go('play'),
   home: () => go('home'),
   gallery: () => go('gallery'),
-  open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; go('done'); } else ptOpen(id); },
+  room: toRoom,
+  // An exhibit's card in the gallery: into its room (its opening card first, the first time), or what it still needs.
+  exhibit: el => {
+    const x = exhibitOf(el.dataset.v); if (!x) return;
+    if (!exhibitOpen(x, S.pt.done)) { const need = neededFor(x), left = need.filter(p => !S.pt.done[p.id]).length; haptic('miss'); toast(`${left} more painting${left === 1 ? '' : 's'} to go`); return; }
+    S.pt.room = x.id; haptic('tap'); go('exhibit');
+  },
+  exinfo: () => { if (S.screen !== 'exhibit') return; card = true; haptic('tap'); render(); },
+  exgo: () => { const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return; S.pt.seen[x.id] = true; card = false; touch(); haptic('good'); render(); },
+  open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; go('done'); } else ptOpen(id); },
   again: () => ptOpen(S.pt.open, true),
-  nextpt: () => { const n = PAINTINGS.find(q => q.id !== S.pt.open && !S.pt.done[q.id]); if (n) ptOpen(n.id); },
+  nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || timers.length) return; peek = !peek; haptic('tap'); render(); },
   add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap'); render({ justAdded: true }); },
   undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap'); render(); },

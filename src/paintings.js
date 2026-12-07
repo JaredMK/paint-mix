@@ -2,33 +2,33 @@
 // outlines on a 200 by 150 canvas, in drawing order (back to front). Every shape belongs to one of the painting's colours,
 // and every colour is a recipe the bowl can really make (never more squirts than the painting's bowl holds), so a
 // perfect match is always possible. A painting starts as line art and each colour mixed fills its shapes.
-import { PM_KEYS, emptyRecipe, paintMix, paintSum } from './mix.js';
+import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintSum } from './mix.js';
 
 export const PAPER = '#f6efdf';                   // bare canvas (a shade off white, so white paint shows)
 export const PT_W = 200, PT_H = 150;
 
 // ── Shapes: [colour key, an SVG element with no fill] ────────────────────────────────────────────────────────────────
-const n1 = v => +(+v).toFixed(1);
-const P = (c, d) => [c, `<path d="${d}"/>`];
-const C = (c, cx, cy, r) => [c, `<circle cx="${cx}" cy="${cy}" r="${r}"/>`];
-const E = (c, cx, cy, rx, ry, rot) => [c, `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"${rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : ''}/>`];
-const R = (c, x, y, w, h, rx) => [c, `<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx ? ` rx="${rx}"` : ''}/>`];
-const G = (c, pts) => [c, `<polygon points="${pts}"/>`];
+export const n1 = v => +(+v).toFixed(1);
+export const P = (c, d) => [c, `<path d="${d}"/>`];
+export const C = (c, cx, cy, r) => [c, `<circle cx="${cx}" cy="${cy}" r="${r}"/>`];
+export const E = (c, cx, cy, rx, ry, rot) => [c, `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"${rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : ''}/>`];
+export const R = (c, x, y, w, h, rx) => [c, `<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx ? ` rx="${rx}"` : ''}/>`];
+export const G = (c, pts) => [c, `<polygon points="${pts}"/>`];
 
 // A cloud sitting on a flat base: its left end, its base line, its width and height.
-const cloud = (x, y, w, h) => `M${x} ${y}Q${x} ${n1(y - h * .55)} ${n1(x + w * .2)} ${n1(y - h * .55)}Q${n1(x + w * .28)} ${n1(y - h)} ${n1(x + w * .5)} ${n1(y - h * .85)}Q${n1(x + w * .7)} ${n1(y - h * 1.05)} ${n1(x + w * .8)} ${n1(y - h * .55)}Q${x + w} ${n1(y - h * .55)} ${x + w} ${y}Z`;
+export const cloud = (x, y, w, h) => `M${x} ${y}Q${x} ${n1(y - h * .55)} ${n1(x + w * .2)} ${n1(y - h * .55)}Q${n1(x + w * .28)} ${n1(y - h)} ${n1(x + w * .5)} ${n1(y - h * .85)}Q${n1(x + w * .7)} ${n1(y - h * 1.05)} ${n1(x + w * .8)} ${n1(y - h * .55)}Q${x + w} ${n1(y - h * .55)} ${x + w} ${y}Z`;
 // A pine: its middle, its tip, its base line, its half width (three tiers).
-const pine = (cx, ty, by, hw) => { const h = by - ty, a = ty + h * .36, b = ty + h * .68, q = [[0, ty], [.45, a], [.2, a], [.75, b], [.35, b], [1, by]]; return 'M' + q.map(([k, y]) => `${n1(cx + hw * k)} ${n1(y)}`).concat(q.slice(1).reverse().map(([k, y]) => `${n1(cx - hw * k)} ${n1(y)}`)).join('L') + 'Z'; };
+export const pine = (cx, ty, by, hw) => { const h = by - ty, a = ty + h * .36, b = ty + h * .68, q = [[0, ty], [.45, a], [.2, a], [.75, b], [.35, b], [1, by]]; return 'M' + q.map(([k, y]) => `${n1(cx + hw * k)} ${n1(y)}`).concat(q.slice(1).reverse().map(([k, y]) => `${n1(cx - hw * k)} ${n1(y)}`)).join('L') + 'Z'; };
 // A ring of petals round a middle: inner and outer radius, how many.
-const petals = (cx, cy, r1, r2, n, rot = 0) => { let d = ''; for (let i = 0; i < n; i++) { const a = rot + i * 2 * Math.PI / n, w = Math.PI / n * 1.05, p = (r, t) => `${n1(cx + r * Math.cos(t))} ${n1(cy + r * Math.sin(t))}`; d += `M${p(r1, a - w)}Q${p(r2 * .95, a - w * .75)} ${p(r2, a)}Q${p(r2 * .95, a + w * .75)} ${p(r1, a + w)}Z`; } return d; };
+export const petals = (cx, cy, r1, r2, n, rot = 0) => { let d = ''; for (let i = 0; i < n; i++) { const a = rot + i * 2 * Math.PI / n, w = Math.PI / n * 1.05, p = (r, t) => `${n1(cx + r * Math.cos(t))} ${n1(cy + r * Math.sin(t))}`; d += `M${p(r1, a - w)}Q${p(r2 * .95, a - w * .75)} ${p(r2, a)}Q${p(r2 * .95, a + w * .75)} ${p(r1, a + w)}Z`; } return d; };
 // A star's points.
-const star = (cx, cy, r1, r2, n, rot = -Math.PI / 2) => Array.from({ length: n * 2 }, (_, i) => { const a = rot + i * Math.PI / n, r = i % 2 ? r2 : r1; return `${n1(cx + r * Math.cos(a))},${n1(cy + r * Math.sin(a))}`; }).join(' ');
+export const star = (cx, cy, r1, r2, n, rot = -Math.PI / 2) => Array.from({ length: n * 2 }, (_, i) => { const a = rot + i * Math.PI / n, r = i % 2 ? r2 : r1; return `${n1(cx + r * Math.cos(a))},${n1(cy + r * Math.sin(a))}`; }).join(' ');
 // A leaf from its stalk end to its tip, w wide.
-const leaf = (x1, y1, x2, y2, w) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L * w, ny = (x2 - x1) / L * w; return `M${x1} ${y1}Q${n1(mx + nx)} ${n1(my + ny)} ${x2} ${y2}Q${n1(mx - nx)} ${n1(my - ny)} ${x1} ${y1}Z`; };
+export const leaf = (x1, y1, x2, y2, w) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L * w, ny = (x2 - x1) / L * w; return `M${x1} ${y1}Q${n1(mx + nx)} ${n1(my + ny)} ${x2} ${y2}Q${n1(mx - nx)} ${n1(my - ny)} ${x1} ${y1}Z`; };
 
 // Ink details drawn over the paint: lines (l), dots (o).
-const l = d => `<path d="${d}"/>`;
-const o = (cx, cy, r = 1.6) => `<circle class="dot" cx="${cx}" cy="${cy}" r="${r}"/>`;
+export const l = d => `<path d="${d}"/>`;
+export const o = (cx, cy, r = 1.6) => `<circle class="dot" cx="${cx}" cy="${cy}" r="${r}"/>`;
 
 // ── The paintings, easiest first ─────────────────────────────────────────────────────────────────────────────────────
 const RAW = [
@@ -207,14 +207,17 @@ const RAW = [
 ];
 
 // ── Built once: each colour's recipe and the colour it mixes to ──────────────────────────────────────────────────────
-const recipe = s => { const m = emptyRecipe(); s.replace(/([rybkw])(\d)/g, (_, k, n) => { m[k] = +n; }); return m; };
-export const PAINTINGS = RAW.map(p => {
+const RECIPE = new RegExp(`([${PM_ALL.join('')}])(\\d)`, 'g');
+const recipe = s => { const m = emptyRecipe(); s.replace(RECIPE, (_, k, n) => { m[k] = +n; }); return m; };
+// A painting from its drawing. `more` is what an exhibit adds (src/exhibits.js): keys (its pots, in their order; the five
+// where none are given) and ex (the exhibit's id). by, year and title are a print's own credits.
+export function buildPainting(p, more = {}) {
   const keys = p.colors.map(c => c[0]);
   const colors = p.colors.map(([, name, rec]) => { const m = recipe(rec); return { name, m, c: paintMix(m), n: paintSum(m) }; });
   const shapes = p.shapes.map(([k, el]) => { const i = keys.indexOf(k); if (i < 0) throw new Error(`${p.id}: no colour ${k}`); return [i, el]; });
-  return { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink };
-});
-export const paintingOf = id => PAINTINGS.find(p => p.id === id) || null;
+  return { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, by: p.by || '', year: p.year || '', title: p.title || '' };
+}
+export const PAINTINGS = RAW.map(p => buildPainting(p));
 export const PM_ORDER = PM_KEYS;
 
 // ── Drawing ───────────────────────────────────────────────────────────────────────────────────────────────────────────
