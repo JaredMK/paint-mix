@@ -203,6 +203,7 @@ function playHtml(anim, justAdded, popKey) {
 // the pots and the buttons (o: note, a line for an empty bowl; nextLabel, nextCls; nextNow, Next usable while the result
 // plays; keys, the pots shown, the five where none are given; order, the recipe's dots in the pots' order; tag, a pot's flag by its paint;
 // ghost, a place after the pots; bands, a scoring key of its own whose first entry is the 100% a result marked `exact` earned: Endless's).
+const FLAME = '<svg class="flame" viewBox="0 0 12 14" aria-hidden="true"><path d="M6.2.6c.5 2.3-.6 3.3-1.8 4.6C3.2 6.5 1.6 7.7 1.6 9.8a4.4 4.4 0 0 0 8.8 0c0-1.5-.6-2.6-1.3-3.5-.2 1-.7 1.6-1.4 1.9C8.3 5.6 7.9 2.5 6.2.6Z"/></svg>';
 function mixerParts(r, anim, o = {}) {
   const res = r.res, T = res ? times(res.m) : null;
   let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '';
@@ -221,7 +222,14 @@ function mixerParts(r, anim, o = {}) {
   } else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
   const pk = res ? null : mixerPeek(r, seqOf(r.target.m, o.order), counts(r.seq));   // debug mode: the recipe, the match so far
   if (pk) { recipe = pk.recipe || recipe; line = pk.line || line; }
-  const key = `<div class="pmlegend k${list.length}" aria-label="Scoring">${list.map((b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}><b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`).join('')}</div>`;
+  // Endless's key also says which matches keep the streak (GOOD or better): a flame in each of those pills and a bracket
+  // under them, "keeps streak". The pill under GOOD scores too but stays plain. Paintings has no streak, so its key has neither.
+  const keeps = b => !!o.bands && b.at >= GOOD;
+  const pill = (b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}>${keeps(b) ? FLAME : ''}<b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`;
+  const nKeep = list.filter(keeps).length;   // the bands run best first, so the ones that keep the streak lead the row
+  const key = nKeep
+    ? `<div class="pmlegend k${list.length} stk" aria-label="Scoring"><span class="pmgrp" aria-label="${GOOD}% or better keeps your streak">${list.slice(0, nKeep).map(pill).join('')}<i class="pmbr"><small>${FLAME}keeps streak</small></i></span>${list.slice(nKeep).map((b, i) => pill(b, i + nKeep)).join('')}</div>`
+    : `<div class="pmlegend k${list.length}" aria-label="Scoring">${list.map(pill).join('')}</div>`;
   const m = counts(r.seq), can = !res && r.seq.length < r.cap;
   const keys = o.keys || PM_KEYS;
   const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}">${keys.map(k => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '')).join('')}${o.ghost || ''}</div>`;
