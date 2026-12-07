@@ -207,8 +207,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .mode.alt.locked:active { translate: none; }
 .mlock { width: 24px; height: 24px; margin: -4px 7px 0 0; vertical-align: middle; fill: var(--muted); stroke: var(--muted); stroke-width: 2.6; stroke-linecap: round; }
 .mode .pmnew { left: -5px; top: -10px; height: 24px; padding: 5px 9px 0; font-size: 14px; line-height: 14px; }
-.burst.ptopen { place-items: end center; padding-bottom: 5%; }
-.burst.ptopen span { font-size: 25px; color: #fff; -webkit-text-stroke: 1.6px var(--ink); text-shadow: 2px 2px 0 var(--ink); }
 
 /* a finished painting: yours over the original, stars and the average match */
 .dpair { flex: 1 1 0 !important; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 10px; container-type: size; }
@@ -232,6 +230,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .stats pre { flex: 1 1 0 !important; min-height: 0; margin: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 10px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; -webkit-user-select: text; user-select: text; touch-action: pan-y; }
 .stats .row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
 .reset { height: 44px; border: 2px dashed var(--muted); border-radius: 12px; background: transparent; color: var(--muted); font: 700 15px/1 var(--font-text); cursor: pointer; }
-.toast { position: fixed; left: 50%; bottom: calc(var(--sab) + 90px); translate: -50% 0; padding: 8px 16px 6px; border: 2.5px solid var(--ink); border-radius: 999px; background: #f6c21b; font: 400 18px/1 var(--font-display); animation: appear .2s ease-out; z-index: 5; }
+.toast { position: fixed; left: 50%; bottom: calc(var(--sab) + 90px); translate: -50% 0; padding: 8px 16px 6px; border: 2.5px solid var(--ink); border-radius: 999px; background: #f6c21b; font: 400 18px/1 var(--font-display); animation: appear .2s ease-out; z-index: 5; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; } .ptcur { animation: none !important; stroke-dasharray: 4 3; } .pmpot.ghost.ready, .pmgo.next.gift, .unlrays { animation: none !important; } }

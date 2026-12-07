@@ -167,7 +167,6 @@ function playHtml(anim, justAdded, popKey) {
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (anim && res.lvUp) burst += `<div class="burst lv" style="--t:${T.say + (res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!</span></div>`;
-  if (anim && res.lvUp === PT_LEVEL) burst += `<div class="burst ptopen" style="--t:${T.say + (res.band === 0 ? 1000 : 150) + 250}ms"><span>Paintings unlocked!</span></div>`;
   return `<div class="scr play" style="${M.vars}">${topBar}<div class="pmbox">${table(r, anim, justAdded)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : ''}</div>`;
 }
 
@@ -314,7 +313,7 @@ function countUp() {
     requestAnimationFrame(step);
   });
 }
-function toast(text) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 1600); }
+function toast(text, ms = 1600) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 
 // ── Play ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 function startRound() {
@@ -341,6 +340,7 @@ function mix() {
   render({ anim: true });
   const T = times(m);
   later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true }); r.res.flash = ''; save(); }, T.say + 60);
+  if (lvUp === PT_LEVEL) later(() => toast('Paintings unlocked!', 2600), T.say + 900);
 }
 function next() {
   const r = S.round; if (!r || !r.res) return;
