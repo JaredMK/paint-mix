@@ -230,9 +230,9 @@ export function paintingSvg(p, cols, opts = {}) {
   let body = '';
   for (const [i, el] of p.shapes) {
     const c = cols[i];
-    if (i === fill && c) body += el.replace('/>', ` fill="${PAPER}"/>`) + el.replace('/>', ` fill="${rgb(c)}" mask="url(#ptmask)" class="ptnew"/>`);
+    if (i === fill && c) body += el.replace('/>', ` fill="${PAPER}"/>`) + el.replace('/>', ` fill="${rgb(c)}" mask="url(#ptmask)" stroke="${rgb(c)}" class="ptnew"/>`);
     else if (i === cur && !c) body += el.replace('/>', ` fill="${PAPER}" class="ptcur"/>`);
-    else body += el.replace('/>', ` fill="${c ? rgb(c) : PAPER}"/>`);
+    else body += el.replace('/>', c ? ` fill="${rgb(c)}" stroke="${rgb(c)}" class="pton"/>` : ` fill="${PAPER}"/>`);
   }
   const defs = fill >= 0 ? `<defs><mask id="ptmask" maskUnits="userSpaceOnUse" x="-10" y="-10" width="${PT_W + 20}" height="${PT_H + 20}"><path id="ptbrush" d="" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>` : '';
   return `<svg class="ptsvg ${cls}" viewBox="0 0 ${PT_W} ${PT_H}" role="img" aria-label="${label}"${cur >= 0 ? ` style="--tc:${rgb(p.colors[cur].c)}"` : ''}>${defs}<rect x="-2" y="-2" width="${PT_W + 4}" height="${PT_H + 4}" fill="${PAPER}"/><g class="ptshapes">${body}</g><g class="ptink">${p.ink}</g>${fill >= 0 ? '<g id="ptbr" class="ptbr" style="display:none"><path class="ptbrh" d="M2 -2L15 -15"/><path class="ptbrt" d="M0 0Q-1 -5 3 -6Q7 -7 6 -3Q5 1 0 0Z"/></g>' : ''}</svg>`;
