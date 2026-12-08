@@ -11,3 +11,6 @@ ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 ios/App/App/public/
 ios/App/App/capacitor.config.json
 ios/App/App/config.xml
+
+# Made by `cap sync` (a link into node_modules). Committed, it broke the GitHub Pages build: the link points nowhere there.
+ios/App/CapApp-SPM/symlinks/
