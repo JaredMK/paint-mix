@@ -324,8 +324,11 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .jar svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(3px 3px 0 var(--ink)); }
 .jar:active { translate: 0 3px; }
 .plank { display: block; height: 10px; margin-top: 2px; border-radius: 5px; background: var(--ink); }
-.pmband { fill: var(--ink); } .pmlid { fill: var(--ink); opacity: .16; }
-.pmdot { stroke: var(--panel); stroke-width: 1.6; }
+.pmband { fill: var(--panel); } .pmlid { fill: var(--ink); opacity: .16; }
+.pmdot { stroke: var(--ink); stroke-width: 1.6; }
+/* a dark tin (black): a slate shadow and a pale rim on its lid, so its shape and its round top show */
+svg.dk .pmlid { fill: var(--panel); opacity: .45; }
+.jar svg.dk { filter: drop-shadow(3px 3px 0 #8d95ab); } .pmpot svg.dk { filter: drop-shadow(2.5px 2.5px 0 #8d95ab); } .unltin svg.dk { filter: drop-shadow(4px 4px 0 #8d95ab); }
 .pmsh { fill: none; stroke: var(--panel); stroke-width: 2.5; stroke-linecap: round; opacity: .7; }
 .mode { background: var(--red); color: var(--panel); box-shadow: 5px 5px 0 var(--ink); padding: 6px 12px; }
 .mode.alt { background: var(--blue); color: var(--panel); box-shadow: 5px 5px 0 var(--ink); }

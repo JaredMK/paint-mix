@@ -108,7 +108,9 @@ function times(m) { const mixAt = paintSum(m) * PMT.drop + PMT.pre, col = mixAt 
 const late = (cls, t) => `class="${cls} late" style="--t:${Math.round(t)}ms"`;
 
 // A jar of paint: its label is a navy band with a dot of the paint ringed in white, so the white jar's label reads too.
-const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"><path d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z" fill="${c}"/><rect class="pmband" x="6" y="31" width="44" height="14"/><circle class="pmdot" cx="28" cy="38" r="4" fill="${c}"/><ellipse cx="28" cy="20" rx="22" ry="10" fill="${c}"/><ellipse class="pmlid" cx="28" cy="20" rx="22" ry="10"/><ellipse cx="28" cy="19" rx="17" ry="6.5" fill="${c}"/><path class="pmsh" d="M17 17q5-3 12-3"/></svg>`;
+// A tin of paint. A dark paint (black) gets the class dk: its shadow and its lid's rim go pale, or neither would show.
+const darkPaint = c => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(c); return !!m && (0.3 * m[1] + 0.59 * m[2] + 0.11 * m[3]) < 70; };
+const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' class="dk"' : ''}><path d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z" fill="${c}"/><rect class="pmband" x="6" y="31" width="44" height="14"/><circle class="pmdot" cx="28" cy="38" r="4" fill="${c}"/><ellipse cx="28" cy="20" rx="22" ry="10" fill="${c}"/><ellipse class="pmlid" cx="28" cy="20" rx="22" ry="10"/><ellipse cx="28" cy="19" rx="17" ry="6.5" fill="${c}"/><path class="pmsh" d="M17 17q5-3 12-3"/></svg>`;
 // A pot. tag 'new': the paint this level unlocked (a NEW flag); 'pop': the same, on its first showing (it pops in).
 const pot = (k, n, on, tag) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}">${tin(rgb(PM_PAINT[k].c))}${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i></button>`;
 // The place of the next paint to come: a blank tin and the level that unlocks it (`ready`: it has just been reached).
