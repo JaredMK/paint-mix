@@ -18,7 +18,7 @@ mini-game in Tic Tac Chaos (its colour maths, scoring bands and table are copied
 - **Exhibits**: rooms of real art in the gallery, opened by finishing the eight paintings. The first is Japanese
   woodblock prints (`src/exhibit-woodblock.js`): six simplified redrawings of public-domain prints by Hokusai and
   Hiroshige, drawn by hand in the paintings' style (no scans). An exhibit brings its own six pots, the pigments of
-  the prints (vermilion, yellow, Prussian blue, indigo, black ink and the cream of the paper; the new ones are in
+  the prints (bengara red, beni rose, yellow, Prussian blue, indigo and the cream of the paper; the new ones are in
   `src/mix.js`, `PM_EXHIBIT`), and opens with a card about them. To add an exhibit: a file like the woodblock one
   (`id`, names, `keys` for its pots, a `card`, its `paintings`, and `after`, the exhibit that must be finished
   first, none for the starters), listed in `src/exhibits.js` and in `sw.js`.
