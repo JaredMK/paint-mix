@@ -279,10 +279,10 @@ function lilies() {
 }
 
 export const MASTERS = {
-  id: 'masters', name: 'Masterpieces', long: 'Masterpieces: famous paintings', when: '1503 to 1899', who: 'Leonardo to Monet', noun: 'painting',
+  id: 'masters', name: 'Masterpieces', long: 'Masterpieces: famous paintings', when: '1889 to 1893', who: 'Van Gogh and Munch', noun: 'painting',
   cover: 'ms-starry', keys: ['r', 'y', 'b', 'k', 'w', 'o'], after: null,
   card: {
-    say: 'Five paintings most people know on sight, redrawn for mixing. The old masters ground their own colours from earth and stone. One of the oldest is <b>ochre</b>, a golden clay that warms skin, sand and lamplight.',
+    say: 'Paintings most people know on sight, built from the paintings themselves: you mix the colours, the brushwork is the painter's own. The old masters ground their own colours from earth and stone. One of the oldest is <b>ochre</b>, a golden clay that warms skin, sand and lamplight.',
     pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', o: 'Ochre' },
     foot: 'Ochre is new here. A little of it in white makes skin and candlelight.',
   },
@@ -290,5 +290,7 @@ export const MASTERS = {
     { id: 'ms-starry', name: 'Starry Night', cap: 7, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889', real: MS_STARRY,
       names: ['Sky blue', 'Cypress', 'Night blue', 'Pale sky', 'Midnight', 'Star halo', 'Pale cloud', 'Dark green', 'Starlight', 'Grey green', 'Moon yellow', 'Green glow'] },
     { id: 'ms-scream', name: 'The Scream', cap: 7, title: 'The Scream', by: 'Edvard Munch', year: '1893', real: MS_SCREAM,
-      names: ['Shadow', 'Dark earth', 'Dull earth', 'Red sky', 'Fjord green', 'Orange sky', 'Bridge brown', 'Pale yellow', 'Ochre', 'Rust', 'Brown'] }, pearl(), mona(), lilies()],
+      names: ['Shadow', 'Dark earth', 'Dull earth', 'Red sky', 'Fjord green', 'Orange sky', 'Bridge brown', 'Pale yellow', 'Ochre', 'Rust', 'Brown'] },
+    // pearl(), mona() and lilies() below are the hand-drawn versions: held back until they are redone from the paintings.
+  ],
 };
