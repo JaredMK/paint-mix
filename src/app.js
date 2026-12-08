@@ -9,6 +9,7 @@ import { WORDMARK } from './wordmark.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
+import { prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 
 const KEY = 'paintmix.v1';
@@ -345,6 +346,8 @@ function paintHtml(o = {}) {
   return `<div class="scr play paint" style="${M.vars};--pa:${PT_AUTO}ms">${top}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
 }
 
+// The finished screen's Share button (top right): the iPhone share icon, a box with an arrow out of it, and the word.
+const SHARE_BTN = `<button class="back share" data-act="share" aria-label="Share this painting"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H16"/></svg><span>Share</span></button>`;
 // A finished painting: yours over the original, the average match and its stars. Just finished (S.pt.last) it is that
 // version; opened from the gallery, the best one kept.
 function doneHtml(anim) {
@@ -354,9 +357,12 @@ function doneHtml(anim) {
   const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
   const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : 'Next ›'}</button>`;
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
-  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div></div>
-    <div class="dpair"><figure>${paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` })}<figcaption>Yours</figcaption></figure><figure>${paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` })}<figcaption>Original</figcaption></figure></div>
-    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${n} colours · ${d.pcts.filter(x => x >= BANDS[0].at).length} at ${BANDS[0].at}% or better</p></div>
+  const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
+  const line = `${n} colours · ${d.pcts.filter(x => x >= BANDS[0].at).length} at ${BANDS[0].at}% or better`;
+  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, avg: d.avg, line, wordmark: WORDMARK });
+  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div>${SHARE_BTN}</div>
+    <div class="dpair"><figure>${yours}<figcaption>Yours</figcaption></figure><figure>${orig}<figcaption>Original</figcaption></figure></div>
+    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${line}</p></div>
     <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
 }
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
@@ -576,6 +582,11 @@ const ACT = {
   exgo: () => { const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return; S.pt.seen[x.id] = true; card = false; touch(); haptic('good'); render(); },
   open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; go('done'); } else ptOpen(id); },
   again: () => ptOpen(S.pt.open, true),
+  share: async () => {
+    if (S.screen !== 'done') return; haptic('tap');
+    const r = await shareNow();
+    if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
+  },
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
   add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap'); render({ justAdded: true }); },

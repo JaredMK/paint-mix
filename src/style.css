@@ -391,3 +391,8 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .ptshapes.real .ptbare { opacity: .9; stroke: var(--ink); stroke-width: .45; stroke-dasharray: none; }
 .ptshapes.real .pton, .ptshapes.real .ptnew { stroke-width: .3; }
 .ptsvg.tiny .ptshapes.real .ptbare, .ptsvg.thumb .ptshapes.real .ptbare { stroke-width: .25; }
+
+/* The finished painting's Share button, top right: the share icon over the word */
+.back.share { width: auto; min-width: 60px; padding: 0 10px; display: flex; gap: 5px; font: 400 15px/1 var(--font-display); letter-spacing: .03em; color: var(--ink); }
+.back.share svg { width: 20px; height: 20px; flex: none; }
+.back.share:active { box-shadow: none; translate: 3px 3px; }
