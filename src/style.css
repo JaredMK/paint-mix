@@ -385,3 +385,9 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .xlock { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); }
 .xcard.locked { border: 2px dashed var(--muted); }
 .stats pre { background: var(--panel); box-shadow: 4px 4px 0 var(--ink); }
+
+/* A real painting (paintings.js paintingSvg): its own blending group; bare regions thin dashed outlines over a ghost of the picture */
+.ptshapes.real { isolation: isolate; }
+.ptshapes.real .ptbare { opacity: .9; stroke: var(--ink); stroke-width: .45; stroke-dasharray: none; }
+.ptshapes.real .pton, .ptshapes.real .ptnew { stroke-width: .3; }
+.ptsvg.tiny .ptshapes.real .ptbare, .ptsvg.thumb .ptshapes.real .ptbare { stroke-width: .25; }

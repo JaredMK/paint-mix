@@ -5,8 +5,10 @@
 // is the id of the exhibit that has to be finished first; none: the starter paintings.
 import { PAINTINGS, buildPainting } from './paintings.js';
 import { WOODBLOCK } from './exhibit-woodblock.js';
+import { MASTERS } from './exhibit-masters.js';
+// Storybook Classics and Holidays (exhibit-storybook.js, exhibit-holidays.js) wait to be redone from real pictures.
 
-const RAW = [WOODBLOCK];
+const RAW = [WOODBLOCK, MASTERS];
 
 export const EXHIBITS = RAW.map(x => Object.assign({}, x, { after: x.after || null, paintings: x.paintings.map(p => buildPainting(p, { keys: x.keys, ex: x.id })) }));
 export const ALL_PAINTINGS = PAINTINGS.concat(...EXHIBITS.map(x => x.paintings));

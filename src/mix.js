@@ -11,7 +11,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'e'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'e', 'o', 'g'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
@@ -28,6 +28,10 @@ export const PM_PAINT = {
   i: { name: 'Indigo', c: [46, 54, 80], s: 9 },
   v: { name: 'Vermilion', c: [222, 70, 42], s: 9 },
   e: { name: 'Cream', c: [240, 227, 196], s: 34 },
+  // The old masters' earth: yellow ochre, the warm clay that makes skin, stone, straw and old gold.
+  o: { name: 'Ochre', c: [206, 150, 66], s: 12 },
+  // Storybook printers' green: emerald, brighter than any blue and yellow will mix.
+  g: { name: 'Emerald', c: [24, 150, 98], s: 10 },
 };
 const ksOf = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
 const KS = {}; for (const k of PM_ALL) KS[k] = PM_PAINT[k].c.map(ksOf);
