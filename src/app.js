@@ -358,11 +358,10 @@ function doneHtml(anim) {
   const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : 'Next ›'}</button>`;
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
-  const line = `${n} colours · ${d.pcts.filter(x => x >= BANDS[0].at).length} at ${BANDS[0].at}% or better`;
-  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, avg: d.avg, line, wordmark: WORDMARK });
+  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, avg: d.avg, wordmark: WORDMARK });
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div>${SHARE_BTN}</div>
-    <div class="dpair"><figure>${yours}<figcaption>Yours</figcaption></figure><figure>${orig}<figcaption>Original</figcaption></figure></div>
-    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${line}</p></div>
+    <div class="dpair"><figure class="frame">${yours}<figcaption>Yours</figcaption></figure><figure class="frame">${orig}<figcaption>Original</figcaption></figure></div>
+    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p></div>
     <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
 }
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
