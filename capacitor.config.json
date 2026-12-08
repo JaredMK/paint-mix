@@ -1,0 +1,10 @@
+{
+  "appId": "com.jarheadlabs.perfectpalette",
+  "appName": "Perfect Palette",
+  "webDir": "_app",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "App",
+    "backgroundColor": "#f0ede6"
+  }
+}

@@ -6,6 +6,8 @@
 // sheet straight from a tap, and the wait for the pictures to load could use that up. So a tap shares the PNG made
 // beforehand; only if it is not ready yet does the tap wait for it (and if the sheet then refuses, the next tap works).
 
+import { APP_STORE_URL, nativeShareFile } from './platform.js';
+
 const W = 1600, H = 900;                               // the card, in pixels (16:9: two 4:3 paintings side by side)
 const PAD = 56, GAP = 60;                              // the margin round the card and the gap between the frames
 const F = 38;                                          // a gilt frame's width
@@ -157,7 +159,9 @@ export async function shareNow() {
   if (!made) return 'failed';
   const { data } = made, file = await made.file;
   if (!file) return 'failed';
-  const text = `I painted ${data.name} in Perfect Palette: ${data.avg}% match, ${data.stars} of 3 stars`;
+  const text = `I painted ${data.name} in Perfect Palette: ${data.avg}% match, ${data.stars} of 3 stars` + (APP_STORE_URL ? ` ${APP_STORE_URL}` : '');
+  const native = await nativeShareFile(file, text);           // the app: the system share sheet (src/platform.js)
+  if (native) return native;
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: data.name, text }); return 'shared'; }
     catch (e) { return e && e.name === 'AbortError' ? 'cancelled' : e && e.name === 'NotAllowedError' ? 'again' : 'failed'; }
