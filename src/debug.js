@@ -109,6 +109,9 @@ function html() {
       <h4>Endless: level ${at.lv} · ${at.into} of ${at.need} points · ${keys.length} paints</h4>
       <div class="dbglv">${lvs}</div>
       <div class="dbgrow">${act('lvdown', '−1')}${act('lvup', '+1')}${act('almost', '1 point from level up')}</div>
+      <h4>Brushes ${s.econ ? `${s.econ.unlimited ? '∞' : s.econ.b} · coins ${s.econ.coins}` : ''}</h4>
+      <div class="dbgrow">${act('brush0', 'None')}${act('brush1', '1 left')}${act('brushes', 'Full set')}</div>
+      <div class="dbgrow">${act('coins0', '0 coins')}${act('coins', '+100')}${act('unlim', s.econ && s.econ.unlimited ? 'Unlimited: on' : 'Unlimited: off')}</div>
       <h4>While mixing</h4>
       ${sw('recipe', 'Show the recipe (tap it to fill the bowl)')}
       ${sw('live', 'Show the bowl’s match as it fills')}
@@ -184,6 +187,13 @@ const DO = {
   lv: v => toLevel(+v),
   lvup: () => toLevel(levelAt(S().xp).lv + 1),
   lvdown: () => toLevel(levelAt(S().xp).lv - 1),
+  // Brushes and coins (src/econ.js): a wallet to test the out card, the refill and the exhibits bought early with.
+  brush0: () => { const e = S().econ; e.b = 0; e.at = Date.now(); commit(); },
+  brush1: () => { const e = S().econ; e.b = 1; e.at = Date.now(); commit(); },
+  brushes: () => { const e = S().econ; e.b = 10; e.at = Date.now(); commit(); },
+  coins0: () => { S().econ.coins = 0; commit(); },
+  coins: () => { S().econ.coins += 100; commit(); },
+  unlim: () => { const e = S().econ; e.unlimited = !e.unlimited; commit(); },
   almost: () => { const s = S(), at = levelAt(s.xp); s.xp += at.need - at.into - 1; close(); commit('play'); },
   last: () => { const p = api.painting(S().pt.open); if (!p) return; toLast(p); close(); commit('paint'); },
   room: v => { const x = api.rooms().find(o => o.id === v); if (!x) return; if (!DBG.all && api.locked(x)) { DBG.all = true; keep(); } almostRoom(x); close(); commit('paint'); },
