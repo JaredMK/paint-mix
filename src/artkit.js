@@ -2,9 +2,9 @@
 // paintings.js's P(colour, d), so a picture is still a list of flat shapes; the kit only makes them less stiff:
 // smooth outlines through points, strokes with a body, brush dabs along a flow, and a seeded dice so a picture
 // is the same on every phone.
-import { n1, P, D } from './paintings.js';
-
-const f = v => n1(v);
+// It imports nothing, so paintings.js can use it too.
+export const n1 = v => +(+v).toFixed(1);
+const f = n1;
 // A seeded random number (mulberry32): rnd = dice(7); rnd() -> 0..1
 export const dice = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -57,4 +57,4 @@ export function oval(cx, cy, rx, ry, rot = 0) {
 export const poly = pts => 'M' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
 export const box = (x, y, w, h) => `M${f(x)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}Z`;
 // Brushwork gathered by colour and tone: add(key, tone, d), then shapes() gives one detail shape per colour and tone.
-export const strokes = () => { const m = new Map(); return { add(k, t, d) { const id = k + '|' + t; m.set(id, (m.get(id) || '') + d); }, shapes() { return [...m].map(([id, d]) => { const [k, t] = id.split('|'); return D(P(k, d), +t); }); } }; };
+export const strokes = () => { const m = new Map(); return { add(k, t, d) { const id = k + '|' + t; m.set(id, (m.get(id) || '') + d); }, shapes() { return [...m].map(([id, d]) => { const [k, t] = id.split('|'); return [k, `<path d="${d}"/>`, +t, 1]; }); } }; };
