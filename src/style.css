@@ -397,10 +397,12 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .back.share svg { width: 20px; height: 20px; flex: none; }
 .back.share:active { box-shadow: none; translate: 3px 3px; }
 
-/* The finished painting's two pictures in gilt frames, each with a brass plaque on its bottom edge */
-.dpair { gap: 18px; padding-bottom: 6px; }
-.dpair figure.frame { padding: 13px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px #5a3d0e, inset 0 0 0 3px #fbe7a4, inset 0 0 0 6px transparent, inset 0 0 0 7.5px #7d5715, inset 0 0 0 9px #fbe7a4, inset 0 0 0 12px transparent, inset 0 0 0 13px #4a320b, 4px 4px 0 var(--ink);
-  background: linear-gradient(135deg, #f7df90, #c99a2e 35%, #f1cf6b 55%, #a8781f 80%, #e9c25c); }
-.dpair figure.frame .ptsvg.lg { width: min(100cqw - 4px - 26px, (50cqh - 22px - 26px) * 200 / 150); border: 0; border-radius: 0; box-shadow: 0 0 0 2px #5a3d0e; }
-.dpair figure.frame figcaption, .done.ex .dpair figure.frame figcaption { left: 50%; right: auto; top: auto; bottom: -11px; translate: -50% 0; height: 22px; padding: 0 12px; border-radius: 3px;
-  background: linear-gradient(#f7e2a0, #d2a640); color: #3d2a08; box-shadow: inset 0 0 0 1px #8a6318, 2px 2px 0 var(--ink); font: 800 12px/22px var(--font-text); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+/* The finished painting's two pictures in gilt frames (the frame drawn once by share.js frameUrl, as --frame), each with
+   a brass museum label under it */
+.dpair { gap: 30px; padding-bottom: 24px; }
+.dpair figure.frame { padding: 0; border: 15px solid #b48a35; border-image: var(--frame) 80 stretch; box-shadow: 2px 6px 12px rgba(20, 14, 4, .4); }
+.dpair figure.frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 3px 4px 6px rgba(0, 0, 0, .5); }
+.dpair figure.frame .ptsvg.lg { width: min(100cqw - 4px - 30px, (50cqh - 36px - 30px) * 200 / 150); border: 0; border-radius: 0; box-shadow: none; }
+.dpair figure.frame figcaption, .done.ex .dpair figure.frame figcaption { left: 50%; right: auto; top: auto; bottom: -40px; translate: -50% 0; height: 20px; padding: 0 12px; border-radius: 1px;
+  background: linear-gradient(#efdca0, #c9a556 50%, #a88233); color: #3a2808; box-shadow: inset 0 0 0 1px rgba(60, 40, 8, .7), inset 0 0 0 2.5px rgba(255, 245, 210, .5), 0 2px 3px rgba(0, 0, 0, .4);
+  font: 600 10px/20px Georgia, 'Times New Roman', serif; letter-spacing: .2em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(255, 244, 205, .6); white-space: nowrap; }

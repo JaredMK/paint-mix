@@ -9,7 +9,7 @@ import { WORDMARK } from './wordmark.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
-import { prepShare, shareNow } from './share.js';
+import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 
 const KEY = 'paintmix.v1';
@@ -626,6 +626,7 @@ document.addEventListener('touchmove', e => { if (!e.target.closest('pre, .scrol
 document.addEventListener('contextmenu', e => { if (!e.target.closest('pre')) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touch(); });
 
+try { document.documentElement.style.setProperty('--frame', `url(${frameUrl()})`); } catch (e) { /* plain frames */ }
 // ── Start ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 if (S.screen === 'stats') S.screen = 'home';
 touch();
