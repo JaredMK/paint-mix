@@ -8,7 +8,7 @@ import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, pain
 import { WORDMARK } from './wordmark.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
-import { ALL_PAINTINGS, EXHIBITS, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
+import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 
 const KEY = 'paintmix.v1';
@@ -36,6 +36,8 @@ function load() {
     if (s && s.v === 1) {
       const out = Object.assign(fresh(), s); out.pt = Object.assign(freshPt(), s.pt && typeof s.pt === 'object' ? s.pt : null);
       if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
+      // A player who has already painted in the first paintings needs no opening card for them.
+      if (!out.pt.seen[FIRST_ID] && PAINTINGS.some(p => out.pt.done[p.id] || out.pt.cur[p.id])) out.pt.seen[FIRST_ID] = true;
       // A save from before the unlocks: all its progress stands, and a player who has mixed in Endless keeps black and
       // white. A round left open keeps the five pots it was dealt for.
       if (!s.e) { out.own = s.rounds > 0 ? ['k', 'w'] : []; out.unlock = null; out.must = null; }
@@ -285,17 +287,17 @@ function exhibitCard(x) {
   const art = paintingSvg(cover, open ? (r && r.cols.length ? r.cols : d ? d.cols : []) : [], { cls: 'thumb', label: x.long });
   const fresh = open && !S.pt.seen[x.id];
   const st = x.paintings.reduce((t, p) => t + (S.pt.done[p.id] ? starsOf(S.pt.done[p.id].avg) : 0), 0);
-  const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `Paint ${x.after ? `the ${exhibitOf(x.after).name}` : `all ${need.length} paintings`} to open`;
+  const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `Paint ${x.after === FIRST_ID ? `all ${need.length} first paintings` : `the ${exhibitOf(x.after).name}`} to open`;
   const bar = open ? '' : `<div class="ptbar" aria-label="${got} of ${need.length}"><i style="width:${Math.round(got / need.length * 100)}%"></i></div><small class="xgot">${got} of ${need.length}</small>`;
   return `<button class="xcard${open ? '' : ' locked'}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b><small>${sub}</small>${bar}</span>${fresh ? '<i class="pmnew">New</i>' : ''}</button>`;
 }
-// The gallery: the starter paintings, and the exhibits (above them once one is open, a locked one waiting below).
+// The gallery: every exhibit as a card, the first paintings at the top, the open ones before the locked.
 function galleryHtml() {
-  const done = PAINTINGS.filter(p => S.pt.done[p.id]).length;
+  const done = ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length;
   const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), shut = EXHIBITS.filter(x => !exhibitOpen(x, S.pt.done));
   const head = t => `<h3 class="galh">${t}</h3>`;
-  const body = (open.length ? head('Exhibits') + open.map(exhibitCard).join('') + head('First paintings') : '') + PAINTINGS.map(tile).join('') + (shut.length ? head(open.length ? 'Next exhibit' : 'Exhibits') + shut.map(exhibitCard).join('') : '');
-  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Paintings</b><small>${done ? `${done} of ${PAINTINGS.length} painted` : 'Pick one to colour in'}</small></div></div><div class="galgrid scroll">${body}</div></div>`;
+  const body = head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'Next exhibits' : 'Next exhibit') + shut.map(exhibitCard).join('') : '');
+  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Paintings</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div></div><div class="galgrid scroll">${body}</div></div>`;
 }
 
 // An exhibit's room: its paintings, and (the first time in, or from the "i" at the top) its card: what this art is and
@@ -352,10 +354,10 @@ function doneHtml(anim) {
   const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
   const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : 'Next ›'}</button>`;
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
-  return `<div class="scr done${anim ? ' fresh' : ''}${p.ex ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div></div>
+  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div></div>
     <div class="dpair"><figure>${paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` })}<figcaption>Yours</figcaption></figure><figure>${paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` })}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p><p class="dsub">${n} colours · ${d.pcts.filter(x => x >= BANDS[0].at).length} at ${BANDS[0].at}% or better</p></div>
-    <div class="pmbtns three"><button class="big" data-act="room">${p.ex ? 'Exhibit' : 'Gallery'}</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
+    <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
 }
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
 // { x } an open exhibit with something left to paint (the ones this room opens first); else nothing.
@@ -382,7 +384,7 @@ function statsText() {
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
     `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Paintings ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
     '',
-    `Paintings: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colours} colours mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
+    `Paintings: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.filter(x => !x.first).map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colours} colours mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
   ];
   ALL_PAINTINGS.forEach(p => {
     const d = S.pt.done[p.id], r = S.pt.cur[p.id], bits = [];
@@ -623,7 +625,7 @@ render();
 initDebug({
   key: KEY, state: () => S, save, render,
   reload: () => { S = load(); S.screen = 'home'; peek = false; card = false; render(); },
-  rooms: () => [{ id: '', name: 'the first paintings', paintings: PAINTINGS }].concat(EXHIBITS), painting: paintingOf,
-  locks: true, locked: x => !!x.id && !exhibitEarned(x, S.pt.done),
+  rooms: () => EXHIBITS.map(x => (x.first ? Object.assign({}, x, { name: 'the first paintings' }) : x)), painting: paintingOf,
+  locks: true, locked: x => !exhibitEarned(x, S.pt.done),
 });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
