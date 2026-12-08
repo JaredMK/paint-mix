@@ -199,6 +199,21 @@ function unlockHtml(k) {
   </div></div>`;
 }
 
+// The Gallery's moment (over the play screen, after Next on the mix that reached its level): a painting pops out of
+// the sunburst, paint flying, and one big button into the Gallery. "Keep mixing" goes on with Endless.
+function galleryUnlockHtml() {
+  const p = PAINTINGS[0], cols = ['#e2452b', '#f6bf1c', '#2a56c6', '#3f8f5a', '#e2452b', '#f6bf1c'];
+  const drops = Array.from({ length: 12 }, (_, i) => `<b style="--a:${i * 30 + 8}deg;--d:${i % 3 * 60}ms;background:${cols[i % cols.length]}"></b>`).join('');
+  return `<div class="unl ptunl" role="dialog" aria-label="Gallery unlocked"><div class="unlcard">
+    <p class="unlh">Unlocked!</p>
+    <div class="unlart"><div class="unlrays"></div><div class="unldrops">${drops}</div><div class="unlpic">${paintingSvg(p, p.colors.map(c => c.c), { cls: 'thumb', label: p.name })}</div></div>
+    <p class="unlname">The Gallery</p>
+    <p class="unlsay">Mix every colour of a painting and watch it come to life. Finish them to open exhibits of real art.</p>
+    <button class="big pmgo next" data-act="ptgo">Go to Gallery ›</button>
+    <button class="unlnot" data-act="ptlater">Keep mixing</button>
+  </div></div>`;
+}
+
 function playHtml(anim, justAdded, popKey) {
   const r = S.round, res = r.res, T = res ? times(res.m) : null;
   const before = res && anim ? res.before : null;               // the top bar keeps its old figures until the result lands
@@ -220,7 +235,7 @@ function playHtml(anim, justAdded, popKey) {
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!</span></div>`;
-  return `<div class="scr play" style="${M.vars}">${topBar}<div class="pmbox">${table(r, anim, justAdded)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : ''}</div>`;
+  return `<div class="scr play" style="${M.vars}">${topBar}<div class="pmbox">${table(r, anim, justAdded)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : ''}</div>`;
 }
 
 // What Endless and Paintings share round the table: the result's line, the bands' key, the target's recipe after a mix,
@@ -457,18 +472,18 @@ function mix() {
   s.rounds++; s.pts += pts; s.scores.push(sc.pct); s.best = Math.max(s.best, S.streak);
   const lvUp = level() > lvBefore ? level() : 0;
   if (lvUp) S.unlock = unlockAt(lvUp, S.own);                     // a new paint: its moment comes with Next
+  if (lvBefore < PT_LEVEL && level() >= PT_LEVEL) S.ptGift = true;   // the Gallery: its moment comes with Next too
   r.res = { m, c, pct: sc.pct, pts, band: sc.band, exact, before, lvUp, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
   save();
   haptic('mix');
   render({ anim: true });
   const T = times(m);
   later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); }, T.say + LAND_MS);
-  if (lvUp === PT_LEVEL) later(() => toast('Gallery unlocked!', 2600), T.say + 900);
 }
 function next() {
   const r = S.round; if (!r || !r.res) return;
   r.res.flash = ''; r.res.fx = 0;
-  if (S.unlock) { r.gift = true; touch(); haptic('perfect'); render(); return; }
+  if (S.unlock || S.ptGift) { r.gift = true; touch(); haptic('perfect'); render(); return; }
   touch(); startRound(); render();
 }
 // On from a new paint's moment: the first colour with it, its pot popping into the row.
@@ -476,6 +491,12 @@ function got() {
   const k = S.unlock; if (!k || S.screen !== 'play') return;
   S.unlock = null; S.teach = { k, i: 0, used: [] };
   touch(); startRound(); haptic('good'); render({ pop: k });
+}
+// On from the Gallery's moment: into the Gallery, or on with Endless. Either way the next Endless colour is dealt.
+function ptGift(to) {
+  if (!S.ptGift || S.screen !== 'play') return;
+  S.ptGift = false; startRound(); touch(); haptic(to ? 'good' : 'tap');
+  if (to) go('gallery'); else { save(); render(); }
 }
 // Endless from the start again (the stats screen, two taps): its progress goes; the paintings and the test week's
 // sessions stay.
@@ -566,6 +587,8 @@ const ACT = {
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
   room: toRoom,
+  ptgo: () => ptGift(true),
+  ptlater: () => ptGift(false),
   // An exhibit's card in the gallery: into its room (its opening card first, the first time), or what it still needs.
   exhibit: el => {
     const x = exhibitOf(el.dataset.v); if (!x) return;

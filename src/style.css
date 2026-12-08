@@ -179,6 +179,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .unldemo span { font: 400 22px/1 var(--font-display); padding-top: 3px; }
 .unlsay { margin: 0 0 8px; font: 700 17px/1.25 var(--font-text); color: var(--muted); }
 .unlcard .big { width: 100%; }
+.unlpic { position: relative; width: 150px; animation: tinpop .75s .15s cubic-bezier(.3, 1.6, .5, 1) both; rotate: -3deg; }
+.unlpic .ptsvg { display: block; width: 100%; height: auto; border: 5px solid var(--panel); border-radius: 4px; box-shadow: 4px 4px 0 var(--ink); }
+.ptunl .unlname { margin-top: 10px; }
+.unlnot { margin-top: 2px; height: 44px; padding: 0 16px; border: 0; background: none; font: 700 16px/1 var(--font-text); color: var(--muted); text-decoration: underline; cursor: pointer; }
 
 /* ── Paintings ── */
 .mode.alt { background: var(--panel); color: var(--ink); box-shadow: 5px 5px 0 var(--ink); }
