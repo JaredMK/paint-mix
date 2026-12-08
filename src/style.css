@@ -395,3 +395,17 @@ body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .ptshapes.real .ptbare { opacity: .9; stroke: var(--ink); stroke-width: .45; stroke-dasharray: none; }
 .ptshapes.real .pton, .ptshapes.real .ptnew { stroke-width: .3; }
 .ptsvg.tiny .ptshapes.real .ptbare, .ptsvg.thumb .ptshapes.real .ptbare { stroke-width: .25; }
+
+/* The finished painting's Share button, top right: the share icon over the word */
+.back.share { width: auto; min-width: 60px; padding: 0 10px; display: flex; gap: 5px; font: 400 15px/1 var(--font-display); letter-spacing: .03em; color: var(--ink); }
+.back.share svg { width: 20px; height: 20px; flex: none; }
+.back.share:active { box-shadow: none; translate: 3px 3px; }
+
+/* The finished painting's two pictures in gilt frames (the frame drawn once by share.js frameUrl, as --frame), each with
+   a brass museum label under it */
+.dpair { gap: 30px; padding-bottom: 24px; }
+.dpair figure.frame { padding: 0; border: 15px solid #b48a35; border-image: var(--frame) 80 stretch; box-shadow: 2px 6px 12px rgba(20, 14, 4, .4); }
+.dpair figure.frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 3px 4px 6px rgba(0, 0, 0, .5); }
+.dpair figure.frame .ptsvg.lg { width: min(100cqw - 4px - 30px, (50cqh - 36px - 30px) * 200 / 150); border: 0; border-radius: 0; box-shadow: none; }
+.dpair figure.frame figcaption, .done.ex .dpair figure.frame figcaption { left: 50%; right: auto; top: auto; bottom: -42px; translate: -50% 0; height: auto; padding: 0; border-radius: 0;
+  background: none; box-shadow: none; color: var(--ink); font: 400 18px/1 var(--font-display); letter-spacing: .03em; white-space: nowrap; }

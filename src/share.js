@@ -1,0 +1,170 @@
+// Sharing a finished painting: a picture card (yours beside the original, the stars, the match and the wordmark) drawn
+// on a canvas, then handed to the phone's share sheet as a PNG (navigator.share with a file). Where a page cannot
+// share files (a desktop browser) the picture is downloaded instead.
+//
+// The card is made as the finished screen is drawn (prepShare), not on the tap: iPhone Safari only opens the share
+// sheet straight from a tap, and the wait for the pictures to load could use that up. So a tap shares the PNG made
+// beforehand; only if it is not ready yet does the tap wait for it (and if the sheet then refuses, the next tap works).
+
+const W = 1600, H = 900;                               // the card, in pixels (16:9: two 4:3 paintings side by side)
+const PAD = 56, GAP = 60;                              // the margin round the card and the gap between the frames
+const F = 38;                                          // a gilt frame's width
+const PW = (W - PAD * 2 - GAP - F * 4) / 2, PH = PW * 3 / 4;   // each painting's picture
+const PY = 236 + F;                                    // the pictures' top
+
+const WM = { '--pa': '#e5432a', '--pb': '#f7c21a', '--m1': '#ea6325', '--m2': '#f1851f', '--m3': '#f5a51c' };   // the wordmark's colours as home first shows them
+let made = null;                                       // { key, file: Promise<File|null> } for the screen on show
+
+// The page's colours and the painting rules from the stylesheet, so the card always matches the screen.
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const resolveVars = s => s.replace(/var\((--[\w-]+)(?:,\s*([^)]+))?\)/g, (m, n, d) => cssVar(n) || (d || '').trim());
+function paintingCss() {
+  const keep = /\.pt(shapes|ink|on|new|bare)\b|\.dot\b/, skip = /\.(tiny|thumb|lg|xcard|split|dpair|ptcur|ptbr)\b|:/;
+  let out = '';
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+    for (const r of rules) if (r.selectorText && keep.test(r.selectorText) && !skip.test(r.selectorText)) out += resolveVars(r.cssText);
+  }
+  return out;
+}
+
+const blobToData = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
+const svgImg = svg => loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+
+// A painting's SVG made fit to draw on its own: the namespace, a size, the rules it is drawn by, and any photo of a real
+// painting it uses (art/*.jpg) put inside it, since an SVG drawn as a picture loads nothing from outside.
+async function paintingImage(svg, w, h) {
+  const hrefs = [...new Set([...svg.matchAll(/href="(art\/[^"]+)"/g)].map(m => m[1]))];
+  for (const u of hrefs) {
+    const data = await blobToData(await (await fetch(u)).blob());
+    svg = svg.split(`href="${u}"`).join(`href="${data}"`);
+  }
+  svg = svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `)
+    .replace(/(<svg[^>]*>)/, `$1<style>${paintingCss()}</style>`);
+  return svgImg(svg);
+}
+
+// A five-pointed star, filled or empty, with the navy offset the stars have on screen.
+function star(g, cx, cy, r, on) {
+  const path = () => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * .48 : r; g.lineTo(cx + k * Math.cos(a), cy + k * Math.sin(a)); } g.closePath(); };
+  const ink = cssVar('--ink');
+  g.lineJoin = 'round';
+  if (on) { g.save(); g.translate(4, 4); path(); g.fillStyle = ink; g.fill(); g.restore(); path(); g.fillStyle = cssVar('--gold'); g.fill(); }
+  else { path(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill(); g.lineWidth = 4; g.strokeStyle = cssVar('--muted'); g.stroke(); }
+}
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+// Text cut short with "…" to fit a width.
+function fit(g, text, max) { if (g.measureText(text).width <= max) return text; while (text.length > 1 && g.measureText(text + '…').width > max) text = text.slice(0, -1); return text.trimEnd() + '…'; }
+
+// A gilt frame round the picture at x, y, w, h, f wide, drawn as a real moulding: each side filled across its width with
+// the profile's bands (an outer round, a cove, a flat, a bead and the sight edge), the light from the top left (the right
+// and bottom sides in shade), a grain of gold leaf over it, faint mitre joints.
+const PROFILE = [[0, '#2e1f05'], [.04, '#7d5a1c'], [.1, '#f1d991'], [.17, '#c59a3d'], [.27, '#6f4d16'], [.35, '#a17a2d'], [.46, '#e2c271'],
+  [.58, '#b98e36'], [.65, '#6a4914'], [.71, '#d2ae58'], [.8, '#f5e3a2'], [.88, '#9c7329'], [.95, '#4a330b'], [1, '#231703']];
+let grain = null;
+function grainPattern(g) {
+  if (!grain) {
+    grain = document.createElement('canvas'); grain.width = grain.height = 96;
+    const q = grain.getContext('2d'), im = q.createImageData(96, 96);
+    for (let i = 0; i < im.data.length; i += 4) { const v = 110 + Math.random() * 60; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+    q.putImageData(im, 0, 0);
+  }
+  return g.createPattern(grain, 'repeat');
+}
+function giltFrame(g, x, y, w, h, f) {
+  const X0 = x - f, Y0 = y - f, X1 = x + w + f, Y1 = y + h + f;
+  const sides = [
+    { pts: [[X0, Y0], [X1, Y0], [x + w, y], [x, y]], from: [0, Y0], to: [0, y], shade: -.06 },          // top
+    { pts: [[X0, Y0], [x, y], [x, y + h], [X0, Y1]], from: [X0, 0], to: [x, 0], shade: 0 },             // left
+    { pts: [[X1, Y0], [X1, Y1], [x + w, y + h], [x + w, y]], from: [X1, 0], to: [x + w, 0], shade: .22 }, // right
+    { pts: [[X0, Y1], [x, y + h], [x + w, y + h], [X1, Y1]], from: [0, Y1], to: [0, y + h], shade: .3 },  // bottom
+  ];
+  for (const sd of sides) {
+    g.save(); g.beginPath(); sd.pts.forEach(([a, b]) => g.lineTo(a, b)); g.closePath(); g.clip();
+    const gr = g.createLinearGradient(sd.from[0], sd.from[1], sd.to[0], sd.to[1]); PROFILE.forEach(([t, c]) => gr.addColorStop(t, c));
+    g.fillStyle = gr; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    g.globalCompositeOperation = 'overlay'; g.globalAlpha = .22; g.fillStyle = grainPattern(g); g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = Math.abs(sd.shade); g.fillStyle = sd.shade > 0 ? '#000' : '#fff'; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    g.restore();
+  }
+  g.save(); g.strokeStyle = 'rgba(40,26,4,.45)'; g.lineWidth = Math.max(1, f / 40);
+  g.beginPath(); [[X0, Y0, x, y], [X1, Y0, x + w, y], [X1, Y1, x + w, y + h], [X0, Y1, x, y + h]].forEach(([a, b, c, d]) => { g.moveTo(a, b); g.lineTo(c, d); }); g.stroke(); g.restore();
+}
+// The frame's shadow on the picture inside it: the light from the top left, so along the top and left edges.
+function sightShadow(g, x, y, w, h, k) {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = k * 1.6; g.shadowOffsetX = k * .5; g.shadowOffsetY = k * .7;
+  g.lineWidth = k * 2; g.strokeStyle = '#000'; g.strokeRect(x - k, y - k, w + k * 2, h + k * 2); g.restore();
+}
+// A frame alone, for the screen's CSS border-image: a square of 4 * f with the picture's place left clear.
+export function frameUrl(f = 80) {
+  const c = document.createElement('canvas'); c.width = c.height = f * 4;
+  giltFrame(c.getContext('2d'), f, f, f * 2, f * 2, f); return c.toDataURL('image/png');
+}
+// d: { name, credit, yours, original (both SVG strings), stars, avg, line, wordmark (SVG string) }. Resolves a PNG Blob.
+async function drawCard(d) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), ink = cssVar('--ink'), panel = cssVar('--panel'), muted = cssVar('--muted');
+  const display = cssVar('--font-display') || 'sans-serif', text = cssVar('--font-text') || 'sans-serif';
+  await Promise.all([`76px ${display}`, `700 34px ${text}`, `800 30px ${text}`].map(f => document.fonts.load(f).catch(() => {})));
+  const [mine, orig, wm, bg] = await Promise.all([
+    paintingImage(d.yours, PW, PH), paintingImage(d.original, PW, PH),
+    svgImg(d.wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\((--[\w-]+)\)/g, (m, n) => WM[n] || cssVar('--ink'))),
+    (async () => { const m = /url\("?(data:image\/svg[^")]+)"?\)/.exec(getComputedStyle(document.body).backgroundImage || ''); return m ? loadImg(m[1]).catch(() => null) : null; })(),
+  ]);
+
+  // the page: off-white with the pale paint splashes the app has behind every screen
+  g.fillStyle = cssVar('--bg'); g.fillRect(0, 0, W, H);
+  if (bg) { const k = Math.max(W / bg.width, H / bg.height); g.drawImage(bg, (W - bg.width * k) / 2, (H - bg.height * k) / 2, bg.width * k, bg.height * k); }
+
+  // the top: the wordmark at the left, the painting's name (and after whom) beside it, the stars and the match at the right
+  const ww = 290, wh = ww * wm.height / wm.width; g.drawImage(wm, PAD - 6, 26, ww, wh);
+  const tx = PAD + ww + 28, tw = W - PAD - 420 - tx;
+  g.fillStyle = ink; g.textBaseline = 'alphabetic';
+  g.font = `64px ${display}`; g.fillText(fit(g, d.name, tw), tx, d.credit ? 118 : 142);
+  if (d.credit) { g.font = `700 28px ${text}`; g.fillStyle = muted; g.fillText(fit(g, d.credit, tw), tx, 166); }
+  for (let i = 0; i < 3; i++) star(g, W - PAD - 34 - (2 - i) * 84, 82, 36, i < d.stars);
+  g.textAlign = 'right'; g.fillStyle = ink; g.font = `56px ${display}`; g.fillText(`${d.avg}% match`, W - PAD, 180); g.textAlign = 'left';
+
+  // the two paintings in gilt frames, each with its label
+  [[mine, 'Yours'], [orig, 'Original']].forEach(([img, label], i) => {
+    const x = PAD + F + i * (PW + F * 2 + GAP), y = PY;
+    g.save(); g.shadowColor = 'rgba(20,14,4,.45)'; g.shadowBlur = 26; g.shadowOffsetX = 6; g.shadowOffsetY = 12;
+    g.fillStyle = '#5a3d0e'; g.fillRect(x - F, y - F, PW + F * 2, PH + F * 2); g.restore();
+    g.drawImage(img, x, y, PW, PH);
+    sightShadow(g, x, y, PW, PH, 8);
+    giltFrame(g, x, y, PW, PH, F);
+    g.font = `44px ${display}`; g.fillStyle = ink; g.textAlign = 'center'; g.fillText(label, x + PW / 2, y + PH + F + 62); g.textAlign = 'left';
+  });
+
+  return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+
+const fileName = name => `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'painting'}-perfect-palette.png`;
+
+// Start making the card for what is on screen. key: anything that tells one finished painting (and version) from another.
+export function prepShare(key, data) {
+  if (made && made.key === key) return;
+  const file = drawCard(data).then(b => (b ? new File([b], fileName(data.name), { type: 'image/png' }) : null)).catch(() => null);
+  made = { key, file, data };
+}
+
+// The Share tap. Returns what happened, for the app to say: 'shared', 'cancelled', 'saved', 'again' (the sheet refused
+// because the card took too long: the next tap works), or 'failed'.
+export async function shareNow() {
+  if (!made) return 'failed';
+  const { data } = made, file = await made.file;
+  if (!file) return 'failed';
+  const text = `I painted ${data.name} in Perfect Palette: ${data.avg}% match, ${data.stars} of 3 stars`;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: data.name, text }); return 'shared'; }
+    catch (e) { return e && e.name === 'AbortError' ? 'cancelled' : e && e.name === 'NotAllowedError' ? 'again' : 'failed'; }
+  }
+  // no file sharing here: download the picture
+  const a = document.createElement('a'), u = URL.createObjectURL(file);
+  a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+  return 'saved';
+}
