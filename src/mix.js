@@ -11,7 +11,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'e', 'o', 'g'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
@@ -22,11 +22,14 @@ export const PM_PAINT = {
   w: { name: 'White', c: [250, 248, 242], s: 25 },
   m: { name: 'Magenta', c: [216, 46, 168], s: 10 },
   c: { name: 'Cyan', c: [20, 170, 214], s: 10 },
-  // Japanese woodblock prints: Prussian blue (the deep, clean blue of the 1830s), indigo (older, darker, greyer),
-  // vermilion (an orange red) and the cream of the paper, which is the prints' white.
+  // Japanese woodblock prints: Prussian blue (the deep, clean blue of the 1830s), indigo (older, darker, greyer, and the
+  // prints' dark: there is no black pot), bengara (the iron-oxide red of Red Fuji; the key stays `v`, it was first called
+  // vermilion, which the printers rarely used), beni (the safflower rose, their usual red and pink) and the cream of the
+  // paper, which is the prints' white.
   p: { name: 'Prussian blue', c: [28, 66, 142], s: 10 },
   i: { name: 'Indigo', c: [46, 54, 80], s: 9 },
-  v: { name: 'Vermilion', c: [222, 70, 42], s: 9 },
+  v: { name: 'Bengara red', c: [222, 70, 42], s: 9 },
+  n: { name: 'Beni rose', c: [214, 66, 112], s: 10 },
   e: { name: 'Cream', c: [240, 227, 196], s: 34 },
   // The old masters' earth: yellow ochre, the warm clay that makes skin, stone, straw and old gold.
   o: { name: 'Ochre', c: [206, 150, 66], s: 12 },

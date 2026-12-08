@@ -51,7 +51,7 @@ const flat = a => a.reduce((out, s) => (Array.isArray(s[0]) ? out.concat(s) : ou
 const PRINTS = [
   {
     id: 'uk-fuji', name: 'Red Fuji', cap: 6, by: 'Hokusai', year: 'c. 1831', title: 'Fine Wind, Clear Morning',
-    colors: [['high', 'High sky', 'p1'], ['sky', 'Sky', 'p1e2'], ['cloud', 'Clouds and snow', 'e1'], ['low', 'Lower slopes', 'v1y2'], ['fuji', 'Mountain', 'v1'], ['peak', 'Summit', 'v2k1'], ['wood', 'Forest', 'p1y2'], ['pine', 'Trees', 'p1y1k1']],
+    colors: [['high', 'High sky', 'p1'], ['sky', 'Sky', 'p1e2'], ['cloud', 'Clouds and snow', 'e1'], ['low', 'Lower slopes', 'v1y2'], ['fuji', 'Mountain', 'v1'], ['peak', 'Summit', 'v3i1'], ['wood', 'Forest', 'p1y2'], ['pine', 'Trees', 'p1y1i1']],
     shapes: flat([
       R('sky', -2, -2, 204, 154),
       P('high', 'M-2 -2H202V26Q176 34 150 27Q120 20 92 28Q60 36 30 28Q14 24 -2 28Z'),
@@ -71,7 +71,7 @@ const PRINTS = [
   },
   {
     id: 'uk-wave', name: 'Great Wave', cap: 6, by: 'Hokusai', year: 'c. 1831', title: 'Under the Wave off Kanagawa',
-    colors: [['sky', 'Sky', 'v1e5'], ['storm', 'Storm cloud', 'v1k1e4'], ['fuji', 'Mount Fuji', 'i1e1'], ['sea', 'Far sea', 'p1e3'], ['deep', 'The wave', 'p1'], ['mid', 'Wave stripes', 'p1e1'], ['foam', 'Foam and snow', 'e1'], ['boat', 'Boats', 'v1y1e4'], ['men', 'Rowers', 'i1']],
+    colors: [['sky', 'Sky', 'v1e5'], ['storm', 'Storm cloud', 'v1i1e4'], ['fuji', 'Mount Fuji', 'i1e1'], ['sea', 'Far sea', 'p1e3'], ['deep', 'The wave', 'p1'], ['mid', 'Wave stripes', 'p1e1'], ['foam', 'Foam and snow', 'e1'], ['boat', 'Boats', 'v1y1e4'], ['men', 'Rowers', 'i1']],
     shapes: flat([
       R('sky', -2, -2, 204, 154),
       P('storm', 'M-2 86Q30 66 66 74Q96 56 126 66Q156 52 202 64V116H-2Z'),
@@ -96,7 +96,7 @@ const PRINTS = [
   },
   {
     id: 'uk-plum', name: 'Plum Garden', cap: 6, by: 'Hiroshige', year: '1857', title: 'Plum Garden at Kameido',
-    colors: [['red', 'Red sky', 'v1'], ['pink', 'Rosy sky', 'v1e1'], ['pale', 'Pale sky', 'v1e4'], ['lawn', 'Far lawn', 'p1y3e2'], ['far', 'Far trees', 'i1e2'], ['folk', 'Visitors', 'p1e1'], ['fence', 'Fence', 'y1v1k1e3'], ['ground', 'Grass', 'p1y3'], ['trunk', 'Old plum tree', 'v1k2'], ['bloom', 'Blossom', 'e1'], ['heart', 'Blossom hearts', 'y1']],
+    colors: [['red', 'Red sky', 'n1'], ['pink', 'Rosy sky', 'n1e1'], ['pale', 'Pale sky', 'n1e4'], ['lawn', 'Far lawn', 'p1y3e2'], ['far', 'Far trees', 'i1e2'], ['folk', 'Visitors', 'p1e1'], ['fence', 'Fence', 'v1y1i1e3'], ['ground', 'Grass', 'p1y3'], ['trunk', 'Old plum tree', 'v1i1'], ['bloom', 'Blossom', 'e1'], ['heart', 'Blossom hearts', 'y1']],
     shapes: flat([
       R('red', -2, -2, 204, 36),
       P('pink', 'M-2 30Q50 24 100 30Q150 36 202 28V66H-2Z'),
@@ -118,7 +118,7 @@ const PRINTS = [
   },
   {
     id: 'uk-snow', name: 'Night Snow', cap: 6, by: 'Hiroshige', year: 'c. 1833', title: 'Evening Snow at Kanbara',
-    colors: [['night', 'Night sky', 'k1'], ['dusk', 'Low sky', 'k1e2'], ['mount', 'Far mountain', 'i1e5'], ['snow', 'Snow', 'e1'], ['shade', 'Snow shadows', 'p1e5'], ['wall', 'Huts', 'v1y1k1e2'], ['tree', 'Bare trees', 'v1k1'], ['umb', 'Umbrella', 'y2e1'], ['coat', 'Blue coat', 'p1e1'], ['straw', 'Straw hats and cape', 'y1k1e4'], ['robe', 'Indigo coat', 'i1'], ['skin', 'Bare legs', 'v1e3']],
+    colors: [['night', 'Night sky', 'v1i2'], ['dusk', 'Low sky', 'v1i1e3'], ['mount', 'Far mountain', 'i1e5'], ['snow', 'Snow', 'e1'], ['shade', 'Snow shadows', 'p1e5'], ['wall', 'Huts', 'v1y1i1e2'], ['tree', 'Bare trees', 'v3i1'], ['umb', 'Umbrella', 'y2e1'], ['coat', 'Blue coat', 'p1e1'], ['straw', 'Straw hats and cape', 'y1i1e4'], ['robe', 'Purple coat', 'n1i1'], ['skin', 'Bare legs', 'v1e3']],
     shapes: flat([
       R('night', -2, -2, 204, 60),
       P('dusk', 'M-2 44Q50 38 100 44Q150 50 202 42V104H-2Z'),
@@ -139,7 +139,7 @@ const PRINTS = [
   },
   {
     id: 'uk-rain', name: 'Sudden Shower', cap: 6, by: 'Hiroshige', year: '1857', title: 'Sudden Shower over Shin-Ohashi Bridge',
-    colors: [['sky', 'Rainy sky', 'k1e4'], ['cloud', 'Storm cloud', 'i1k1'], ['bank', 'Far bank', 'i1k1e2'], ['river', 'River', 'p1i1e4'], ['deep', 'Deep water', 'p1i1e1'], ['straw', 'Straw hats and raft', 'y1k1e4'], ['deck', 'Bridge', 'v1y1e4'], ['wood', 'Bridge timbers', 'v1y1k1'], ['umb', 'Umbrellas', 'y1e2'], ['blue', 'Blue robes', 'p1'], ['red', 'Red robes', 'v1'], ['skin', 'Bare legs', 'v1e3']],
+    colors: [['sky', 'Rainy sky', 'i1e4'], ['cloud', 'Storm cloud', 'v1i5'], ['bank', 'Far bank', 'v1i2e3'], ['river', 'River', 'p1i1e4'], ['deep', 'Deep water', 'p1i1e1'], ['straw', 'Straw hats and raft', 'y1i1e4'], ['deck', 'Bridge', 'v1y1e4'], ['wood', 'Bridge timbers', 'v2y1i1'], ['umb', 'Umbrellas', 'y1e2'], ['blue', 'Blue robes', 'p1'], ['red', 'Red robes', 'v1'], ['skin', 'Bare legs', 'v1e3']],
     shapes: flat([
       R('sky', -2, -2, 204, 154),
       P('cloud', 'M-2 -2H202V18Q186 30 166 22Q150 34 128 24Q108 36 86 26Q62 38 40 26Q20 34 -2 24Z'),
@@ -162,7 +162,7 @@ const PRINTS = [
   },
   {
     id: 'uk-fire', name: 'Fireworks', cap: 7, by: 'Hiroshige', year: '1858', title: 'Fireworks at Ryogoku',
-    colors: [['night', 'Night sky', 'i2k1'], ['glow', 'Evening haze', 'i1e2'], ['burst', 'Firework', 'y1e4'], ['ember', 'Red sparks', 'v1'], ['trail', 'Rocket trail', 'v1e2'], ['shore', 'Far shore', 'i1k1e2'], ['river', 'River', 'p2i1'], ['crowd', 'Crowd on the bridge', 'k1e3'], ['bridge', 'Bridge and boat roofs', 'v1y1k2'], ['hull', 'Boats', 'v1y1k1e2'], ['cabin', 'Paper screens', 'e1'], ['lamp', 'Lanterns', 'v1y3']],
+    colors: [['night', 'Night sky', 'v1i5'], ['glow', 'Evening haze', 'i1e2'], ['burst', 'Firework', 'y1e4'], ['ember', 'Red sparks', 'v1'], ['trail', 'Rocket trail', 'n1e2'], ['shore', 'Far shore', 'v1i3e3'], ['river', 'River', 'p2i1'], ['crowd', 'Crowd on the bridge', 'v1i1e5'], ['bridge', 'Bridge and boat roofs', 'v3y1i2'], ['hull', 'Boats', 'v2y1i1e3'], ['cabin', 'Paper screens', 'e1'], ['lamp', 'Lanterns', 'v1y3']],
     shapes: flat([
       R('night', -2, -2, 204, 92),
       P('glow', 'M-2 70Q50 62 100 68Q150 74 202 64V102H-2Z'),
@@ -191,13 +191,14 @@ const PRINTS = [
 export const WOODBLOCK = {
   id: 'ukiyoe', name: 'Woodblock prints', long: 'Japanese woodblock prints', when: 'Japan, 1830s to 1850s', who: 'Hokusai and Hiroshige',
   noun: 'print', cover: 'uk-wave',
-  // The pots, in their order: the red where red always is, then yellow, the two blues, black, and cream where white would be.
-  keys: ['v', 'y', 'p', 'i', 'k', 'e'],
+  // The pots, in their order: the two reds (bengara, then the beni rose), yellow, the two blues, and cream where white
+  // would be. There is no black pot: indigo is the dark here, as it was for the printers (it would only repeat it).
+  keys: ['v', 'n', 'y', 'p', 'i', 'e'],
   // The card that opens the exhibit: what to say, and a word under each pot.
   card: {
-    say: 'Each colour was printed from its own carved block of wood. In the 1830s a new blue reached Japan from Europe: <b>Prussian blue</b>, deeper and brighter than the old indigo. Hokusai’s Great Wave made it famous.',
-    pots: { v: 'Vermilion', y: 'Yellow', p: 'Prussian blue', i: 'Indigo', k: 'Black ink', e: 'Cream paper' },
-    foot: 'These six are your paints here. There is no white: the cream of the paper does its job.',
+    say: 'Each colour was printed from its own carved block of wood. In the 1830s a new blue reached Japan from Europe: <b>Prussian blue</b>, deeper and brighter than the old indigo. Hokusai’s Great Wave made it famous. The reds are older: <b>bengara</b>, the iron red of Red Fuji, and <b>beni</b>, a rose pressed from safflower petals.',
+    pots: { v: 'Bengara red', n: 'Beni rose', y: 'Yellow', p: 'Prussian blue', i: 'Indigo', e: 'Cream paper' },
+    foot: 'These six are your paints here. There is no white or black: the cream of the paper and the dark of indigo do their jobs.',
   },
   paintings: PRINTS,
 };
