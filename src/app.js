@@ -209,7 +209,7 @@ function galleryUnlockHtml() {
     <p class="unlh">Unlocked!</p>
     <div class="unlart"><div class="unlrays"></div><div class="unldrops">${drops}</div><div class="unlpic">${paintingSvg(p, p.colors.map(c => c.c), { cls: 'thumb', label: p.name })}</div></div>
     <p class="unlname">The Gallery</p>
-    <p class="unlsay">Mix every colour of a painting and watch it come to life. Finish them to open exhibits of real art.</p>
+    <p class="unlsay">Mix colors to watch your painting come to life and open exhibits of real art.</p>
     <button class="big pmgo next" data-act="ptgo">Go to Gallery ›</button>
     <button class="unlnot" data-act="ptlater">Keep mixing</button>
   </div></div>`;
