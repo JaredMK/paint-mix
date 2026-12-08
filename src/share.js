@@ -103,20 +103,6 @@ export function frameUrl(f = 80) {
   const c = document.createElement('canvas'); c.width = c.height = f * 4;
   giltFrame(c.getContext('2d'), f, f, f * 2, f * 2, f); return c.toDataURL('image/png');
 }
-// A museum label in brushed brass centred at cx on y (its middle), the words engraved in a serif.
-function plaque(g, cx, y, label) {
-  g.font = `600 22px Georgia, 'Times New Roman', serif`;
-  const sp = 4, chars = [...label], tw0 = chars.reduce((t, ch) => t + g.measureText(ch).width + sp, -sp), tw = tw0 + 48, h = 40, x = cx - tw / 2, top = y - h / 2;
-  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
-  const gr = g.createLinearGradient(0, top, 0, top + h); gr.addColorStop(0, '#efdca0'); gr.addColorStop(.5, '#c9a556'); gr.addColorStop(1, '#a88233');
-  g.fillStyle = gr; g.fillRect(x, top, tw, h); g.restore();
-  g.strokeStyle = 'rgba(60,40,8,.7)'; g.lineWidth = 1.5; g.strokeRect(x + .75, top + .75, tw - 1.5, h - 1.5);
-  g.strokeStyle = 'rgba(255,245,210,.6)'; g.strokeRect(x + 3.5, top + 3.5, tw - 7, h - 7);
-  let cx0 = cx - tw0 / 2; g.textBaseline = 'middle';
-  for (const ch of chars) { g.fillStyle = 'rgba(255,244,205,.7)'; g.fillText(ch, cx0, y + 2); g.fillStyle = '#3a2808'; g.fillText(ch, cx0, y + 1); cx0 += g.measureText(ch).width + sp; }
-  g.textBaseline = 'alphabetic';
-}
-
 // d: { name, credit, yours, original (both SVG strings), stars, avg, line, wordmark (SVG string) }. Resolves a PNG Blob.
 async function drawCard(d) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -143,14 +129,14 @@ async function drawCard(d) {
   g.textAlign = 'right'; g.fillStyle = ink; g.font = `56px ${display}`; g.fillText(`${d.avg}% match`, W - PAD, 180); g.textAlign = 'left';
 
   // the two paintings in gilt frames, each with its label
-  [[mine, 'YOURS'], [orig, 'ORIGINAL']].forEach(([img, label], i) => {
+  [[mine, 'Yours'], [orig, 'Original']].forEach(([img, label], i) => {
     const x = PAD + F + i * (PW + F * 2 + GAP), y = PY;
     g.save(); g.shadowColor = 'rgba(20,14,4,.45)'; g.shadowBlur = 26; g.shadowOffsetX = 6; g.shadowOffsetY = 12;
     g.fillStyle = '#5a3d0e'; g.fillRect(x - F, y - F, PW + F * 2, PH + F * 2); g.restore();
     g.drawImage(img, x, y, PW, PH);
     sightShadow(g, x, y, PW, PH, 8);
     giltFrame(g, x, y, PW, PH, F);
-    plaque(g, x + PW / 2, y + PH + F + 34, label);
+    g.font = `44px ${display}`; g.fillStyle = ink; g.textAlign = 'center'; g.fillText(label, x + PW / 2, y + PH + F + 62); g.textAlign = 'left';
   });
 
   return new Promise(ok => c.toBlob(ok, 'image/png'));
