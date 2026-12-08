@@ -112,7 +112,7 @@ function html() {
       <h4>While mixing</h4>
       ${sw('recipe', 'Show the recipe (tap it to fill the bowl)')}
       ${sw('live', 'Show the bowl’s match as it fills')}
-      <h4>Paintings</h4>
+      <h4>Gallery</h4>
       ${api.locks ? sw('all', 'Unlock every painting and exhibit') : ''}
       ${p && !(r && r.cols.length >= p.colors.length - 1 && !r.res) ? act('last', `Skip ${esc(p.name)} to its last colour`) : ''}
       ${api.rooms().map(x => act('room', `Finish ${esc(x.name)} but 1 colour`, '', x.id)).join('')}

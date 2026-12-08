@@ -6,12 +6,12 @@ Match the colour by squirting red, yellow, blue, black and white into the bowl, 
 mini-game in Tic Tac Chaos (its colour maths, scoring bands and table are copied from there, `src/mix.js`).
 
 - **Endless**: a new colour after every mix, no timer, no game over. A streak counts mixes of 85% or better; anything
-  under resets it. The points fill the level's bar (100% = 5 with a "Perfect!" splash, 95%+ = 3, 85%+ = 2, 70%+ = 1; Endless only: Paintings shows no points, only each colour's match and the stars at the end), and each level costs more than the last: 6 points to leave level 1, 2 more for every level after, 60 at most; the levels never end (`src/endless.js`). You start with red, yellow and blue;
+  under resets it. The points fill the level's bar (100% = 5 with a "Perfect!" splash, 95%+ = 3, 85%+ = 2, 70%+ = 1; Endless only: the Gallery shows no points, only each colour's match and the stars at the end), and each level costs more than the last: 6 points to leave level 1, 2 more for every level after, 60 at most; the levels never end (`src/endless.js`). You start with red, yellow and blue;
   white comes at level 3, black at 5, magenta at 7 and cyan at 9, each with its own moment, and the first colour after
   it always needs the new paint. Between unlocks the targets get more involved (more paints, uneven amounts) and from
   level 8 the bowl holds 7, then 8 squirts. A target is always a recipe of the paints you have, so it can be mixed
   exactly. A player from before the unlocks keeps black and white.
-- **Paintings** (opens at Endless level 6): eight colouring-book pictures, from 8 colours to 20 (`src/paintings.js`: flat SVG shapes drawn by
+- **Gallery** (formerly Paintings; opens at Endless level 6): eight colouring-book pictures, from 8 colours to 20 (`src/paintings.js`: flat SVG shapes drawn by
   hand, each colour a recipe the bowl can make). One colour at a time: match it, and the paint you actually mixed is
   brushed into its part of the picture. Finished, your version sits beside the original with its average match and
   stars (70 / 85 / 92%). The gallery keeps your best version of each; a painting left part way waits where it was.

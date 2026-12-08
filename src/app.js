@@ -176,8 +176,8 @@ function homeHtml() {
     </div>
     <div class="modes">
       <button class="mode" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
-      ${ptLocked() ? `<button class="mode alt locked" data-act="gallery" aria-label="Paintings: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Paintings</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
-    : `<button class="mode alt" data-act="gallery"><b>Paintings</b><small>${ptSub()}</small>${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>`}
+      ${ptLocked() ? `<button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
+    : `<button class="mode alt" data-act="gallery"><b>Gallery</b><small>${ptSub()}</small>${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>`}
     </div>
     <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
@@ -297,7 +297,7 @@ function galleryHtml() {
   const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), shut = EXHIBITS.filter(x => !exhibitOpen(x, S.pt.done));
   const head = t => `<h3 class="galh">${t}</h3>`;
   const body = head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'Next exhibits' : 'Next exhibit') + shut.map(exhibitCard).join('') : '');
-  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Paintings</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div></div><div class="galgrid scroll">${body}</div></div>`;
+  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Gallery</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div></div><div class="galgrid scroll">${body}</div></div>`;
 }
 
 // An exhibit's room: its paintings, and (the first time in, or from the "i" at the top) its card: what this art is and
@@ -328,8 +328,8 @@ function exhibitHtml() {
 // leads to: a framed picture (the painting alone), a palette (back to the bowl). On a very short screen the painting
 // is left out of the mixing view (the stylesheet's doing). o: anim (the mix is playing on the table), fill (the paint
 // is going on), justAdded.
-const ICON_ART = '<svg viewBox="0 0 32 28" aria-hidden="true"><rect x="3" y="4" width="26" height="20" rx="3" fill="#fffdf6" stroke="#1c2a4a" stroke-width="2.4"/><circle cx="22.5" cy="10.5" r="2.7" fill="#f6c21b" stroke="#1c2a4a" stroke-width="1.6"/><path d="M5 22.5l6.5-9 5 6.2 3-3.4 7.5 6.2z" fill="#4e9d3a" stroke="#1c2a4a" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-const ICON_PALETTE = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M16 3C8.3 3 2.5 8 2.5 14.5S8 25.5 14.2 25.5c2.6 0 3.3-1.7 2.6-3.4-.8-2 .5-3.6 2.7-3.6h4.2c3.4 0 5.8-2.2 5.8-5.6C29.5 7.1 23.5 3 16 3z" fill="#fffdf6" stroke="#1c2a4a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="8.6" cy="14.6" r="2.5" fill="rgb(226,40,70)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="12" cy="8.8" r="2.5" fill="rgb(252,214,28)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="18.6" cy="7.6" r="2.5" fill="rgb(44,84,208)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="24.3" cy="11.4" r="2.5" fill="#1c2a4a"/></svg>';
+const ICON_ART = '<svg viewBox="0 0 32 28" aria-hidden="true"><rect x="3" y="4" width="26" height="20" rx="3" style="fill:var(--panel)" stroke="#1c2a4a" stroke-width="2.4"/><circle cx="22.5" cy="10.5" r="2.7" fill="#f6c21b" stroke="#1c2a4a" stroke-width="1.6"/><path d="M5 22.5l6.5-9 5 6.2 3-3.4 7.5 6.2z" fill="#4e9d3a" stroke="#1c2a4a" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const ICON_PALETTE = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M16 3C8.3 3 2.5 8 2.5 14.5S8 25.5 14.2 25.5c2.6 0 3.3-1.7 2.6-3.4-.8-2 .5-3.6 2.7-3.6h4.2c3.4 0 5.8-2.2 5.8-5.6C29.5 7.1 23.5 3 16 3z" style="fill:var(--panel)" stroke="#1c2a4a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="8.6" cy="14.6" r="2.5" fill="rgb(226,40,70)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="12" cy="8.8" r="2.5" fill="rgb(252,214,28)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="18.6" cy="7.6" r="2.5" fill="rgb(44,84,208)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="24.3" cy="11.4" r="2.5" fill="#1c2a4a"/></svg>';
 function paintHtml(o = {}) {
   const p = paintingOf(S.pt.open), r = ptRound(), res = r.res, n = p.colors.length;
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
@@ -382,9 +382,9 @@ function statsText() {
     `Best streak ${S.best} · perfect (100%) ${S.exact || 0} · 95%+ ${S.perfect} · good (85%+) ${S.good} · average match ${avg(all)}%`,
     `Paints ${paints().length} of ${PM_ENDLESS.length}: ${paintNames(paints())}`,
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
-    `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Paintings ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
+    `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Gallery ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
     '',
-    `Paintings: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.filter(x => !x.first).map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colours} colours mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
+    `Gallery: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.filter(x => !x.first).map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colours} colours mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
   ];
   ALL_PAINTINGS.forEach(p => {
     const d = S.pt.done[p.id], r = S.pt.cur[p.id], bits = [];
@@ -394,7 +394,7 @@ function statsText() {
   });
   lines.push('');
   S.sessions.slice().reverse().forEach((s, i) => {
-    lines.push(`#${S.sessions.length - i} ${when(s.start)} · ${Math.max(1, Math.round((s.last - s.start) / 60000))} min (Endless ${min(s.te)}, Paintings ${min(s.tp)}) · ${s.rounds} rounds · avg ${avg(s.scores)}% · ${s.pts} pts · best streak ${s.best} · started L${s.lv}`);
+    lines.push(`#${S.sessions.length - i} ${when(s.start)} · ${Math.max(1, Math.round((s.last - s.start) / 60000))} min (Endless ${min(s.te)}, Gallery ${min(s.tp)}) · ${s.rounds} rounds · avg ${avg(s.scores)}% · ${s.pts} pts · best streak ${s.best} · started L${s.lv}`);
     if (s.scores.length) lines.push(`   matches: ${s.scores.join(' ')}`);
     if (s.p && s.p.n) lines.push(`   paintings: ${s.p.n} colours · avg ${avg(s.p.scores)}% · finished ${s.p.done}${s.p.names && s.p.names.length ? ` (${s.p.names.join(', ')})` : ''}`, `   painting matches: ${s.p.scores.join(' ')}`);
   });
@@ -463,7 +463,7 @@ function mix() {
   render({ anim: true });
   const T = times(m);
   later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); }, T.say + LAND_MS);
-  if (lvUp === PT_LEVEL) later(() => toast('Paintings unlocked!', 2600), T.say + 900);
+  if (lvUp === PT_LEVEL) later(() => toast('Gallery unlocked!', 2600), T.say + 900);
 }
 function next() {
   const r = S.round; if (!r || !r.res) return;
