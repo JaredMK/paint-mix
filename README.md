@@ -38,3 +38,18 @@ Plain static files: open `index.html` through any web server. Deployed by GitHub
 When you change a file, bump `VERSION` in `sw.js` so installed copies pick it up.
 
 Fonts: Luckiest Guy and Comic Neue (SIL Open Font License 1.1), embedded in `src/fonts.css`.
+
+## The iOS app
+
+The same files in a native shell ([Capacitor](https://capacitorjs.com), as Tic Tac Chaos), bundle ID
+`com.jarheadlabs.perfectpalette`. Everything that differs from the web page goes through `src/platform.js`: haptics
+(the Taptic Engine's own styles), the share sheet (the picture written to the app's cache, then the system sheet),
+the clipboard, and no service worker. The web page never loads Capacitor; in the app its native bridge provides
+`window.Capacitor`. The app reaches no network (`scripts/build-app.js` refuses a build with an outside URL).
+
+- `npm ci`, then `npm run ios:build` (Node 22+, Xcode 26): the web files into `_app/`, the iOS project's settings
+  (`scripts/ios-setup.js`: team, version from `package.json` `appVersion`, a build number, Info.plist, the privacy
+  manifest, icon and launch screen) and `npx cap sync ios`. `npm run ios:open` opens Xcode (scheme **App**).
+- `npm run app-art` redraws the icon and the launch screen (`assets/app/`, `scripts/make-app-art.js`, Playwright).
+- When the App Store page exists, put its URL in `APP_STORE_URL` (`src/platform.js`): the share message then carries it.
+- `privacy.html` and `support.html` are the App Store's privacy policy and support pages (served by GitHub Pages).

@@ -11,6 +11,7 @@ import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
+import { copyText as platformCopy, haptic, registerServiceWorker } from './platform.js';
 
 const KEY = 'paintmix.v1';
 const exhibitOpen = (x, done) => unlockAll() || exhibitEarned(x, done);   // debug mode can open every exhibit
@@ -81,15 +82,7 @@ function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
 function go(screen) { session(); S.screen = screen; peek = false; card = false; save(); render(); }
 
-// ── Haptics: the Vibration API where there is one; on iPhone Safari (no Vibration API), the tick iOS 18 gives a switch
-// toggled by a tap. Silent wherever neither works. ───────────────────────────────────────────────────────────────────────
-const VIBE = { tap: 8, mix: 14, good: [18, 60, 18], perfect: [20, 50, 20, 50, 30], exact: [35, 45, 35, 45, 35, 45, 90], miss: 40 };
-function haptic(kind) {
-  try {
-    if (navigator.vibrate) { navigator.vibrate(VIBE[kind] || 8); return; }
-    const l = document.getElementById('hap'); if (l) l.click();
-  } catch (e) { /* no haptics here */ }
-}
+// ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
 // ── Timers for a mix's animation (cleared when the screen changes) ───────────────────────────────────────────────────
 let timers = [];
@@ -604,7 +597,7 @@ app.addEventListener('click', e => {
   const f = ACT[el.dataset.act]; if (f) f(el);
 });
 async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); toast('Copied'); return; } catch (e) { /* the old way below */ }
+  try { await platformCopy(text); toast('Copied'); return; } catch (e) { /* the old way below */ }
   const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
   document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
   let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
@@ -639,4 +632,4 @@ initDebug({
   rooms: () => EXHIBITS.map(x => (x.first ? Object.assign({}, x, { name: 'the first paintings' }) : x)), painting: paintingOf,
   locks: true, locked: x => !exhibitEarned(x, S.pt.done),
 });
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+registerServiceWorker();

@@ -1,0 +1,22 @@
+{
+  "name": "perfect-palette",
+  "private": true,
+  "description": "Perfect Palette: mix red, yellow, blue, black and white to match the colour. The web page is plain static files; this package is only the iOS app's build (Capacitor).",
+  "appVersion": "1.0.0",
+  "scripts": {
+    "build:app": "node scripts/build-app.js",
+    "app-art": "node scripts/make-app-art.js",
+    "ios:build": "node scripts/ios-build.js",
+    "ios:open": "npx cap open ios"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/clipboard": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/share": "^9.0.2",
+    "playwright": "^1.58.2"
+  }
+}
