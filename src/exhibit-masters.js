@@ -4,6 +4,8 @@
 import { P, T, D, l, o } from './paintings.js';
 import { MS_STARRY } from './real-ms-starry.js';
 import { MS_SCREAM } from './real-ms-scream.js';
+import { MS_PEARL } from './real-ms-pearl.js';
+import { MS_MONA } from './real-ms-mona.js';
 import { dice, blob, line, edge, stroke, dab, oval, poly, box, strokes } from './artkit.js';
 
 const TAU = Math.PI * 2;
@@ -279,7 +281,7 @@ function lilies() {
 }
 
 export const MASTERS = {
-  id: 'masters', name: 'Masterpieces', long: 'Masterpieces: famous paintings', when: '1889 to 1893', who: 'Van Gogh and Munch', noun: 'painting',
+  id: 'masters', name: 'Masterpieces', long: 'Masterpieces: famous paintings', when: '1503 to 1893', who: 'Leonardo, Vermeer, Van Gogh and Munch', noun: 'painting',
   cover: 'ms-starry', keys: ['r', 'y', 'b', 'k', 'w', 'o'], after: null,
   card: {
     say: 'Paintings most people know on sight, built from the paintings themselves: you mix the colours, the brushwork is the painter\'s own. The old masters ground their own colours from earth and stone. One of the oldest is <b>ochre</b>, a golden clay that warms skin, sand and lamplight.',
@@ -291,6 +293,10 @@ export const MASTERS = {
       names: ['Sky blue', 'Cypress', 'Night blue', 'Pale sky', 'Midnight', 'Star halo', 'Pale cloud', 'Dark green', 'Starlight', 'Grey green', 'Moon yellow', 'Green glow'] },
     { id: 'ms-scream', name: 'The Scream', cap: 7, title: 'The Scream', by: 'Edvard Munch', year: '1893', real: MS_SCREAM,
       names: ['Shadow', 'Dark earth', 'Dull earth', 'Red sky', 'Fjord green', 'Orange sky', 'Bridge brown', 'Pale yellow', 'Ochre', 'Rust', 'Brown'] },
-    // pearl(), mona() and lilies() below are the hand-drawn versions: held back until they are redone from the paintings.
+    { id: 'ms-pearl', name: 'Pearl Earring', cap: 8, title: 'Girl with a Pearl Earring', by: 'Johannes Vermeer', year: 'about 1665', real: MS_PEARL,
+      names: ['Deep shadow','Soft grey','Dark ochre','Brown','Dark umber','Navy','Cream','Dusty rose','Pale blue grey','Dusk violet','Pale olive','White'] },
+    { id: 'ms-mona', name: 'Mona Lisa', cap: 8, title: 'Mona Lisa', by: 'Leonardo da Vinci', year: 'about 1503', real: MS_MONA,
+      names: ['Shadow','Dark brown','Deep green','Pale olive','Dusk olive','Golden light','Amber brown','Ochre','Sage','Warm umber','Skin tan','Olive shade','Russet'] },
+    // lilies() below is the hand-drawn version: held back until it is redone from the painting.
   ],
 };
