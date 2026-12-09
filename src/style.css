@@ -408,25 +408,25 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dpair figure.frame figcaption, .done.ex .dpair figure.frame figcaption { left: 50%; right: auto; top: auto; bottom: -42px; translate: -50% 0; height: auto; padding: 0; border-radius: 0;
   background: none; box-shadow: none; color: var(--ink); font: 400 18px/1 var(--font-display); letter-spacing: .03em; white-space: nowrap; }
 
-/* ── Brushes and coins (src/econ.js) ─────────────────────────────────────────────────────────────────────────────── */
+/* ── Brushes and paint drops (src/econ.js; coins in the code) ─────────────────────────────────────────────────────────────────────────────── */
 .bri { width: 22px; height: 22px; display: block; overflow: visible; }
 .bri .brw { fill: #c98a4b; stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; }
 .bri .brf { fill: #c4cad6; stroke: var(--ink); stroke-width: 1.3; }
 .bri .brt { fill: var(--red); stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; }
-.coin { width: 20px; height: 20px; display: block; flex: none; overflow: visible; }
-.coin .cno { fill: var(--ink); } .coin .cnf { fill: var(--gold); stroke: var(--ink); stroke-width: 1.5; }
-.coin .cnr { fill: none; stroke: var(--ink); stroke-width: .9; opacity: .55; } .coin .cnd { fill: var(--ink); }
-.coins { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
-.coins b { font: 400 20px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.pdi { width: 20px; height: 20px; display: block; flex: none; overflow: visible; }
+.pdi .pdo { fill: var(--ink); } .pdi .pdf { fill: var(--blue); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.pdi .pdg { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; opacity: .85; } .pdi .pdg2 { fill: #fff; opacity: .85; }
+.pds { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+.pds b { font: 400 20px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
 .brd { position: absolute; left: 50%; top: 100%; translate: -50% 0; font: 400 17px/1 var(--font-display); font-style: normal; color: var(--red); text-shadow: 1.5px 1.5px 0 var(--panel); pointer-events: none; animation: brd 1.3s ease-out both; }
 @keyframes brd { 0% { transform: translateY(-6px) scale(.6); opacity: 0; } 20% { transform: translateY(2px) scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
 .top .tright { display: flex; align-items: center; gap: 8px; }
-/* the wallet in every top bar: brushes over coins, a button to the shop */
+/* the wallet in every top bar: brushes over paint drops, a button to the shop */
 .wchip { position: relative; display: grid; gap: 1px; align-content: center; height: 44px; min-width: 56px; margin: 0; padding: 2px 8px 1px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); cursor: pointer; }
 .wchip:active { translate: 3px 3px; box-shadow: none; }
 .wchip > span { display: flex; align-items: center; gap: 4px; }
 .wchip b { font: 400 17px/1 var(--font-display); padding-top: 2px; font-variant-numeric: tabular-nums; }
-.wchip .bri, .wchip .coin { width: 16px; height: 16px; }
+.wchip .bri, .wchip .pdi { width: 16px; height: 16px; }
 .wchip.low .wcb b { color: var(--red); }
 .wchip.bump .wcb b { animation: bump .45s cubic-bezier(.3, 1.6, .5, 1); }
 .wchip.drop { animation: shake .45s ease; }
@@ -438,7 +438,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .shopx { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; cursor: pointer; }
 .shopx svg { width: 20px; height: 20px; }
 .shave { margin: 0; font: 700 15px/1 var(--font-text); color: var(--muted); }
-.shave .coins b { font-size: 24px; color: var(--ink); } .shave .coin { width: 24px; height: 24px; }
+.shave .pds b { font-size: 24px; color: var(--ink); } .shave .pdi { width: 24px; height: 24px; }
 .srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--panel-2); }
 .sbr { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 6px; text-align: left; }
 .sbr .bri { grid-row: span 2; width: 30px; height: 30px; }
@@ -450,13 +450,13 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .spacks { display: grid; gap: 7px; width: 100%; }
 .spack { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 50px; margin: 0; padding: 7px 10px 6px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); text-align: left; cursor: pointer; }
 .spack:active { translate: 3px 3px; box-shadow: none; }
-.spc { display: flex; align-items: center; } .spc .coin { width: 22px; height: 22px; } .spc .coin + .coin { margin-left: -12px; }
+.spc { display: flex; align-items: center; } .spc .pdi { width: 22px; height: 22px; } .spc .pdi + .pdi { margin-left: -12px; }
 .spn { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; row-gap: 3px; } .spn b { font: 400 21px/1 var(--font-display); padding-top: 2px; font-variant-numeric: tabular-nums; } .spn small { font: 700 12px/1 var(--font-text); color: var(--muted); }
 .sbon { flex-basis: 100%; width: max-content; max-width: max-content; font: 700 10px/1 var(--font-text); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px 3px; border-radius: 7px; background: var(--green); color: var(--panel); white-space: nowrap; }
 .spr { min-width: 60px; padding: 6px 8px 4px; border-radius: 10px; background: var(--gold); font: 400 17px/1 var(--font-display); text-align: center; font-variant-numeric: tabular-nums; }
 .shead small { font: 700 12px/1 var(--font-text); color: var(--muted); letter-spacing: 0; margin-left: 4px; }
 .searn { margin: 2px 0 0; font: 700 13px/1.35 var(--font-text); color: var(--muted); }
-.searn .coins b { font: 700 13px/1 var(--font-text); padding: 0; color: var(--ink); } .searn .coin { width: 14px; height: 14px; }
+.searn .pds b { font: 700 13px/1 var(--font-text); padding: 0; color: var(--ink); } .searn .pdi { width: 14px; height: 14px; }
 /* the home screen's wallet */
 .wallet { display: flex; justify-content: space-between; gap: 10px; }
 .wpill { display: flex; align-items: center; gap: 7px; height: 42px; padding: 0 12px; border-radius: 14px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); }
@@ -464,7 +464,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .wpill > b { font: 400 21px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
 .wpill small { font: 700 13px/1 var(--font-text); color: var(--muted); font-variant-numeric: tabular-nums; }
 .wpill.out > b { color: var(--red); }
-.wpill .coin { width: 24px; height: 24px; }
+.wpill .pdi { width: 24px; height: 24px; }
 /* out of brushes; an exhibit bought early */
 .unlart.sm { height: min(130px, 20dvh); }
 .unlrays.grey { background: repeating-conic-gradient(#d9ccad 0 15deg, var(--panel) 15deg 30deg); }
@@ -474,18 +474,18 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .outclk { margin: 4px 0 0; font: 700 17px/1.2 var(--font-text); }
 .outclk b { font: 400 30px/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 4px; }
 .unl.out .unlsay, .unl.buy .unlsay { font-size: 15px; }
-.big .coins { margin-left: 4px; } .big .coins b { font-size: 21px; } .big .coins .coin { width: 22px; height: 22px; }
+.big .pds { margin-left: 4px; } .big .pds b { font-size: 21px; } .big .pds .pdi { width: 22px; height: 22px; }
 .outhave { margin: 2px 0 0; font: 700 14px/1 var(--font-text); color: var(--muted); }
-.outhave .coins b { font-size: 16px; } .outhave .coin { width: 16px; height: 16px; }
+.outhave .pds b { font-size: 16px; } .outhave .pdi { width: 16px; height: 16px; }
 .unl.buy .unlpic { width: 160px; margin: 6px 0 10px; animation: none; }
 .unl.buy .unlpic .ptsvg { opacity: .7; }
-.xcard small .coins b { font: 700 14px/1 var(--font-text); padding: 0; } .xcard small .coin { width: 15px; height: 15px; }
-.dcoins { margin: 4px 0 0; } .dcoins .coins b { font-size: 26px; } .dcoins .coin { width: 26px; height: 26px; }
+.xcard small .pds b { font: 700 14px/1 var(--font-text); padding: 0; } .xcard small .pdi { width: 15px; height: 15px; }
+.dcoins { margin: 4px 0 0; } .dcoins .pds b { font-size: 26px; } .dcoins .pdi { width: 26px; height: 26px; }
 .dcoins.late { animation: appear .3s var(--t) ease-out both; }
 .burst.lv span { display: grid; justify-items: center; }
 .burst.lv small { display: flex; justify-content: center; margin-top: 4px; }
-.burst.lv small .coins b { font-size: 30px; color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
-.burst.lv small .coin { width: 28px; height: 28px; }
+.burst.lv small .pds b { font-size: 30px; color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
+.burst.lv small .pdi { width: 28px; height: 28px; }
 /* once the Gallery is open it is the main button; Endless stays as a smaller Practice button */
 .mode.main { height: 104px; }
 .mode.main b { font-size: 38px; }
@@ -494,7 +494,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .mode.alt.practice small { color: var(--muted); font-size: 13px; }
 /* Meet the paints: an exhibit's warm-up */
 .unlcard .big.warmbtn { margin-top: 10px; height: 52px; font-size: 20px; background: var(--panel-2); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
-.unlcard .big.warmbtn .coins b { font-size: 19px; }
+.unlcard .big.warmbtn .pds b { font-size: 19px; }
 
 /* a narrow phone: the top bars make room for the wallet (Lv for Level, Share as its icon, slimmer counters) */
 .lvs { display: none; }
