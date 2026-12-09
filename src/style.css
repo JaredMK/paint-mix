@@ -504,3 +504,9 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
   .back.share { min-width: 48px; padding: 0; }
   .play .streak { gap: 6px; } .play .streak .st { min-width: 42px; }
 }
+/* A finished painting: what it added to the level (paintings count toward it). */
+.dlv { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 0; }
+.dlv > b { font: 400 18px/1 var(--font-display); letter-spacing: .03em; }
+.dlv > b.up { color: var(--gold); text-shadow: 1.5px 1.5px 0 var(--ink); }
+.dlv .lvbar { flex: 0 1 120px; max-width: 120px; }
+.dlv.late { animation: appear .3s var(--t) ease-out both; }
