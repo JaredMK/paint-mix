@@ -281,12 +281,12 @@ function lilies() {
 }
 
 export const MASTERS = {
-  id: 'masters', name: 'Masterpieces', long: 'Masterpieces: famous paintings', when: '1503 to 1893', who: 'Leonardo, Vermeer, Van Gogh and Munch', noun: 'painting',
+  id: 'masters', name: 'Masterpieces', long: 'Masterpieces', when: '1503 to 1893', who: 'Leonardo, Vermeer, Van Gogh and Munch', noun: 'painting',
   cover: 'ms-starry', keys: ['r', 'y', 'b', 'k', 'w', 'o'], after: null,
   card: {
-    say: 'Paintings most people know on sight, built from the paintings themselves: you mix the colours, the brushwork is the painter\'s own. The old masters ground their own colours from earth and stone. One of the oldest is <b>ochre</b>, a golden clay that warms skin, sand and lamplight.',
+    say: 'You’ve seen these before. The brushstrokes are theirs, the colours are up to you. New on the shelf: <b>ochre</b>, a yellow clay painters have used since the caves.',
     pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', o: 'Ochre' },
-    foot: 'Ochre is new here. A little of it in white makes skin and candlelight.',
+    foot: 'A little ochre in white gives you skin and candlelight.',
   },
   paintings: [
     { id: 'ms-starry', name: 'Starry Night', cap: 7, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889', real: MS_STARRY,

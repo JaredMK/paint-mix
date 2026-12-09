@@ -12,12 +12,12 @@ import { MASTERS } from './exhibit-masters.js';
 // to finish first (after: null) open after it.
 export const FIRST_ID = 'first';
 const FIRST = {
-  id: FIRST_ID, first: true, name: 'First paintings', long: 'First paintings: start here', when: 'Start here', who: 'easy to hard', noun: 'painting',
+  id: FIRST_ID, first: true, name: 'First paintings', long: 'First paintings', when: 'Warm-up room', who: 'up to 20 colours', noun: 'painting',
   cover: PAINTINGS[0].id, keys: PAINTINGS[0].keys, after: null, paintings: PAINTINGS,
   card: {
-    say: 'Eight simple pictures to learn on. Each one gives you its colours one at a time: mix a match and it is brushed into the picture. They start with a few colours and work up to twenty.',
+    say: 'Eight pictures to warm up on. The colours come one at a time. Match one and it gets painted in.',
     pots: {},
-    foot: 'Finish all eight to open the next exhibits.',
+    foot: 'Paint all eight and the next rooms open.',
   },
 };
 PAINTINGS.forEach(p => { p.ex = FIRST_ID; });
