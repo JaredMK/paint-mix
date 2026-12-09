@@ -360,7 +360,10 @@ function mixerParts(r, anim, o = {}) {
     const band = hit >= 0 ? list[hit] : null, word = band ? (o.noPts ? band.word : `${band.word} +${res.pts}`) : 'Miss';
     const pct = anim ? `<b class="cnt" data-delay="${T.side}" data-ms="${PMT.count}">${res.pct}</b>` : `<b>${res.pct}</b>`;
     line = `<p ${anim ? late('pmline ' + (res.pts ? 'ok' : 'no'), T.side) : `class="pmline ${res.pts ? 'ok' : 'no'}"`} role="status">${pct}% match <span ${anim ? late('pmtail', T.say) : 'class="pmtail"'}>· ${word}</span></p>`;
-    recipe = '<div class="recipe"></div>';   // the recipe is on the match card now (table), dots unused here
+    // The recipe is on the match card (table). A painting's result shows the painting in place of the card, so there
+    // (o.recipeRow) it is also a row of dots under the result's line, so the player can see how to do better (Jared).
+    if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('')}</div>`;
+    else recipe = '<div class="recipe"></div>';
     // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
     // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
     const live = anim || res.fx, t0 = anim ? T.say : -LAND_MS;
@@ -471,7 +474,7 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, recipeRow: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
 
   // A mix that reached a level: "Level N!" over the painting once its paint is on (the result at rest), which waits a little longer for it (PT_LV).
   const lvB = res && res.lvUp && art && !o.fill && !o.anim && !res.bfx ? `<div class="burst lv"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>` : '';
