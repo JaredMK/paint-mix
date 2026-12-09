@@ -12,7 +12,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { execSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'assets', 'app');
-const ICON_PICK = 'pal';
+const ICON_PICK = 'sunglow';
 
 const INK = '#1c2a4a', BG = '#f0ede6', PANEL = '#fffaf0', GOLD = '#f6bf1c';
 const RED = 'rgb(226,40,70)', YEL = 'rgb(252,214,28)', BLU = 'rgb(44,84,208)';
@@ -75,8 +75,42 @@ function pal() {
     <path d="M-52 46q52 52 104 0" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><circle cx="-142" cy="46" r="26" fill="${RED}" opacity=".3"/><circle cx="142" cy="46" r="26" fill="${RED}" opacity=".3"/></g>`;
 }
 
+// The Sun Glow (the pick): the mixing bowl seen from above, the mix swirling in it, glowing like a sun on purple, paint specks flying off.
+function sunglow() {
+  const ORG = 'rgb(240,120,30)', PUR = 'rgb(120,50,140)', GRN = 'rgb(60,150,80)', SKY = '#4f8dff', PINK = '#ff4f8b', HOT = '#ff7a1a', SUN = '#ffe45c';
+  const C = 512;
+  let rays = '';
+  for (let i = 0; i < 14; i++) {
+    const a0 = (-8 + i * 360 / 14) * Math.PI / 180, a1 = (-8 + (i + .5) * 360 / 14) * Math.PI / 180;
+    rays += `<path d="M${C} ${C}L${(C + 1100 * Math.cos(a0)).toFixed(1)} ${(C + 1100 * Math.sin(a0)).toFixed(1)}L${(C + 1100 * Math.cos(a1)).toFixed(1)} ${(C + 1100 * Math.sin(a1)).toFixed(1)}Z"/>`;
+  }
+  let dots = '';
+  for (let y = -20, j = 0; y <= 1044; y += 40, j++) for (let x = -20 + (j % 2 ? 20 : 0); x <= 1044; x += 40) {
+    const d = Math.hypot(x - C, y - C);
+    if (d >= 430 && d <= 800) dots += `<circle cx="${x}" cy="${y}" r="${(3 + 13 * (1 - (d - 430) / 370)).toFixed(1)}"/>`;
+  }
+  // Specks: [angle, distance from the middle, radius, paint].
+  const specks = [[-47, 575, 40, YEL], [-28, 530, 17, RED], [-62, 520, 15, PANEL], [137, 585, 34, RED], [118, 525, 15, YEL], [155, 520, 18, GRN], [42, 590, 28, SKY], [60, 525, 14, ORG],
+    [24, 520, 13, PANEL], [-135, 585, 26, GRN], [-152, 520, 14, ORG], [-112, 522, 16, SKY], [92, 500, 11, PANEL], [-88, 500, 11, YEL], [178, 505, 12, YEL], [2, 505, 12, RED]].map(([a, d, r, c]) => {
+    const t = a * Math.PI / 180, x = C + d * Math.cos(t), y = C + d * Math.sin(t);
+    return `<circle cx="${(x + r * .28).toFixed(1)}" cy="${(y + r * .28).toFixed(1)}" r="${r}" fill="${INK}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}"/>`;
+  }).join('');
+  const cx = 508, cy = 508, RO = 385, R = RO * .8, tw = 250;
+  const pt = (a, r) => { const t = (a + tw * Math.pow(r / R, .85)) * Math.PI / 180; return `${(cx + r * Math.cos(t)).toFixed(1)} ${(cy + r * Math.sin(t)).toFixed(1)}`; };
+  const arm = (a0, a1, f) => { let d = 'M' + pt(a0, 0); for (let r = 0; r <= R; r += 5) d += 'L' + pt(a0, r); for (let a = a0; a <= a1; a += 2) d += 'L' + pt(a, R); d += 'L' + pt(a1, R); for (let r = R; r >= 0; r -= 5) d += 'L' + pt(a1, r); return `<path d="${d}Z" fill="${f}"/>`; };
+  const gl = (a, r0, r1) => { let d = ''; for (let r = r0; r <= r1; r += 5) d += (d ? 'L' : 'M') + pt(a, r); return `<path d="${d}" fill="none" stroke="#fff" stroke-width="${RO * .03}" stroke-linecap="round" opacity=".45"/>`; };
+  let a = -170, arms = '', shine = '';
+  for (const [f, w] of [[RED, 84], [ORG, 36], [YEL, 84], [GRN, 36], [BLU, 84], [PUR, 36]]) { arms += arm(a, a + w + .7, f); if (w > 50) shine += gl(a + w * .3, R * .5, R * .82); a += w; }
+  return `<defs><radialGradient id="sg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".62" stop-color="${SUN}"/><stop offset=".8" stop-color="${HOT}" stop-opacity=".8"/><stop offset=".92" stop-color="${PINK}" stop-opacity=".4"/><stop offset="1" stop-color="${PINK}" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1024" height="1024" fill="#6a2bb8"/><g fill="#fff" opacity=".13">${rays}</g><g fill="${PINK}" opacity=".55">${dots}</g><circle cx="${C}" cy="${C}" r="560" fill="url(#sg)"/>${specks}
+    <circle cx="${cx + 34}" cy="${cy + 34}" r="${RO}" fill="${INK}"/><circle cx="${cx}" cy="${cy}" r="${RO}" fill="${PANEL}"/><circle cx="${cx}" cy="${cy}" r="${R + RO * .045}" fill="${INK}" opacity=".14"/>${arms}${shine}
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${INK}" stroke-width="${RO * .03}" opacity=".1"/>
+    <path d="M${cx - RO * .83} ${cy - RO * .42}A${RO * .93} ${RO * .93} 0 0 1 ${cx - RO * .2} ${cy - RO * .91}" fill="none" stroke="#fff" stroke-width="${RO * .045}" stroke-linecap="round" opacity=".95"/>`;
+}
+
 const ICONS = {
-  // The Paint Pal (the pick): a happy tin with the mix swirling in it.
+  sunglow: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">${sunglow()}</svg>`,
+  // The Paint Pal: a happy tin with the mix swirling in it.
   pal: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">${pal()}</svg>`,
   // Three tins, red and blue below, yellow on top: the game's own jars.
   tins: () => svg(bgSplashes() + tin(212, 430, 5.4, RED) + tin(512, 430, 5.4, BLU) + tin(362, 132, 5.4, YEL)),
