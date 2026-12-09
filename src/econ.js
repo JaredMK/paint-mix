@@ -1,7 +1,7 @@
-// Perfect Palette: brushes and coins.
+// Perfect Palette: brushes and coins (shown to players as paint drops).
 //
-// Brushes are the game's pace (both modes): a mix needs a brush in hand; a mix under ECON.breakBelow breaks one; a 100%
-// gives one back (never past ECON.max). A broken brush comes back by itself, one every ECON.regenMs. With none left
+// Brushes are the game's pace (both modes): a mix needs a brush in hand; a mix under ECON.breakBelow breaks one (no mix
+// gives one back: ECON.refundAt is off). A broken brush comes back by itself, one every ECON.regenMs. With none left
 // the bowl waits: for the next brush, or for coins spent on a refill.
 // Coins are earned (a level in Endless, a painting's stars the first time they are earned) and spent (a refill, an
 // exhibit opened before the room ahead of it is finished).
@@ -14,7 +14,7 @@ export const ECON = {
   max: 10,                       // brushes when full
   regenMs: 20 * 60 * 1000,       // a broken brush comes back after this long
   breakBelow: 70,                // a mix under this match (a miss: it scores nothing) breaks the brush
-  refundAt: 100,                 // a mix this good gives a brush back
+  refundAt: null,                // a mix this good gives a brush back; null: none ever does (Jared's call, 2026-12-09)
   start: 50,                     // coins a new wallet holds
   refill: 40,                    // coins for a full set of brushes
   warm: 20,                      // coins to replay an exhibit's "Meet the paints" (the first one is free)
@@ -82,7 +82,7 @@ export function afterMix(E, pct, now) {
     if (!E.b) E.st.outs++;
     return -1;
   }
-  if (pct >= ECON.refundAt && E.b < ECON.max) { E.b++; E.st.back++; if (E.b >= ECON.max) E.at = now; return 1; }
+  if (ECON.refundAt != null && pct >= ECON.refundAt && E.b < ECON.max) { E.b++; E.st.back++; if (E.b >= ECON.max) E.at = now; return 1; }
   return 0;
 }
 

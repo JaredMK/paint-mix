@@ -84,14 +84,14 @@ function session() {
 }
 function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
-function go(screen) { session(); S.screen = screen; peek = false; card = false; shop = false; save(); render(); }
+function go(screen) { session(); S.screen = screen; peek = false; card = false; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
 // ── Timers for a mix's animation (cleared when the screen changes) ───────────────────────────────────────────────────
 let timers = [];
 const LAND_MS = 60;                                           // a result is said, then lands (the top bar, Next) this much later
-const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const later = (fn, ms) => { const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms); timers.push(id); };   // a step gone off leaves the list
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 
 // ── Drawing helpers ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -116,18 +116,18 @@ const ghostPot = (lv, ready) => `<div class="pmpot ghost${ready ? ' ready' : ''}
 
 // ── Brushes and coins (src/econ.js) ──────────────────────────────────────────────────────────────────────────────────
 // A brush: a wooden handle, a steel ferrule and bristles dipped in red, tilted as if held. Broken: the handle snapped,
-// its lower half fallen away. A coin: gold, ringed, a drop of paint struck on it.
+// its lower half fallen away. A paint drop: blue and glossy, the currency (shown as paint drops; coins in the code).
 const brushSvg = (broken, cls = 'bri') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)">${broken
   ? '<path class="brw" d="M10.4 13.2h3.2v3.1l-.9-.8-.8 1-.7-1-.8.9z"/><path class="brw" d="M10.2 19.2l.7-.9.8 1 .8-1 .8.9.9-.6v3.9a1.5 1.5 0 0 1-1.5 1.5h-.8a1.5 1.5 0 0 1-1.5-1.5z" transform="translate(2.2 1.2) rotate(18 12 21)"/>'
   : '<rect class="brw" x="10.4" y="13" width="3.2" height="10.2" rx="1.6"/>'}<rect class="brf" x="9.6" y="9.2" width="4.8" height="4.4" rx="1"/><path class="brt" d="M9.6 9.4C9.4 5.6 10.8 2.6 12 1c1.2 1.6 2.6 4.6 2.4 8.4z"/></g></svg>`;
-const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle class="cno" cx="13" cy="13" r="9.6"/><circle class="cnf" cx="12" cy="12" r="9.6"/><circle class="cnr" cx="12" cy="12" r="6.9"/><path class="cnd" d="M12 7.6c1.9 2.5 2.9 3.9 2.9 5.2a2.9 2.9 0 0 1-5.8 0c0-1.3 1-2.7 2.9-5.2z"/></svg>';
-const coins = n => `<span class="coins">${COIN}<b>${n}</b></span>`;
+const DROP = '<svg class="pdi" viewBox="0 0 24 24" aria-hidden="true"><path class="pdo" d="M13.4 3.4c3.9 5 6.4 8.4 6.4 11.4a6.4 6.4 0 0 1-12.8 0c0-3 2.5-6.4 6.4-11.4z"/><path class="pdf" d="M12 2c3.9 5 6.4 8.4 6.4 11.4a6.4 6.4 0 0 1-12.8 0C5.6 10.4 8.1 7 12 2z"/><path class="pdg" d="M9.2 12.6c.3-1.7 1.2-3.2 2.3-4.8"/><circle class="pdg2" cx="8.9" cy="15" r=".9"/></svg>';
+const coins = n => `<span class="pds">${DROP}<b>${n}</b></span>`;   // an amount of paint drops (the code and the save still call them coins: E.coins)
 const brushN = () => (S.econ.unlimited ? '∞' : String(S.econ.b));
 // The wallet in every top bar: the brushes over the coins, one button that opens the shop. b: the brush count to show
 // (before a result lands); d: as a result lands a brush broken (shake, "−1") or given back (bump, "+1").
 function walletChip(b = S.econ.b, d = 0) {
   const E = S.econ, n = E.unlimited ? '∞' : b, low = !E.unlimited && b <= 2;
-  return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" aria-label="${n} brush${b === 1 ? '' : 'es'}, ${E.coins} coins: the shop"><span class="wcb">${brushSvg(false)}<b>${n}</b>${d ? `<em class="brd">${d < 0 ? '−1' : '+1'}</em>` : ''}</span><span class="wcc">${COIN}<b>${E.coins}</b></span></button>`;
+  return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" aria-label="${n} brush${b === 1 ? '' : 'es'}, ${E.coins} paint drops: the shop"><span class="wcb">${brushSvg(false)}<b>${n}</b>${d ? `<em class="brd">${d < 0 ? '−1' : '+1'}</em>` : ''}</span><span class="wcc">${DROP}<b>${E.coins}</b></span></button>`;
 }
 // The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes and a refill for coins, then
 // the coin packs the App Store version will sell (SHOP in src/econ.js, not on sale yet), then the ways to earn coins free.
@@ -135,23 +135,43 @@ let shop = false;
 function shopHtml() {
   const E = S.econ, now = Date.now(); tick(E, now);
   const n = nextIn(E, now), full = E.unlimited || E.b >= ECON.max, can = !full && E.coins >= ECON.refill;
-  const packs = SHOP.packs.map((k, n) => { const b = packBonus(k); return `<button class="spack" data-act="pack"><span class="spc">${COIN.repeat(Math.min(n + 1, 4))}</span><span class="spn"><b>${k.coins.toLocaleString('en-US')}</b><small>coins</small>${b ? `<i class="sbon">+${b}% bonus</i>` : ''}</span><span class="spr">$${k.price.toFixed(2)}</span></button>`; }).join('');
+  const packs = SHOP.packs.map((k, n) => { const b = packBonus(k); return `<button class="spack" data-act="pack"><span class="spc">${DROP.repeat(Math.min(n + 1, 4))}</span><span class="spn"><b>${k.coins.toLocaleString('en-US')}</b><small>drops</small>${b ? `<i class="sbon">+${b}% bonus</i>` : ''}</span><span class="spr">$${k.price.toFixed(2)}</span></button>`; }).join('');
   return `<div class="unl shop" role="dialog" aria-label="Shop"><div class="unlcard">
     <button class="shopx" data-act="shopx" aria-label="Close the shop"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <p class="xinw">Shop</p>
     <p class="shave">You have ${coins(E.coins)}</p>
     <div class="srow"><span class="sbr">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : n == null ? 'Brushes full' : `+1 in <span data-clock="next">${clock(n)}</span>`}</small></span>
       <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill · ${coins(ECON.refill)}</button></div>
-    <p class="shead">Coin packs <small>on sale in the App Store version</small></p>
+    <p class="shead">Paint drop packs <small>on sale in the App Store version</small></p>
     <div class="spacks">${packs}</div>
-    <p class="searn">Earn coins free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level in Practice.</p>
+    <p class="searn">Earn drops free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level in Practice.</p>
   </div></div>`;
+}
+// The shop opens and closes over the screen in place, never by drawing the screen again, so it opens from any screen at
+// any moment (a mix or a brush stroke still playing carries on under it). Only a painting's wait to move on by itself
+// is held while it is open, and starts again as it closes.
+function openShop() {
+  if (shop) return; shop = true; haptic('tap');
+  if (autoWait) { clearTimers(); autoWait = false; }
+  app.insertAdjacentHTML('beforeend', shopHtml());
+}
+function closeShop() {
+  if (!shop) return; shop = false; haptic('tap');
+  const el = app.querySelector('.unl.shop'); if (el) el.remove();
+  app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
+  if (S.screen === 'paint' && !timers.length && ptRound() && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO); }
+  else if (S.screen === 'home' && !timers.length) render();
+}
+// The shop drawn again in place (after a refill), and the wallet chips under it with it.
+function paintShop() {
+  const el = app.querySelector('.unl.shop'); if (el) el.outerHTML = shopHtml();
+  app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
 }
 // The home screen's wallet: the brushes (and when the next comes back) and the coins.
 function walletHtml() {
   const E = S.econ, now = Date.now(); tick(E, now);
   const n = nextIn(E, now), when = n == null ? 'Full' : `+1 in <span data-clock="next">${clock(n)}</span>`;
-  return `<div class="wallet"><button class="wpill${!E.unlimited && E.b === 0 ? ' out' : ''}" data-act="shop" aria-label="Brushes: the shop">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : when}</small></button><button class="wpill" data-act="shop" aria-label="${E.coins} coins: the shop">${coins(E.coins)}</button></div>`;
+  return `<div class="wallet"><button class="wpill${!E.unlimited && E.b === 0 ? ' out' : ''}" data-act="shop" aria-label="Brushes: the shop">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : when}</small></button><button class="wpill" data-act="shop" aria-label="${E.coins} paint drops: the shop">${coins(E.coins)}</button></div>`;
 }
 // Out of brushes (over Endless or a painting, in place of the bowl): when the next comes back, a refill for coins, home.
 function outHtml() {
@@ -160,7 +180,7 @@ function outHtml() {
     <p class="unlh">Out of brushes!</p>
     <div class="unlart sm"><div class="unlrays grey"></div><div class="outbr">${brushSvg(true, 'bri brbig')}</div></div>
     <p class="outclk">New brush in <b data-clock="next">${clock(n)}</b></p>
-    <p class="unlsay">A miss (under ${ECON.breakBelow}%) breaks a brush. A perfect 100% earns one back. All ${ECON.max} are back in <span data-clock="full">${clock(fullIn(E, now))}</span>.</p>
+    <p class="unlsay">A miss (under ${ECON.breakBelow}%) breaks a brush. All ${ECON.max} are back in <span data-clock="full">${clock(fullIn(E, now))}</span>.</p>
     <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill all · ${coins(ECON.refill)}</button>
     <p class="outhave">${can ? `You have ${coins(E.coins)}` : `You have ${coins(E.coins)} · need ${ECON.refill}`}</p>
     <button class="unlnot" data-act="home">Home</button>
@@ -480,7 +500,7 @@ function statsText() {
     `Sessions ${S.sessions.length} · Endless: rounds ${S.rounds} · points ${S.points} · level ${level()} (${levelAt(S.xp).into} of ${levelAt(S.xp).need} points into it)`,
     `Best streak ${S.best} · perfect (100%) ${S.exact || 0} · 95%+ ${S.perfect} · good (85%+) ${S.good} · average match ${avg(all)}%`,
     `Paints ${paints().length} of ${PM_ENDLESS.length}: ${paintNames(paints())}`,
-    `Brushes ${S.econ.unlimited ? 'unlimited' : `${S.econ.b} of ${ECON.max}`} · coins ${S.econ.coins} · broken ${S.econ.st.broke} · given back ${S.econ.st.back} · ran out ${S.econ.st.outs} · refills ${S.econ.st.refills} · coins earned ${S.econ.st.coinsIn}, spent ${S.econ.st.coinsOut}${Object.keys(S.econ.open).length ? ` · exhibits bought: ${Object.keys(S.econ.open).join(', ')}` : ''}`,
+    `Brushes ${S.econ.unlimited ? 'unlimited' : `${S.econ.b} of ${ECON.max}`} · drops ${S.econ.coins} · broken ${S.econ.st.broke} · given back ${S.econ.st.back} · ran out ${S.econ.st.outs} · refills ${S.econ.st.refills} · drops earned ${S.econ.st.coinsIn}, spent ${S.econ.st.coinsOut}${Object.keys(S.econ.open).length ? ` · exhibits bought: ${Object.keys(S.econ.open).join(', ')}` : ''}`,
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
     `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Gallery ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
     '',
@@ -572,7 +592,7 @@ function render(opts = {}) {
   if (S.screen !== 'gallery') buyX = null;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : homeHtml();
-  if (shop) app.firstElementChild.insertAdjacentHTML('beforeend', shopHtml());
+  if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
   if (opts.anim) countUp();
   clocks();
   const grid = app.querySelector('.galgrid');
@@ -775,15 +795,16 @@ const ACT = {
   got,
   reset,
   // Brushes and coins: a full set for coins (the out card); an exhibit opened early for coins (the gallery's card).
-  refill: () => { if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect'); render(); toast('Brushes refilled'); },
-  shop: () => { if (shop || (timers.length && !autoWait)) return; shop = true; haptic('tap'); render(); },
-  shopx: () => { if (!shop) return; shop = false; haptic('tap'); render(); },
-  pack: () => { haptic('tap'); toast('Coin packs come with the App Store version'); },
+  refill: () => { if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect'); if (shop) paintShop(); else render(); toast('Brushes refilled'); },
+  shop: () => openShop(),
+  shopx: () => closeShop(),
+  pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },
   buyx: () => { const x = buyX && exhibitOf(buyX); if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
   buyno: () => { buyX = null; haptic('tap'); render(); },
   copy: () => copyText(statsText()),
 };
 app.addEventListener('click', e => {
+  if (shop && e.target.classList.contains('shop') && e.target.classList.contains('unl')) { closeShop(); return; }
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
   const f = ACT[el.dataset.act]; if (f) f(el);
 });
