@@ -34,6 +34,15 @@ mini-game in Tic Tac Chaos (its colour maths, scoring bands and table are copied
   a whole room to its last colour, start the copy over as a new player. Only "Replace the real save with this test
   copy" (two taps) writes the real save, and it keeps a backup that "Put back the real save" restores.
 
+- Brushes and coins (`src/econ.js`, the numbers in `ECON`): 10 brushes, in the Gallery and in Endless. A miss
+  (under 70%) breaks one, a 100% gives one back, and a broken one comes back every 20 minutes. With none left the
+  game waits, or a full set costs 40 coins. Coins come from Endless levels (10 each) and from a painting's stars
+  (10 a star, the first time). They also open an exhibit early (150). An exhibit with paints of its own starts with
+  "Meet the paints": four small practice mixes with them, free the first time and 20 coins after that; they
+  break no brushes and score nothing. Ready for later purchases: a coin pack is `earn(E, n, 'pack')`, unlimited
+  brushes `E.unlimited = true`. From Endless level 6 the Gallery is the big home button and Endless a smaller
+  Practice button.
+
 Plain static files: open `index.html` through any web server. Deployed by GitHub Pages from `main`.
 When you change a file, bump `VERSION` in `sw.js` so installed copies pick it up.
 
