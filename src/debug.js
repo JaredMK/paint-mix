@@ -109,9 +109,9 @@ function html() {
       <h4>Endless: level ${at.lv} · ${at.into} of ${at.need} points · ${keys.length} paints</h4>
       <div class="dbglv">${lvs}</div>
       <div class="dbgrow">${act('lvdown', '−1')}${act('lvup', '+1')}${act('almost', '1 point from level up')}</div>
-      <h4>Brushes ${s.econ ? `${s.econ.unlimited ? '∞' : s.econ.b} · coins ${s.econ.coins}` : ''}</h4>
+      <h4>Brushes ${s.econ ? `${s.econ.unlimited ? '∞' : s.econ.b} · drops ${s.econ.coins}` : ''}</h4>
       <div class="dbgrow">${act('brush0', 'None')}${act('brush1', '1 left')}${act('brushes', 'Full set')}</div>
-      <div class="dbgrow">${act('coins0', '0 coins')}${act('coins', '+100')}${act('unlim', s.econ && s.econ.unlimited ? 'Unlimited: on' : 'Unlimited: off')}</div>
+      <div class="dbgrow">${act('coins0', '0 drops')}${act('coins', '+100')}${act('unlim', s.econ && s.econ.unlimited ? 'Unlimited: on' : 'Unlimited: off')}</div>
       <h4>While mixing</h4>
       ${sw('recipe', 'Show the recipe (tap it to fill the bowl)')}
       ${sw('live', 'Show the bowl’s match as it fills')}
