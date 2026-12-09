@@ -3,6 +3,7 @@
 // everything raised, pale paint splashes on warm white), drawn as SVG and rendered with Playwright's Chromium.
 // Writes assets/app/:
 //   icon-1024.png                 the App Store icon (the option in ICON_PICK; full-bleed, no transparency: Apple rounds it)
+//   icons/icon.svg, icon-180/192/512.png   the web page's icons, the same picture
 //   icon-options/<name>.png       every option at 1024 and as it shows on a home screen (180), for choosing
 //   launch.png, launch@2x.png, launch@1x.png   the launch screen (1290x2796, 860x1864, 430x932): the wordmark on the splashes
 //   node scripts/make-app-art.js       (npm run app-art)
@@ -11,7 +12,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { execSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'assets', 'app');
-const ICON_PICK = 'tins';
+const ICON_PICK = 'pal';
 
 const INK = '#1c2a4a', BG = '#f0ede6', PANEL = '#fffaf0', GOLD = '#f6bf1c';
 const RED = 'rgb(226,40,70)', YEL = 'rgb(252,214,28)', BLU = 'rgb(44,84,208)';
@@ -34,7 +35,49 @@ function tin(x, y, s, c) {
 const svg = (inner, w = 1024, h = 1024) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${BG}"/>${inner}</svg>`;
 const bgSplashes = () => splash(150, 170, 190, SPLASH.y) + splash(900, 880, 200, SPLASH.b) + splash(930, 200, 90, SPLASH.r) + splash(110, 930, 80, SPLASH.g);
 
+// A swirl of the three paints and what they mix to, as a disc of radius R at (cx, cy): the bowl mid-stir. a0 turns it.
+const ORG = 'rgb(240,120,30)', PUR = 'rgb(120,50,140)', GRN = 'rgb(60,150,80)', COBALT = '#2a56c6', STEEL = '#cfd6e4';
+function swirl(cx, cy, R, a0 = -170, tw = 250) {
+  const pt = (a, r) => { const t = (a + tw * Math.pow(r / R, .85)) * Math.PI / 180; return `${(cx + r * Math.cos(t)).toFixed(1)} ${(cy + r * Math.sin(t)).toFixed(1)}`; };
+  const arm = (s0, s1, f) => {
+    let d = 'M' + pt(s0, 0);
+    for (let r = 0; r <= R; r += 5) d += 'L' + pt(s0, r);
+    for (let a = s0; a <= s1; a += 2) d += 'L' + pt(a, R);
+    d += 'L' + pt(s1, R);
+    for (let r = R; r >= 0; r -= 5) d += 'L' + pt(s1, r);
+    return `<path d="${d}Z" fill="${f}"/>`;
+  };
+  let a = a0, s = '';
+  for (const [f, w] of [[RED, 84], [ORG, 36], [YEL, 84], [GRN, 36], [BLU, 84], [PUR, 36]]) { s += arm(a, a + w + .7, f); a += w; }
+  return s;
+}
+const star = (x, y, r, f = PANEL) => `<path d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z" fill="${f}"/>`;
+function halftone(fill, op, step = 44, r = 9) {
+  let s = '';
+  for (let y = -10, j = 0; y <= 1040; y += step, j++) for (let x = -10 + (j % 2 ? step / 2 : 0); x <= 1040; x += step) s += `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  return `<g fill="${fill}" opacity="${op}">${s}</g>`;
+}
+// The Paint Pal: a smiling tin of paint, the swirl in it, two drips over its rim, on cobalt.
+function pal() {
+  const cx = 512, cy = 392, rx = 326, ry = 138, x0 = cx - rx, x1 = cx + rx;
+  const body = `M${x0} ${cy}V800a70 70 0 0 0 70 70H${x1 - 70}a70 70 0 0 0 70-70V${cy}Z`, rim = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+  const drip = (x, w, y1, f) => `<path d="M${x} ${cy}h${w}V${y1 - w / 2}a${w / 2} ${w / 2} 0 0 1-${w} 0Z" fill="${f}"/>`;
+  return `<rect width="1024" height="1024" fill="${COBALT}"/>` + halftone('#fff', .08) + star(118, 250, 52) + star(912, 150, 40) + star(936, 640, 28, GOLD) + star(84, 700, 26, GOLD) +
+    `<path d="M${x0 + 18} ${cy + 10}C${x0 + 18} -10 ${x1 - 18} -10 ${x1 - 18} ${cy + 10}" fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="round"/>
+    <g fill="${INK}" transform="translate(30,30)"><path d="${body}"/>${rim}</g>
+    <clipPath id="palb"><path d="${body}"/></clipPath><path d="${body}" fill="${RED}"/>
+    <g clip-path="url(#palb)"><rect x="${x0}" y="590" width="${rx * 2}" height="214" fill="${PANEL}"/></g>
+    <g fill="${STEEL}">${rim}</g>
+    ${drip(224, 86, 668, BLU)}${drip(322, 58, 572, BLU)}${drip(668, 70, 610, YEL)}${drip(752, 52, 548, YEL)}
+    <g transform="translate(${cx},${cy - 4}) scale(1,${(ry - 26) / (rx - 30)})">${swirl(0, 0, rx - 30, -40)}</g>
+    <path d="M300 352q80-42 200-46" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity=".8"/>
+    <g transform="translate(${cx},690) scale(1.12)"><circle cx="-82" cy="0" r="27" fill="${INK}"/><circle cx="82" cy="0" r="27" fill="${INK}"/><circle cx="-73" cy="-9" r="9" fill="#fff"/><circle cx="91" cy="-9" r="9" fill="#fff"/>
+    <path d="M-52 46q52 52 104 0" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><circle cx="-142" cy="46" r="26" fill="${RED}" opacity=".3"/><circle cx="142" cy="46" r="26" fill="${RED}" opacity=".3"/></g>`;
+}
+
 const ICONS = {
+  // The Paint Pal (the pick): a happy tin with the mix swirling in it.
+  pal: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">${pal()}</svg>`,
   // Three tins, red and blue below, yellow on top: the game's own jars.
   tins: () => svg(bgSplashes() + tin(212, 430, 5.4, RED) + tin(512, 430, 5.4, BLU) + tin(362, 132, 5.4, YEL)),
   // The bowl, seen from above, three squirts of paint about to be mixed, on a cream card with the navy offset.
@@ -92,7 +135,15 @@ async function render(page, markup, w, h, file) {
   await page.setViewportSize({ width: 1024, height: 1024 });
   await page.setContent(`<!doctype html><style>html,body{margin:0;width:1024px;height:1024px;overflow:hidden}svg{display:block}</style>${ICONS[ICON_PICK]()}`);
   await page.screenshot({ path: jpg, type: 'jpeg', quality: 100 });
-  execSync(`sips -s format png "${jpg}" --out "${path.join(OUT, 'icon-1024.png')}"`, { stdio: 'ignore' }); fs.rmSync(jpg);
+  // (sips on a Mac; anywhere else Pillow does the same)
+  const png = path.join(OUT, 'icon-1024.png');
+  try { execSync(`sips -s format png "${jpg}" --out "${png}"`, { stdio: 'ignore' }); }
+  catch (e) { execSync(`python3 -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2])" "${jpg}" "${png}"`); }
+  fs.rmSync(jpg);
+  // The web page's icons: the same picture.
+  const WEB = path.join(ROOT, 'icons');
+  fs.writeFileSync(path.join(WEB, 'icon.svg'), ICONS[ICON_PICK]().replace(' width="1024" height="1024"', '') + '\n');
+  for (const n of [180, 192, 512]) await render(page, ICONS[ICON_PICK](), n, n, path.join(WEB, `icon-${n}.png`));
   const l = launch();
   for (const [file, k] of [['launch.png', 3], ['launch@2x.png', 2], ['launch@1x.png', 1]]) {
     const p2 = await b.newPage({ deviceScaleFactor: k });
