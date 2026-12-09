@@ -260,12 +260,12 @@ function tree() {
 }
 
 export const HOLIDAYS = {
-  id: 'holidays', name: 'Holidays', long: 'Holidays: five scenes from round the year', when: 'All year round', who: 'Five celebrations', noun: 'scene', cover: 'ho-fireworks',
+  id: 'holidays', name: 'Holidays', long: 'Holidays', when: 'All year', who: 'five celebrations', noun: 'scene', cover: 'ho-fireworks',
   keys: ['r', 'y', 'b', 'k', 'w', 'g'], after: null,
   card: {
-    say: 'Five scenes from round the year: fireworks at midnight, lanterns for the Lunar New Year, painted eggs, a jack-o\'-lantern and a tree with presents under it. Bright colours on dark nights, so <b>emerald</b> joins the usual five.',
+    say: 'Fireworks, Lunar New Year lanterns, painted eggs, a jack-o’-lantern and a tree with presents. Bright colours on dark nights, so you get <b>emerald</b> too.',
     pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', g: 'Emerald' },
-    foot: 'Six paints here. Emerald on its own is the green of pine and holly.',
+    foot: 'Emerald straight from the pot is pine and holly.',
   },
   paintings: [fireworks(), lanterns(), eggs(), pumpkin(), tree()],
 };

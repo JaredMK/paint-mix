@@ -236,12 +236,12 @@ function cheshire() {
 }
 
 export const STORYBOOK = {
-  id: 'storybook', name: 'Storybook Classics', long: 'Storybook Classics: pictures from old children\'s books', when: '1865 to 1902', who: 'Alice, Peter Rabbit, Oz', noun: 'picture',
+  id: 'storybook', name: 'Storybook Classics', long: 'Storybook Classics', when: '1865 to 1902', who: 'Alice, Peter Rabbit, Oz', noun: 'picture',
   cover: 'sb-humpty', keys: ['r', 'y', 'b', 'k', 'w', 'o', 'g'], after: null,
   card: {
-    say: 'Five pictures from books that children have read for over a hundred years: Alice, Peter Rabbit and the Wizard of Oz, drawn afresh after their first editions. They were printed in a handful of inks, and a clear <b>emerald</b> green was one of them.',
+    say: 'Alice, Peter Rabbit and Oz, redrawn from their first editions. Those books were printed in only a few inks, and one was a clean <b>emerald</b> green.',
     pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', o: 'Ochre', g: 'Emerald' },
-    foot: 'Seven paints here. Emerald makes the greens that blue and yellow cannot.',
+    foot: 'Blue and yellow only get you olive. Emerald gets you grass.',
   },
   paintings: [humpty(), rabbit(), cheshire(), peter(), oz()],
 };
