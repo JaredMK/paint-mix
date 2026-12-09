@@ -23,13 +23,20 @@ export const ECON = {
   star: 10,                      // coins for each star a painting earns, the first time it earns it
 };
 
-// What the shop shows for sale once the App Store version has in-app purchases. Not on sale yet: each says "Soon"
-// until it has a price. A pack bought is earn(E, coins, 'pack'); Unlimited brushes is E.unlimited = true.
-// Placeholder sizes until Jared picks the packs and prices.
+// The coin packs the shop shows, for the App Store version's in-app purchases (not on sale yet: a tap says so). A bigger
+// pack gives more coins per dollar: the bonus over the smallest pack's rate grows with each (Jared's call: not linear).
+// A pack bought is earn(E, coins, 'pack'). No Unlimited brushes (Jared's call).
 export const SHOP = {
-  unlimited: null,               // its price once on sale, e.g. '$4.99'
-  packs: [{ coins: 200, n: 1, price: null }, { coins: 600, n: 2, price: null }, { coins: 1500, n: 3, price: null }],
+  packs: [
+    { coins: 200, price: 0.99 },
+    { coins: 700, price: 2.99 },
+    { coins: 1300, price: 4.99 },
+    { coins: 3000, price: 9.99 },
+    { coins: 7000, price: 19.99 },
+  ],
 };
+// A pack's bonus over the smallest pack's coins per dollar, in whole 5% steps (0 for the smallest).
+export const packBonus = (k, base = SHOP.packs[0]) => Math.round((k.coins / k.price) / (base.coins / base.price) * 20 - 20) * 5;
 
 // stats: what the wallet has seen, for the hidden stats screen (tuning the numbers above).
 export const freshEcon = now => ({ b: ECON.max, at: now, coins: ECON.start, unlimited: false, open: {}, st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 } });

@@ -12,7 +12,7 @@ import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEar
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { copyText as platformCopy, haptic, registerServiceWorker } from './platform.js';
-import { ECON, SHOP, afterMix, canMix, clock, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
+import { ECON, SHOP, packBonus, afterMix, canMix, clock, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
 const KEY = 'paintmix.v1';
 // debug mode can open every exhibit; one bought with coins is open whatever is done
@@ -130,21 +130,19 @@ function walletChip(b = S.econ.b, d = 0) {
   return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" aria-label="${n} brush${b === 1 ? '' : 'es'}, ${E.coins} coins: the shop"><span class="wcb">${brushSvg(false)}<b>${n}</b>${d ? `<em class="brd">${d < 0 ? '−1' : '+1'}</em>` : ''}</span><span class="wcc">${COIN}<b>${E.coins}</b></span></button>`;
 }
 // The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes and a refill for coins, then
-// what the App Store version will sell (Unlimited brushes, coin packs: SHOP in src/econ.js, not on sale yet), then the
-// ways to earn coins free.
+// the coin packs the App Store version will sell (SHOP in src/econ.js, not on sale yet), then the ways to earn coins free.
 let shop = false;
 function shopHtml() {
   const E = S.econ, now = Date.now(); tick(E, now);
   const n = nextIn(E, now), full = E.unlimited || E.b >= ECON.max, can = !full && E.coins >= ECON.refill;
-  const packs = SHOP.packs.map(k => `<button class="spack" data-act="pack"><span class="spc">${COIN}${k.n > 1 ? COIN : ''}${k.n > 2 ? COIN : ''}</span><b>${k.coins}</b><small>coins</small><i class="soon">${k.price || 'Soon'}</i></button>`).join('');
+  const packs = SHOP.packs.map((k, n) => { const b = packBonus(k); return `<button class="spack" data-act="pack"><span class="spc">${COIN.repeat(Math.min(n + 1, 4))}</span><span class="spn"><b>${k.coins.toLocaleString('en-US')}</b><small>coins</small>${b ? `<i class="sbon">+${b}% bonus</i>` : ''}</span><span class="spr">$${k.price.toFixed(2)}</span></button>`; }).join('');
   return `<div class="unl shop" role="dialog" aria-label="Shop"><div class="unlcard">
     <button class="shopx" data-act="shopx" aria-label="Close the shop"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <p class="xinw">Shop</p>
     <p class="shave">You have ${coins(E.coins)}</p>
     <div class="srow"><span class="sbr">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : n == null ? 'Brushes full' : `+1 in <span data-clock="next">${clock(n)}</span>`}</small></span>
       <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill · ${coins(ECON.refill)}</button></div>
-    <button class="sunl" data-act="pack"><span class="sunli">${brushSvg(false)}<b>∞</b></span><span class="sunlt"><b>Unlimited brushes</b><small>Never run out</small></span><i class="soon">${SHOP.unlimited || 'Soon'}</i></button>
-    <p class="shead">Coin packs</p>
+    <p class="shead">Coin packs <small>on sale in the App Store version</small></p>
     <div class="spacks">${packs}</div>
     <p class="searn">Earn coins free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level in Practice.</p>
   </div></div>`;

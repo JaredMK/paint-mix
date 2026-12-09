@@ -434,7 +434,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .wpill { border: 0; margin: 0; color: var(--ink); cursor: pointer; font: inherit; }
 .wpill:active { translate: 3px 3px; box-shadow: none; }
 /* the shop */
-.unl.shop .unlcard { position: relative; gap: 10px; }
+.unl.shop .unlcard { position: relative; gap: 10px; max-height: 100%; overflow-y: auto; }
 .shopx { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; cursor: pointer; }
 .shopx svg { width: 20px; height: 20px; }
 .shave { margin: 0; font: 700 15px/1 var(--font-text); color: var(--muted); }
@@ -445,16 +445,16 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .sbr b { font: 400 22px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
 .sbr small { font: 700 12px/1.1 var(--font-text); color: var(--muted); font-variant-numeric: tabular-nums; }
 .srow .big { flex: none; width: auto; min-height: 46px; padding: 0 14px; font-size: 18px; }
-.sunl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); text-align: left; cursor: pointer; }
-.sunl:active, .spack:active { translate: 3px 3px; box-shadow: none; }
-.sunli { display: flex; align-items: center; } .sunli .bri { width: 30px; height: 30px; } .sunli b { font: 400 26px/1 var(--font-display); }
-.sunlt { flex: 1; } .sunlt b { display: block; font: 400 20px/1 var(--font-display); padding-top: 2px; } .sunlt small { font: 700 13px/1.2 var(--font-text); }
 .soon { font: 700 12px/1 var(--font-text); font-style: normal; text-transform: uppercase; letter-spacing: .05em; padding: 5px 8px 4px; border-radius: 8px; background: var(--ink); color: var(--panel); }
 .shead { margin: 4px 0 0; font: 400 18px/1 var(--font-display); letter-spacing: .03em; align-self: flex-start; }
-.spacks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
-.spack { display: grid; justify-items: center; gap: 3px; margin: 0; padding: 10px 4px 8px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); cursor: pointer; }
-.spc { display: flex; height: 26px; align-items: center; } .spc .coin { width: 24px; height: 24px; } .spc .coin + .coin { margin-left: -10px; }
-.spack b { font: 400 22px/1 var(--font-display); padding-top: 2px; } .spack small { font: 700 12px/1 var(--font-text); color: var(--muted); }
+.spacks { display: grid; gap: 7px; width: 100%; }
+.spack { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 50px; margin: 0; padding: 7px 10px 6px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); text-align: left; cursor: pointer; }
+.spack:active { translate: 3px 3px; box-shadow: none; }
+.spc { display: flex; align-items: center; } .spc .coin { width: 22px; height: 22px; } .spc .coin + .coin { margin-left: -12px; }
+.spn { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; row-gap: 3px; } .spn b { font: 400 21px/1 var(--font-display); padding-top: 2px; font-variant-numeric: tabular-nums; } .spn small { font: 700 12px/1 var(--font-text); color: var(--muted); }
+.sbon { flex-basis: 100%; width: max-content; max-width: max-content; font: 700 10px/1 var(--font-text); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px 3px; border-radius: 7px; background: var(--green); color: var(--panel); white-space: nowrap; }
+.spr { min-width: 60px; padding: 6px 8px 4px; border-radius: 10px; background: var(--gold); font: 400 17px/1 var(--font-display); text-align: center; font-variant-numeric: tabular-nums; }
+.shead small { font: 700 12px/1 var(--font-text); color: var(--muted); letter-spacing: 0; margin-left: 4px; }
 .searn { margin: 2px 0 0; font: 700 13px/1.35 var(--font-text); color: var(--muted); }
 .searn .coins b { font: 700 13px/1 var(--font-text); padding: 0; color: var(--ink); } .searn .coin { width: 14px; height: 14px; }
 /* the home screen's wallet */
