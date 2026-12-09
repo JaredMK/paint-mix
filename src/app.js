@@ -109,7 +109,9 @@ const late = (cls, t) => `class="${cls} late" style="--t:${Math.round(t)}ms"`;
 const darkPaint = c => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(c); return !!m && (0.3 * m[1] + 0.59 * m[2] + 0.11 * m[3]) < 70; };
 const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' class="dk"' : ''}><path d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z" fill="${c}"/><rect class="pmband" x="6" y="31" width="44" height="14"/><circle class="pmdot" cx="28" cy="38" r="4" fill="${c}"/><ellipse cx="28" cy="20" rx="22" ry="10" fill="${c}"/><ellipse class="pmlid" cx="28" cy="20" rx="22" ry="10"/><ellipse cx="28" cy="19" rx="17" ry="6.5" fill="${c}"/><path class="pmsh" d="M17 17q5-3 12-3"/></svg>`;
 // A pot. tag 'new': the paint this level unlocked (a NEW flag); 'pop': the same, on its first showing (it pops in).
-const pot = (k, n, on, tag) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}">${tin(rgb(PM_PAINT[k].c))}${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i></button>`;
+const pot = (k, n, on, tag, i = 0, hand = false) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}" aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}">${tin(rgb(PM_PAINT[k].c))}${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
+// The first-time pointer: a drawn hand under the first pot, pointing up at it and tapping.
+const HAND = '<svg class="pmhand" viewBox="0 0 40 50" aria-hidden="true"><path d="M15.5 21V6.5a4.5 4.5 0 0 1 9 0V21"/><path d="M9 26.5a4 4 0 0 1 7-2.7V21h17a4 4 0 0 1 4 4v10a13 13 0 0 1-13 13h-3A14 14 0 0 1 7 34z"/><path class="pmhk" d="M24.5 21v6M30.5 21v6"/></svg>';
 // The place of the next paint to come: a blank tin and the level that unlocks it (`ready`: it has just been reached).
 const ghostPot = (lv, ready) => `<div class="pmpot ghost${ready ? ' ready' : ''}" aria-label="A new paint at level ${lv}"><svg viewBox="0 0 56 60" aria-hidden="true"><path class="pmtin" d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z"/><ellipse class="pmtop" cx="28" cy="20" rx="22" ry="10"/><text x="28" y="50" text-anchor="middle">?</text></svg><i class="pmlv">Lv ${lv}</i></div>`;
 
@@ -210,10 +212,13 @@ function table(r, anim, justAdded) {
   const mixed = res ? res.c : null;
   const marks = Array.from({ length: cap }, (_, i) => { const ang = Math.PI * (0.5 + (i - (cap - 1) / 2) * (cap > 6 ? 0.16 : 0.19)), x = BOWL.x + Math.cos(ang) * 43, y = BOWL.y + Math.sin(ang) * 43; return `<circle class="pmmk${i < n ? ' on' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3"/>`; }).join('');
   const blobs = seq.map((k, i) => { const [x, y, rr] = slot(i, n); return `<circle class="pmblob${anim ? ' late' : ''}${!res && justAdded && i === n - 1 ? ' nw' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${rgb(PM_PAINT[k].c)}"${anim ? ` style="--t:${i * PMT.drop}ms"` : ''}/>`; }).join('');
+  // the newest blob's flecks: little drops of its paint splashing out as it lands
+  const nk = !res && justAdded && n ? seq[n - 1] : null, nx = nk ? slot(n - 1, n) : null;
+  const flecks = nk ? [0, 1, 2, 3, 4].map(j => `<circle class="pmspl" cx="${nx[0].toFixed(1)}" cy="${nx[1].toFixed(1)}" r="${(2.4 - (j % 2) * 0.8).toFixed(1)}" fill="${rgb(PM_PAINT[nk].c)}" style="--a:${j * 72 + 20}deg;--r:${(nx[2] + 6 + (j % 3) * 2).toFixed(1)}px"/>`).join('') : '';
   const fin = res ? `<circle class="pmfin${anim ? ' go' : ''}" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}" fill="${rgb(mixed)}"/>` : '';
   const arms = anim ? PM_ALL.filter(k => res.m[k]) : [], arm = `M${BOWL.x} ${BOWL.y}m0-5a5 5 0 0 1 5 5a10 10 0 0 1-10 10a16 16 0 0 1-16-16a23 23 0 0 1 23-23a30 30 0 0 1 30 30`;
   const swirl = anim ? `<g class="pmswl" clip-path="url(#pmwellc)"><g class="pmarms">${arms.map((k, i) => `<path d="${arm}" stroke="${rgb(PM_PAINT[k].c)}" transform="rotate(${Math.round(360 * i / arms.length)} ${BOWL.x} ${BOWL.y})"/>`).join('')}</g></g>` : '';
-  const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"><circle class="pmoff" cx="${BOWL.x + 3}" cy="${BOWL.y + 3}" r="${BOWL.rim}"/><circle class="pmrim" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.rim}"/><circle class="pmwell" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/><g class="pmblobs${res ? (anim ? ' go' : ' gone') : ''}">${blobs}</g>${swirl}${fin}<circle class="pmedge" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>${marks}</g>`;
+  const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"><circle class="pmoff" cx="${BOWL.x + 3}" cy="${BOWL.y + 3}" r="${BOWL.rim}"/><circle class="pmrim" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.rim}"/><circle class="pmwell" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/><g class="pmblobs${res ? (anim ? ' go' : ' gone') : ''}">${blobs}${flecks}</g>${swirl}${fin}<circle class="pmedge" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>${marks}</g>`;
   const top = CHIP.h - CHIP.strip, R = CHIP.rx;
   const dab = res ? `<g clip-path="url(#pmclip)"><circle class="pmdab${anim ? ' go' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${CHIP.y + top / 2}" r="25" fill="${rgb(mixed)}"/></g>` : '';
   const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${CHIP.y + top}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2" x="${CHIP.x + CHIP.w / 2}" y="${CHIP.y + CHIP.h - 8}" text-anchor="middle">MATCH</text></g>`;
@@ -265,7 +270,7 @@ function homeHtml() {
       <div class="shelf"><div class="jars">${INK.map(k => `<button class="jar" data-act="jar" data-v="${k}" aria-label="${INK_NAME[k]} paint">${tin(rgb(PM_PAINT[k].c))}</button>`).join('')}</div><i class="plank"></i></div>
     </div>
     <div class="modes">${ptLocked()
-    ? `<button class="mode" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
+    ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
       <button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
     : `<button class="mode main" data-act="gallery"><b>Gallery</b><small>${ptSub()}</small>${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
       <button class="mode alt practice" data-act="play"><b>Practice</b><small>Endless · level ${level()}</small></button>`}
@@ -322,7 +327,7 @@ function playHtml(anim, justAdded, popKey) {
     <div class="streak">${walletChip(bNow, bD)}<div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const newKey = unlockAt(r.lv, S.own), nx = nextUnlock(r.lv, S.own);
-  const M = mixerParts(r, anim, { justAdded, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
+  const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>`;
@@ -359,8 +364,11 @@ function mixerParts(r, anim, o = {}) {
   const key = o.noPts ? '' : `<div class="pmlegend k${list.length}${list.some(keeps) ? ' stk' : ''}" aria-label="${list.some(keeps) ? `Scoring: ${GOOD}% or better keeps your streak` : 'Scoring'}">${list.map(pill).join('')}</div>`;
   const m = counts(r.seq), can = !res && r.seq.length < r.cap;
   const keys = o.keys || PM_KEYS;
-  const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}">${keys.map(k => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '')).join('')}${o.ghost || ''}</div>`;
-  const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo" data-act="mix"${r.seq.length ? '' : ' disabled'}>Mix!</button>`;
+  // Where to tap: an empty bowl waiting for paint sets the pots hopping in a wave now and then ('idle'); the very first
+  // round hops at once, with a hand tapping the first pot ('first'), and once paint is in, Mix! pulses (the next step).
+  const cue = res || !can ? '' : !r.seq.length ? (o.first ? ' cue first' : ' cue') : '';
+  const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}${cue}${dealt ? ' deal' : ''}">${keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, o.first && !r.seq.length && !res && i === 0)).join('')}${o.ghost || ''}</div>`;
+  const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${r.seq.length ? '' : ' disabled'}>Mix!</button>`;
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && r.seq.length ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && r.seq.length ? '' : ' disabled'}>Clear</button>${go}</div>`;
   const vars = T ? `--tm:${T.mixAt}ms;--tw:${PMT.swirl}ms;--tc:${T.col}ms;--tl:${PMT.slide}ms;--ts:${T.side}ms` : '';
   return { T, line, key, recipe, pots, btns, vars, burst };
@@ -601,6 +609,8 @@ function render(opts = {}) {
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : homeHtml();
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
+  if (app.querySelector('.pmpots')) dealt = false;
+  if (opts.added) squirt(opts.added);
   if (opts.anim) countUp();
   clocks();
   const grid = app.querySelector('.galgrid');
@@ -608,6 +618,26 @@ function render(opts = {}) {
   if (S.screen === 'home') bindHold();
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
   if (S.screen === 'paint' && !shop && !opts.anim && !opts.keepTimers && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
+}
+// A tap on a pot: the tin squashes and jumps, a dollop of its paint arcs up into the bowl and lands where the new blob
+// is (which plops in as it arrives, flecks flying), and the pot's count bumps. All from the tap, once.
+const SQUIRT_MS = 300;
+function squirt(k) {
+  const pt = app.querySelector(`.pmpot[data-v="${k}"]`), blob = app.querySelector('.pmblob.nw');
+  if (!pt) return;
+  pt.classList.add('sq');
+  if (!blob || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const a = pt.querySelector('svg').getBoundingClientRect(), b = blob.getBoundingClientRect();
+  const x0 = a.left + a.width / 2, y0 = a.top + a.height * 0.3, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+  const d = document.createElement('i'); d.className = 'pmfly'; d.style.background = rgb(PM_PAINT[k].c);
+  if (darkPaint(rgb(PM_PAINT[k].c))) d.classList.add('dk');
+  d.style.left = `${x0}px`; d.style.top = `${y0}px`; document.body.appendChild(d);
+  const dx = x1 - x0, dy = y1 - y0, lift = Math.min(70, Math.abs(dy) * 0.35 + 30);
+  const f = d.animate([
+    { transform: 'translate(-50%, -50%) scale(.4, .6)' },
+    { transform: `translate(calc(-50% + ${dx * 0.45}px), calc(-50% + ${dy * 0.55 - lift}px)) scale(.9, 1.2)`, offset: 0.5 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.1, .8)` }], { duration: SQUIRT_MS, easing: 'cubic-bezier(.4, 0, .6, 1)' });
+  f.onfinish = f.oncancel = () => d.remove();
 }
 function countUp() {
   app.querySelectorAll('.cnt').forEach(el => {
@@ -620,7 +650,9 @@ function countUp() {
 function toast(text, ms = 1600) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 
 // ── Play ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+let dealt = false;                                 // a new round's first drawing: its pots hop in one after another
 function startRound() {
+  dealt = true;
   const lv = level(), keys = paints(), L = S.teach && keys.includes(S.teach.k) && S.teach.i < LESSON.length ? S.teach : null;
   // A paint just unlocked: its lesson's next small mix. Otherwise a target of the level's own.
   const t = L ? lessonTarget(L.k, L.i, keys, L.used, S.recent) : newTarget(lv, keys, S.recent, null);
@@ -800,7 +832,7 @@ const ACT = {
   },
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
-  add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap'); render({ justAdded: true }); },
+  add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap'); render({ justAdded: true, added: k }); },
   undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap'); render(); },
   clear: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq = []; peek = false; touch(); haptic('tap'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.

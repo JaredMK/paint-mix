@@ -510,3 +510,38 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dlv > b.up { color: var(--gold); text-shadow: 1.5px 1.5px 0 var(--ink); }
 .dlv .lvbar { flex: 0 1 120px; max-width: 120px; }
 .dlv.late { animation: appear .3s var(--t) ease-out both; }
+
+/* ── Lively paints (squirt, deal, where to tap) ─────────────────────────────────────────────────────────────────────── */
+/* A tap: the tin squashes, jumps and settles; its dollop flies to the bowl (.pmfly, from app.js) and the blob plops in as it lands. */
+.pmpot.sq svg:not(.pmhand) { animation: potsq .42s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 50% 100%; }
+@keyframes potsq { 0% { transform: none; } 18% { transform: scale(1.14, .78); } 45% { transform: translateY(-9px) scale(.92, 1.1) rotate(-4deg); } 72% { transform: translateY(1px) scale(1.04, .96); } 100% { transform: none; } }
+.pmpot.sq .pmn.on { animation: bump .3s .28s; }
+.pmblob.nw { animation: pmplop .26s .28s ease-out both; }
+@keyframes pmplop { from { transform: scale(0); } 55% { transform: scale(1.25, .85); } 80% { transform: scale(.94, 1.06); } to { transform: none; } }
+.pmspl { stroke: var(--ink); stroke-width: .8; opacity: 0; animation: pmspl .38s .3s ease-out both; }
+@keyframes pmspl { from { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.3); } 1% { opacity: 1; } 60% { opacity: 1; } to { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(1); } }
+.pmspl { transform-box: fill-box; transform-origin: center; }
+.pmfly { position: fixed; z-index: 30; width: 22px; height: 22px; border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%; border: 1.6px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); pointer-events: none; }
+.pmfly.dk { border-color: #8d95ab; box-shadow: 2px 2px 0 #8d95ab; }
+/* A new round: the pots hop in one after another. */
+.pmpots.deal .pmpot:not(.ghost) svg:not(.pmhand) { animation: potdeal .42s calc(var(--i) * 55ms) cubic-bezier(.3, 1.6, .5, 1) both; transform-origin: 50% 100%; }
+@keyframes potdeal { from { transform: translateY(14px) scale(.6, .4); opacity: 0; } 60% { transform: translateY(-5px) scale(.96, 1.08); opacity: 1; } to { transform: none; } }
+/* An empty bowl: after a while the pots hop in a wave, now and then, saying "tap one". The first round: at once, more often, with the hand. */
+.pmpots.cue .pmpot:not(.ghost):not(:disabled) { animation: pothop 4.5s calc(5s + var(--i) * 90ms) ease-in-out infinite; }
+.pmpots.cue.first .pmpot:not(.ghost):not(:disabled) { animation: pothop 2.2s calc(.8s + var(--i) * 90ms) ease-in-out infinite; }
+.pmpots.cue.deal .pmpot:not(.ghost):not(:disabled) { animation-delay: calc(5.5s + var(--i) * 90ms); }
+.pmpots.cue.first.deal .pmpot:not(.ghost):not(:disabled) { animation-delay: calc(1.2s + var(--i) * 90ms); }
+@keyframes pothop { 0%, 22%, 100% { translate: 0 0; } 7% { translate: 0 -10px; } 13% { translate: 0 1px; } 17% { translate: 0 -3px; } }
+.pmpot .pmhand { position: absolute; left: 50%; top: 42%; width: 40px; height: 50px; margin: -2px 0 0 -14px; z-index: 3; overflow: visible; filter: drop-shadow(3px 3px 0 var(--ink)) !important; transform-origin: 40% 0; animation: handtap 1.2s .3s ease-in-out infinite both; pointer-events: none; rotate: -18deg; }
+.pmpot .pmhand path { fill: var(--panel); stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.pmpot .pmhand .pmhk { fill: none; stroke-width: 2; }
+@keyframes handtap { 0%, 100% { transform: translateY(12px); } 40% { transform: translateY(0); } 50% { transform: translateY(0) scale(.92, .88); } 62% { transform: translateY(3px); } }
+/* where the finger lands: a ring spreading on the tin with each tap */
+.pmpots.cue.first .pmpot:first-child::after { content: ''; position: absolute; left: 50%; top: 42%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid var(--ink); border-radius: 50%; opacity: 0; pointer-events: none; animation: handring 1.2s .3s ease-out infinite; }
+@keyframes handring { 0%, 45% { transform: scale(.4); opacity: 0; } 50% { opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
+.pmpots.cue.first .pmpot { z-index: 2; }
+/* Paint is in on the first round: Mix! is the next step, and says so. Home's Play before the first round. */
+.pmgo.nudge:not(:disabled) { animation: giftpulse 1.1s 1.2s ease-in-out infinite; }
+.mode.nudge { animation: modebob 1.6s .6s ease-in-out infinite; }
+@keyframes modebob { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-6px) rotate(-1deg); } 40% { transform: translateY(1px); } }
+@media (prefers-reduced-motion: reduce) { .pmpots.cue .pmpot, .pmpots.cue .pmpot::after, .pmpot .pmhand, .pmgo.nudge, .mode.nudge { animation: none !important; } .pmspl { display: none; } }
