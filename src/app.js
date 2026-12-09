@@ -316,6 +316,14 @@ function galleryUnlockHtml() {
   </div></div>`;
 }
 
+// The level's bar under "Level N" (Endless and paintings): xp the points now; from, where it was when the points just
+// earned are landing (it fills from there, through the top and on from empty at a new level), else null; plus, "+N" beside it.
+function lvPips(xp, from, plus, up) {
+  const at = levelAt(xp), grew = from != null, old = grew ? levelAt(from) : at, pc = (n, of) => `${(100 * n / of).toFixed(2)}%`;
+  const em = `<em class="lvplus${grew ? ' in' : ''}">${plus > 0 ? `+${plus}` : ''}</em>`;   // its room is always kept
+  return `<div class="lvrow"><div class="lvbar${at.need <= 24 ? ' tk' : ''}${grew ? (up ? ' grow up' : ' grow') : ''}" style="--n:${at.need};--from:${pc(old.into, old.need)};--to:${pc(at.into, at.need)}" role="img" aria-label="${at.into} of ${at.need} points to level ${at.lv + 1}"><i></i></div>${em}</div>`;
+}
+const lvTitle = lv => `<b><span class="lvw">Level</span><span class="lvs">Lv</span> ${lv}</b>`;
 function playHtml(anim, justAdded, popKey) {
   const r = S.round, res = r.res, T = res ? times(res.m) : null;
   const before = res && anim ? res.before : null;               // the top bar keeps its old figures until the result lands
@@ -324,13 +332,11 @@ function playHtml(anim, justAdded, popKey) {
   // The level's bar, as long as the level's points (a notch a point while they are few enough to tell apart). As a
   // result lands (res.fx) it fills from where it was by the points just earned, through the top and on from empty where
   // they reach the next level, and "+N" stands by it while the result shows.
-  const grew = !anim && res && res.fx && res.pts > 0, old = grew ? levelAt(res.before.xp) : at, pc = (n, of) => `${(100 * n / of).toFixed(2)}%`;
-  const plus = `<em class="lvplus${grew ? ' in' : ''}">${!anim && res && res.pts > 0 ? `+${res.pts}` : ''}</em>`;   // its room is always kept
-  const pips = `<div class="lvrow"><div class="lvbar${at.need <= 24 ? ' tk' : ''}${grew ? (res.lvUp ? ' grow up' : ' grow') : ''}" style="--n:${at.need};--from:${pc(old.into, old.need)};--to:${pc(at.into, at.need)}" role="img" aria-label="${at.into} of ${at.need} points to level ${lv + 1}"><i></i></div>${plus}</div>`;
+  const pips = lvPips(xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp);
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const bNow = before && before.b != null ? before.b : S.econ.b, bD = !anim && res && res.fx ? res.db || 0 : 0;
   const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="lvl"><b><span class="lvw">Level</span><span class="lvs">Lv</span> ${lv}</b>${pips}</div>
+    <div class="lvl">${lvTitle(lv)}${pips}</div>
     <div class="streak">${walletChip(bNow, bD)}<div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const newKey = unlockAt(r.lv, S.own), nx = nextUnlock(r.lv, S.own);
@@ -466,10 +472,14 @@ function paintHtml(o = {}) {
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
   const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
-  const doneN = shown.length;
+
   // A mix that reached a level: "Level N!" over the painting once its paint is on (the result at rest), which waits a little longer for it (PT_LV).
   const lvB = res && res.lvUp && art && !o.fill && !o.anim && !res.bfx ? `<div class="burst lv"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>` : '';
-  const top = `<div class="top">${backBtn('room')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
+  // The top bar: the level and its bar, as in Endless (Jared: no "4 of 8" counter). While the mix plays it keeps the old
+  // figure; as the paint goes on (the fill) the bar fills by the points with "+N"; at rest it stands at the new figure.
+  const xpNow = res && o.anim ? S.xp - (res.xp || 0) : S.xp;
+  const pips = lvPips(xpNow, res && o.fill && res.xp > 0 ? S.xp - res.xp : null, res && !o.anim ? res.xp || 0 : 0, res && res.lvUp);
+  const top = `<div class="top">${backBtn('room')}<div class="lvl">${lvTitle(levelAt(xpNow).lv)}${pips}</div>
     ${walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0)}</div>`;
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}${lvB}</div>`

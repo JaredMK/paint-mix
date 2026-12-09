@@ -1,6 +1,6 @@
 // Perfect Palette's service worker: every file cached on the first visit, then served from the cache (it plays with no network).
 // Bump VERSION with every change to a file below, so phones pick the new files up on their next visit.
-const VERSION = 'pm-v41';
+const VERSION = 'pm-v42';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'src/app.js', 'src/mix.js', 'src/endless.js', 'src/econ.js', 'src/paintings.js', 'src/exhibits.js', 'src/exhibit-woodblock.js', 'src/artkit.js', 'src/exhibit-masters.js', 'src/real-ms-starry.js', 'src/real-ms-scream.js', 'src/real-ms-pearl.js', 'src/real-ms-mona.js', 'art/ms-pearl-p.jpg', 'art/ms-pearl-m.jpg', 'art/ms-mona-p.jpg', 'art/ms-mona-m.jpg', 'art/ms-starry-p.jpg', 'art/ms-starry-m.jpg', 'art/ms-scream-p.jpg', 'art/ms-scream-m.jpg', 'src/debug.js', 'src/wordmark.js', 'src/share.js', 'src/platform.js', 'src/style.css', 'src/fonts.css',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
