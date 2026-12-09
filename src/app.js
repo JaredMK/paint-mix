@@ -161,7 +161,7 @@ function closeShop() {
   if (!shop) return; shop = false; haptic('tap');
   const el = app.querySelector('.unl.shop'); if (el) el.remove();
   app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
-  if (S.screen === 'paint' && !timers.length && ptRound() && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
+  if (S.screen === 'paint' && !timers.length && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
   else if (S.screen === 'home' && !timers.length) render();
 }
 // The shop drawn again in place (after a refill), and the wallet chips under it with it.
@@ -474,7 +474,7 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, recipeRow: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, recipeRow: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
 
   // A mix that reached a level: "Level N!" over the painting once its paint is on (the result at rest), which waits a little longer for it (PT_LV).
   const lvB = res && res.lvUp && art && !o.fill && !o.anim && !res.bfx ? `<div class="burst lv"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>` : '';
@@ -637,7 +637,7 @@ function render(opts = {}) {
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
-  if (S.screen === 'paint' && !shop && !opts.anim && !opts.keepTimers && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
+  if (S.screen === 'paint' && !shop && !opts.anim && !opts.keepTimers && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
 }
 // A tap on a pot: the tin squashes and jumps, a dollop of its paint arcs up into the bowl and lands where the new blob
 // is (which plops in as it arrives, flecks flying), and the pot's count bumps. All from the tap, once.
@@ -734,7 +734,9 @@ function reset() {
 
 // ── Painting ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 const FILL = { wait: 380, ms: 850 };               // after the match has counted up: a beat, then the brush paints it in
-const PT_AUTO = 1000, PT_LV = 700;                              // then the result stays this long and the next colour comes by itself
+const PT_AUTO = 1000, PT_LV = 700;
+// Only a 100% mix moves on by itself; anything less stays until Next, so the recipe under it can be studied (Jared).
+const ptAuto = () => { const r = ptRound(); return !!(r && r.res && r.res.pct >= 100); };                              // then the result stays this long and the next colour comes by itself
 let autoWait = false;                              // the only timer pending is that wait (the views can still be swapped)
 function ptOpen(id, again) {
   const p = paintingOf(id); if (!p || (p.ex && !exhibitOpen(exhibitOf(p.ex), S.pt.done))) return;
