@@ -144,7 +144,7 @@ function shopHtml() {
       <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill · ${coins(ECON.refill)}</button></div>
     <p class="shead">Paint drop packs <small>on sale in the App Store version</small></p>
     <div class="spacks">${packs}</div>
-    <p class="searn">Earn drops free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level in Practice.</p>
+    <p class="searn">Earn drops free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level.</p>
   </div></div>`;
 }
 // The shop opens and closes over the screen in place, never by drawing the screen again, so it opens from any screen at
@@ -159,7 +159,7 @@ function closeShop() {
   if (!shop) return; shop = false; haptic('tap');
   const el = app.querySelector('.unl.shop'); if (el) el.remove();
   app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
-  if (S.screen === 'paint' && !timers.length && ptRound() && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO); }
+  if (S.screen === 'paint' && !timers.length && ptRound() && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
   else if (S.screen === 'home' && !timers.length) render();
 }
 // The shop drawn again in place (after a refill), and the wallet chips under it with it.
@@ -320,7 +320,7 @@ function playHtml(anim, justAdded, popKey) {
   const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="lvl"><b><span class="lvw">Level</span><span class="lvs">Lv</span> ${lv}</b>${pips}</div>
     <div class="streak">${walletChip(bNow, bD)}<div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
-  const gift = res && S.unlock ? S.unlock : null;                // this mix unlocked a paint: Next leads to its moment
+  const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const newKey = unlockAt(r.lv, S.own), nx = nextUnlock(r.lv, S.own);
   const M = mixerParts(r, anim, { justAdded, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
@@ -452,10 +452,12 @@ function paintHtml(o = {}) {
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
   const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
   const doneN = shown.length;
+  // A mix that reached a level: "Level N!" over the painting once its paint is on (the result at rest), which waits a little longer for it (PT_LV).
+  const lvB = res && res.lvUp && art && !o.fill && !o.anim && !res.bfx ? `<div class="burst lv"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>` : '';
   const top = `<div class="top">${backBtn('room')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
     ${walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0)}</div>`;
   const box = art
-    ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}</div>`
+    ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}${lvB}</div>`
     : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded)}${M.burst}</div>`;
   return `<div class="scr play paint" style="${M.vars};--pa:${PT_AUTO}ms">${top}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${outNow(r) ? outHtml() : ''}</div>`;
 }
@@ -470,12 +472,18 @@ function doneHtml(anim) {
   const note = L ? (L.first ? 'Finished!' : L.best ? 'New best!' : `Best ${best.avg}%`) : `Painted ${best.n} time${best.n === 1 ? '' : 's'}`;
   const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
   const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : 'Next ›'}</button>`;
+  // Just finished: what it added to the level, the level's bar filling by it ("+N" beside it, a gold "Level N" where it reached one).
+  let lvl = '';
+  if (L && L.xp > 0) {
+    const now = levelAt(S.xp), was = levelAt(Math.max(0, S.xp - L.xp)), up = now.lv > was.lv, pc = (n, of) => `${(100 * n / of).toFixed(2)}%`;
+    lvl = `<div class="dlv${anim ? ' late' : ''}" style="--t:900ms"><b${up ? ' class="up"' : ''}>Level ${now.lv}</b><div class="lvbar${now.need <= 24 ? ' tk' : ''}${anim ? (up ? ' grow up' : ' grow') : ''}" style="--n:${now.need};--from:${pc(up ? 0 : was.into, now.need)};--to:${pc(now.into, now.need)};animation-delay:900ms" role="img" aria-label="${now.into} of ${now.need} points to level ${now.lv + 1}"><i style="animation-delay:900ms"></i></div><em class="lvplus in">+${L.xp}</em></div>`;
+  }
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, avg: d.avg, wordmark: WORDMARK });
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
     <div class="dpair"><figure class="frame">${yours}<figcaption>Yours</figcaption></figure><figure class="frame">${orig}<figcaption>Original</figcaption></figure></div>
-    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
+    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
     <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
 }
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
@@ -599,7 +607,7 @@ function render(opts = {}) {
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
-  if (S.screen === 'paint' && !shop && !opts.anim && !opts.keepTimers && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO); }
+  if (S.screen === 'paint' && !shop && !opts.anim && !opts.keepTimers && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
 }
 function countUp() {
   app.querySelectorAll('.cnt').forEach(el => {
@@ -674,12 +682,12 @@ function reset() {
 
 // ── Painting ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 const FILL = { wait: 380, ms: 850 };               // after the match has counted up: a beat, then the brush paints it in
-const PT_AUTO = 1000;                              // then the result stays this long and the next colour comes by itself
+const PT_AUTO = 1000, PT_LV = 700;                              // then the result stays this long and the next colour comes by itself
 let autoWait = false;                              // the only timer pending is that wait (the views can still be swapped)
 function ptOpen(id, again) {
   const p = paintingOf(id); if (!p || (p.ex && !exhibitOpen(exhibitOf(p.ex), S.pt.done))) return;
   let r = S.pt.cur[id];
-  if (again || !r || !Array.isArray(r.cols) || r.cols.length > p.colors.length) r = S.pt.cur[id] = { cols: [], pcts: [], pts: 0, seq: [], res: null };
+  if (again || !r || !Array.isArray(r.cols) || r.cols.length > p.colors.length) r = S.pt.cur[id] = { cols: [], pcts: [], pts: 0, xp: 0, seq: [], res: null };
   session(); S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; S.screen = 'paint'; peek = false; card = false; save(); render();
 }
 function ptMix() {
@@ -687,9 +695,16 @@ function ptMix() {
   if (!canMix(S.econ, Date.now())) { render(); return; }
   const s = session(), m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), i = r.cols.length;
   r.cols.push(c); r.pcts.push(sc.pct); r.pts += sc.pts;
+  // A painting's mix also counts toward the level (Jared, 2026-12-09), the points an Endless mix would earn for the same
+  // match (100% = 5). The streak stays Endless's own. A level reached here gives its drops at once; a paint it unlocks
+  // waits for its moment in Practice (the first one reached, if two are).
+  const xp = sc.pct >= EXACT.at ? EXACT.pts : sc.pts, lvBefore = level();
+  S.xp += xp; r.xp = (r.xp || 0) + xp;
+  const lvUp = level() > lvBefore ? level() : 0, lvCoins = lvUp ? earn(S.econ, ECON.level * (level() - lvBefore), 'level') : 0;
+  if (lvUp && !S.unlock) S.unlock = unlockAt(lvUp, S.own);
   const b0 = S.econ.b, db = afterMix(S.econ, sc.pct, Date.now());
   firstBreak = db < 0 && S.econ.st.broke === 1;
-  r.res = { i, m, c, pct: sc.pct, pts: sc.pts, band: sc.band, b0, db, bfx: 1 };
+  r.res = { i, m, c, pct: sc.pct, pts: sc.pts, band: sc.band, exact: sc.pct >= EXACT.at, xp, lvUp, coins: lvCoins, b0, db, bfx: 1 };
   S.pt.colours++; S.pt.pts += sc.pts; if (sc.band === 0) S.pt.perfect++;
   if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
   s.p.n++; s.p.scores.push(sc.pct);
@@ -710,7 +725,7 @@ function ptNext() {
   const best = !d || avg > d.avg || (avg === d.avg && r.pts > d.pts);
   const got = earn(S.econ, starCoins(starsOf(avg), d ? starsOf(d.avg) : 0), 'stars');   // coins for the stars it had not earned before
   if (best) S.pt.done[p.id] = fin; else d.n++;
-  S.pt.last = { id: p.id, cols: r.cols, pcts: r.pcts, avg, pts: r.pts, best, first: !d, coins: got };
+  S.pt.last = { id: p.id, cols: r.cols, pcts: r.pcts, avg, pts: r.pts, best, first: !d, coins: got, xp: r.xp || 0 };
   delete S.pt.cur[p.id]; S.pt.finished++;
   if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
   s.p.done++; (s.p.names = s.p.names || []).push(`${p.name} ${avg}%`);
@@ -750,7 +765,7 @@ function brush(ms) {
 // ── Input ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.round);      // the round the pots and buttons act on
 const ACT = {
-  play: () => go('play'),
+  play: () => { go('play'); if (S.unlock && S.round && !S.round.res && !S.round.gift) { S.round.gift = true; haptic('perfect'); render(); } },
   home: () => go('home'),
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
