@@ -15,7 +15,7 @@ const FIRST = {
   id: FIRST_ID, first: true, name: 'First paintings', long: 'First paintings', when: 'Warm-up room', who: 'up to 20 colours', noun: 'painting',
   cover: PAINTINGS[0].id, keys: PAINTINGS[0].keys, after: null, paintings: PAINTINGS,
   card: {
-    say: 'Eight pictures to warm up on. The colours come one at a time. Match one and it gets painted in.',
+    say: 'Every great artist started somewhere. This is where you start.',
     pots: {},
     foot: 'Paint all eight and the next rooms open.',
   },
