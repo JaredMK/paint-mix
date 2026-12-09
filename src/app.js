@@ -12,7 +12,7 @@ import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEar
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { copyText as platformCopy, haptic, registerServiceWorker } from './platform.js';
-import { ECON, afterMix, canMix, clock, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
+import { ECON, SHOP, afterMix, canMix, clock, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
 const KEY = 'paintmix.v1';
 // debug mode can open every exhibit; one bought with coins is open whatever is done
@@ -84,7 +84,7 @@ function session() {
 }
 function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
-function go(screen) { session(); S.screen = screen; peek = false; card = false; save(); render(); }
+function go(screen) { session(); S.screen = screen; peek = false; card = false; shop = false; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
@@ -123,17 +123,37 @@ const brushSvg = (broken, cls = 'bri') => `<svg class="${cls}" viewBox="0 0 24 2
 const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle class="cno" cx="13" cy="13" r="9.6"/><circle class="cnf" cx="12" cy="12" r="9.6"/><circle class="cnr" cx="12" cy="12" r="6.9"/><path class="cnd" d="M12 7.6c1.9 2.5 2.9 3.9 2.9 5.2a2.9 2.9 0 0 1-5.8 0c0-1.3 1-2.7 2.9-5.2z"/></svg>';
 const coins = n => `<span class="coins">${COIN}<b>${n}</b></span>`;
 const brushN = () => (S.econ.unlimited ? '∞' : String(S.econ.b));
-// The brushes in a top bar: their count (b: the count to show, before a result lands), and as a result lands a brush
-// broken (shake, "−1") or given back (bump, "+1").
-function brushPill(b, d) {
-  const n = S.econ.unlimited ? '∞' : b, low = !S.econ.unlimited && b <= 2;
-  return `<div class="st brp${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" aria-label="${n} brush${b === 1 ? '' : 'es'}"><small>${brushSvg(false)}</small><b>${n}</b>${d ? `<em class="brd">${d < 0 ? '−1' : '+1'}</em>` : ''}</div>`;
+// The wallet in every top bar: the brushes over the coins, one button that opens the shop. b: the brush count to show
+// (before a result lands); d: as a result lands a brush broken (shake, "−1") or given back (bump, "+1").
+function walletChip(b = S.econ.b, d = 0) {
+  const E = S.econ, n = E.unlimited ? '∞' : b, low = !E.unlimited && b <= 2;
+  return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" aria-label="${n} brush${b === 1 ? '' : 'es'}, ${E.coins} coins: the shop"><span class="wcb">${brushSvg(false)}<b>${n}</b>${d ? `<em class="brd">${d < 0 ? '−1' : '+1'}</em>` : ''}</span><span class="wcc">${COIN}<b>${E.coins}</b></span></button>`;
+}
+// The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes and a refill for coins, then
+// what the App Store version will sell (Unlimited brushes, coin packs: SHOP in src/econ.js, not on sale yet), then the
+// ways to earn coins free.
+let shop = false;
+function shopHtml() {
+  const E = S.econ, now = Date.now(); tick(E, now);
+  const n = nextIn(E, now), full = E.unlimited || E.b >= ECON.max, can = !full && E.coins >= ECON.refill;
+  const packs = SHOP.packs.map(k => `<button class="spack" data-act="pack"><span class="spc">${COIN}${k.n > 1 ? COIN : ''}${k.n > 2 ? COIN : ''}</span><b>${k.coins}</b><small>coins</small><i class="soon">${k.price || 'Soon'}</i></button>`).join('');
+  return `<div class="unl shop" role="dialog" aria-label="Shop"><div class="unlcard">
+    <button class="shopx" data-act="shopx" aria-label="Close the shop"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p class="xinw">Shop</p>
+    <p class="shave">You have ${coins(E.coins)}</p>
+    <div class="srow"><span class="sbr">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : n == null ? 'Brushes full' : `+1 in <span data-clock="next">${clock(n)}</span>`}</small></span>
+      <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill · ${coins(ECON.refill)}</button></div>
+    <button class="sunl" data-act="pack"><span class="sunli">${brushSvg(false)}<b>∞</b></span><span class="sunlt"><b>Unlimited brushes</b><small>Never run out</small></span><i class="soon">${SHOP.unlimited || 'Soon'}</i></button>
+    <p class="shead">Coin packs</p>
+    <div class="spacks">${packs}</div>
+    <p class="searn">Earn coins free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level in Practice.</p>
+  </div></div>`;
 }
 // The home screen's wallet: the brushes (and when the next comes back) and the coins.
 function walletHtml() {
   const E = S.econ, now = Date.now(); tick(E, now);
   const n = nextIn(E, now), when = n == null ? 'Full' : `+1 in <span data-clock="next">${clock(n)}</span>`;
-  return `<div class="wallet"><div class="wpill${!E.unlimited && E.b === 0 ? ' out' : ''}">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : when}</small></div><div class="wpill">${coins(E.coins)}</div></div>`;
+  return `<div class="wallet"><button class="wpill${!E.unlimited && E.b === 0 ? ' out' : ''}" data-act="shop" aria-label="Brushes: the shop">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : when}</small></button><button class="wpill" data-act="shop" aria-label="${E.coins} coins: the shop">${coins(E.coins)}</button></div>`;
 }
 // Out of brushes (over Endless or a painting, in place of the bowl): when the next comes back, a refill for coins, home.
 function outHtml() {
@@ -280,8 +300,8 @@ function playHtml(anim, justAdded, popKey) {
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const bNow = before && before.b != null ? before.b : S.econ.b, bD = !anim && res && res.fx ? res.db || 0 : 0;
   const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="lvl"><b>Level ${lv}</b>${pips}</div>
-    <div class="streak">${brushPill(bNow, bD)}<div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
+    <div class="lvl"><b><span class="lvw">Level</span><span class="lvs">Lv</span> ${lv}</b>${pips}</div>
+    <div class="streak">${walletChip(bNow, bD)}<div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = res && S.unlock ? S.unlock : null;                // this mix unlocked a paint: Next leads to its moment
   const newKey = unlockAt(r.lv, S.own), nx = nextUnlock(r.lv, S.own);
   const M = mixerParts(r, anim, { justAdded, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
@@ -366,7 +386,7 @@ function galleryHtml() {
   const head = t => `<h3 class="galh">${t}</h3>`;
   const body = head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'Next exhibits' : 'Next exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
-  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Gallery</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div>${coins(S.econ.coins)}</div><div class="galgrid scroll">${body}</div>${buy}</div>`;
+  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Gallery</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div>${walletChip()}</div><div class="galgrid scroll">${body}</div>${buy}</div>`;
 }
 
 // An exhibit's room: its paintings, and (the first time in, or from the "i" at the top) its card: what this art is and
@@ -398,18 +418,15 @@ function cardBtns(x) {
 function exhibitHtml() {
   const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
   const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
-  return `<div class="scr gal room"><div class="top">${backBtn('gallery')}<div class="lvl"><b>${x.name}</b><small>${done ? `${done} of ${n} painted` : x.when}</small></div>${info}</div>
+  return `<div class="scr gal room"><div class="top">${backBtn('gallery')}<div class="lvl"><b>${x.name}</b><small>${done ? `${done} of ${n} painted` : x.when}</small></div><div class="tright">${walletChip()}${info}</div></div>
     <div class="galgrid scroll">${x.paintings.map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
 }
 
 // A painting under way. While mixing, the box holds the painting (the part being painted pulsing) over the table (the
 // colour to match, the bowl); after a mix the painting takes the whole box and the colour just mixed is brushed into its
-// shapes. The button at the top right, or a tap on the painting, swaps the two views, and the button shows the one it
-// leads to: a framed picture (the painting alone), a palette (back to the bowl). On a very short screen the painting
-// is left out of the mixing view (the stylesheet's doing). o: anim (the mix is playing on the table), fill (the paint
+// shapes. A tap on the painting swaps the two views (no button for it: both are on show; Jared's call). On a very short
+// screen the painting is left out of the mixing view (the stylesheet's doing). o: anim (the mix is playing on the table), fill (the paint
 // is going on), justAdded.
-const ICON_ART = '<svg viewBox="0 0 32 28" aria-hidden="true"><rect x="3" y="4" width="26" height="20" rx="3" style="fill:var(--panel)" stroke="#1c2a4a" stroke-width="2.4"/><circle cx="22.5" cy="10.5" r="2.7" fill="#f6c21b" stroke="#1c2a4a" stroke-width="1.6"/><path d="M5 22.5l6.5-9 5 6.2 3-3.4 7.5 6.2z" fill="#4e9d3a" stroke="#1c2a4a" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-const ICON_PALETTE = '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M16 3C8.3 3 2.5 8 2.5 14.5S8 25.5 14.2 25.5c2.6 0 3.3-1.7 2.6-3.4-.8-2 .5-3.6 2.7-3.6h4.2c3.4 0 5.8-2.2 5.8-5.6C29.5 7.1 23.5 3 16 3z" style="fill:var(--panel)" stroke="#1c2a4a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="8.6" cy="14.6" r="2.5" fill="rgb(226,40,70)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="12" cy="8.8" r="2.5" fill="rgb(252,214,28)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="18.6" cy="7.6" r="2.5" fill="rgb(44,84,208)" stroke="#1c2a4a" stroke-width="1.3"/><circle cx="24.3" cy="11.4" r="2.5" fill="#1c2a4a"/></svg>';
 function paintHtml(o = {}) {
   const p = paintingOf(S.pt.open), r = ptRound(), res = r.res, n = p.colors.length;
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
@@ -418,7 +435,7 @@ function paintHtml(o = {}) {
   const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
   const doneN = shown.length;
   const top = `<div class="top">${backBtn('room')}<div class="lvl"><b>${k.name}</b><small>${p.name} · ${i + 1} of ${n}</small><div class="ptbar"><i style="width:${Math.round(doneN / n * 100)}%"></i></div></div>
-    <div class="tright">${brushPill(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0)}<button class="ptpeek${art ? ' on' : ''}" data-act="peek" aria-label="${art ? 'Back to the bowl' : 'The painting alone'}">${art ? ICON_PALETTE : ICON_ART}</button></div></div>`;
+    ${walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0)}</div>`;
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}</div>`
     : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded)}${M.burst}</div>`;
@@ -438,7 +455,7 @@ function doneHtml(anim) {
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, avg: d.avg, wordmark: WORDMARK });
-  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div>${SHARE_BTN}</div>
+  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
     <div class="dpair"><figure class="frame">${yours}<figcaption>Yours</figcaption></figure><figure class="frame">${orig}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
     <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
@@ -526,7 +543,7 @@ function warmHtml(o = {}) {
   const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: x.keys, order: x.keys, noPts: true, tag: k => (k === r.k ? 'new' : ''),
     note: 'A practice mix: no brushes used', nextLabel: last ? `To the ${x.noun}s ›` : 'Next ›' });
   const top = `<div class="top"><button class="back" data-act="warmback" aria-label="Back to the exhibit"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="lvl"><b>Meet the paints</b><small>${P.name} · ${W.i + 1} of ${WARM_N}</small><div class="ptbar"><i style="width:${Math.round((W.i + (res ? 1 : 0)) / WARM_N * 100)}%"></i></div></div><span class="wfree">Free</span></div>`;
+    <div class="lvl"><b>Meet the paints</b><small>${P.name} · ${W.i + 1} of ${WARM_N} · free</small><div class="ptbar"><i style="width:${Math.round((W.i + (res ? 1 : 0)) / WARM_N * 100)}%"></i></div></div>${walletChip()}</div>`;
   return `<div class="scr play warm" style="${M.vars}">${top}<div class="pmbox">${table(r, !!o.anim, !!o.justAdded)}${M.burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
 }
 function warmMix() {
@@ -557,13 +574,14 @@ function render(opts = {}) {
   if (S.screen !== 'gallery') buyX = null;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : homeHtml();
+  if (shop) app.firstElementChild.insertAdjacentHTML('beforeend', shopHtml());
   if (opts.anim) countUp();
   clocks();
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
-  if (S.screen === 'paint' && !opts.anim && !opts.keepTimers && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO); }
+  if (S.screen === 'paint' && !shop && !opts.anim && !opts.keepTimers && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO); }
 }
 function countUp() {
   app.querySelectorAll('.cnt').forEach(el => {
@@ -760,6 +778,9 @@ const ACT = {
   reset,
   // Brushes and coins: a full set for coins (the out card); an exhibit opened early for coins (the gallery's card).
   refill: () => { if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect'); render(); toast('Brushes refilled'); },
+  shop: () => { if (shop || (timers.length && !autoWait)) return; shop = true; haptic('tap'); render(); },
+  shopx: () => { if (!shop) return; shop = false; haptic('tap'); render(); },
+  pack: () => { haptic('tap'); toast('Coin packs come with the App Store version'); },
   buyx: () => { const x = buyX && exhibitOf(buyX); if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
   buyno: () => { buyX = null; haptic('tap'); render(); },
   copy: () => copyText(statsText()),

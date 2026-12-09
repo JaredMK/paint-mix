@@ -23,6 +23,14 @@ export const ECON = {
   star: 10,                      // coins for each star a painting earns, the first time it earns it
 };
 
+// What the shop shows for sale once the App Store version has in-app purchases. Not on sale yet: each says "Soon"
+// until it has a price. A pack bought is earn(E, coins, 'pack'); Unlimited brushes is E.unlimited = true.
+// Placeholder sizes until Jared picks the packs and prices.
+export const SHOP = {
+  unlimited: null,               // its price once on sale, e.g. '$4.99'
+  packs: [{ coins: 200, n: 1, price: null }, { coins: 600, n: 2, price: null }, { coins: 1500, n: 3, price: null }],
+};
+
 // stats: what the wallet has seen, for the hidden stats screen (tuning the numbers above).
 export const freshEcon = now => ({ b: ECON.max, at: now, coins: ECON.start, unlimited: false, open: {}, st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 } });
 

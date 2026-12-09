@@ -237,7 +237,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .xlock { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; padding: 7px; border: 0; border-radius: 50%; background: var(--panel); stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; fill: var(--ink); }
 .xcard.fresh { animation: giftpulse 1.2s ease-in-out infinite; }
 .xcard .pmnew { left: -4px; top: -8px; height: 22px; font-size: 13px; line-height: 13px; }
-.room .top { grid-template-columns: 52px 1fr 48px; }
 .xin .unlcard { gap: 0; padding: 16px 16px 16px; max-height: 100%; overflow-y: auto; }
 .xinw { margin: 0; height: 22px; padding: 5px 10px 0; border: 0; border-radius: 999px; background: var(--gold); font: 400 13px/12px var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
 .xinh { margin: 10px 0 0; font: 400 clamp(25px, 8vw, 30px)/1.05 var(--font-display); letter-spacing: .02em; }
@@ -252,11 +251,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 /* a painting under way: the top bar names the colour, the little painting at the right swaps the box */
 .ptbar { height: 7px; margin-top: 4px; max-width: 150px; border: 0; border-radius: 4px; background: var(--panel); overflow: hidden; }
 .ptbar i { display: block; height: 100%; background: var(--green); }
-.paint .top { grid-template-columns: 52px 1fr 58px; height: 52px; }
-.ptpeek { width: 58px; height: 48px; margin: 0; padding: 4px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; display: grid; place-items: center; }
-.ptpeek svg { width: 40px; height: 35px; display: block; }
-.ptpeek:active { translate: 3px 3px; box-shadow: none; }
-.ptpeek.on { background: var(--gold); }
+.paint .top { height: 52px; }
 .pmbox.art { cursor: pointer; }
 /* while mixing: the painting over the table, sharing the box (the table 43% of its height at most) */
 .pmbox.split { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
@@ -305,7 +300,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 body { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 844' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='%23fbe3a0'%3E%3Ccircle cx='40' cy='60' r='92'/%3E%3Ccircle cx='122.8' cy='32.4' r='46'/%3E%3Ccircle cx='-33.6' cy='106' r='50.6'/%3E%3Ccircle cx='86' cy='133.6' r='46'/%3E%3Ccircle cx='-15.2' cy='-4.4' r='41.4'/%3E%3Ccircle cx='178' cy='87.6' r='14.7'/%3E%3Ccircle cx='-98' cy='41.6' r='12'/%3E%3Ccircle cx='58.4' cy='198' r='11'/%3E%3Ccircle cx='150.4' cy='-41.2' r='9.2'/%3E%3Ccircle cx='-70.4' cy='170.4' r='8.3'/%3E%3C/g%3E%3Cg fill='%23f8cdc2'%3E%3Ccircle cx='372' cy='250' r='78'/%3E%3Ccircle cx='442.2' cy='226.6' r='39'/%3E%3Ccircle cx='309.6' cy='289' r='42.9'/%3E%3Ccircle cx='411' cy='312.4' r='39'/%3E%3Ccircle cx='325.2' cy='195.4' r='35.1'/%3E%3Ccircle cx='489' cy='273.4' r='12.5'/%3E%3Ccircle cx='255' cy='234.4' r='10.1'/%3E%3Ccircle cx='387.6' cy='367' r='9.4'/%3E%3Ccircle cx='465.6' cy='164.2' r='7.8'/%3E%3Ccircle cx='278.4' cy='343.6' r='7'/%3E%3C/g%3E%3Cg fill='%23c9d8f3'%3E%3Ccircle cx='20' cy='470' r='84'/%3E%3Ccircle cx='95.6' cy='444.8' r='42'/%3E%3Ccircle cx='-47.2' cy='512' r='46.2'/%3E%3Ccircle cx='62' cy='537.2' r='42'/%3E%3Ccircle cx='-30.4' cy='411.2' r='37.8'/%3E%3Ccircle cx='146' cy='495.2' r='13.4'/%3E%3Ccircle cx='-106' cy='453.2' r='10.9'/%3E%3Ccircle cx='36.8' cy='596' r='10.1'/%3E%3Ccircle cx='120.8' cy='377.6' r='8.4'/%3E%3Ccircle cx='-80.8' cy='570.8' r='7.6'/%3E%3C/g%3E%3Cg fill='%23fbe3a0'%3E%3Ccircle cx='350' cy='640' r='96'/%3E%3Ccircle cx='436.4' cy='611.2' r='48'/%3E%3Ccircle cx='273.2' cy='688' r='52.8'/%3E%3Ccircle cx='398' cy='716.8' r='48'/%3E%3Ccircle cx='292.4' cy='572.8' r='43.2'/%3E%3Ccircle cx='494' cy='668.8' r='15.4'/%3E%3Ccircle cx='206' cy='620.8' r='12.5'/%3E%3Ccircle cx='369.2' cy='784' r='11.5'/%3E%3Ccircle cx='465.2' cy='534.4' r='9.6'/%3E%3Ccircle cx='234.8' cy='755.2' r='8.6'/%3E%3C/g%3E%3Cg fill='%23cfe7d7'%3E%3Ccircle cx='120' cy='820' r='70'/%3E%3Ccircle cx='183' cy='799' r='35'/%3E%3Ccircle cx='64' cy='855' r='38.5'/%3E%3Ccircle cx='155' cy='876' r='35'/%3E%3Ccircle cx='78' cy='771' r='31.5'/%3E%3Ccircle cx='225' cy='841' r='11.2'/%3E%3Ccircle cx='15' cy='806' r='9.1'/%3E%3Ccircle cx='134' cy='925' r='8.4'/%3E%3Ccircle cx='204' cy='743' r='7'/%3E%3Ccircle cx='36' cy='904' r='6.3'/%3E%3C/g%3E%3Cg fill='%23c9d8f3'%3E%3Ccircle cx='300' cy='20' r='50'/%3E%3Ccircle cx='345' cy='5' r='25'/%3E%3Ccircle cx='260' cy='45' r='27.5'/%3E%3Ccircle cx='325' cy='60' r='25'/%3E%3Ccircle cx='270' cy='-15' r='22.5'/%3E%3Ccircle cx='375' cy='35' r='8'/%3E%3Ccircle cx='225' cy='10' r='6.5'/%3E%3Ccircle cx='310' cy='95' r='6'/%3E%3Ccircle cx='360' cy='-35' r='5'/%3E%3Ccircle cx='240' cy='80' r='4.5'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
 .big { padding: 0 10px; }
 .back svg path, .back svg circle { transition: none; }
-.toast { box-shadow: 3px 3px 0 var(--ink); padding: 8px 16px; }
+.toast { box-shadow: 3px 3px 0 var(--ink); padding: 8px 16px; white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.15; border-radius: 18px; }
 
 /* Home: the wordmark on a printed label taped to the wall, the jars on their shelf, the two modes */
 .home { --pa: #e5432a; --pb: #f7c21a; --m1: #ea6325; --m2: #f1851f; --m3: #f5a51c; justify-content: flex-start; gap: 0; padding-bottom: 0; }
@@ -423,18 +418,45 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .coin .cnr { fill: none; stroke: var(--ink); stroke-width: .9; opacity: .55; } .coin .cnd { fill: var(--ink); }
 .coins { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
 .coins b { font: 400 20px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
-/* the brushes in a top bar: a pill like Streak's, the brush for its label */
-.st.brp { position: relative; min-width: 46px; padding: 2px 7px 2px; }
-.st.brp small { display: grid; place-items: center; height: 14px; }
-.st.brp .bri { width: 17px; height: 17px; margin-top: -2px; }
-.st.brp.low b { color: var(--red); }
-.st.brp.bump b { animation: bump .45s cubic-bezier(.3, 1.6, .5, 1); }
-.st.brp.drop { animation: shake .45s ease; }
 .brd { position: absolute; left: 50%; top: 100%; translate: -50% 0; font: 400 17px/1 var(--font-display); font-style: normal; color: var(--red); text-shadow: 1.5px 1.5px 0 var(--panel); pointer-events: none; animation: brd 1.3s ease-out both; }
-.st.brp.bump .brd { color: var(--green); }
 @keyframes brd { 0% { transform: translateY(-6px) scale(.6); opacity: 0; } 20% { transform: translateY(2px) scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
-.paint .top .tright { display: flex; align-items: center; gap: 8px; }
-.gal .top > .coins { padding: 6px 10px 4px; border-radius: 12px; background: var(--panel); }
+.top .tright { display: flex; align-items: center; gap: 8px; }
+/* the wallet in every top bar: brushes over coins, a button to the shop */
+.wchip { position: relative; display: grid; gap: 1px; align-content: center; height: 44px; min-width: 56px; margin: 0; padding: 2px 8px 1px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); cursor: pointer; }
+.wchip:active { translate: 3px 3px; box-shadow: none; }
+.wchip > span { display: flex; align-items: center; gap: 4px; }
+.wchip b { font: 400 17px/1 var(--font-display); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.wchip .bri, .wchip .coin { width: 16px; height: 16px; }
+.wchip.low .wcb b { color: var(--red); }
+.wchip.bump .wcb b { animation: bump .45s cubic-bezier(.3, 1.6, .5, 1); }
+.wchip.drop { animation: shake .45s ease; }
+.wchip.bump .brd { color: var(--green); }
+.wpill { border: 0; margin: 0; color: var(--ink); cursor: pointer; font: inherit; }
+.wpill:active { translate: 3px 3px; box-shadow: none; }
+/* the shop */
+.unl.shop .unlcard { position: relative; gap: 10px; }
+.shopx { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; cursor: pointer; }
+.shopx svg { width: 20px; height: 20px; }
+.shave { margin: 0; font: 700 15px/1 var(--font-text); color: var(--muted); }
+.shave .coins b { font-size: 24px; color: var(--ink); } .shave .coin { width: 24px; height: 24px; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--panel-2); }
+.sbr { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 6px; text-align: left; }
+.sbr .bri { grid-row: span 2; width: 30px; height: 30px; }
+.sbr b { font: 400 22px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.sbr small { font: 700 12px/1.1 var(--font-text); color: var(--muted); font-variant-numeric: tabular-nums; }
+.srow .big { flex: none; width: auto; min-height: 46px; padding: 0 14px; font-size: 18px; }
+.sunl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); text-align: left; cursor: pointer; }
+.sunl:active, .spack:active { translate: 3px 3px; box-shadow: none; }
+.sunli { display: flex; align-items: center; } .sunli .bri { width: 30px; height: 30px; } .sunli b { font: 400 26px/1 var(--font-display); }
+.sunlt { flex: 1; } .sunlt b { display: block; font: 400 20px/1 var(--font-display); padding-top: 2px; } .sunlt small { font: 700 13px/1.2 var(--font-text); }
+.soon { font: 700 12px/1 var(--font-text); font-style: normal; text-transform: uppercase; letter-spacing: .05em; padding: 5px 8px 4px; border-radius: 8px; background: var(--ink); color: var(--panel); }
+.shead { margin: 4px 0 0; font: 400 18px/1 var(--font-display); letter-spacing: .03em; align-self: flex-start; }
+.spacks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.spack { display: grid; justify-items: center; gap: 3px; margin: 0; padding: 10px 4px 8px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); cursor: pointer; }
+.spc { display: flex; height: 26px; align-items: center; } .spc .coin { width: 24px; height: 24px; } .spc .coin + .coin { margin-left: -10px; }
+.spack b { font: 400 22px/1 var(--font-display); padding-top: 2px; } .spack small { font: 700 12px/1 var(--font-text); color: var(--muted); }
+.searn { margin: 2px 0 0; font: 700 13px/1.35 var(--font-text); color: var(--muted); }
+.searn .coins b { font: 700 13px/1 var(--font-text); padding: 0; color: var(--ink); } .searn .coin { width: 14px; height: 14px; }
 /* the home screen's wallet */
 .wallet { display: flex; justify-content: space-between; gap: 10px; }
 .wpill { display: flex; align-items: center; gap: 7px; height: 42px; padding: 0 12px; border-radius: 14px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); }
@@ -471,6 +493,14 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .mode.alt.practice b { font-size: 22px; }
 .mode.alt.practice small { color: var(--muted); font-size: 13px; }
 /* Meet the paints: an exhibit's warm-up */
-.warm .top .wfree { align-self: center; padding: 7px 11px 4px; border-radius: 12px; background: var(--green, #3f8f5a); color: var(--panel); font: 400 18px/1 var(--font-display); letter-spacing: .04em; box-shadow: 3px 3px 0 var(--ink); }
 .unlcard .big.warmbtn { margin-top: 10px; height: 52px; font-size: 20px; background: var(--panel-2); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
 .unlcard .big.warmbtn .coins b { font-size: 19px; }
+
+/* a narrow phone: the top bars make room for the wallet (Lv for Level, Share as its icon, slimmer counters) */
+.lvs { display: none; }
+.play .streak .st { min-width: 46px; padding-left: 6px; padding-right: 6px; }
+@media (max-width: 379px) {
+  .lvw, .back.share span { display: none; } .lvs { display: inline; }
+  .back.share { min-width: 48px; padding: 0; }
+  .play .streak { gap: 6px; } .play .streak .st { min-width: 42px; }
+}
