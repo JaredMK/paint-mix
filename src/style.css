@@ -537,7 +537,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pmpot .pmhand .pmhk { fill: none; stroke-width: 2; }
 @keyframes handtap { 0%, 100% { transform: translateY(12px); } 40% { transform: translateY(0); } 50% { transform: translateY(0) scale(.92, .88); } 62% { transform: translateY(3px); } }
 /* where the finger lands: a ring spreading on the tin with each tap */
-.pmpots.cue.first .pmpot:first-child::after { content: ''; position: absolute; left: 50%; top: 42%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid var(--ink); border-radius: 50%; opacity: 0; pointer-events: none; animation: handring 1.2s .3s ease-out infinite; }
+.pmpots.cue.first .pmpot.hand::after { content: ''; position: absolute; left: 50%; top: 42%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid var(--ink); border-radius: 50%; opacity: 0; pointer-events: none; animation: handring 1.2s .3s ease-out infinite; }
 @keyframes handring { 0%, 45% { transform: scale(.4); opacity: 0; } 50% { opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
 .pmpots.cue.first .pmpot { z-index: 2; }
 /* Paint is in on the first round: Mix! is the next step, and says so. Home's Play before the first round. */
@@ -545,3 +545,9 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .mode.nudge { animation: modebob 1.6s .6s ease-in-out infinite; }
 @keyframes modebob { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-6px) rotate(-1deg); } 40% { transform: translateY(1px); } }
 @media (prefers-reduced-motion: reduce) { .pmpots.cue .pmpot, .pmpots.cue .pmpot::after, .pmpot .pmhand, .pmgo.nudge, .mode.nudge { animation: none !important; } .pmspl { display: none; } }
+/* The recipe on the match card after a mix (in place of MATCH). */
+.pmlab2.gone { display: none; }
+.pmrec circle { stroke: var(--ink); stroke-width: 1.2; }
+.pmrec.late { animation: appear .3s var(--t) both; }
+.pmlab2.out { animation: appear .2s var(--t) reverse both; }
+.recipe:empty { height: 0; }
