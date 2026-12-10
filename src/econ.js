@@ -25,13 +25,11 @@ export const ECON = {
 
 // The coin packs the shop shows, for the App Store version's in-app purchases (not on sale yet: a tap says so). A bigger
 // pack gives more coins per dollar: the bonus over the smallest pack's rate grows with each (Jared's call: not linear).
-// A pack bought is earn(E, coins, 'pack'). No Unlimited brushes (Jared's call).
+// A pack bought is earn(E, coins, 'pack'). No Unlimited brushes, and three packs only (Jared's calls).
 export const SHOP = {
   packs: [
     { coins: 200, price: 0.99 },
-    { coins: 700, price: 2.99 },
     { coins: 1300, price: 4.99 },
-    { coins: 3000, price: 9.99 },
     { coins: 7000, price: 19.99 },
   ],
 };
