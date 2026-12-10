@@ -12,7 +12,7 @@ import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEar
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { copyText as platformCopy, haptic, registerServiceWorker } from './platform.js';
-import { ECON, SHOP, packBonus, afterMix, canMix, clock, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
+import { ECON, SHOP, packBonus, afterMix, canMix, clock, clockHM, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
 const KEY = 'paintmix.v1';
 // debug mode can open every exhibit; one bought with coins is open whatever is done
@@ -194,14 +194,19 @@ function walletHtml() {
   const n = nextIn(E, now), when = n == null ? 'Full' : `+1 in <span data-clock="next">${clock(n)}</span>`;
   return `<div class="wallet"><button class="wpill${!E.unlimited && E.b === 0 ? ' out' : ''}" data-act="shop" aria-label="Brushes: the shop">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : when}</small></button><button class="wpill" data-act="shop" aria-label="${E.coins} paint drops: the shop">${coins(E.coins)}</button></div>`;
 }
+// The out card's broken brush: a long brush snapped in two, both pieces (and two splinters) inside its own box.
+const BROKEN_BIG = `<svg class="brbig" viewBox="0 0 80 80" aria-hidden="true"><g transform="translate(20 0) rotate(38 20 40)">
+  <path class="brt" d="M14 23C13 13 16.5 6 20 2c3.5 4 7 11 6 21z"/><rect class="brf" x="13" y="22" width="14" height="11" rx="2"/><path class="brl" d="M13 27.5h14"/>
+  <path class="brw" d="M16.5 33h7v15l-1.4 2.2-1.3-1.8-1.4 2.4-1.4-2-1.5 1.6z"/>
+  <path class="brw" d="M16.5 56.5l1.5-1.6 1.4 2 1.4-2.4 1.3 1.8 1.4-2.2V73a3.5 3.5 0 0 1-7 0z" transform="translate(3.5 2.5) rotate(16 20 64)"/>
+  <path class="brw" d="M12.5 50.5l-3-1.2 1.2 2.6z"/><path class="brw" d="M28 51.5l3.2-.6-1.8 2.4z"/></g></svg>`;
 // Out of brushes (over Endless or a painting, in place of the bowl): when the next comes back, a refill for coins, home.
 function outHtml() {
   const E = S.econ, now = Date.now(), n = nextIn(E, now) || 0, can = E.coins >= ECON.refill;
   return `<div class="unl out" role="dialog" aria-label="Out of brushes"><div class="unlcard">
     <p class="unlh">Out of brushes!</p>
-    <div class="unlart sm"><div class="unlrays grey"></div><div class="outbr">${brushSvg(true, 'bri brbig')}</div></div>
-    <p class="outclk">New brush in <b data-clock="next">${clock(n)}</b></p>
-    <p class="unlsay">A miss (under ${ECON.breakBelow}%) breaks a brush. All ${ECON.max} are back in <span data-clock="full">${clock(fullIn(E, now))}</span>.</p>
+    <div class="unlart sm"><div class="unlrays grey"></div><div class="outbr">${BROKEN_BIG}</div></div>
+    <p class="outclk">All brushes restored in <b data-clock="full" data-hm>${clockHM(fullIn(E, now))}</b></p>
     <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill all · ${coins(ECON.refill)}</button>
     <p class="outhave">${can ? `You have ${coins(E.coins)}` : `You have ${coins(E.coins)} · need ${ECON.refill}`}</p>
     <button class="unlnot" data-act="home">Home</button>
@@ -593,7 +598,7 @@ function clocks() {
   clockT = setInterval(() => {
     const now = Date.now(); tick(S.econ, now);
     if (S.econ.b !== clockB) { save(); if (!timers.length || autoWait) render({ keepTimers: autoWait }); return; }
-    app.querySelectorAll('[data-clock]').forEach(el => { el.textContent = clock(el.dataset.clock === 'full' ? fullIn(S.econ, now) : nextIn(S.econ, now) || 0); });
+    app.querySelectorAll('[data-clock]').forEach(el => { const v = el.dataset.clock === 'full' ? fullIn(S.econ, now) : nextIn(S.econ, now) || 0; el.textContent = 'hm' in el.dataset ? clockHM(v) : clock(v); });
   }, 1000);
 }
 
