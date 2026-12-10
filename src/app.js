@@ -279,7 +279,7 @@ const ptNew = () => !S.pt.colours && !S.pt.finished;
 const LOCKED = '<svg class="mlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
 function ptSub() {
   const p = paintingOf(S.pt.open), r = p && S.pt.cur[p.id], done = PAINTINGS.filter(q => S.pt.done[q.id]).length;
-  if (r && r.cols.length) return `${p.name} · ${Math.min(r.cols.length + (r.res ? 0 : 1), p.colors.length)} of ${p.colors.length}`;
+  if (r && r.cols.length) return p.name;
   // the starter paintings all done: the exhibit to go on with (the first one open with something left to paint)
   const x = done === PAINTINGS.length ? EXHIBITS.find(e => exhibitOpen(e, S.pt.done) && e.paintings.some(q => !S.pt.done[q.id])) : null;
   if (x) { const n = x.paintings.filter(q => S.pt.done[q.id]).length; return n ? `${x.name} · ${n} of ${x.paintings.length}` : `New exhibit: ${x.name}`; }
@@ -424,7 +424,7 @@ function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.
 function tile(p) {
   const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;
   const cols = under ? r.cols : d ? d.cols : [];
-  const sub = under ? `<small>${r.cols.length} of ${n}${d ? ` · best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${p.by || ''}</small>`;
+  const sub = under ? `<small>${d ? `best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${p.by || ''}</small>`;
   return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
 }
 const LOCK = '<svg class="xlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
