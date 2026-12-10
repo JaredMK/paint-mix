@@ -5,7 +5,8 @@
 //   - Info.plist: arm64, portrait only, the light appearance always (the page is light), no export-compliance question
 //     (the app uses no encryption at all), the full screen, and why it may add to Photos (the share sheet's Save Image),
 //   - the privacy manifest: nothing collected, no tracking (the game keeps everything in the phone's own storage),
-//   - the app icon and the launch screen from `npm run app-art` (assets/app/).
+//   - the app icon and the launch screen from `npm run app-art` (assets/app/),
+//   - the audio session: ambient, so the game's sound mixes with an audiobook or music and the silent switch mutes it.
 //   node scripts/ios-setup.js [--build N]
 const fs = require('node:fs');
 const path = require('node:path');
@@ -104,6 +105,17 @@ function art() {
   log('icon (1024, single size) and launch screen from assets/app/');
 }
 
+// AppDelegate.swift: the audio session made ambient as the app starts (iOS's default for a web view is playback,
+// which would stop the player's audiobook and ignore the silent switch).
+const AUDIO = '        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])\n        try? AVAudioSession.sharedInstance().setActive(true)\n';
+function audio() {
+  const f = path.join(APP, 'AppDelegate.swift'); let s = rd(f);
+  if (!s.includes('import AVFoundation')) s = s.replace('import UIKit\n', 'import UIKit\nimport AVFoundation\n');
+  if (!s.includes('setCategory(.ambient')) s = s.replace(/(didFinishLaunchingWithOptions[^{]*\{\n)/, `$1${AUDIO}`);
+  if (!s.includes('setCategory(.ambient')) die('AppDelegate.swift: could not add the audio session');
+  wr(f, s); log('audio session: ambient (mixes with other audio, obeys the silent switch)');
+}
+
 function main() {
   const args = process.argv.slice(2), i = args.indexOf('--build');
   if (!fs.existsSync(PBX)) die('no ios/ project: run `npx cap add ios` first (npm run ios:build does)');
@@ -111,7 +123,7 @@ function main() {
   const build = Number(i >= 0 ? args[i + 1] : process.env.IOS_BUILD || new Date().toISOString().replace(/\D/g, '').slice(2, 12));   // (YYMMDDHHMM: rises with every build)
   if (!Number.isInteger(build) || build < 1) die('--build must be a whole number');
   console.log('ios-setup:');
-  infoPlist(); project(build); art();
+  infoPlist(); project(build); art(); audio();
 }
 if (require.main === module) main();
 module.exports = { projectText };

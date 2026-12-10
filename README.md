@@ -62,3 +62,8 @@ the clipboard, and no service worker. The web page never loads Capacitor; in the
 - `npm run app-art` redraws the icon and the launch screen (`assets/app/`, `scripts/make-app-art.js`, Playwright).
 - When the App Store page exists, put its URL in `APP_STORE_URL` (`src/platform.js`): the share message then carries it.
 - `privacy.html` and `support.html` are the App Store's privacy policy and support pages (served by GitHub Pages).
+
+## Sound, music and haptics
+- Sound effects are made in the browser (Web Audio, `src/sound.js`): nothing to license. The audio session is ambient, so the game mixes with an audiobook and the silent switch mutes it (`scripts/ios-setup.js` sets the same in the app's AppDelegate).
+- Music: CC0 (public domain) tracks from OpenGameArt.org in `assets/music/`, listed in `src/music.js`: Catmint and Forget-me-not by Kistol, Sleepy Clouds by Fupi, First Snow and Snow Drift by Holizna. One track is decoded at a time.
+- Settings (the gear on home, `src/prefs.js`): Sound, Music, Vibration, and in the app Brush alerts: a local notification when all brushes are back (`@capacitor/local-notifications`, no server).

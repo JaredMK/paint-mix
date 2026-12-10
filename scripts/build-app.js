@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, '_app');
-const KEEP = ['index.html', 'manifest.webmanifest', 'src', 'art', 'icons'];
+const KEEP = ['index.html', 'manifest.webmanifest', 'src', 'art', 'icons', 'assets/music'];
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
 for (const f of KEEP) fs.cpSync(path.join(ROOT, f), path.join(OUT, f), { recursive: true });

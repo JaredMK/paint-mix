@@ -11,7 +11,18 @@ import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
-import { copyText as platformCopy, haptic, registerServiceWorker } from './platform.js';
+import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
+import { mixSound, musicStart, musicStop, setSfx, sfx, unlock as soundOn } from './sound.js';
+import { TRACKS } from './music.js';
+import { prefs, setPref } from './prefs.js';
+
+// Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
+// A call can name another sound (a squirt, a mix's own result) or none ('').
+const SOUND_OF = { tap: 'tap', good: 'open', perfect: 'level', exact: 'exact', miss: 'miss' };
+function haptic(kind, snd, arg) { hap(kind); sfx(snd === undefined ? SOUND_OF[kind] : snd, arg); }
+const resultSound = (sc, exact) => (exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.band === 1 ? 'good' : sc.pts ? 'ok' : 'miss');
+// The Mix tap, heard and felt: the squirts dropping back in, the swirl, the colour blooming.
+function mixFeel(r, m) { const T = times(m); mixHaptic(paintSum(m), T, PMT.drop); mixSound(r.seq.slice(), T, PMT.swirl, PMT.drop); }
 import { ECON, SHOP, packBonus, afterMix, canMix, clock, clockHM, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
 const KEY = 'paintmix.v1';
@@ -186,7 +197,7 @@ function shopHtml() {
 // any moment (a mix or a brush stroke still playing carries on under it). Only a painting's wait to move on by itself
 // is held while it is open, and starts again as it closes.
 function openShop() {
-  if (shop) return; shop = true; haptic('tap');
+  if (shop) return; shop = true; haptic('tap', 'shop');
   if (autoWait) { clearTimers(); autoWait = false; }
   app.insertAdjacentHTML('beforeend', shopHtml());
 }
@@ -203,10 +214,10 @@ function paintShop() {
   app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
 }
 // The home screen's wallet: the brushes (and when the next comes back) and the coins.
-function walletHtml() {
+function walletHtml(extra = '') {
   const E = S.econ, now = Date.now(); tick(E, now);
   const n = nextIn(E, now), when = n == null ? 'Full' : `+1 in <span data-clock="next">${clock(n)}</span>`;
-  return `<div class="wallet"><button class="wpill${!E.unlimited && E.b === 0 ? ' out' : ''}" data-act="shop" aria-label="Brushes: the shop">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : when}</small></button><button class="wpill" data-act="shop" aria-label="${E.coins} paint drops: the shop">${coins(E.coins)}</button></div>`;
+  return `<div class="wallet"><button class="wpill${!E.unlimited && E.b === 0 ? ' out' : ''}" data-act="shop" aria-label="Brushes: the shop">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : when}</small></button><button class="wpill" data-act="shop" aria-label="${E.coins} paint drops: the shop">${coins(E.coins)}</button>${extra}</div>`;
 }
 // The out card's broken brush: a long brush snapped in two, both pieces (and two splinters) inside its own box.
 const BROKEN_BIG = `<svg class="brbig" viewBox="0 0 80 80" aria-hidden="true"><g transform="translate(20 0) rotate(38 20 40)">
@@ -223,6 +234,7 @@ function outHtml() {
     <p class="outclk">All brushes restored in <b data-clock="full" data-hm>${clockHM(fullIn(E, now))}</b></p>
     <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill all · ${coins(ECON.refill)}</button>
     <p class="outhave">${can ? `You have ${coins(E.coins)}` : `You have ${coins(E.coins)} · need ${ECON.refill}`}</p>
+    ${canNotify() && prefs.notif == null ? '<button class="big ink pingme" data-act="notifyask">Remind me</button>' : ''}
     <button class="unlnot" data-act="home">Home</button>
   </div></div>`;
 }
@@ -305,11 +317,42 @@ function ptSub() {
   if (done === PAINTINGS.length) return `${ALL_PAINTINGS.filter(q => S.pt.done[q.id]).length} of ${ALL_PAINTINGS.length} painted`;
   return done ? `${done} of ${PAINTINGS.length} painted` : 'Colour them in';
 }
+const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.4"/></svg></button>`;
+
+// ── Settings (the gear on the home screen) ─────────────────────────────────────────────────────────────────────────────
+// Each switch is a row: its name, a toggle. Brush alerts only in the app (the web has no local notifications).
+let notifDenied = false;
+function settingsHtml() {
+  const row = (k, name, on, note = '') => `<button class="setrow" data-act="pref" data-v="${k}" role="switch" aria-checked="${on}"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span><i class="tog${on ? ' on' : ''}"></i></button>`;
+  const by = {}; TRACKS.forEach(t => { (by[t.by] = by[t.by] || []).push(t.name); });
+  const credit = Object.keys(by).map(b => `${by[b].join(' and ')} by ${b}`).join(', ');
+  return `<div class="scr settings"><div class="top"><button class="back" data-act="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2><span></span></div>
+    <div class="setlist">
+      ${row('sfx', 'Sound', prefs.sfx)}
+      ${row('music', 'Music', prefs.music)}
+      ${row('vib', 'Vibration', prefs.vib)}
+      ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
+    </div>
+    <p class="credits">Music: ${credit}. Public domain (CC0), from OpenGameArt.</p>
+  </div>`;
+}
+async function setNotif(on) {
+  if (!on) { setPref('notif', false); refillAlert(); render(); return; }
+  const ok = (await notifyAllowed()) || (await askNotify());
+  notifDenied = !ok; setPref('notif', ok); refillAlert(); render();
+}
+// The refill alert follows the brushes: set for when all are back while some are out, gone when they are full.
+function refillAlert() {
+  if (!canNotify()) return;
+  const E = S.econ, now = Date.now(); tick(E, now);
+  scheduleRefill(E.unlimited || E.b >= ECON.max ? null : fullIn(E, now));
+}
+
 function homeHtml() {
   const started = S.rounds > 0;
   const sub = started ? `Level ${level()} · best streak ${S.best}` : 'Match the colour';
   egg = { n: 0, a: 'r', b: 'y' };
-  return `<div class="scr home">${walletHtml()}
+  return `<div class="scr home">${walletHtml(GEAR_BTN)}
     <div class="hero">
       <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
       <div class="shelf"><div class="jars">${INK.map(k => `<button class="jar" data-act="jar" data-v="${k}" aria-label="${INK_NAME[k]} paint">${tin(rgb(PM_PAINT[k].c))}</button>`).join('')}</div><i class="plank"></i></div>
@@ -642,8 +685,8 @@ function warmMix() {
   const W = S.warm, r = W && W.round; if (!r || r.res || !r.seq.length) return;
   const m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c);
   r.res = { m, c, pct: sc.pct, pts: sc.pts, band: sc.band, fx: 1 };
-  save(); haptic('mix'); render({ anim: true });
-  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); r.res.fx = 0; save(); render({ keepTimers: true }); }, times(m).say + LAND_MS);
+  save(); mixFeel(r, m); render({ anim: true });
+  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, false)); r.res.fx = 0; save(); render({ keepTimers: true }); }, times(m).say + LAND_MS);
 }
 function warmNext() {
   const W = S.warm; if (!W || !W.round.res) return;
@@ -665,7 +708,7 @@ function render(opts = {}) {
   if (S.screen !== 'stats') resetArmed = false;
   if (S.screen !== 'gallery') buyX = null;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
-    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : homeHtml();
+    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : homeHtml();
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
   if (app.querySelector('.pmpots')) dealt = false;
   if (opts.added) squirt(opts.added);
@@ -736,10 +779,10 @@ function mix() {
   firstBreak = db < 0 && S.econ.st.broke === 1;
   r.res = { m, c, pct: sc.pct, pts, band: sc.band, exact, before, lvUp, db, coins: got, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
   save();
-  haptic('mix');
+  mixFeel(r, m);
   render({ anim: true });
   const T = times(m);
-  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); brokeSay(); }, T.say + LAND_MS);
+  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); if (db < 0) sfx('snap'); if (got) later(() => sfx('coin'), 700); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); brokeSay(); refillAlert(db < 0); }, T.say + LAND_MS);
 }
 function next() {
   const r = S.round; if (!r || !r.res) return;
@@ -801,10 +844,10 @@ function ptMix() {
   if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
   s.p.n++; s.p.scores.push(sc.pct);
   peek = false; save();
-  haptic('mix');
+  mixFeel(r, m);
   render({ anim: true });
   const T = times(m), at = T.say + FILL.wait;
-  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss'); render({ keepTimers: true, fill: true }); brush(FILL.ms); brokeSay(); }, at);
+  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, sc.pct >= EXACT.at)); if (db < 0) sfx('snap'); if (lvCoins) later(() => sfx('coin'), 700); render({ keepTimers: true, fill: true }); brush(FILL.ms); sfx('stroke', FILL.ms); brokeSay(); refillAlert(db < 0); }, at);
   later(() => { r.res.bfx = 0; save(); render(); }, at + FILL.ms + 120);              // the last timer: a plain render, so none is left pending
 }
 function ptNext() {
@@ -892,9 +935,9 @@ const ACT = {
   },
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
-  add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap'); render({ justAdded: true, added: k }); },
-  undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap'); render(); },
-  clear: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq = []; peek = false; touch(); haptic('tap'); render(); },
+  add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
+  undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
+  clear: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq = []; peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
   dbgfill: () => { const r = round(), p = S.screen === 'paint' ? paintingOf(S.pt.open) : null; if (!canFill() || !r || r.res || !r.target) return; r.seq = seqOf(r.target.m, (p && p.keys) || r.keys || PM_KEYS).slice(0, r.cap); peek = false; touch(); haptic('tap'); render(); },
   mix: () => (S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
@@ -902,8 +945,18 @@ const ACT = {
   got,
   reset,
   // Brushes and coins: a full set for coins (the out card); an exhibit opened early for coins (the gallery's card).
-  refill: () => { if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect'); if (shop) paintShop(); else render(); toast('Brushes refilled'); },
+  refill: () => { if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect', 'coin'); refillAlert(); if (shop) paintShop(); else render(); toast('Brushes refilled'); },
   shop: () => openShop(),
+  settings: () => { haptic('tap'); go('settings'); },
+  pref: el => {
+    const k = el.dataset.v; if (S.screen !== 'settings') return;
+    if (k === 'notif') { haptic('tap'); setNotif(!prefs.notif); return; }
+    setPref(k, !prefs[k]);
+    if (k === 'sfx') setSfx(prefs.sfx);
+    if (k === 'music') { if (prefs.music) { soonOn(); musicStart(); } else musicStop(); }
+    haptic('tap'); render();
+  },
+  notifyask: async () => { haptic('tap'); const ok = await askNotify(); setPref('notif', ok); refillAlert(); render(); toast(ok ? 'You’ll get a note when they’re back' : 'Turn on notifications in iPhone Settings', 2600); },
   shopx: () => closeShop(),
   pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },
   buyx: () => { const x = buyX && exhibitOf(buyX); if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
@@ -936,13 +989,14 @@ function bindHold() {
 ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (!e.target.closest('pre, .scroll')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('pre')) e.preventDefault(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touch(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { touch(); refillAlert(); } });
 
 try { document.documentElement.style.setProperty('--frame', `url(${frameUrl()})`); } catch (e) { /* plain frames */ }
 // ── Start ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-if (S.screen === 'stats') S.screen = 'home';
+if (S.screen === 'stats' || S.screen === 'settings') S.screen = 'home';
 touch();
 render();
+refillAlert();
 // The debug tools: handed the save in memory, a way to load the other save (the real one, or the test copy) and show
 // home, and the rooms of paintings.
 initDebug({
