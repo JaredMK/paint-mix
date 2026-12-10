@@ -27,7 +27,24 @@ const app = document.getElementById('app');
 // painted }), last (the one just finished, for its result screen) and the mode's totals. room: the exhibit on screen (its
 // id). seen: the exhibits whose opening card has been read. An exhibit's paintings are kept in cur and done by their ids
 // like any other, so a save from before the exhibits needs nothing done to it.
-const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {} });
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1])) });
+// Colours added to a painting after it went out, so a saved painting's paints move up to make room: at (the new colour's
+// place), from (the colour it was painted with before: its paint stands in for the new one), n (the colours before).
+// cur: also mend a painting under way (only right where every save from before has the old order).
+const PT_ADDED = [
+  { key: 'uk-snow@6', id: 'uk-snow', at: 6, from: 3, n: 12 },          // Night Snow's roofs (they painted with the snow)
+  { key: 'light@2', id: 'light', at: 2, from: 1, n: 14, cur: true },   // Lighthouse's sun glow (it painted with the sunset)
+];
+function ptMend(pt) {
+  for (const a of PT_ADDED) {
+    if (pt.mig[a.key]) continue;
+    pt.mig[a.key] = 1;
+    const put = (x, full) => { if (!x || !Array.isArray(x.cols) || (full ? x.cols.length !== a.n : x.cols.length <= a.at || x.cols.length >= a.n)) return; x.cols.splice(a.at, 0, x.cols[a.from]); if (Array.isArray(x.pcts)) x.pcts.splice(a.at, 0, x.pcts[a.from]); if (x.res && x.res.i >= a.at) x.res.i++; };
+    put(pt.done[a.id], true);
+    if (pt.last && pt.last.id === a.id) put(pt.last, true);
+    if (a.cur) put(pt.cur[a.id], false);
+  }
+}
 // Endless: e is the save's Endless format (2: the paints are unlocked on the way up; 3: the levels are earned with
 // points, xp, each costing more than the last, not counted in good mixes). own: paints a player has whatever their level. unlock: a paint just unlocked whose
 // moment has not been shown yet. teach: the lesson a new paint brings, { k: the paint, i: the step to come, used: the paints it has met } (must: its
@@ -41,6 +58,8 @@ function load() {
       const out = Object.assign(fresh(), s); out.pt = Object.assign(freshPt(), s.pt && typeof s.pt === 'object' ? s.pt : null);
       if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
       if (!out.pt.warmed || typeof out.pt.warmed !== 'object') out.pt.warmed = {};
+      out.pt.mig = s.pt && s.pt.mig && typeof s.pt.mig === 'object' ? s.pt.mig : {};
+      ptMend(out.pt);
       // A player who has already painted in the first paintings needs no opening card for them.
       if (!out.pt.seen[FIRST_ID] && PAINTINGS.some(p => out.pt.done[p.id] || out.pt.cur[p.id])) out.pt.seen[FIRST_ID] = true;
       // A save from before the unlocks: all its progress stands, and a player who has mixed in Endless keeps black and

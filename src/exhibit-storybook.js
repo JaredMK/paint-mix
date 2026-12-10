@@ -148,7 +148,7 @@ function oz() {
   const rnd = dice(1900), S = [], cf = strokes();
   S.push(P('sky', box(-2, -2, 204, 80)), D(P('sky', box(-2, 40, 204, 40)), 0.35), P('white', cloud(10, 22, 40, 12)), P('white', cloud(84, 16, 34, 10)));
   // the Emerald City: towers and domes, lit from the left
-  S.push(D(P('gem', oval(150, 60, 44, 30)), 0.72));                                              // its glow on the sky
+  S.push(T(P('haze', oval(150, 60, 44, 30)), 0.45));                                              // its glow on the sky
   const tower = (x, w, top, dome) => { S.push(P('city', box(x, top, w, 70 - top)), D(P('city', box(x + w * 0.6, top, w * 0.4, 70 - top)), -0.25), P('gem', dome ? oval(x + w / 2, top, w * 0.62, w * 0.5) : poly([[x - 1, top], [x + w / 2, top - w * 1.5], [x + w + 1, top]])), D(P('gem', dome ? oval(x + w * 0.36, top - w * 0.16, w * 0.2, w * 0.14) : poly([[x + w / 2, top - w * 1.5], [x + w + 1, top], [x + w / 2, top]])), dome ? 0.5 : -0.25)); if (dome) S.push(D(P('gem', box(x + w / 2 - 0.4, top - w * 0.5 - 4, 0.8, 4)), -0.2)); };
   tower(122, 7, 46, 0); tower(131, 9, 38, 1); tower(142, 8, 28, 0); tower(152, 11, 34, 1); tower(165, 7, 24, 0); tower(173, 9, 42, 1); tower(183, 6, 50, 0);
   S.push(P('city', box(116, 56, 78, 14)), D(P('city', box(116, 56, 78, 2)), 0.3));
@@ -180,7 +180,7 @@ function oz() {
   return {
     id: 'sb-oz', name: 'The Scarecrow', cap: 6, title: 'The Scarecrow, from The Wonderful Wizard of Oz', by: 'W. W. Denslow', year: '1900',
     colors: [
-      ['sky', 'Kansas sky', 'b1w4'], ['white', 'White', 'w1'], ['city', 'Emerald walls', 'k1o1g4'], ['gem', 'Emerald domes', 'w1o1g3'], ['field', 'Green country', 'y2b1w2g1'],
+      ['sky', 'Kansas sky', 'b1w4'], ['white', 'White', 'w1'], ['city', 'Emerald walls', 'k1o1g4'], ['gem', 'Emerald domes', 'w1o1g3'], ['haze', 'City glow', 'w4o1g1'], ['field', 'Green country', 'y2b1w2g1'],
       ['road', 'Yellow brick', 'y3w1o1'], ['corn', 'Straw', 'w1o2'], ['poppy', 'Poppy red', 'r5y1'], ['suit', 'Blue suit', 'b3w1'], ['sack', 'Sack face', 'w5o1'], ['pole', 'Old wood', 'r2y2b1'], ['boot', 'Boots', 'r1y1k4'], ['crow', 'Crow black', 'b1k3'],
     ],
     shapes: S, ink,

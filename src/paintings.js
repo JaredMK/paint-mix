@@ -157,10 +157,10 @@ const RAW = [
   },
   {
     id: 'light', name: 'Lighthouse', cap: 6,                                  // the sun sets on the left
-    colors: [['skyu', 'Evening sky', 'b1w2'], ['skyl', 'Sunset glow', 'r1y1w4'], ['sun', 'Setting sun', 'y1w1'], ['cloud', 'Clouds', 'r1w4'], ['sea', 'Sea', 'r1b5'], ['glit', 'Sun on the water', 'r1y3w2'], ['rock', 'Cliff', 'k1w2'], ['grass', 'Grass', 'y2b1'], ['beam', 'Lamp and beams', 'y1'], ['tower', 'Tower and cottage', 'w1'], ['band', 'Red stripes', 'r1'], ['top', 'Lantern roof and doors', 'k1'], ['roof', 'Cottage roof', 'r2y3k1'], ['reef', 'Rocks', 'b1k1']],
+    colors: [['skyu', 'Evening sky', 'b1w2'], ['skyl', 'Sunset glow', 'r1y1w4'], ['halo', 'Sun glow', 'r1y1w1'], ['sun', 'Setting sun', 'y1w1'], ['cloud', 'Clouds', 'r1w4'], ['sea', 'Sea', 'r1b5'], ['glit', 'Sun on the water', 'r1y3w2'], ['rock', 'Cliff', 'k1w2'], ['grass', 'Grass', 'y2b1'], ['beam', 'Lamp and beams', 'y1'], ['tower', 'Tower and cottage', 'w1'], ['band', 'Red stripes', 'r1'], ['top', 'Lantern roof and doors', 'k1'], ['roof', 'Cottage roof', 'r2y3k1'], ['reef', 'Rocks', 'b1k1']],
     shapes: [
       R('skyu', -2, -2, 204, 60), sh('skyu', box(-2, -2, 204, 20), -.16), sh('skyu', box(-2, 36, 204, 24), .16),
-      P('skyl', 'M-2 50Q50 40 100 50Q150 60 202 46V94H-2Z'), sh('skyl', oval(56, 90, 66, 22), .3), sh('skyl', oval(56, 90, 38, 12), .55),
+      P('skyl', 'M-2 50Q50 40 100 50Q150 60 202 46V94H-2Z'), T(P('halo', oval(56, 90, 66, 22)), .4), sh('halo', oval(56, 90, 38, 12), .62),
       P('cloud', cloud(18, 34, 40, 13)), sh('cloud', cloud(21.5, 34, 33, 5), -.16), P('cloud', cloud(66, 18, 28, 9)), sh('cloud', cloud(68.5, 18, 23, 3.6), -.16),
       C('sun', 56, 90, 17), sh('sun', oval(56, 90, 11, 11), .35),
       R('sea', -2, 90, 204, 62), sh('sea', box(-2, 90, 204, 3), .12), sh('sea', box(-2, 124, 204, 28), -.2),
