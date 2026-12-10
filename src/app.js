@@ -7,7 +7,7 @@
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
-import { PAINTINGS, PT_H, PT_W, paintingSvg } from './paintings.js';
+import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
@@ -38,7 +38,7 @@ const app = document.getElementById('app');
 // painted }), last (the one just finished, for its result screen) and the mode's totals. room: the exhibit on screen (its
 // id). seen: the exhibits whose opening card has been read. An exhibit's paintings are kept in cur and done by their ids
 // like any other, so a save from before the exhibits needs nothing done to it.
-const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1])) });
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat([[PT_REAL, 1]])) });
 // Colours added to a painting after it went out, so a saved painting's paints move up to make room: at (the new colour's
 // place), from (the colour it was painted with before: its paint stands in for the new one), n (the colours before).
 // cur: also mend a painting under way (only right where every save from before has the old order).
@@ -46,6 +46,19 @@ const PT_ADDED = [
   { key: 'uk-snow@6', id: 'uk-snow', at: 6, from: 3, n: 12 },          // Night Snow's roofs (they painted with the snow)
   { key: 'light@2', id: 'light', at: 2, from: 1, n: 14, cur: true },   // Lighthouse's sun glow (it painted with the sunset)
 ];
+// The woodblock prints became the prints themselves (they were drawings), each with new colours to mix. A print
+// finished before stays finished with its score, and hangs as the real one; one under way starts again.
+const PT_REAL = 'uk-real', PT_REAL_IDS = ['uk-fuji', 'uk-wave', 'uk-plum', 'uk-snow', 'uk-rain', 'uk-fire'];
+function ptReal(pt) {
+  if (pt.mig[PT_REAL]) return;
+  pt.mig[PT_REAL] = 1;
+  for (const id of PT_REAL_IDS) {
+    const p = paintingOf(id), d = pt.done[id]; if (!p) continue;
+    if (d && Array.isArray(d.cols)) { d.cols = p.colors.map(c => c.c.slice()); d.pcts = p.colors.map(() => d.avg || 0); }
+    delete pt.cur[id];
+    if (pt.last && pt.last.id === id) pt.last = null;
+  }
+}
 function ptMend(pt) {
   for (const a of PT_ADDED) {
     if (pt.mig[a.key]) continue;
@@ -70,7 +83,8 @@ function load() {
       if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
       if (!out.pt.warmed || typeof out.pt.warmed !== 'object') out.pt.warmed = {};
       out.pt.mig = s.pt && s.pt.mig && typeof s.pt.mig === 'object' ? s.pt.mig : {};
-      ptMend(out.pt);
+      ptMend(out.pt); ptReal(out.pt);
+      if (out.screen === 'paint' && !out.pt.cur[out.pt.open]) out.screen = 'home';
       // A player who has already painted in the first paintings needs no opening card for them.
       if (!out.pt.seen[FIRST_ID] && PAINTINGS.some(p => out.pt.done[p.id] || out.pt.cur[p.id])) out.pt.seen[FIRST_ID] = true;
       // A save from before the unlocks: all its progress stands, and a player who has mixed in Endless keeps black and
@@ -575,8 +589,8 @@ function doneHtml(anim) {
   }
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
-  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, avg: d.avg, wordmark: WORDMARK });
-  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
+  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
+  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
     <div class="dpair"><figure class="frame">${yours}<figcaption>Yours</figcaption></figure><figure class="frame">${orig}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
     <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
@@ -864,7 +878,7 @@ function brush(ms) {
     if (!path || !news.length) return;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const e of news) { const b = e.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
-    x0 = Math.max(-2, x0 - 2); y0 = Math.max(-2, y0 - 2); x1 = Math.min(PT_W + 2, x1 + 2); y1 = Math.min(PT_H + 2, y1 + 2);
+    x0 = Math.max(-2, x0 - 2); y0 = Math.max(-2, y0 - 2); { const vb = svg.viewBox.baseVal; x1 = Math.min(vb.width + 2, x1 + 2); y1 = Math.min(vb.height + 2, y1 + 2); }
     const h = Math.max(4, y1 - y0), rows = Math.max(2, Math.min(6, Math.round(h / 18))), pitch = h / rows, tilt = pitch * 0.18;
     let d = '';
     for (let k = 0; k < rows; k++) { const y = y0 + pitch * (k + 0.5), a = k % 2 ? x1 : x0, b = k % 2 ? x0 : x1; d += `${k ? 'L' : 'M'}${a.toFixed(1)} ${(y - tilt).toFixed(1)}L${b.toFixed(1)} ${(y + tilt).toFixed(1)}`; }

@@ -285,13 +285,14 @@ const recipe = s => { const m = emptyRecipe(); s.replace(RECIPE, (_, k, n) => { 
 // A painting from its drawing. `more` is what an exhibit adds (src/exhibits.js): keys (its pots, in their order; the five
 // where none are given) and ex (the exhibit's id). by, year and title are a print's own credits.
 export function buildPainting(p, more = {}) {
-  // A real painting (tools/export.py): `real` holds its colours and each one's traced regions; the brushwork is two
+  // A real painting (tools/export.py): `real` holds its colours, each one's traced regions and, where it is not the
+  // usual 200 by 150, its own size (a tall print keeps its shape); the brushwork is two
   // pictures in art/, laid over the mixed colours (see paintingSvg).
   if (p.real) p = { ...p, colors: p.real.colors.map((c, i) => [c[0], (p.names && p.names[i]) || c[1], c[2]]), shapes: p.real.paths.map((d, i) => ['c' + i, `<path fill-rule="evenodd" d="${d}"/>`]), ink: '', art: p.id };
   const keys = p.colors.map(c => c[0]);
   const colors = p.colors.map(([, name, rec]) => { const m = recipe(rec); return { name, m, c: paintMix(m), n: paintSum(m) }; });
   const shapes = p.shapes.map(([k, el, t, d]) => { const i = keys.indexOf(k); if (i < 0) throw new Error(`${p.id}: no colour ${k}`); return t || d ? [i, el, t || 0, d ? 1 : 0] : [i, el]; });
-  return { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, art: p.art || '', by: p.by || '', year: p.year || '', title: p.title || '' };
+  return { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, art: p.art || '', w: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[0], h: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[1], by: p.by || '', year: p.year || '', title: p.title || '' };
 }
 export const PAINTINGS = RAW.map(p => buildPainting(p));
 export const PM_ORDER = PM_KEYS;
@@ -307,6 +308,9 @@ const toned = (c, t) => (!c || !t ? c : c.map((v, k) => Math.round(v + ((t < 0 ?
 // with the paint over them under the brush's mask, see app.js), cls, label.
 export function paintingSvg(p, cols, opts = {}) {
   const { cur = -1, fill = -1, cls = '', label = p.name } = opts;
+  // The painting's own size. A small picture (a tile, a card) is always 4 by 3: a painting of another shape fills it, cropped.
+  const PT_W = p.w || 200, PT_H = p.h || 150, own = PT_W * 3 !== PT_H * 4, small = !/\blg\b/.test(cls);
+  const css = (cur >= 0 ? `--tc:${rgb(p.colors[cur].c)};` : '') + (own && !small ? `--ar:${(PT_W / PT_H).toFixed(4)};` : '');
   let body = '';
   for (const [i, el, t, det] of p.art ? [] : p.shapes) {
     const c = toned(cols[i], t);
@@ -329,5 +333,5 @@ export function paintingSvg(p, cols, opts = {}) {
     body = `<rect x="-2" y="-2" width="${PT_W + 4}" height="${PT_H + 4}" fill="${PAPER}" stroke="none"/>${on}${pic('p', 'plus-lighter')}${pic('m', 'difference')}<g class="ptbare">${bare}</g>`;
   }
   const defs = fill >= 0 ? `<defs><mask id="ptmask" maskUnits="userSpaceOnUse" x="-10" y="-10" width="${PT_W + 20}" height="${PT_H + 20}"><path id="ptbrush" d="" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>` : '';
-  return `<svg class="ptsvg ${cls}" viewBox="0 0 ${PT_W} ${PT_H}" role="img" aria-label="${label}"${cur >= 0 ? ` style="--tc:${rgb(p.colors[cur].c)}"` : ''}>${defs}<rect x="-2" y="-2" width="${PT_W + 4}" height="${PT_H + 4}" fill="${PAPER}"/><g class="ptshapes${p.art ? ' real' : ''}">${body}</g><g class="ptink">${p.ink}</g>${fill >= 0 ? '<g id="ptbr" class="ptbr" style="display:none"><path class="ptbrh" d="M2 -2L15 -15"/><path class="ptbrt" d="M0 0Q-1 -5 3 -6Q7 -7 6 -3Q5 1 0 0Z"/></g>' : ''}</svg>`;
+  return `<svg class="ptsvg ${cls}" viewBox="0 0 ${PT_W} ${PT_H}" role="img" aria-label="${label}"${own && small ? ' preserveAspectRatio="xMidYMid slice"' : ''}${css ? ` style="${css}"` : ''}>${defs}<rect x="-2" y="-2" width="${PT_W + 4}" height="${PT_H + 4}" fill="${PAPER}"/><g class="ptshapes${p.art ? ' real' : ''}">${body}</g><g class="ptink">${p.ink}</g>${fill >= 0 ? '<g id="ptbr" class="ptbr" style="display:none"><path class="ptbrh" d="M2 -2L15 -15"/><path class="ptbrt" d="M0 0Q-1 -5 3 -6Q7 -7 6 -3Q5 1 0 0Z"/></g>' : ''}</svg>`;
 }
