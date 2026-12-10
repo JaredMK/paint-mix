@@ -16,8 +16,8 @@ mini-game in Tic Tac Chaos (its colour maths, scoring bands and table are copied
   brushed into its part of the picture. Finished, your version sits beside the original with its average match and
   stars (70 / 85 / 92%). The gallery keeps your best version of each; a painting left part way waits where it was.
 - **Exhibits**: rooms of real art in the gallery, opened by finishing the eight paintings. The first is Japanese
-  woodblock prints (`src/exhibit-woodblock.js`): six simplified redrawings of public-domain prints by Hokusai and
-  Hiroshige, drawn by hand in the paintings' style (no scans). An exhibit brings its own six pots, the pigments of
+  woodblock prints (`src/exhibit-woodblock.js`): twelve public-domain prints by Hokusai and
+  Hiroshige, each a museum photograph of the print split into colours to mix (`tools/segment.py`, `tools/export.py`). An exhibit brings its own six pots, the pigments of
   the prints (bengara red, beni rose, yellow, Prussian blue, indigo and the cream of the paper; the new ones are in
   `src/mix.js`, `PM_EXHIBIT`), and opens with a card about them. To add an exhibit: a file like the woodblock one
   (`id`, names, `keys` for its pots, a `card`, its `paintings`, and `after`, the exhibit that must be finished
