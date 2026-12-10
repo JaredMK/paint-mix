@@ -424,7 +424,7 @@ function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.
 function tile(p) {
   const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;
   const cols = under ? r.cols : d ? d.cols : [];
-  const sub = under ? `<small>${r.cols.length} of ${n}${d ? ` · best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${p.by ? `${p.by} · ` : ''}${n} colours</small>`;
+  const sub = under ? `<small>${r.cols.length} of ${n}${d ? ` · best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${p.by || ''}</small>`;
   return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
 }
 const LOCK = '<svg class="xlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
