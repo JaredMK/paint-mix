@@ -3,6 +3,8 @@
 // The app's native plugins are reached through window.Capacitor (its native bridge puts it on the page), so the web
 // page needs no bundler and no Capacitor files of its own: on the web every plugin here is simply absent.
 
+import { prefs } from './prefs.js';
+
 const cap = () => (typeof window !== 'undefined' && window.Capacitor) || null;
 export const NATIVE = (() => { try { const c = cap(); return !!(c && c.isNativePlatform && c.isNativePlatform()); } catch (e) { return false; } })();
 const plugin = name => { const c = NATIVE && cap(); return (c && c.Plugins && c.Plugins[name]) || null; };
@@ -28,6 +30,7 @@ const NATIVE_HAPTIC = {
 };
 const VIBE = { tap: 8, mix: 14, good: [18, 60, 18], perfect: [20, 50, 20, 50, 30], exact: [35, 45, 35, 45, 35, 45, 90], miss: 40 };
 export function haptic(kind) {
+  if (!prefs.vib) return;
   try {
     const h = plugin('Haptics');
     if (h) {
@@ -40,6 +43,57 @@ export function haptic(kind) {
     if (navigator.vibrate) { navigator.vibrate(VIBE[kind] || 8); return; }
     const l = document.getElementById('hap'); if (l) l.click();
   } catch (e) { /* no haptics here */ }
+}
+
+// The mix, felt: a light tick as each squirt drops back into the bowl, then the swirl as a run of ticks that speed up
+// and grow (light, then medium), a heavy thump as the colour blooms. The result's own haptic follows at the score.
+// T is app.js's times(m) (ms from the Mix tap); n the squirts; drop the gap between them.
+export function mixHaptic(n, T, drop) {
+  if (!prefs.vib) return;
+  try {
+    const h = plugin('Haptics');
+    const at = [];
+    for (let i = 0; i < n; i++) at.push([i * drop, 'LIGHT']);
+    // the swirl: gaps from 120 ms down to 45, light for the first half, medium after
+    let t = T.mixAt, gap = 120;
+    while (t < T.col - 30) { at.push([t, t - T.mixAt < (T.col - T.mixAt) / 2 ? 'LIGHT' : 'MEDIUM']); t += gap; gap = Math.max(45, gap * 0.86); }
+    at.push([T.col, 'HEAVY']);
+    if (h) {
+      for (const [ms, style] of at) setTimeout(() => { const p = h.impact({ style }); if (p && p.catch) p.catch(() => {}); }, ms);
+      return;
+    }
+    if (navigator.vibrate) {
+      // the web: one pattern of buzzes and pauses (the strength is the buzz's length)
+      const len = { LIGHT: 8, MEDIUM: 14, HEAVY: 40 }, pat = []; let now = 0;
+      for (const [ms, style] of at) { if (pat.length) pat.push(Math.max(0, ms - now)); else if (ms > 0) pat.push(0, ms); pat.push(len[style]); now = ms + len[style]; }
+      navigator.vibrate(pat); return;
+    }
+    haptic('mix');
+  } catch (e) { /* no haptics here */ }
+}
+
+// ── Brush refill alert ───────────────────────────────────────────────────────────────────────────────────────────────
+// The app only: a local notification (no server) at the moment every brush is back, scheduled on the phone itself and
+// moved whenever the brushes change. One at a time (id 1). The web has none.
+export const canNotify = () => !!plugin('LocalNotifications');
+const REFILL_ID = 1;
+// Asks iOS once. Returns true when allowed.
+export async function askNotify() {
+  const n = plugin('LocalNotifications'); if (!n) return false;
+  try { const r = await n.requestPermissions(); return r && r.display === 'granted'; } catch (e) { return false; }
+}
+export async function notifyAllowed() {
+  const n = plugin('LocalNotifications'); if (!n) return false;
+  try { const r = await n.checkPermissions(); return r && r.display === 'granted'; } catch (e) { return false; }
+}
+// ms: when the brushes are all back from now, or null for none to come (full, or unlimited).
+export async function scheduleRefill(ms) {
+  const n = plugin('LocalNotifications'); if (!n) return;
+  try {
+    await n.cancel({ notifications: [{ id: REFILL_ID }] });
+    if (ms == null || ms <= 0 || !prefs.notif) return;
+    await n.schedule({ notifications: [{ id: REFILL_ID, title: 'Your brushes are back', body: 'Every brush is ready to paint again.', schedule: { at: new Date(Date.now() + ms), allowWhileIdle: true } }] });
+  } catch (e) { /* no alert this time */ }
 }
 
 // ── Sharing a picture ────────────────────────────────────────────────────────────────────────────────────────────────
