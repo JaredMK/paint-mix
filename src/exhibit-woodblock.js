@@ -25,8 +25,13 @@ const walker = (x, y, coat, top, kind = 'hat') => [
   P(coat, `M${x - 5} ${y - 22}h10l2.5 15h-15z`),
   kind === 'umb' ? G(top, `${x - 13},${y - 20} ${x + 1},${y - 36} ${x + 13},${y - 20} ${x},${y - 23}`) : G(top, `${x - 10.5},${y - 20.5} ${x},${y - 29} ${x + 10.5},${y - 20.5}`),
 ];
-// A hut under snow: its wall's top left corner and width.
-const hut = (x, y, w) => [R('wall', x, y, w, 11), G('snow', `${x - 5},${y + .5} ${n1(x + w / 2)},${y - 13} ${x + w + 5},${y + .5}`)];
+// A hut under snow: its wall's top left corner and width. The thatched roof is its own colour, with snow lying
+// along the ridge (the top third of the roof), so painting the snowy hills never paints the roofs.
+const hut = (x, y, w) => {
+  const mx = n1(x + w / 2), hw = w / 2 + 5, k = 0.36;
+  return [R('wall', x, y, w, 11), G('roof', `${x - 5},${y + .5} ${mx},${y - 13} ${x + w + 5},${y + .5}`),
+    G('snow', `${n1(mx - hw * k)},${n1(y - 13 + 13.5 * k)} ${mx},${y - 13.6} ${n1(mx + hw * k)},${n1(y - 13 + 13.5 * k)}`)];
+};
 // A bare tree with snow on its boughs: where it stands, how tall.
 const snowTree = (x, y, h) => [
   P('tree', `M${x - 2.5} ${y}L${x - 1.5} ${n1(y - h * .45)}L${x - 9} ${n1(y - h * .72)}L${x - 7} ${n1(y - h * .78)}L${x - .5} ${n1(y - h * .6)}L${x} ${y - h}L${x + 2.5} ${y - h}L${x + 2} ${n1(y - h * .52)}L${x + 9} ${n1(y - h * .84)}L${x + 11} ${n1(y - h * .78)}L${x + 2.5} ${n1(y - h * .36)}L${x + 3} ${y}Z`),
@@ -118,7 +123,7 @@ const PRINTS = [
   },
   {
     id: 'uk-snow', name: 'Night Snow', cap: 6, by: 'Hiroshige', year: 'c. 1833', title: 'Evening Snow at Kanbara',
-    colors: [['night', 'Night sky', 'v1i2'], ['dusk', 'Low sky', 'v1i1e3'], ['mount', 'Far mountain', 'i1e5'], ['snow', 'Snow', 'e1'], ['shade', 'Snow shadows', 'p1e5'], ['wall', 'Huts', 'v1y1i1e2'], ['tree', 'Bare trees', 'v3i1'], ['umb', 'Umbrella', 'y2e1'], ['coat', 'Blue coat', 'p1e1'], ['straw', 'Straw hats and cape', 'y1i1e4'], ['robe', 'Purple coat', 'n1i1'], ['skin', 'Bare legs', 'v1e3']],
+    colors: [['night', 'Night sky', 'v1i2'], ['dusk', 'Low sky', 'v1i1e3'], ['mount', 'Far mountain', 'i1e5'], ['snow', 'Snow', 'e1'], ['shade', 'Snow shadows', 'p1e5'], ['wall', 'Huts', 'v1y1i1e2'], ['roof', 'Thatched roofs', 'v2y2i1'], ['tree', 'Bare trees', 'v3i1'], ['umb', 'Umbrella', 'y2e1'], ['coat', 'Blue coat', 'p1e1'], ['straw', 'Straw hats and cape', 'y1i1e4'], ['robe', 'Purple coat', 'n1i1'], ['skin', 'Bare legs', 'v1e3']],
     shapes: flat([
       R('night', -2, -2, 204, 60),
       P('dusk', 'M-2 44Q50 38 100 44Q150 50 202 42V104H-2Z'),
