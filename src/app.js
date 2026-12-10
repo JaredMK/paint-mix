@@ -15,6 +15,7 @@ import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHapti
 import { mixSound, musicStart, musicStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
+import { HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -74,7 +75,10 @@ function ptMend(pt) {
 // moment has not been shown yet. teach: the lesson a new paint brings, { k: the paint, i: the step to come, used: the paints it has met } (must: its
 // older form, the one next target that had to hold the paint). good: mixes of 85% or better, a stat now.
 // perfect: mixes of 95% or better; exact: those of 100%.
-const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()) });
+// The hall (src/hall.js): at (when the visitors' drops were last collected: what has come in since is owed), wing (the
+// exhibit's room last looked at), n and got (the notes collected and their drops, for the hidden stats).
+const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0 });
+const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall() });
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(saveKey(KEY)));
@@ -98,6 +102,7 @@ function load() {
       out.must = null;
       if (out.teach && !(typeof out.teach === 'object' && PM_PAINT[out.teach.k] && out.teach.i >= 0 && Array.isArray(out.teach.used))) out.teach = null;
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
+      out.hall = Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null);   // a save from before the hall: its visitors start now
       out.econ = loadEcon(s.econ, Date.now());          // brushes and coins (src/econ.js); a save from before them gets a full set
       return out;
     }
@@ -115,7 +120,7 @@ const paints = () => paintsAt(level(), S.own);                  // Endless's pot
 // ── Sessions (the test week's numbers, kept on the phone) ────────────────────────────────────────────────────────────
 // A session also keeps the time spent in each mode (te Endless, tp Paintings: the time between two touches, a minute
 // at most, goes to the mode on screen) and what was painted (p: { n colours, scores, done paintings }).
-const PT_SCREENS = ['gallery', 'exhibit', 'paint', 'done', 'warm'];
+const PT_SCREENS = ['gallery', 'exhibit', 'paint', 'done', 'warm', 'hall'];
 function session() {
   const now = Date.now(); let s = S.sessions[S.sessions.length - 1];
   if (!s || now - s.last > SESSION_GAP) { s = { start: now, last: now, rounds: 0, pts: 0, scores: [], best: 0, lv: level() }; S.sessions.push(s); if (S.sessions.length > 300) S.sessions.shift(); }
@@ -128,7 +133,7 @@ function session() {
 }
 function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
-function go(screen) { session(); S.screen = screen; peek = false; card = false; save(); render(); }
+function go(screen) { session(); S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
@@ -507,9 +512,36 @@ function galleryHtml() {
   const done = ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length;
   const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), shut = EXHIBITS.filter(x => !exhibitOpen(x, S.pt.done));
   const head = t => `<h3 class="galh">${t}</h3>`;
-  const body = head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'Next exhibits' : 'Next exhibit') + shut.map(exhibitCard).join('') : '');
+  const body = (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'Next exhibits' : 'Next exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
   return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Gallery</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div>${walletChip()}</div><div class="galgrid scroll">${body}</div>${buy}</div>`;
+}
+
+// The hall: a wing for each open exhibit (chips under the room), or one painting up close (hallPick).
+let hallPick = null;                               // the painting up close
+let hallNote = null;                               // the visitors' note to show: { people, drops }
+const NOTE_ON = ['home', 'gallery', 'exhibit', 'hall'];        // never over a painting under way
+const hallWings = () => EXHIBITS.filter(x => exhibitOpen(x, S.pt.done));
+function hallHtml() {
+  const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
+  const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
+  S.hall.wing = x.id;
+  const p = hallPick && paintingOf(hallPick), d = p && S.pt.done[p.id];
+  const top = `<div class="top">${backBtn(d ? 'hallback' : 'gallery')}<div class="lvl"><b>Your hall</b></div>${walletChip()}</div>`;
+  if (d) {
+    const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
+    prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
+    return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
+  }
+  const chips = wings.length > 1 ? `<div class="hwings scroll">${wings.map(w => `<button class="hwing${w === x ? ' on' : ''}" data-act="hallwing" data-v="${w.id}">${w.name}</button>`).join('')}</div>` : '';
+  return `<div class="scr hall">${top}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done)}</div></div>${chips}</div>`;
+}
+// The visitors' note: owed once the game has been shut `away` ms or longer and they have left a drop or more.
+function hallCheck(away) {
+  const now = Date.now();
+  if (!hallAny(S.pt.done)) { S.hall.at = now; return; }
+  const due = hallDue(S.hall, S.pt.done, now);
+  if (away >= HALL.awayMs && due.drops >= 1) hallNote = { people: due.people, drops: due.drops };
 }
 
 // An exhibit's room: its paintings, and (the first time in, or from the "i" at the top) its card: what this art is and
@@ -707,8 +739,14 @@ function render(opts = {}) {
   const was = app.querySelector('.galgrid'), keep = was && was.dataset.scr === S.screen + (S.screen === 'exhibit' ? S.pt.room : '') ? was.scrollTop : 0;
   if (S.screen !== 'stats') resetArmed = false;
   if (S.screen !== 'gallery') buyX = null;
+  if (S.screen === 'hall' && !hallAny(S.pt.done)) S.screen = 'gallery';
+  if (S.screen !== 'hall') hallPick = null;
+  const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
-    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : homeHtml();
+    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+  if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
+  fitHall(app);
+  if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
   if (app.querySelector('.pmpots')) dealt = false;
   if (opts.added) squirt(opts.added);
@@ -859,6 +897,7 @@ function ptNext() {
   const fin = { cols: r.cols, pcts: r.pcts, avg, pts: r.pts, at: Date.now(), n: (d ? d.n : 0) + 1 };
   const best = !d || avg > d.avg || (avg === d.avg && r.pts > d.pts);
   const got = earn(S.econ, starCoins(starsOf(avg), d ? starsOf(d.avg) : 0), 'stars');   // coins for the stars it had not earned before
+  if (!hallAny(S.pt.done)) S.hall.at = Date.now();          // the first painting hung: the visitors start coming now
   if (best) S.pt.done[p.id] = fin; else d.n++;
   S.pt.last = { id: p.id, cols: r.cols, pcts: r.pcts, avg, pts: r.pts, best, first: !d, coins: got, xp: r.xp || 0 };
   delete S.pt.cur[p.id]; S.pt.finished++;
@@ -905,6 +944,12 @@ const ACT = {
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
   room: toRoom,
+  hall: () => { if (!hallAny(S.pt.done)) return; haptic('tap'); go('hall'); },
+  hallwing: el => { if (S.screen !== 'hall' || !hallWings().some(x => x.id === el.dataset.v)) return; S.hall.wing = el.dataset.v; haptic('tap'); touch(); render(); },
+  hallpick: el => { if (S.screen !== 'hall' || !S.pt.done[el.dataset.v]) return; hallPick = el.dataset.v; haptic('tap'); render(); },
+  hallback: () => { hallPick = null; haptic('tap'); render(); },
+  hallagain: () => { const id = hallPick; if (S.screen !== 'hall' || !paintingOf(id)) return; ptOpen(id, true); },
+  hallcollect: () => { if (!hallNote) return; const n = earn(S.econ, hallNote.drops, 'hall'); S.hall.at = Date.now(); S.hall.n++; S.hall.got += n; hallNote = null; touch(); haptic('perfect', 'coin'); render(); },
   ptgo: () => ptGift(),
   ptlater: () => ptGift(),
   // An exhibit's card in the gallery: into its room (its opening card first, the first time), or what it still needs.
@@ -929,7 +974,7 @@ const ACT = {
   open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; go('done'); } else ptOpen(id); },
   again: () => ptOpen(S.pt.open, true),
   share: async () => {
-    if (S.screen !== 'done') return; haptic('tap');
+    if (S.screen !== 'done' && !(S.screen === 'hall' && hallPick)) return; haptic('tap');
     const r = await shareNow();
     if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
   },
@@ -989,11 +1034,19 @@ function bindHold() {
 ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (!e.target.closest('pre, .scroll')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('pre')) e.preventDefault(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { touch(); refillAlert(); } });
+let hidAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { hidAt = Date.now(); return; }
+  const had = hallNote; if (hidAt) hallCheck(Date.now() - hidAt);
+  touch(); refillAlert();
+  if (hallNote && !had && !shop && !timers.length && NOTE_ON.includes(S.screen)) render();
+});
+window.addEventListener('resize', () => fitHall(app));
 
 try { document.documentElement.style.setProperty('--frame', `url(${frameUrl()})`); } catch (e) { /* plain frames */ }
 // ── Start ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 if (S.screen === 'stats' || S.screen === 'settings') S.screen = 'home';
+{ const s = S.sessions[S.sessions.length - 1]; hallCheck(s ? Date.now() - s.last : 0); }
 touch();
 render();
 refillAlert();

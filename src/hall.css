@@ -1,0 +1,97 @@
+/* Perfect Palette: the hall (src/hall.js). The room is real (gradients, soft shadows, brass and gilt); everything the
+   player presses round it stays the Print Shop's (flat panels, navy offsets). The wall's lettering is the game's own. */
+.scr.hall { gap: 8px; }
+.hstrip { flex: 1 1 0 !important; min-height: 0; align-self: stretch; margin: 0 calc(-12px - var(--sar)) 0 calc(-12px - var(--sal)); position: relative; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; overscroll-behavior: contain; scrollbar-width: none; background: #120d09; -webkit-overflow-scrolling: touch; }
+.hstrip::-webkit-scrollbar, .hwings::-webkit-scrollbar { display: none; }
+.hpad { position: relative; height: 100%; }
+.hroom { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #120d09; }
+.hroom > i, .hbroom > i, .hnroom > i, .hvis, .hvis i, .hspot, .hlab, .hname { position: absolute; display: block; }
+.hroom > i, .hbroom > i, .hnroom > i, .hvis { pointer-events: none; }
+.hwall, .hshade { inset: 0 0 190px 0; }
+.hwall { background: linear-gradient(var(--w1), var(--w2)); }
+.hshade { background: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 70%, rgba(0,0,0,.3)); }
+.hcorn { left: 0; right: 0; top: 0; height: 22px; background: linear-gradient(#f3ecdb, #d8cfba 70%, #b9b09a); box-shadow: 0 6px 12px rgba(0,0,0,.45); }
+.hrail { left: 0; right: 0; top: 30px; height: 3px; background: rgba(243,236,219,.5); }
+.hfloor { left: -300px; right: -300px; top: 470px; height: 494px; transform-origin: 50% 0; transform: perspective(460px) rotateX(60deg); background: repeating-linear-gradient(90deg, rgba(40,22,8,.55) 0 2px, rgba(0,0,0,0) 2px 46px, rgba(40,22,8,.25) 46px 47px, rgba(0,0,0,0) 47px 92px), linear-gradient(#8f5f33, #a9763f 40%, #7c4f29); }
+.hfshade { left: 0; right: 0; top: 470px; height: 190px; background: linear-gradient(rgba(20,10,4,.5), rgba(20,10,4,0) 45%, rgba(20,10,4,.25)); }
+.hskirt { left: 0; right: 0; top: 454px; height: 16px; background: linear-gradient(#efe7d4, #cfc5ae); box-shadow: 0 3px 7px rgba(0,0,0,.5); }
+.hsheen { height: 150px; background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(255,226,170,.26), rgba(255,226,170,0) 72%); }
+.hpool { background: radial-gradient(ellipse 50% 50% at 50% 34%, rgba(255,232,186,.34), rgba(255,232,186,.12) 45%, rgba(255,232,186,0) 72%); }
+.hstem { width: 4px; height: 16px; background: linear-gradient(90deg, #7a5a1c, #d9b657, #7a5a1c); }
+.hlamp { height: 7px; border-radius: 4px; background: linear-gradient(#f2dc97, #a57a22 60%, #6d4d10); box-shadow: 0 2px 3px rgba(0,0,0,.4); }
+.hlamp.on { box-shadow: 0 2px 3px rgba(0,0,0,.4), 0 5px 12px rgba(255,226,160,.55); }
+.hname { left: 30px; top: 46px; color: #fbf3df; white-space: nowrap; }
+.hname b { display: block; font: 400 34px/1 var(--font-display); letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0,0,0,.28); }
+.hname small { display: block; margin-top: 7px; font: 700 15px/1.2 var(--font-text); color: rgba(251,243,223,.86); }
+
+.hspot { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; }
+button.hspot:active .hfr { filter: brightness(1.1); }
+.hspot.wait { border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.035); box-shadow: inset 0 0 22px rgba(0,0,0,.25); }
+.hspot.wait:active { background: rgba(255,255,255,.1); }
+.hfr { display: block; padding: var(--b, 14px); background: linear-gradient(135deg, #f6e6a8 0%, #d6a83c 20%, #8c6212 46%, #e8c766 68%, #a4761c 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.35), 0 18px 26px rgba(0,0,0,.42), 0 4px 6px rgba(0,0,0,.4); }
+.hbev { display: block; padding: 3px; background: linear-gradient(135deg, #5f410b, #f0d98a); }
+.hfr.silver { background: linear-gradient(135deg, #f4f5f7 0%, #b9bfc9 22%, #6d7480 48%, #dfe2e8 70%, #8d94a0 100%); }
+.hfr.silver .hbev { background: linear-gradient(135deg, #4b515b, #e9ecf1); }
+.hfr.wood { background: linear-gradient(135deg, #8a5a34 0%, #6b4022 30%, #3f2412 55%, #7a4d2a 78%, #4c2c16 100%); }
+.hfr.wood .hbev { background: linear-gradient(135deg, #2a180b, #9a6a40); }
+.hfr.plain { background: linear-gradient(135deg, #3b3b40, #17171a 55%, #2d2d31); }
+.hfr.plain .hbev { background: linear-gradient(135deg, #0c0c0e, #55555b); }
+.hmat { display: block; padding: var(--m, 0px); background: #efe7d4; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.hpic { display: block; position: relative; width: var(--pw); }
+.hpic .ptsvg.lg { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.hpic > i { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 3px 4px 9px rgba(0,0,0,.42), inset 0 0 0 1px rgba(0,0,0,.3); }
+.hlab { box-sizing: border-box; padding: 6px 8px 5px; background: linear-gradient(#fbf7ec, #efe7d3); box-shadow: 0 2px 4px rgba(0,0,0,.4); color: #2a2620; line-height: 1.2; text-align: left; white-space: nowrap; pointer-events: none; }
+.hlab b { display: block; font: 800 11.5px/1.2 var(--font-text); }
+.hlab small { display: block; margin-top: 1px; font: 500 10px/1.2 var(--font-text); color: #5d564a; }
+
+/* the wings: the exhibits that are open, as chips under the room */
+.hwings { display: flex; gap: 10px; overflow-x: auto; padding: 2px 4px 6px 2px; scrollbar-width: none; touch-action: pan-x; }
+.hwing { flex: none; height: 40px; padding: 2px 14px 0; border: 0; border-radius: 999px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); font: 400 16px/1 var(--font-display); letter-spacing: .02em; cursor: pointer; white-space: nowrap; }
+.hwing.on { background: var(--ink); color: var(--panel); }
+.hwing:active { translate: 3px 3px; box-shadow: none; }
+
+/* one painting up close */
+.hclose { flex: 1 1 0 !important; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.hcwall { flex: 1 1 0; min-height: 0; margin: 0 calc(-12px - var(--sar)) 0 calc(-12px - var(--sal)); position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 16px 34px; background: linear-gradient(rgba(0,0,0,.26), rgba(0,0,0,0) 24%, rgba(0,0,0,0) 72%, rgba(0,0,0,.28)), linear-gradient(var(--w1), var(--w2)); }
+.hcwall > .hcorn { position: absolute; }
+.hcwall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: linear-gradient(#efe7d4, #cfc5ae); box-shadow: 0 -3px 7px rgba(0,0,0,.35); }
+.hcpool { position: absolute; left: 50%; top: 4%; width: 150%; height: 86%; translate: -50% 0; pointer-events: none; background: radial-gradient(ellipse 50% 50% at 50% 38%, rgba(255,232,186,.36), rgba(255,232,186,.12) 46%, rgba(255,232,186,0) 72%); }
+.hclampstem { display: none; }
+.hclamp { position: relative; flex: none; width: 104px; height: 8px; margin-bottom: 22px; border-radius: 4px; background: linear-gradient(#f2dc97, #a57a22 60%, #6d4d10); box-shadow: 0 2px 3px rgba(0,0,0,.4), 0 6px 14px rgba(255,226,160,.6); }
+.hclamp::after { content: ''; position: absolute; left: 50%; top: 100%; width: 4px; height: 12px; translate: -50% 0; background: linear-gradient(90deg, #7a5a1c, #d9b657, #7a5a1c); }
+.hcwall .hfr { position: relative; flex: none; }
+.hcard { position: relative; flex: none; margin-top: 20px; padding: 9px 16px 8px; background: linear-gradient(#fbf7ec, #efe7d3); box-shadow: 0 3px 6px rgba(0,0,0,.4); color: #2a2620; text-align: center; }
+.hcard b { display: block; font: 400 20px/1.1 var(--font-display); letter-spacing: .02em; color: var(--ink); }
+.hcard small { display: block; margin-top: 3px; font: 500 13px/1.2 var(--font-text); color: #5d564a; }
+.hcard em { display: block; margin-top: 3px; font: 700 13px/1.2 var(--font-text); font-style: normal; }
+.htiers { display: flex; gap: 10px; padding: 0 4px 0 0; }
+.htier { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 26px auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; justify-content: center; height: 46px; padding: 3px 8px 0; border-radius: 12px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); opacity: .7; }
+.htier.on { background: var(--ink); color: var(--panel); opacity: 1; }
+.htier i { grid-row: 1 / 3; width: 26px; height: 20px; border: 5px solid #6b4022; background: #efe7d4; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.htier.silver i { border-color: #b9bfc9; } .htier.gold i { border-color: #d6a83c; }
+.htier b { font: 400 14px/1 var(--font-display); letter-spacing: .02em; align-self: end; }
+.htier small { font: 700 12px/1 var(--font-text); align-self: start; }
+.pmbtns.hbtns { grid-template-columns: 1fr 1fr; padding-right: 4px; }
+.hbtns .hshare { background: var(--red); color: var(--panel); }
+
+/* the Gallery's banner */
+.hbanner { grid-column: 1 / -1; position: relative; display: block; margin: 0; padding: 0; border: 0; border-radius: 8px; overflow: hidden; width: 100%; height: 190px; flex: none; background: #120d09; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; text-align: left; color: #fbf3df; }
+.hbanner:active { translate: 4px 4px; box-shadow: none; }
+.hbroom, .hnroom { position: absolute; left: 0; top: 0; width: 684px; height: 400px; transform-origin: 0 0; display: block; pointer-events: none; }
+.hbroom .hwall, .hbroom .hshade, .hnroom .hwall, .hnroom .hshade { inset: 0 0 70px 0; }
+.hbfloor { left: 0; right: 0; top: 330px; bottom: 0; background: linear-gradient(rgba(20,10,4,.45), rgba(20,10,4,.05) 60%), repeating-linear-gradient(90deg, rgba(40,22,8,.5) 0 2px, rgba(0,0,0,0) 2px 76px), linear-gradient(#8f5f33, #a9763f); }
+.hbskirt { left: 0; right: 0; top: 316px; height: 14px; background: linear-gradient(#efe7d4, #cfc5ae); box-shadow: 0 3px 7px rgba(0,0,0,.5); }
+.hbfoot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 26px 14px 9px; background: linear-gradient(rgba(10,6,3,0), rgba(10,6,3,.72)); }
+.hbfoot b { font: 400 20px/1 var(--font-display); letter-spacing: .03em; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.hbfoot em { font: 400 15px/1 var(--font-display); font-style: normal; color: var(--gold); letter-spacing: .03em; }
+
+/* back in the game: what the visitors left */
+.hnote .unlcard { padding: 0 18px 20px; gap: 8px; }
+.hnote .unlcard > .hnroom { position: relative; z-index: 0; margin: 0 -18px calc(440px * (var(--rk, .5) - 1)); height: 440px; align-self: flex-start; }
+.hnroom .hwall, .hnroom .hshade { inset: 0 0 100px 0; }
+.hnroom .hbfloor { top: 340px; } .hnroom .hbskirt { top: 326px; }
+.hnote .unlh { font-size: 27px; color: var(--ink); text-shadow: none; letter-spacing: .02em; margin-top: 8px; }
+.hnote .unlsay { margin: 0; }
+.hngot { margin: 2px 0 8px; padding: 5px 18px 3px 14px; border-radius: 999px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); font: 400 24px/1 var(--font-display); display: inline-flex; align-items: center; }
+.hngot .pds b { font-size: 24px; } .hngot .pdi { width: 24px; height: 24px; }
+.hnote .big.pmgo.next { background: var(--red); }
