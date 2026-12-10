@@ -191,7 +191,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .lvl small { display: block; margin-top: 2px; font: 700 13px/1.15 var(--font-text); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* a painting (an SVG, 200 by 150): flat shapes with ink outlines, bare canvas until a colour is mixed */
-.ptsvg { display: block; aspect-ratio: 200 / 150; background: #f6efdf; }
+.ptsvg { display: block; aspect-ratio: var(--ar, 1.3333); background: #f6efdf; }
 .ptshapes { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ptink { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .ptink .dot { fill: var(--ink); stroke: none; }
@@ -199,7 +199,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 @keyframes ptcur { from { fill: #f6efdf; } to { fill: var(--tc); } }
 .ptbrh { fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; }
 .ptbrt { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
-.ptsvg.lg { width: min(100cqw - 4px, (100cqh - 10px) * 200 / 150); border: 0; border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
+.ptsvg.lg { width: min(100cqw - 4px, (100cqh - 10px) * var(--ar, 1.3333)); border: 0; border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
 .ptsvg.thumb { width: 100%; border: 0; border-radius: 10px; overflow: hidden; }
 .ptsvg.tiny { width: 100%; border-radius: 6px; overflow: hidden; }
 .ptsvg.tiny .ptshapes { stroke-width: 3; } .ptsvg.tiny .ptink { display: none; }
@@ -257,7 +257,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .pmbox.split { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .split .pmsvg { flex: none; width: min(100cqw - 4px, (43cqh - 8px) * 200 / 124); }
 .ptview { flex: none; display: block; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
-.split .ptsvg.lg { width: min(100cqw - 4px, (100cqh - 24px - min((100cqw - 4px) * .62, 43cqh - 8px)) * 4 / 3); }
+.split .ptsvg.lg { width: min(100cqw - 4px, (100cqh - 24px - min((100cqw - 4px) * .62, 43cqh - 8px)) * var(--ar, 1.3333)); }
 @container (max-height: 239px) { .split .ptview { display: none; } .split .pmsvg { width: min(100cqw - 4px, (100cqh - 10px) * 200 / 124); } }
 /* Paintings locked on the home screen (it opens at an Endless level), and the line that says it has opened */
 .mode { position: relative; }
@@ -269,7 +269,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 /* a finished painting: yours over the original, stars and the average match */
 .dpair { flex: 1 1 0 !important; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 10px; container-type: size; }
 .dpair figure { margin: 0; position: relative; place-self: center; }
-.dpair .ptsvg.lg { width: min(100cqw - 4px, (50cqh - 14px) * 200 / 150); }
+.dpair .ptsvg.lg { width: min(100cqw - 4px, (50cqh - 14px) * var(--ar, 1.3333)); }
 .dpair figcaption { position: absolute; left: 8px; top: 8px; height: 22px; padding: 0 9px; border: 0; border-radius: 999px; background: var(--panel); font: 700 13px/18px var(--font-text); }
 .dscore { text-align: center; }
 .done.ex .dpair figcaption { left: auto; right: 8px; }
@@ -404,7 +404,10 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dpair { gap: 30px; padding-bottom: 24px; }
 .dpair figure.frame { padding: 0; border: 15px solid #b48a35; border-image: var(--frame) 80 stretch; box-shadow: 2px 6px 12px rgba(20, 14, 4, .4); }
 .dpair figure.frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 3px 4px 6px rgba(0, 0, 0, .5); }
-.dpair figure.frame .ptsvg.lg { width: min(100cqw - 4px - 30px, (50cqh - 36px - 30px) * 200 / 150); border: 0; border-radius: 0; box-shadow: none; }
+.dpair figure.frame .ptsvg.lg { width: min(100cqw - 4px - 30px, (50cqh - 36px - 30px) * var(--ar, 1.3333)); border: 0; border-radius: 0; box-shadow: none; }
+/* a tall painting: the two side by side */
+.done.tall .dpair { grid-template-rows: 1fr; grid-template-columns: 1fr 1fr; gap: 14px; }
+.done.tall .dpair figure.frame .ptsvg.lg { width: min(50cqw - 9px - 30px, (100cqh - 30px - 30px) * var(--ar, 1.3333)); }
 .dpair figure.frame figcaption, .done.ex .dpair figure.frame figcaption { left: 50%; right: auto; top: auto; bottom: -42px; translate: -50% 0; height: auto; padding: 0; border-radius: 0;
   background: none; box-shadow: none; color: var(--ink); font: 400 18px/1 var(--font-display); letter-spacing: .03em; white-space: nowrap; }
 

@@ -111,8 +111,10 @@ async function drawCard(d) {
   const g = c.getContext('2d'), ink = cssVar('--ink'), panel = cssVar('--panel'), muted = cssVar('--muted');
   const display = cssVar('--font-display') || 'sans-serif', text = cssVar('--font-text') || 'sans-serif';
   await Promise.all([`76px ${display}`, `700 34px ${text}`, `800 30px ${text}`].map(f => document.fonts.load(f).catch(() => {})));
+  // a painting of another shape than 4 by 3 is as big as fits the same place
+  const ar = d.ar || 4 / 3, pw = Math.round(ar > PW / PH ? PW : PH * ar), ph = Math.round(ar > PW / PH ? PW / ar : PH);
   const [mine, orig, wm, bg] = await Promise.all([
-    paintingImage(d.yours, PW, PH), paintingImage(d.original, PW, PH),
+    paintingImage(d.yours, pw, ph), paintingImage(d.original, pw, ph),
     svgImg(d.wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\((--[\w-]+)\)/g, (m, n) => WM[n] || cssVar('--ink'))),
     (async () => { const m = /url\("?(data:image\/svg[^")]+)"?\)/.exec(getComputedStyle(document.body).backgroundImage || ''); return m ? loadImg(m[1]).catch(() => null) : null; })(),
   ]);
@@ -132,13 +134,13 @@ async function drawCard(d) {
 
   // the two paintings in gilt frames, each with its label
   [[mine, 'Yours'], [orig, 'Original']].forEach(([img, label], i) => {
-    const x = PAD + F + i * (PW + F * 2 + GAP), y = PY;
+    const x = PAD + F + i * (PW + F * 2 + GAP) + (PW - pw) / 2, y = PY + (PH - ph) / 2, lx = PAD + F + i * (PW + F * 2 + GAP) + PW / 2;
     g.save(); g.shadowColor = 'rgba(20,14,4,.45)'; g.shadowBlur = 26; g.shadowOffsetX = 6; g.shadowOffsetY = 12;
-    g.fillStyle = '#5a3d0e'; g.fillRect(x - F, y - F, PW + F * 2, PH + F * 2); g.restore();
-    g.drawImage(img, x, y, PW, PH);
-    sightShadow(g, x, y, PW, PH, 8);
-    giltFrame(g, x, y, PW, PH, F);
-    g.font = `44px ${display}`; g.fillStyle = ink; g.textAlign = 'center'; g.fillText(label, x + PW / 2, y + PH + F + 62); g.textAlign = 'left';
+    g.fillStyle = '#5a3d0e'; g.fillRect(x - F, y - F, pw + F * 2, ph + F * 2); g.restore();
+    g.drawImage(img, x, y, pw, ph);
+    sightShadow(g, x, y, pw, ph, 8);
+    giltFrame(g, x, y, pw, ph, F);
+    g.font = `44px ${display}`; g.fillStyle = ink; g.textAlign = 'center'; g.fillText(label, lx, PY + PH + F + 62); g.textAlign = 'left';
   });
 
   return new Promise(ok => c.toBlob(ok, 'image/png'));
