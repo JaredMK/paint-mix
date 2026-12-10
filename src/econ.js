@@ -97,6 +97,11 @@ export function refill(E, now) {
 export const starCoins = (stars, had) => Math.max(0, stars - (had || 0)) * ECON.star;
 
 // "12:05", "1:02:05": a countdown.
+// A wait to the minute, no seconds: "3:10" (hours and minutes), "9 min" under an hour.
+export function clockHM(ms) {
+  const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60);
+  return h ? `${h}:${String(m % 60).padStart(2, '0')}` : `${m} min`;
+}
 export function clock(ms) {
   const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60, p = v => String(v).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`;
