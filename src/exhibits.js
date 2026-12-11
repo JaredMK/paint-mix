@@ -7,7 +7,15 @@ import { PAINTINGS, buildPainting } from './paintings.js';
 import { WOODBLOCK } from './exhibit-woodblock.js';
 import { MASTERS } from './exhibit-masters.js';
 import { IMPRESS } from './exhibit-impress.js';
-// Storybook Classics and Holidays (exhibit-storybook.js, exhibit-holidays.js) wait to be redone from real pictures.
+import { POSTERS } from './exhibit-posters.js';
+import { VANGOGH } from './exhibit-vangogh.js';
+import { KLIMT } from './exhibit-klimt.js';
+import { STORYBOOK } from './exhibit-storybook.js';
+import { SPACE } from './exhibit-space.js';
+import { INK } from './exhibit-ink.js';
+import { NATURE } from './exhibit-nature.js';
+import { OLDMASTERS } from './exhibit-oldmasters.js';
+// Holidays (exhibit-holidays.js) waits to be redone from real pictures.
 
 // The first paintings: the eight starters as a room of their own, open from the start. The exhibits that name no room
 // to finish first (after: null) open after it.
@@ -22,7 +30,7 @@ const FIRST = {
   },
 };
 PAINTINGS.forEach(p => { p.ex = FIRST_ID; });
-const RAW = [WOODBLOCK, MASTERS, IMPRESS];
+const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS];
 
 export const EXHIBITS = [FIRST].concat(RAW.map(x => Object.assign({}, x, { after: x.after || FIRST_ID, paintings: x.paintings.map(p => buildPainting(p, { keys: x.keys, ex: x.id })) })));
 export const ALL_PAINTINGS = [].concat(...EXHIBITS.map(x => x.paintings));
