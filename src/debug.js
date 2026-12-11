@@ -178,6 +178,8 @@ function turn(on) {
   api.save();                                      // what is on screen, to the save it belongs to
   if (on && get(COPY) == null && !set(COPY, get(api.key) || JSON.stringify(S()))) { say = 'This browser will not keep a test copy'; return; }
   DBG.on = on; keep();
+  // The rooms are listed once, as the page loads (the test room only while debug is on), so start the page again.
+  try { location.reload(); return; } catch (e) { /* no page to reload: carry on */ }
   api.reload();
   say = on ? '' : 'Back on the real save';
 }
