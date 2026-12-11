@@ -1,0 +1,241 @@
+// The 3D hall inside the game. The game (src/app.js) opens it with what the player has: the exhibits, which are open,
+// every finished painting (S.pt.done) and a way to draw one from the player's own colours. Nothing here reads the save.
+//
+//   openHall(o)  shows the hall (building it, or building it again when the paintings changed); safe to call often.
+//   closeHall()  hides it and stops drawing; the visitor's place is kept for the next visit.
+//   hallOk()     false where there is no WebGL: the game keeps its flat hall then.
+//
+// o: { exhibits, open: [exhibit ids, in the order opened], done: { id: { cols, avg, at } }, draw(p, d, px) -> canvas
+//      (or a promise of one), sound: bool, hint: bool, leave(), paint(id), repaint(id), share(id), quick(id or null) }
+import { makePlan, at } from './plan.js';
+import { World } from './build.js';
+import { Nav } from './nav.js';
+import { UI } from './ui.js';
+import { Sound } from './sound.js';
+import { imageTexture } from './tex.js';
+
+const STEPS = [{ ratio: 1, mirror: true }, { ratio: 0.85, mirror: true }, { ratio: 0.72, mirror: true }, { ratio: 0.72, mirror: false }, { ratio: 0.6, mirror: false }];
+const KEEP_MS = 30 * 60e3;          // come back within this and you stand where you were
+const SMALL = 256, HI = 900;        // a picture's longest side on the shared sheet, and up close
+
+let H = null;                       // everything, once made
+
+export function hallOk() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
+}
+
+// ---- the pictures: drawn by the game, kept small for the shared sheet and large for the ones near the eye ----
+const keyOf = (it, px) => it.src + '|' + it.d.at + '|' + it.d.avg + '|' + px;
+const small = new Map();            // key -> canvas (or a promise of one)
+function picture(it, px) {
+  const k = keyOf(it, px);
+  let c = small.get(k);
+  if (!c) {
+    c = Promise.resolve().then(() => H.o.draw(it.p, it.d, px)).then(cv => { small.set(k, cv); return cv; });
+    c.catch(() => small.delete(k));
+    small.set(k, c);
+  }
+  return Promise.resolve(c);
+}
+const ready = (it, px) => { const c = small.get(keyOf(it, px)); return c && !(c instanceof Promise) ? c : null; };
+
+// the shared sheet: every finished picture in the plan, the covers first, each in a cell kept to its own shape
+function makeAtlas(plan, maxTex) {
+  const seen = new Set(), list = [];
+  for (const it of [...plan.items.filter(i => i.hero), ...plan.items]) if (it.d && !seen.has(it.src)) { seen.add(it.src); list.push(it); }
+  const n = Math.max(1, list.length), cols = Math.ceil(Math.sqrt(n)), G = 6;
+  const long = Math.max(64, Math.min(SMALL, Math.floor(Math.min(2048, maxTex) / cols) - 2 * G)), cell = long + 2 * G;
+  const rows = Math.ceil(n / cols), W = cols * cell, Hh = rows * cell;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+  const x = cv.getContext('2d'); x.fillStyle = '#3a332c'; x.fillRect(0, 0, W, Hh);
+  const rects = {}, cells = [];
+  list.forEach((it, i) => {
+    const ar = it.w / it.h, w = ar >= 1 ? long : Math.round(long * ar), h = ar >= 1 ? Math.round(long / ar) : long;
+    const cx = (i % cols) * cell + G, cy = Math.floor(i / cols) * cell + G;
+    rects[it.src] = [(cx + 0.5) / W, (cy + 0.5) / Hh, (cx + w - 0.5) / W, (cy + h - 0.5) / Hh];
+    cells.push({ it, cx, cy, w, h });
+  });
+  return { cv, x, rects, cells, long };
+}
+function fillAtlas(A, tex) {
+  const gen = H.gen;
+  let last = 0, todo = 0;
+  const put = (c, im) => {
+    A.x.drawImage(im, c.cx - 3, c.cy - 3, c.w + 6, c.h + 6);       // the edge, spread into the gap so a far mip never shows the gap
+    A.x.drawImage(im, c.cx, c.cy, c.w, c.h);
+  };
+  const flush = force => {
+    const now = performance.now();
+    if (!force && now - last < 400) return;
+    last = now; tex.needsUpdate = true; H.world.dirty = true;
+  };
+  const waiting = [];
+  for (const c of A.cells) { const im = ready(c.it, A.long); if (im) put(c, im); else waiting.push(c); }
+  flush(true);
+  if (!waiting.length) return;
+  todo = waiting.length;
+  let next = 0;
+  const one = () => {
+    if (next >= waiting.length || H.gen !== gen) return;
+    const c = waiting[next++];
+    picture(c.it, A.long).then(im => { if (H.gen !== gen) return; put(c, im); }, () => {}).then(() => {
+      if (H.gen !== gen) return;
+      todo--; flush(todo === 0); one();
+    });
+  };
+  for (let k = 0; k < 3; k++) one();
+}
+// a copy of a picture for the list of rooms
+function thumb(it) {
+  if (!it || !it.d) return null;
+  const im = ready(it, H.atlasLong);
+  if (!im) return null;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  c.getContext('2d').drawImage(im, 0, 0);
+  return c;
+}
+
+const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',');
+
+function build(o) {
+  const plan = makePlan(o.exhibits, { open: o.open, done: o.done });
+  H.gen++;
+  const A = makeAtlas(plan, H.world.maxTex), tex = imageTexture(A.cv, 1);
+  H.atlasLong = A.long;
+  H.world.forget();
+  H.world.setAtlas(tex, { rects: A.rects });
+  H.world.build(plan);
+  H.plan = plan;
+  H.nav.setPlan(plan);
+  H.ui.setPlan(plan);
+  fillAtlas(A, tex);
+}
+
+function make(o) {
+  const root = document.createElement('div');
+  root.id = 'hall3d';
+  const canvas = document.createElement('canvas'); canvas.className = 'h3view';
+  const ui = document.createElement('div'); ui.className = 'h3ui';
+  root.append(canvas, ui);
+  const app = document.getElementById('app');
+  document.body.insertBefore(root, app || null);
+
+  H = { root, canvas, o, gen: 0, sig: '', mark: null, raf: 0, shown: false, plan: null, atlasLong: SMALL };
+  const world = H.world = new World(canvas, { hi: it => picture(it, HI) });
+  const sound = H.sound = new Sound(!!o.sound);
+  let quiet = true;
+  H.quiet = v => { quiet = v; };
+  const nav = H.nav = new Nav(world, {
+    ctx: c => H.ui && H.ui.setCtx(c),
+    toast: t => H.ui && H.ui.toast(t),
+    quick: it => H.ui && H.ui.openQuick(it),
+    fade: on => H.ui && H.ui.fade(on),
+    step: (v, floor) => sound.step(v, floor),
+    enter: (where, wing, was) => { sound.setSpace(wing ? 'room' : 'hall'); if (wing && was !== '' && !quiet) sound.chime(); },
+    used: what => H.ui && H.ui.used(what),
+    tap: () => !!H.ui && H.ui.tapped(),
+    leave: () => H.o.leave()
+  });
+  H.ui = new UI(ui, {
+    nav, sound,
+    get plan() { return H.plan; },
+    thumb,
+    leave: () => H.o.leave(),
+    paint: id => H.o.paint(id),
+    repaint: id => H.o.repaint(id),
+    share: id => H.o.share(id),
+    quick: id => H.o.quick && H.o.quick(id)
+  });
+  nav.attach(canvas);
+
+  let size = '';
+  H.fit = () => {
+    if (!H.shown) return;
+    const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight, dpr = window.devicePixelRatio || 1;
+    const key = w + 'x' + h + '@' + dpr;
+    if (key === size) return;
+    size = key;
+    world.resize(w, h, dpr); nav.resize(w, h); H.ui.layout();
+    nav.update(0); world.render();
+  };
+  window.addEventListener('resize', H.fit);
+  if (window.ResizeObserver) new ResizeObserver(H.fit).observe(canvas);
+  window.addEventListener('keydown', e => {
+    if (!H.shown) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (H.ui.key(e) || nav.key(e)) e.preventDefault();
+  });
+  root.addEventListener('pointerup', () => { if (sound.on) { sound.start(); } }, true);
+  document.addEventListener('visibilitychange', () => {
+    if (!H.shown) return;
+    if (document.hidden) sound.rest(); else { sound.wake(); H.lastT = 0; world.dirty = true; }
+  });
+  canvas.addEventListener('webglcontextrestored', () => { world.dirty = true; });
+
+  // the frame loop: move, and draw only when something changed; if frames come slowly, a little softer, a step at a time
+  let step = 0, slow = 0, times = [];
+  H.lastT = 0;
+  const frame = t => {
+    H.raf = 0;
+    if (!H.shown) return;
+    const real = H.lastT ? (t - H.lastT) / 1000 : 0.016;
+    H.lastT = t;
+    const live = nav.update(Math.min(real, 0.1));
+    if (world.dirty) world.render();
+    if (live && step < STEPS.length - 1) {
+      if (real < 0.4) times.push(real);
+      if (times.length >= 30) {
+        const m = times.sort((a, b) => a - b)[15];
+        times = [];
+        slow = m > 0.024 ? slow + 1 : 0;
+        if (slow >= 2) { slow = 0; step++; world.setQuality(STEPS[step]); world.dirty = true; }
+      }
+    } else if (!live) times = [];
+    H.raf = requestAnimationFrame(frame);
+  };
+  H.loop = () => { if (!H.raf) { H.lastT = 0; H.raf = requestAnimationFrame(frame); } };
+
+  window.__hall = { get world() { return H.world; }, get nav() { return H.nav; }, get ui() { return H.ui; }, get plan() { return H.plan; }, stats: () => H.world.stats() };
+}
+
+export function openHall(o) {
+  if (!H) make(o);
+  H.o = o;
+  H.sound.on = !!o.sound;
+  if (H.sound.out) H.sound.setOn(!!o.sound);
+  const sig = sigOf(o), first = !H.plan, again = !H.shown;
+  if (sig !== H.sig) { H.sig = sig; build(o); }
+  if (!again) return;
+  H.shown = true;
+  H.root.hidden = false;
+  document.body.classList.add('h3on');
+  H.quiet(true);
+  H.fit();
+  const mark = H.mark && Date.now() - H.mark.at < KEEP_MS ? H.mark.b : null;
+  if (mark) { H.nav.restore(mark); H.ui.reset(); }
+  else {
+    // in at the door, then a few steps in to where the whole hall is in view
+    const p = H.plan;
+    H.ui.reset();
+    H.nav.jump(p.start.x, p.start.z, p.start.yaw, 0);
+    const v = H.nav.viewSpot();
+    H.nav.goTo(v.x, v.z, { yaw: v.yaw, done: () => { if (H.o.hint) H.ui.hintStart(); } });
+  }
+  H.nav.update(0); H.world.render();
+  H.quiet(false);
+  H.loop();
+  if (first) document.documentElement.dataset.hall3d = '1';
+}
+
+export function closeHall() {
+  if (!H || !H.shown) return;
+  try { H.mark = { b: H.nav.bookmark(), at: Date.now() }; } catch (e) { H.mark = null; }
+  H.shown = false;
+  H.ui.reset();
+  H.root.hidden = true;
+  document.body.classList.remove('h3on');
+  if (H.raf) cancelAnimationFrame(H.raf);
+  H.raf = 0;
+  H.sound.rest();
+}

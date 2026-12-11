@@ -1,0 +1,195 @@
+// One room: a long gallery in its exhibit's own colour. Pictures hang down both walls, the exhibit's cover picture on the end wall.
+// Everything is placed from the plan (plan.js), so a room is exactly as long as its pictures need.
+import * as THREE from 'three';
+import { K, MOULD, rightOf } from './plan.js';
+import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
+import { dim, gain, stain, C, AH, TILE, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip } from './kit.js';
+import { drawLabel, drawTitle } from './tex.js';
+
+const OAK = 1.8;                                   // metres of floor to one repeat of the oak
+const COVE = 0.8, LIP = 0.05;                      // how far the ceiling's curve reaches in from a wall; the little rail under it
+const ROOF = { hw: 1.1, end: 1.5, up: 0.2 };       // the roof light: half its width, how far it stops short of each end wall, how deep it is set
+const SKIRT = lin('#3b2a1c');
+export const LABEL = { w: 0.40, h: 0.40 * 128 / 384, y: 1.22, gap: 0.14 };
+export const TITLE_H = K.titleW * 480 / 640;
+
+const strips = (hexes, ks, boost) => hexes.map((h, i) => mul(lin(h), ks[i] * boost));
+// The four frames, plainest first (by the number of stars). `profile` is the moulding's shape from the picture outwards
+// ([how far out, how far off the wall]); `cols` paints each strip of it.
+export const FRAME = [
+  {
+    bucket: 'clay',
+    profile: [[0, .012], [0, .03], [.012, .034], [.048, .034], [.06, .028], [.06, 0]],
+    cols: strips(['#2b241f', '#2b241f', '#2b241f', '#2b241f', '#2b241f'], [0.7, 1.2, 1, 0.9, 0.6], CLAY)
+  },
+  {
+    bucket: 'clay',
+    profile: [[0, .012], [0, .026], [.014, .04], [.036, .046], [.07, .04], [.084, .03], [.092, .022], [.092, 0]],
+    cols: strips(['#5a3a20', '#7d5230', '#6b4426', '#7d5230', '#6b4426', '#5a3a20', '#5a3a20'], [0.6, 1.12, 1, 1.05, 0.92, 0.8, 0.6], CLAY)
+  },
+  {
+    bucket: 'gloss',
+    profile: [[0, .012], [0, .024], [.012, .034], [.03, .03], [.045, .05], [.075, .058], [.095, .046], [.105, .03], [.105, 0]],
+    cols: strips(['#aeb3bb', '#e3e5e8', '#aeb3bb', '#c9ccd2', '#e3e5e8', '#c9ccd2', '#aeb3bb', '#aeb3bb'], [0.6, 1.1, 0.8, 1, 1.08, 0.95, 0.85, 0.6], GLOSS)
+  },
+  {
+    bucket: 'gloss',
+    profile: [[0, .012], [0, .03], [.016, .044], [.034, .038], [.05, .066], [.082, .078], [.104, .066], [.118, .046], [.128, .03], [.128, 0]],
+    cols: strips(['#b8872a', '#f0c95a', '#b8872a', '#d9a938', '#f0c95a', '#d9a938', '#d9a938', '#b8872a', '#b8872a'], [0.6, 1.1, 0.78, 1, 1.1, 1, 0.9, 0.8, 0.6], GLOSS)
+  }
+];
+
+// A soft-edged patch of light or shade on a wall, round a rectangle (worked in the picture's own frame: x right, y up, z off the wall).
+// It spreads `grow` = [left, bottom, right, top] beyond `rect` = [left, bottom, right, top], with round corners, through
+// `rings` = [[how far out 0..1, strength 0..1], ...]. col(strength, height 0..1) -> the colour there.
+export function spread(g, lift, rect, grow, rings, col, m = 5) {
+  const [l, b, r, t] = rect, [gl, gb, gr, gt] = grow;
+  const corners = [[r, t, gr, gt], [l, t, gl, gt], [l, b, gl, gb], [r, b, gr, gb]];      // anticlockwise from the top right
+  const rows = rings.map(([f, s]) => {
+    const row = [];
+    corners.forEach(([cx, cy, gx, gy], q) => {
+      for (let i = 0; i <= m; i++) {
+        const a = (q + i / m) * Math.PI / 2;
+        const x = cx + Math.cos(a) * f * gx, y = cy + Math.sin(a) * f * gy;
+        row.push({ p: [x, y, lift], c: col(s, clamp((y - b) / (t - b), 0, 1)) });
+      }
+    });
+    row.push(row[0]);
+    return row;
+  });
+  g.net(rows, { face: [0, 0, 1] });
+}
+
+// the frame of flat ceiling between an outer and an inner rectangle ([x0, d0, x1, d1] each) at height y
+function ceilRing(g, y, A, B, cA, cB) {
+  const P = (x, d) => [x, y, -d], face = [0, -1, 0], c = [cA, cA, cB, cB];
+  g.quad(P(A[0], A[1]), P(A[2], A[1]), P(B[2], B[1]), P(B[0], B[1]), { c, face });
+  g.quad(P(A[2], A[1]), P(A[2], A[3]), P(B[2], B[3]), P(B[2], B[1]), { c, face });
+  g.quad(P(A[2], A[3]), P(A[0], A[3]), P(B[0], B[3]), P(B[2], B[3]), { c, face });
+  g.quad(P(A[0], A[3]), P(A[0], A[1]), P(B[0], B[1]), P(B[0], B[3]), { c, face });
+}
+
+export function buildWing(plan, w, zone, ctx) {
+  const { r0 } = plan, { r1, L, hw, psi } = w, M = bayM(psi);
+  const ink = lin(w.color);
+  const vr = y => ramp([[0, 0.52], [0.5, 0.7], [1.4, 0.93], [2.2, 1], [3.6, 0.96], [K.rail, 0.84]], y);
+  const cr = (u, len) => 1 - 0.16 * smooth(1 - Math.min(u, len - u) / 0.9);
+  const ys = [0, 0.5, 1.4, 2.2, 3.6, K.rail];
+  // the four walls, as [where it starts, the way it runs, how long, which way it faces]
+  const WALL = {
+    L: [[-hw, 0, -r0], [0, 0, -1], L, [1, 0, 0]],
+    R: [[hw, 0, -r0], [0, 0, -1], L, [-1, 0, 0]],
+    E: [[-hw, 0, -r1], [1, 0, 0], 2 * hw, [0, 0, 1]],
+    D: [[-hw, 0, -r0], [1, 0, 0], 2 * hw, [0, 0, -1]]       // the one with the doorway in it
+  };
+
+  for (const k of ['L', 'R', 'E']) {
+    const [o, U, len, face] = WALL[k];
+    zone.geo('wall', M).grid(o, U, UP, span(0, len, 1.0), ys, (u, v) => ({ c: dim(ink, vr(v) * cr(u, len)), uv: [u / TILE, v / TILE] }), face);
+  }
+  archWall(zone.geo('wall', M), { d: r0, x0: -hw, x1: hw, y1: K.rail, face: -1, col: (x, y) => dim(ink, vr(y) * cr(x + hw, 2 * hw) * 0.94) });
+  archivolt(zone.geo('wall', M), { d: r0, w: 0.2, proud: 0.035, face: -1, col: (x, y) => dim(C.trim, 0.8 + 0.1 * smooth(y / 4.4)) });
+
+  // a dark skirting round the foot of the walls
+  const sk = (o, U, len, Nn) => strip(zone.geo('flat', M), o, U, len, Nn, 0, 0.14, 0.02, dim(SKIRT, 0.9), dim(SKIRT, 1.25));
+  for (const k of ['L', 'R', 'E']) sk(WALL[k][0], WALL[k][1], WALL[k][2], WALL[k][3]);
+  sk([-hw, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
+  sk([AH + 0.2, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
+
+  // over the walls: a little rail, then the ceiling curves in
+  const prof = [[0, K.rail, 0.55], [LIP, K.rail, 0.55], [LIP, K.rail, 0.93], [LIP, K.rail + 0.1, 0.96]];
+  for (let i = 0; i <= 7; i++) {
+    const a = i / 7 * Math.PI / 2;
+    prof.push([LIP + COVE * (1 - Math.cos(a)), K.rail + 0.1 + (K.galH - K.rail - 0.1) * Math.sin(a), 0.9 + 0.06 * Math.sin(a * 2) - 0.06 * smooth(i / 7)]);
+  }
+  for (const k of ['L', 'R', 'E', 'D']) {
+    const [o, U, len, Nn] = WALL[k];
+    const rows = prof.map(([f, y, s]) => [f, len - f].map(u => ({ p: [o[0] + U[0] * u + Nn[0] * f, y, o[2] + U[2] * u + Nn[2] * f], c: dim(C.trim, s) })));
+    zone.geo('flat', M).net(rows, { face: [0, -1, 0] });
+  }
+  // the flat of the ceiling, and the long roof light set into it
+  const inset = LIP + COVE, A = [-(hw - inset), r0 + inset, hw - inset, r1 - inset], B = [-ROOF.hw, r0 + ROOF.end, ROOF.hw, r1 - ROOF.end];
+  const yc = K.galH, yg = K.galH + ROOF.up;
+  ceilRing(zone.geo('flat', M), yc, A, B, dim(C.trim, 0.84), dim(C.trim, 0.97));
+  {
+    const g = zone.geo('flat', M), c = [dim(C.warm, 0.9), dim(C.warm, 0.9), dim(C.warm, 1), dim(C.warm, 1)];
+    const P = (x, d, y) => [x, y, -d];
+    g.quad(P(B[0], B[1], yc), P(B[0], B[3], yc), P(B[0], B[3], yg), P(B[0], B[1], yg), { c, face: [1, 0, 0] });
+    g.quad(P(B[2], B[1], yc), P(B[2], B[3], yc), P(B[2], B[3], yg), P(B[2], B[1], yg), { c, face: [-1, 0, 0] });
+    g.quad(P(B[0], B[1], yc), P(B[2], B[1], yc), P(B[2], B[1], yg), P(B[0], B[1], yg), { c, face: [0, 0, -1] });
+    g.quad(P(B[0], B[3], yc), P(B[2], B[3], yc), P(B[2], B[3], yg), P(B[0], B[3], yg), { c, face: [0, 0, 1] });
+    const n = Math.max(2, Math.round((B[3] - B[1]) / ROOF.hw));
+    zone.geo('glow', M).quad(P(B[0], B[1], yg), P(B[2], B[1], yg), P(B[2], B[3], yg), P(B[0], B[3], yg), { uv: [[0, 0], [2, 0], [2, n], [0, n]], c: C.white, face: [0, -1, 0] });
+  }
+
+  // the floor: oak laid in a herringbone, brightest under the roof light
+  const fl = x => ramp([[0, 1], [1.4, 0.97], [1.9, 0.9], [hw, 0.74]], Math.abs(x));
+  const fe = d => 1 - 0.2 * smooth(1 - Math.min(d - r0, r1 - d) / 1.0);
+  const xs = [-hw, -1.9, -AH, 0, AH, 1.9, hw];
+  zone.geo('oak', M).net(span(r0, r1, 1.2).map(d => xs.map(x => ({ p: [x, 0, -d], uv: [(x + d) * 0.7071 / OAK, (d - x) * 0.7071 / OAK], c: dim(C.white, fl(x) * fe(d)) }))), { face: UP });
+  // a dark sill where the stone of the passage meets the oak
+  {
+    const g = zone.geo('shade', M), c = stain('#3b2a1c', 0.7), y = 0.002;
+    g.quad([-AH, y, -(r0 - 0.05)], [AH, y, -(r0 - 0.05)], [AH, y, -(r0 + 0.05)], [-AH, y, -(r0 + 0.05)], { c, face: UP });
+  }
+
+  for (const it of w.items) addPicture(zone, it, ink, ctx);
+
+  // the room's name, lettered straight onto the wall by the door
+  {
+    const x = w.x, t = w.title, Rt = rightOf(t.yaw), Nt = [Math.sin(t.yaw), 0, Math.cos(t.yaw)];
+    const lum = 0.2126 * ink[0] + 0.7152 * ink[1] + 0.0722 * ink[2];
+    const lines = x.first ? ['Every great artist started somewhere'] : [x.who && x.who !== (x.long || x.name) ? x.who : null, x.when];
+    const [u0, v0, u1, v1] = ctx.sheets.title.add(drawTitle(x.long || x.name, lines, '#ffffff'));
+    const tc = lum > 0.24 ? C.navy : C.parch;
+    const tw = t.w, th = TITLE_H;
+    const P = (a, b) => [t.pos[0] + Rt[0] * a + Nt[0] * 0.004, t.pos[1] + b, t.pos[2] + Rt[2] * a + Nt[2] * 0.004];
+    zone.geo('title').quad(P(-tw / 2, -th / 2), P(tw / 2, -th / 2), P(tw / 2, th / 2), P(-tw / 2, th / 2), { uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], c: tc, face: Nt });
+  }
+}
+
+// the picture's own frame of reference: x to the viewer's right, y up, z out of the wall
+export const itemMatrix = it => new THREE.Matrix4().makeBasis(new THREE.Vector3(...it.right), new THREE.Vector3(0, 1, 0), new THREE.Vector3(...it.nrm)).setPosition(it.pos[0], it.pos[1], it.pos[2]);
+const X = [1, 0, 0], Zn = [0, 0, 1], O = [0, 0, 0];
+
+function addPicture(zone, it, ink, ctx) {
+  const Mi = itemMatrix(it), s = Math.max(0, it.stars), f = FRAME[s], lit = !!it.d;
+  const hw = it.w / 2, hh = it.h / 2, ow = it.ow / 2, oh = it.oh / 2, z = f.profile[0][1];
+  zone.geo(f.bucket, Mi).frame(O, X, UP, Zn, it.w, it.h, f.profile, k => f.cols[k]);
+  if (lit) {
+    const [u0, v0, u1, v1] = ctx.atlas.rects[it.src];
+    const lo = dim(C.white, 0.93), hi = C.white;
+    zone.geo('paint', Mi).quad([-hw, -hh, z], [hw, -hh, z], [hw, hh, z], [-hw, hh, z], { uv: [[u0, 1 - v1], [u1, 1 - v1], [u1, 1 - v0], [u0, 1 - v0]], c: [lo, lo, hi, hi], face: Zn });
+  } else {
+    // nothing in it yet: the bare wall, in the frame's own shadow
+    const lo = dim(ink, 0.6), hi = dim(ink, 0.46);
+    zone.geo('wall', Mi).quad([-hw, -hh, z], [hw, -hh, z], [hw, hh, z], [-hw, hh, z], { uv: [[0, 0], [it.w / TILE, 0], [it.w / TILE, it.h / TILE], [0, it.h / TILE]], c: [lo, lo, hi, hi], face: Zn });
+  }
+
+  // a brass picture light over it
+  const top = oh, bl = clamp(it.w * 0.5, 0.3, 0.9), by = top + 0.13, bz = 0.2;
+  const brass = mul(C.brass, GLOSS * (lit ? 1 : 0.4));
+  const g = zone.geo('gloss', Mi);
+  g.ball([0, top + 0.2, 0.004], 0.032, 0.032, 0.01, 10, 4, brass);
+  g.tube([[0, top + 0.2, 0.006], [0, top + 0.238, 0.09], [0, top + 0.215, 0.165], [0, by + 0.012, bz]], 0.009, 6, brass);
+  g.tube([[-bl / 2, by, bz], [bl / 2, by, bz]], 0.021, 8, brass, true);
+  if (lit) {
+    const c = mul(C.warm, 1.0);
+    zone.geo('flat', Mi).quad([-bl / 2 + 0.02, by - 0.0215, bz - 0.014], [bl / 2 - 0.02, by - 0.0215, bz - 0.014], [bl / 2 - 0.02, by - 0.0215, bz + 0.014], [-bl / 2 + 0.02, by - 0.0215, bz + 0.014], { c, face: [0, -1, 0] });
+    // its light on the wall round the frame: warm, strongest just under the lamp
+    spread(zone.geo('light', Mi), 0.004, [-ow, -oh, ow, oh], [0.6, 0.85, 0.6, 0.34], [[0, 1], [0.3, 0.6], [0.62, 0.24], [1, 0]],
+      (k, h) => { const a = k * (0.2 + 0.3 * h); return gain(a, a * 0.92, a * 0.72); });
+  }
+  // the frame's shadow on the wall under it
+  spread(zone.geo('shade', Mi), 0.003, [-ow, -oh, ow, oh], [0.035, 0.12, 0.035, 0], [[0, 1], [0.45, 0.5], [1, 0]], k => gain(1 - 0.42 * k));
+
+  // the card beside it
+  const p = it.p, line = lit ? (p.by ? 'Inspired by ' + p.by : 'Painted by you') : 'Not painted yet';
+  const [u0, v0, u1, v1] = ctx.sheets.label.add(drawLabel(p.name, line));
+  const room = it.wall === 'E' ? K.galW / 2 - 0.3 : Infinity;
+  const lx = Math.min(ow + LABEL.gap + LABEL.w / 2, room - LABEL.w / 2), ly = LABEL.y - it.cy, lw = LABEL.w / 2, lh = LABEL.h / 2;
+  it.label = { x: lx, y: ly };
+  const lc = dim(C.white, lit ? 0.98 : 0.8);
+  zone.geo('label', Mi).quad([lx - lw, ly - lh, 0.006], [lx + lw, ly - lh, 0.006], [lx + lw, ly + lh, 0.006], [lx - lw, ly + lh, 0.006], { uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], c: lc, face: Zn });
+  spread(zone.geo('shade', Mi), 0.003, [lx - lw, ly - lh, lx + lw, ly + lh], [0.012, 0.03, 0.012, 0], [[0, 1], [1, 0]], k => gain(1 - 0.38 * k), 3);
+}

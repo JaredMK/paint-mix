@@ -1,0 +1,375 @@
+// The hall's layout, worked out from the exhibit list and the save. Nothing in here is placed by hand:
+// add a painting to an exhibit and its room grows; open another exhibit and the hall gains an arch.
+//
+// The shape: a many-sided hall (one side per room, so it grows with the number of exhibits) with a gallery
+// leading straight out of every side. Standing in the hall you look down each gallery to the picture on its end wall.
+//
+// Axes: y is up, the hall's middle is the origin. A direction is a yaw `psi`: 0 looks along -z, a positive yaw turns left.
+// Each bay has its own frame: `lx` to the right of its axis, `dist` out from the hall's middle.
+
+export const K = {
+  eye: 1.56,            // the visitor's eye height
+  S: 0.0066,            // metres per unit of a painting's own size (a 200 wide painting is 1.32 m)
+  hero: 1.45,           // the exhibit's cover painting hangs this much bigger, on the end wall
+  archW: 2.8,           // an arch's opening
+  spring: 2.9,          // where its round top starts (the top is spring + archW / 2)
+  pier: 0.95,           // the least wall between two arches
+  hallMin: 6.2,         // the hall's least radius (to the middle of a side)
+  wallTop: 5.5,         // the hall's wall, up to its cornice
+  corniceH: 0.8,
+  galW: 5.0, galH: 5.4, // a gallery's width and height
+  rail: 4.55,           // a gallery's wall runs up to here; above it the ceiling curves in
+  wallT: 0.35,          // the wall between two galleries, each side
+  neckMin: 1.6, neckMax: 3.2,   // the passage through the hall's wall
+  gap: 1.15,            // the least wall between two frames
+  m0: 0.7, m1: 0.8,     // kept clear at a gallery wall's near and far end
+  minL: 6.5,            // a gallery's least length
+  hang: 1.55,           // a picture's middle above the floor
+  low: 0.6,             // a frame's bottom never hangs lower
+  FA: 0.13,             // room kept for a frame's moulding on each side
+  titleW: 1.9,          // the room's name on its right wall
+  vest: 5.2,            // the way in: a passage this long
+  back: 3.1,            // the furthest a visitor stands back from a side wall
+  heroBack: 5.0,
+  domeK: 0.42,          // the dome's rise, as a share of the hall's radius
+  oculusK: 0.2          // the round skylight's radius, the same way
+};
+export const FRAMES = ['plain', 'wood', 'silver', 'gold'];           // by the number of stars
+export const TIERS = [['wood', 70, 'Wood'], ['silver', 85, 'Silver'], ['gold', 92, 'Gold']];
+export const starsOf = avg => TIERS.filter(([, at]) => avg >= at).length;
+// how much moulding each frame has (its width on the wall)
+export const MOULD = [0.06, 0.092, 0.105, 0.128];
+
+// Each room's wall is one of the game's own paints. An exhibit may name its own (`wall`); one not listed takes a spare.
+export const WALLS = {
+  first: '#2a52b8', ukiyoe: '#b23a24', masters: '#26386a', impress: '#3f8f5a', posters: '#b03a5b', vangogh: '#c9781c',
+  klimt: '#7a3f8c', storybook: '#5f8a2f', space: '#1a1f4d', ink: '#33363f', nature: '#2f6b3a', oldmasters: '#7a2233', modern: '#d99a12'
+};
+const SPARE = ['#2f7a86', '#b5532a', '#4a4f9c', '#8a6a1f', '#9c3a6a', '#3d6b4f'];
+export const wallOf = (x, i = 0) => x.wall || WALLS[x.id] || SPARE[i % SPARE.length];
+
+export const dirOf = psi => [-Math.sin(psi), 0, -Math.cos(psi)];
+export const rightOf = psi => [Math.cos(psi), 0, -Math.sin(psi)];
+// a point in a bay's frame -> the world
+export const at = (psi, lx, y, dist) => { const s = Math.sin(psi), c = Math.cos(psi); return [c * lx - s * dist, y, -s * lx - c * dist]; };
+// the world -> a bay's frame: [lx, dist]
+export const into = (psi, x, z) => { const s = Math.sin(psi), c = Math.cos(psi); return [c * x - s * z, -s * x - c * z]; };
+export const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
+// the yaw that looks from (x0, z0) at (x1, z1)
+export const yawTo = (x0, z0, x1, z1) => Math.atan2(-(x1 - x0), -(z1 - z0));
+
+// bays in the order they fill: straight ahead of the way in, then right, left, right, left...
+const slotYaw = (i, step) => (i === 0 ? 0 : (i % 2 ? -1 : 1) * step * Math.ceil(i / 2));
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const seedOf = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rnd = seed => { let a = (seed >>> 0) || 1; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+
+// exhibits: the game's own list. save: { open: [exhibit ids], done: { paintingId: { avg, at } } }
+export function makePlan(exhibits, save) {
+  // rooms keep the order they were opened in, so a new room never makes the others swap places
+  const open = save.open.map(id => exhibits.find(x => x.id === id)).filter(Boolean);
+  const n = open.length;
+  let N = Math.max(8, n + 2); if (N % 2) N++;
+  const step = Math.PI * 2 / N, t = Math.tan(Math.PI / N);
+  const hw = K.galW / 2, hwOut = hw + K.wallT, ah = K.archW / 2;
+  let R = Math.max(K.hallMin, (K.archW + K.pier) / (2 * t));
+  let r0 = Math.max(R + K.neckMin, hwOut / t);
+  R = Math.max(R, r0 - K.neckMax);
+  const fw = R * t;                    // half a side of the hall
+  const Rc = R / Math.cos(Math.PI / N);  // out to a corner
+
+  const bays = [];
+  for (let i = 0; i < N; i++) bays.push({ i, psi: wrap(slotYaw(i, step)), kind: 'niche', wing: null });
+  bays[N - 1].kind = 'entry'; bays[N - 1].psi = Math.PI;
+  bays[n].kind = 'rope';
+
+  const items = [], wings = [], people = [];
+  open.forEach((x, k) => {
+    const bay = bays[k], psi = bay.psi;
+    const hero = x.paintings.find(p => p.id === x.cover) || x.paintings[0];
+    const rest = x.paintings.filter(p => p !== hero);
+    const nl = Math.ceil(rest.length / 2);
+    const mk = (p, wall, big) => {
+      const d = save.done[p.id] || null, s = K.S * (p.scale || 1) * (big ? K.hero : 1);
+      return { id: p.id, src: p.src || p.id, p, x, wing: null, wall, hero: !!big, w: (p.w || 200) * s, h: (p.h || 150) * s, d, stars: d ? starsOf(d.avg) : -1 };
+    };
+    const left = rest.slice(0, nl).map(p => mk(p, 'L'));
+    const right = rest.slice(nl).map(p => mk(p, 'R'));           // in the order they are met coming back: far end first
+    const end = mk(hero, 'E', true);
+    const title = { title: true, w: K.titleW };
+    const span = it => (it.title ? it.w : it.w + 2 * K.FA);
+    const need = seq => K.m0 + K.m1 + seq.reduce((s, it) => s + span(it), 0) + K.gap * (seq.length + 1);
+    const rseq = [title, ...right.slice().reverse()];            // near end first
+    const L = Math.max(K.minL, need(left), need(rseq));
+    const r1 = r0 + L;
+    const place = seq => {
+      const free = L - K.m0 - K.m1 - seq.reduce((s, it) => s + span(it), 0), sp = free / (seq.length + 1);
+      let c = K.m0 + sp;
+      for (const it of seq) { it.along = c + span(it) / 2; c += span(it) + sp; }
+    };
+    place(left); place(rseq);
+    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: wallOf(x, k), items: [], title: null, people: [] };
+    bay.kind = 'wing'; bay.wing = wing;
+    const yc = it => Math.max(K.hang, K.low + K.FA + it.h / 2);
+    const fin = (it, lx, dist, yaw, maxBack) => {
+      it.wing = wing; it.yaw = wrap(yaw); it.cy = yc(it);
+      it.pos = at(psi, lx, it.cy, dist);
+      it.nrm = [Math.sin(yaw), 0, Math.cos(yaw)];        // out of the wall, towards whoever looks at it
+      it.right = rightOf(yaw);                           // the viewer's right
+      it.maxBack = maxBack;
+      it.ow = it.w + 2 * MOULD[Math.max(0, it.stars)]; it.oh = it.h + 2 * MOULD[Math.max(0, it.stars)];
+      it.index = items.length; items.push(it); wing.items.push(it);
+    };
+    // the round a visitor makes: in along the left wall, the end wall, back along the right wall
+    for (const it of left) fin(it, -hw, r0 + it.along, psi + Math.PI / 2, K.back);
+    fin(end, 0, r1, psi, Math.min(K.heroBack, L - 1.4));
+    for (const it of right) fin(it, hw, r0 + it.along, psi - Math.PI / 2, K.back);
+    wing.title = { along: title.along, pos: at(psi, hw, 1.86, r0 + title.along), yaw: wrap(psi - Math.PI / 2), w: K.titleW };
+    wing.hero = end;
+    const en = at(psi, 0, 0, r0 + Math.min(1.7, L * 0.22));
+    wing.enter = { x: en[0], z: en[2], yaw: psi };
+    wings.push(wing);
+  });
+
+  // the people: more of them the better the frame, none at an empty one. Each stands to one side of a picture and looks at it,
+  // clear of the middle of the room, of each other, and of the view of anyone who stands back from a picture.
+  const SPOTS = [[-1, 0.36, 1.05], [1, 0.4, 1.45], [-1, 0.5, 1.85]];   // side, beyond the frame's edge, out from the wall
+  const taken = [];
+  const inView = (it, x, z) => {
+    const dx = x - it.pos[0], dz = z - it.pos[2];
+    const d = dx * it.nrm[0] + dz * it.nrm[2], l = dx * it.right[0] + dz * it.right[2];
+    const back = it.maxBack + 0.3;
+    if (d < 0 || d > back) return false;
+    return Math.abs(l) < (it.ow / 2 + 0.1) * (1 - d / back) + 0.3;
+  };
+  const freeAt = (w, x, z) => {
+    const [lx, d] = into(w.psi, x, z);
+    if (Math.abs(lx) > hw - 0.4 || Math.abs(lx) < 0.62 || d < r0 + 0.55 || d > w.r1 - 0.4) return false;
+    for (const q of taken) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.68 * 0.68) return false;
+    for (const it of w.items) if (inView(it, x, z)) return false;
+    return true;
+  };
+  for (const it of items) { it.people = []; it.rnd = rnd(seedOf('v:' + it.id)); it.flip = it.rnd() < 0.5 ? -1 : 1; }
+  // gold draws three, silver two, wood one; but a room only holds so many before it stops being a quiet place to look,
+  // so each room is filled in turn: everyone's first admirer (best frames first), then the seconds, then the thirds
+  for (const w of wings) {
+    const room = clamp(Math.round(w.L * 0.6), 3, 9);
+    const asks = [];
+    for (const it of w.items) for (let j = 0; j < it.stars; j++) asks.push([j * 10 - it.stars, it, j]);
+    asks.sort((a, b) => a[0] - b[0] || a[1].index - b[1].index);
+    for (const [, it, j] of asks) {
+      if (w.people.length >= room) break;
+      const [sd, off, back] = SPOTS[j], f = sd * it.flip, R0 = it.rnd;
+      const tries = [[f, off, back], [-f, off, back], [f, off + 0.2, back + 0.32], [-f, off + 0.2, back + 0.32], [f, off + 0.05, back - 0.3], [-f, off + 0.05, back - 0.3]];
+      for (const [side, o2, b2] of tries) {
+        const lat = side * (it.ow / 2 + o2 + (R0() - 0.5) * 0.1), bk = Math.max(0.8, b2 + (R0() - 0.5) * 0.12);
+        const x = it.pos[0] + it.right[0] * lat + it.nrm[0] * bk, z = it.pos[2] + it.right[2] * lat + it.nrm[2] * bk;
+        if (!freeAt(it.wing, x, z)) continue;
+        // looking at a point on the picture a little towards their own side
+        const tx = it.pos[0] + it.right[0] * side * it.w * 0.12, tz = it.pos[2] + it.right[2] * side * it.w * 0.12;
+        const who = { x, z, yaw: yawTo(x, z, tx, tz), seed: seedOf('p:' + it.id + ':' + j), item: it, wing: it.wing, r: 0.3 };
+        it.people.push(who); it.wing.people.push(who); people.push(who); taken.push(who);
+        break;
+      }
+    }
+  }
+  for (const it of items) { delete it.rnd; delete it.flip; }
+  // a few in the hall itself, more as more gold hangs: by a pier, looking down a gallery or up at the roof
+  const golds = items.filter(it => it.stars === 3).length, hung = items.filter(it => it.d).length;
+  const inHall = hung ? Math.min(2 + Math.floor(golds / 4), Math.max(2, Math.floor(N / 2))) : 0;
+  const hallPeople = [];
+  const RH = rnd(seedOf('hall:' + n + ':' + hung));
+  const lit = wings.filter(w => w.items.some(it => it.d));
+  for (let j = 0; j < inHall && lit.length; j++) {
+    const w = lit[(j * 3 + 1) % lit.length];
+    const side = j % 2 ? 1 : -1, lx = side * (K.archW / 2 + 0.55 + RH() * 0.5), dist = R - 1.5 - RH() * 1.3;
+    const p = at(w.psi, lx, 0, dist), tgt = at(w.psi, 0, 0, r0 + 3);
+    const who = { x: p[0], z: p[2], yaw: yawTo(p[0], p[2], tgt[0], tgt[2]) + (RH() - 0.5) * 0.3, seed: seedOf('h:' + j + ':' + w.id), item: null, wing: null, r: 0.3 };
+    if (hallPeople.some(q => Math.hypot(q.x - who.x, q.z - who.z) < 0.9)) continue;
+    hallPeople.push(who); people.push(who);
+  }
+
+  // where feet may go: the hall, each passage, each gallery, the way in
+  const regions = [{ kind: 'disc', r: R - 0.8, where: 'hall' }];
+  for (const w of wings) {
+    regions.push({ kind: 'rect', psi: w.psi, x0: -0.78, x1: 0.78, d0: R - 1.3, d1: r0 + 0.95, where: w.id, wing: w });
+    regions.push({ kind: 'rect', psi: w.psi, x0: -(hw - 0.72), x1: hw - 0.72, d0: r0 + 0.72, d1: w.r1 - 0.8, where: w.id, wing: w });
+  }
+  const entry = bays[N - 1];
+  regions.push({ kind: 'rect', psi: entry.psi, x0: -0.7, x1: 0.7, d0: R - 1.3, d1: R + K.vest - 1.1, where: 'entry' });
+
+  // open air, wall to wall: what the eye can see across
+  const air = [{ kind: 'ngon', R }];
+  for (const w of wings) {
+    air.push({ kind: 'rect', psi: w.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: r0 + 0.05 });
+    air.push({ kind: 'rect', psi: w.psi, x0: -hw, x1: hw, d0: r0, d1: w.r1 });
+  }
+  air.push({ kind: 'rect', psi: entry.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + K.vest });
+  air.push({ kind: 'rect', psi: bays[n].psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
+
+  const H = K.wallTop + Math.max(0, Math.min(1.6, (R - K.hallMin) * 0.25));    // a wider hall is a taller one
+  const st = at(entry.psi, 0, 0, R + K.vest - 1.5);
+  const start = { x: st[0], z: st[2], yaw: wrap(entry.psi + Math.PI) };
+  const tour = items.slice();   // already in the order of the round: room by room, left wall, end wall, right wall
+  return { N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start, rope: bays[n], exhibits, save };
+}
+
+// ---- where a visitor can stand, and how to get from one place to another ----
+
+const inRegion = (rg, x, z, grow = 0) => {
+  if (rg.kind === 'disc') return x * x + z * z <= (rg.r + grow) * (rg.r + grow);
+  const [lx, d] = into(rg.psi, x, z);
+  return lx >= rg.x0 - grow && lx <= rg.x1 + grow && d >= rg.d0 - grow && d <= rg.d1 + grow;
+};
+export const regionAt = (plan, x, z) => plan.regions.find(rg => inRegion(rg, x, z, 0.02)) || null;
+// slack: how far past the floor's edge still counts (the edge keeps well clear of the walls, so a hand's width is nothing)
+export const walkable = (plan, x, z, slack = 0) => plan.regions.some(rg => inRegion(rg, x, z, 0.02 + slack));
+// the nearest place to (x, z) where feet may go
+export function nearestWalk(plan, x, z) {
+  let best = null, bd = Infinity;
+  for (const rg of plan.regions) {
+    let px, pz;
+    if (rg.kind === 'disc') { const l = Math.hypot(x, z) || 1, k = Math.min(1, rg.r / l); px = x * k; pz = z * k; }
+    else {
+      const [lx, d] = into(rg.psi, x, z);
+      const p = at(rg.psi, Math.max(rg.x0, Math.min(rg.x1, lx)), 0, Math.max(rg.d0, Math.min(rg.d1, d)));
+      px = p[0]; pz = p[2];
+    }
+    const dd = (px - x) * (px - x) + (pz - z) * (pz - z);
+    if (dd < bd) { bd = dd; best = [px, pz, rg]; }
+  }
+  return best;
+}
+const inAir = (plan, x, z) => {
+  for (const a of plan.air) {
+    if (a.kind === 'ngon') {
+      let inside = true;
+      for (const b of plan.bays) { if (into(b.psi, x, z)[1] > a.R) { inside = false; break; } }
+      if (inside) return true;
+    } else {
+      const [lx, d] = into(a.psi, x, z);
+      if (lx >= a.x0 && lx <= a.x1 && d >= a.d0 && d <= a.d1) return true;
+    }
+  }
+  return false;
+};
+// how far the eye sees from a towards b before a wall: 1 if all the way ([x, z] each)
+export function sight(plan, a, b) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.max(1, Math.ceil(len / 0.12));
+  for (let i = 1; i <= steps; i++) {
+    const f = i / steps;
+    if (!inAir(plan, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)) return (i - 1) / steps;
+  }
+  return 1;
+}
+// which room a place is in: 'hall', 'entry' or an exhibit's id
+export const whereIs = (plan, x, z) => { const rg = regionAt(plan, x, z) || nearestWalk(plan, x, z)[2]; return rg.where; };
+
+const near = (plan, a, b) => {
+  // the people a walk from a to b could meet
+  const out = [], x0 = Math.min(a[0], b[0]) - 1, x1 = Math.max(a[0], b[0]) + 1, z0 = Math.min(a[1], b[1]) - 1, z1 = Math.max(a[1], b[1]) + 1;
+  for (const q of plan.people) if (q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1) out.push(q);
+  return out;
+};
+// is the straight walk from a to b all on the floor and clear of people? ([x, z] each)
+export function clearWalk(plan, a, b, skipEnds = 0.0) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.max(2, Math.ceil(len / 0.22));
+  const ppl = near(plan, a, b);
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f;
+    if (!walkable(plan, x, z)) return false;
+    const along = f * len;
+    if (along < skipEnds || len - along < skipEnds) continue;
+    for (const q of ppl) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.5 * 0.5) return false;
+  }
+  return true;
+}
+// stepping stones for longer walks: down the middle of each gallery, each side of its passage, round the hall
+function stones(plan, whereA, whereB) {
+  const pts = [[0, 0]];
+  const ring = plan.R * 0.5;
+  for (const b of plan.bays) { const p = at(b.psi, 0, 0, ring); pts.push([p[0], p[2]]); const q = at(b.psi + plan.step / 2, 0, 0, ring); pts.push([q[0], q[2]]); }
+  const add = (psi, dist) => { const p = at(psi, 0, 0, dist); pts.push([p[0], p[2]]); };
+  for (const w of plan.wings) {
+    add(w.psi, plan.R - 1.25);
+    if (w.id !== whereA && w.id !== whereB) continue;
+    add(w.psi, plan.r0 + 0.9);
+    for (let d = plan.r0 + 2.4; d < w.r1 - 1.2; d += 2.2) add(w.psi, d);
+    add(w.psi, w.r1 - 1.6);
+  }
+  add(plan.entry.psi, plan.R - 1.25);
+  if (whereA === 'entry' || whereB === 'entry') { add(plan.entry.psi, plan.R + 1.2); add(plan.entry.psi, plan.R + K.vest - 1.4); }
+  return pts;
+}
+// the way from a to b as a line of points, or null if there is none
+export function route(plan, a, b) {
+  if (clearWalk(plan, a, b, 0.55)) return [a, b];
+  const pts = [a, b, ...stones(plan, whereIs(plan, a[0], a[1]), whereIs(plan, b[0], b[1]))];
+  const n = pts.length, dist = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false);
+  const memo = new Map();
+  const ok = (i, j) => {
+    const key = i < j ? i * n + j : j * n + i;
+    if (!memo.has(key)) memo.set(key, clearWalk(plan, pts[i], pts[j], i < 2 || j < 2 ? 0.55 : 0));
+    return memo.get(key);
+  };
+  dist[0] = 0;
+  for (;;) {
+    let u = -1, best = Infinity;
+    for (let i = 0; i < n; i++) if (!done[i] && dist[i] < best) { best = dist[i]; u = i; }
+    if (u < 0) return null;
+    if (u === 1) break;
+    done[u] = true;
+    for (let v = 0; v < n; v++) {
+      if (done[v] || v === u) continue;
+      const d = Math.hypot(pts[v][0] - pts[u][0], pts[v][1] - pts[u][1]);
+      if (dist[u] + d >= dist[v]) continue;
+      if (!ok(u, v)) continue;
+      dist[v] = dist[u] + d; prev[v] = u;
+    }
+  }
+  const out = [];
+  for (let u = 1; u >= 0; u = prev[u]) out.unshift(pts[u]);
+  return out;
+}
+// round the corners of a walk and sample it finely: [[x, z], ...] with a running length beside it
+export function smoothWalk(pts, plan = null) {
+  let line = pts;
+  if (pts.length > 2) {
+    line = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+      const la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]);
+      if (la < 1e-4 || lc < 1e-4) { line.push(b); continue; }
+      // a round corner, as wide as the floor allows; a sharp one if none fits
+      let cut = Math.min(1.1, la * 0.45, lc * 0.45), arc = null;
+      for (let tries = 0; tries < 4 && !arc; tries++, cut *= 0.5) {
+        const p0 = [b[0] + (a[0] - b[0]) * (cut / la), b[1] + (a[1] - b[1]) * (cut / la)];
+        const p1 = [b[0] + (c[0] - b[0]) * (cut / lc), b[1] + (c[1] - b[1]) * (cut / lc)];
+        const cur = [];
+        for (let k = 0; k <= 8; k++) {
+          const f = k / 8, g = 1 - f;
+          cur.push([g * g * p0[0] + 2 * g * f * b[0] + f * f * p1[0], g * g * p0[1] + 2 * g * f * b[1] + f * f * p1[1]]);
+        }
+        if (!plan || cur.every(q => walkable(plan, q[0], q[1], 0.06))) arc = cur;
+      }
+      if (arc) line.push(...arc); else line.push(b);
+    }
+    line.push(pts[pts.length - 1]);
+  }
+  const out = [line[0]], acc = [0];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 1e-6) continue;
+    const m = Math.max(1, Math.ceil(l / 0.12));
+    for (let k = 1; k <= m; k++) { out.push([a[0] + (b[0] - a[0]) * (k / m), a[1] + (b[1] - a[1]) * (k / m)]); acc.push(acc[acc.length - 1] + l / m); }
+  }
+  return { pts: out, acc, len: acc[acc.length - 1] };
+}
+// where to stand to take in a picture: far enough back that it fills the view (hfov, vfov: the view's half angles' tangents)
+export function stanceOf(it, tanH, tanV) {
+  const m = 0.22;
+  const need = Math.max((it.ow / 2 + m) / tanH, (it.oh / 2 + m) / tanV);
+  const back = Math.max(1.25, Math.min(it.maxBack, need));
+  return { x: it.pos[0] + it.nrm[0] * back, z: it.pos[2] + it.nrm[2] * back, yaw: it.yaw, back, fit: need / back };
+}

@@ -1,0 +1,1178 @@
+[
+ {
+  "id": "first",
+  "name": "First paintings",
+  "long": "First paintings",
+  "when": "Warm-up room",
+  "who": "up to 20 colours",
+  "noun": "painting",
+  "cover": "boat",
+  "first": true,
+  "paintings": [
+   {
+    "id": "boat",
+    "name": "Sailboat",
+    "by": "",
+    "year": "",
+    "title": "",
+    "w": 200,
+    "h": 150,
+    "n": 8
+   },
+   {
+    "id": "fruit",
+    "name": "Fruit bowl",
+    "by": "",
+    "year": "",
+    "title": "",
+    "w": 200,
+    "h": 150,
+    "n": 10
+   },
+   {
+    "id": "cat",
+    "name": "Window cat",
+    "by": "",
+    "year": "",
+    "title": "",
+    "w": 200,
+    "h": 150,
+    "n": 12
+   },
+   {
+    "id": "lake",
+    "name": "Mountain lake",
+    "by": "",
+    "year": "",
+    "title": "",
+    "w": 200,
+    "h": 150,
+    "n": 13
+   },
+   {
+    "id": "light",
+    "name": "Lighthouse",
+    "by": "",
+    "year": "",
+    "title": "",
+    "w": 200,
+    "h": 150,
+    "n": 15
+   },
+   {
+    "id": "flowers",
+    "name": "Sunflowers",
+    "by": "",
+    "year": "",
+    "title": "",
+    "w": 200,
+    "h": 150,
+    "n": 15
+   },
+   {
+    "id": "village",
+    "name": "Village street",
+    "by": "",
+    "year": "",
+    "title": "",
+    "w": 200,
+    "h": 150,
+    "n": 17
+   },
+   {
+    "id": "reef",
+    "name": "Coral reef",
+    "by": "",
+    "year": "",
+    "title": "",
+    "w": 200,
+    "h": 150,
+    "n": 20
+   }
+  ]
+ },
+ {
+  "id": "ukiyoe",
+  "name": "Woodblock prints",
+  "long": "Japanese woodblock prints",
+  "when": "Japan, 1830s to 1850s",
+  "who": "Hokusai and Hiroshige",
+  "noun": "print",
+  "cover": "uk-wave",
+  "first": false,
+  "paintings": [
+   {
+    "id": "uk-wave",
+    "name": "Great Wave",
+    "by": "Hokusai",
+    "year": "c. 1831",
+    "title": "Under the Wave off Kanagawa",
+    "w": 200,
+    "h": 132,
+    "n": 25
+   },
+   {
+    "id": "uk-snow",
+    "name": "Night Snow",
+    "by": "Hiroshige",
+    "year": "c. 1833",
+    "title": "Evening Snow at Kanbara",
+    "w": 200,
+    "h": 132,
+    "n": 19
+   },
+   {
+    "id": "uk-rain",
+    "name": "Sudden Shower",
+    "by": "Hiroshige",
+    "year": "1857",
+    "title": "Sudden Shower over Shin-Ohashi Bridge",
+    "w": 150,
+    "h": 222,
+    "n": 31
+   },
+   {
+    "id": "uk-plum",
+    "name": "Plum Garden",
+    "by": "Hiroshige",
+    "year": "1857",
+    "title": "Plum Garden at Kameido",
+    "w": 150,
+    "h": 222,
+    "n": 29
+   },
+   {
+    "id": "uk-fire",
+    "name": "Fireworks",
+    "by": "Hiroshige",
+    "year": "1858",
+    "title": "Fireworks at Ryogoku",
+    "w": 150,
+    "h": 222,
+    "n": 41
+   },
+   {
+    "id": "uk-fuji",
+    "name": "Red Fuji",
+    "by": "Hokusai",
+    "year": "c. 1831",
+    "title": "Fine Wind, Clear Morning",
+    "w": 200,
+    "h": 132,
+    "n": 36
+   },
+   {
+    "id": "uk-kaji",
+    "name": "The Fisherman",
+    "by": "Hokusai",
+    "year": "c. 1831",
+    "title": "Kajikazawa in Kai Province",
+    "w": 200,
+    "h": 132,
+    "n": 20
+   },
+   {
+    "id": "uk-ejiri",
+    "name": "Gust of Wind",
+    "by": "Hokusai",
+    "year": "c. 1831",
+    "title": "Ejiri in Suruga Province",
+    "w": 200,
+    "h": 132,
+    "n": 28
+   },
+   {
+    "id": "uk-amida",
+    "name": "Amida Falls",
+    "by": "Hokusai",
+    "year": "c. 1833",
+    "title": "Amida Falls in the Far Reaches of the Kisokaido",
+    "w": 150,
+    "h": 222,
+    "n": 35
+   },
+   {
+    "id": "uk-maple",
+    "name": "Maple Leaves",
+    "by": "Hiroshige",
+    "year": "1857",
+    "title": "Maple Trees at Mama",
+    "w": 150,
+    "h": 222,
+    "n": 45
+   },
+   {
+    "id": "uk-cat",
+    "name": "Window Cat",
+    "by": "Hiroshige",
+    "year": "1857",
+    "title": "Asakusa Rice Fields and Torinomachi Festival",
+    "w": 150,
+    "h": 222,
+    "n": 31
+   },
+   {
+    "id": "uk-storm",
+    "name": "Stormy Fuji",
+    "by": "Hokusai",
+    "year": "c. 1831",
+    "title": "Shower Below the Summit",
+    "w": 200,
+    "h": 132,
+    "n": 33
+   }
+  ]
+ },
+ {
+  "id": "masters",
+  "name": "Masterpieces",
+  "long": "Masterpieces",
+  "when": "1503 to 1893",
+  "who": "Leonardo, Vermeer, Van Gogh and Munch",
+  "noun": "painting",
+  "cover": "ms-starry",
+  "first": false,
+  "paintings": [
+   {
+    "id": "ms-starry",
+    "name": "Starry Night",
+    "by": "Vincent van Gogh",
+    "year": "1889",
+    "title": "The Starry Night",
+    "w": 200,
+    "h": 150,
+    "n": 72
+   },
+   {
+    "id": "ms-scream",
+    "name": "The Scream",
+    "by": "Edvard Munch",
+    "year": "1893",
+    "title": "The Scream",
+    "w": 200,
+    "h": 150,
+    "n": 86
+   },
+   {
+    "id": "ms-pearl",
+    "name": "Pearl Earring",
+    "by": "Johannes Vermeer",
+    "year": "about 1665",
+    "title": "Girl with a Pearl Earring",
+    "w": 200,
+    "h": 150,
+    "n": 69
+   },
+   {
+    "id": "ms-mona",
+    "name": "Mona Lisa",
+    "by": "Leonardo da Vinci",
+    "year": "about 1503",
+    "title": "Mona Lisa",
+    "w": 200,
+    "h": 150,
+    "n": 93
+   }
+  ]
+ },
+ {
+  "id": "impress",
+  "name": "Impressionists",
+  "long": "The Impressionists",
+  "when": "1877 to 1906",
+  "who": "Monet, Seurat, Van Gogh, Caillebotte and Renoir",
+  "noun": "painting",
+  "cover": "im-lilies",
+  "first": false,
+  "paintings": [
+   {
+    "id": "im-wheat",
+    "name": "Stacks of Wheat",
+    "by": "Claude Monet",
+    "year": "1890–91",
+    "title": "Stacks of Wheat (End of Day, Autumn)",
+    "w": 200,
+    "h": 118,
+    "n": 60
+   },
+   {
+    "id": "im-lilies",
+    "name": "Water Lilies",
+    "by": "Claude Monet",
+    "year": "1906",
+    "title": "Water Lilies",
+    "w": 190,
+    "h": 182,
+    "n": 77
+   },
+   {
+    "id": "im-paris",
+    "name": "Rainy Day",
+    "by": "Gustave Caillebotte",
+    "year": "1877",
+    "title": "Paris Street; Rainy Day",
+    "w": 200,
+    "h": 156,
+    "n": 59
+   },
+   {
+    "id": "im-jatte",
+    "name": "La Grande Jatte",
+    "by": "Georges Seurat",
+    "year": "1884–86",
+    "title": "A Sunday on La Grande Jatte",
+    "w": 200,
+    "h": 132,
+    "n": 68
+   },
+   {
+    "id": "im-bedroom",
+    "name": "The Bedroom",
+    "by": "Vincent van Gogh",
+    "year": "1889",
+    "title": "The Bedroom",
+    "w": 200,
+    "h": 156,
+    "n": 51
+   },
+   {
+    "id": "im-sisters",
+    "name": "Two Sisters",
+    "by": "Pierre-Auguste Renoir",
+    "year": "1881",
+    "title": "Two Sisters (On the Terrace)",
+    "w": 150,
+    "h": 186,
+    "n": 85
+   }
+  ]
+ },
+ {
+  "id": "posters",
+  "name": "Poster Art",
+  "long": "Paris posters",
+  "when": "1891 to 1896",
+  "who": "Lautrec, Chéret and Mucha",
+  "noun": "poster",
+  "cover": "ps-goulue",
+  "first": false,
+  "paintings": [
+   {
+    "id": "ps-bruant",
+    "name": "Aristide Bruant",
+    "by": "Henri de Toulouse-Lautrec",
+    "year": "1892",
+    "title": "Ambassadeurs: Aristide Bruant",
+    "w": 150,
+    "h": 215,
+    "n": 12
+   },
+   {
+    "id": "ps-glace",
+    "name": "Palais de Glace",
+    "by": "Jules Chéret",
+    "year": "1891",
+    "title": "Palais de Glace",
+    "w": 150,
+    "h": 212,
+    "n": 27
+   },
+   {
+    "id": "ps-bodin",
+    "name": "Two Cats",
+    "by": "Théophile-Alexandre Steinlen",
+    "year": "1894",
+    "title": "À la Bodinière",
+    "w": 200,
+    "h": 148,
+    "n": 30
+   },
+   {
+    "id": "ps-avril",
+    "name": "Jane Avril",
+    "by": "Henri de Toulouse-Lautrec",
+    "year": "1893",
+    "title": "Jane Avril",
+    "w": 150,
+    "h": 203,
+    "n": 35
+   },
+   {
+    "id": "ps-divan",
+    "name": "Divan Japonais",
+    "by": "Henri de Toulouse-Lautrec",
+    "year": "1892–93",
+    "title": "Divan Japonais",
+    "w": 150,
+    "h": 198,
+    "n": 40
+   },
+   {
+    "id": "ps-saxo",
+    "name": "Saxoléine",
+    "by": "Jules Chéret",
+    "year": "1893",
+    "title": "Saxoléine",
+    "w": 150,
+    "h": 232,
+    "n": 50
+   },
+   {
+    "id": "ps-goulue",
+    "name": "La Goulue",
+    "by": "Henri de Toulouse-Lautrec",
+    "year": "1891",
+    "title": "Moulin Rouge: La Goulue",
+    "w": 150,
+    "h": 232,
+    "n": 52
+   },
+   {
+    "id": "ps-zodiac",
+    "name": "Zodiac",
+    "by": "Alphonse Mucha",
+    "year": "1896",
+    "title": "Zodiac (La Plume)",
+    "w": 150,
+    "h": 204,
+    "n": 65
+   }
+  ]
+ },
+ {
+  "id": "vangogh",
+  "name": "Van Gogh",
+  "long": "Vincent van Gogh",
+  "when": "1887 to 1890",
+  "who": "Vincent van Gogh",
+  "noun": "painting",
+  "cover": "vg-sunflowers",
+  "first": false,
+  "paintings": [
+   {
+    "id": "vg-sunflowers",
+    "name": "Sunflowers",
+    "by": "Vincent van Gogh",
+    "year": "1888",
+    "title": "Sunflowers",
+    "w": 160,
+    "h": 200,
+    "n": 45
+   },
+   {
+    "id": "vg-roses",
+    "name": "Roses",
+    "by": "Vincent van Gogh",
+    "year": "1890",
+    "title": "Roses",
+    "w": 150,
+    "h": 189,
+    "n": 45
+   },
+   {
+    "id": "vg-irises",
+    "name": "Irises",
+    "by": "Vincent van Gogh",
+    "year": "1890",
+    "title": "Irises",
+    "w": 200,
+    "h": 159,
+    "n": 46
+   },
+   {
+    "id": "vg-straw",
+    "name": "Straw Hat",
+    "by": "Vincent van Gogh",
+    "year": "1887",
+    "title": "Self-Portrait with a Straw Hat",
+    "w": 150,
+    "h": 189,
+    "n": 53
+   },
+   {
+    "id": "vg-plane",
+    "name": "Plane Trees",
+    "by": "Vincent van Gogh",
+    "year": "1889",
+    "title": "The Large Plane Trees",
+    "w": 200,
+    "h": 160,
+    "n": 69
+   },
+   {
+    "id": "vg-cypress",
+    "name": "Cypresses",
+    "by": "Vincent van Gogh",
+    "year": "1889",
+    "title": "Wheat Field with Cypresses",
+    "w": 200,
+    "h": 152,
+    "n": 70
+   },
+   {
+    "id": "vg-cafe",
+    "name": "Café Terrace",
+    "by": "Vincent van Gogh",
+    "year": "1888",
+    "title": "Café Terrace at Night",
+    "w": 160,
+    "h": 202,
+    "n": 82
+   },
+   {
+    "id": "vg-poplars",
+    "name": "Two Poplars",
+    "by": "Vincent van Gogh",
+    "year": "1889",
+    "title": "Two Poplars in the Alpilles",
+    "w": 150,
+    "h": 201,
+    "n": 84
+   }
+  ]
+ },
+ {
+  "id": "klimt",
+  "name": "Klimt",
+  "long": "Gustav Klimt",
+  "when": "1903 to 1913",
+  "who": "Gustav Klimt",
+  "noun": "painting",
+  "cover": "kl-kiss",
+  "first": false,
+  "paintings": [
+   {
+    "id": "kl-mada",
+    "name": "Mäda",
+    "by": "Gustav Klimt",
+    "year": "1912–13",
+    "title": "Mäda Primavesi",
+    "w": 150,
+    "h": 202,
+    "n": 34
+   },
+   {
+    "id": "kl-knight",
+    "name": "Golden Knight",
+    "by": "Gustav Klimt",
+    "year": "1903",
+    "title": "The Golden Knight",
+    "w": 150,
+    "h": 196,
+    "n": 42
+   },
+   {
+    "id": "kl-adele",
+    "name": "Adele",
+    "by": "Gustav Klimt",
+    "year": "1907",
+    "title": "Portrait of Adele Bloch-Bauer I",
+    "w": 190,
+    "h": 190,
+    "n": 43
+   },
+   {
+    "id": "kl-poppy",
+    "name": "Poppy Field",
+    "by": "Gustav Klimt",
+    "year": "1907",
+    "title": "Poppy Field",
+    "w": 150,
+    "h": 151,
+    "n": 43
+   },
+   {
+    "id": "kl-fritza",
+    "name": "Fritza",
+    "by": "Gustav Klimt",
+    "year": "1906",
+    "title": "Portrait of Fritza Riedler",
+    "w": 150,
+    "h": 172,
+    "n": 46
+   },
+   {
+    "id": "kl-kiss",
+    "name": "The Kiss",
+    "by": "Gustav Klimt",
+    "year": "1907–08",
+    "title": "The Kiss",
+    "w": 190,
+    "h": 190,
+    "n": 53
+   },
+   {
+    "id": "kl-sunflowers",
+    "name": "Sunflowers",
+    "by": "Gustav Klimt",
+    "year": "1906",
+    "title": "Country Garden with Sunflowers",
+    "w": 150,
+    "h": 153,
+    "n": 99
+   },
+   {
+    "id": "kl-kammer",
+    "name": "Attersee",
+    "by": "Gustav Klimt",
+    "year": "1909",
+    "title": "Schloss Kammer on the Attersee II",
+    "w": 150,
+    "h": 151,
+    "n": 105
+   }
+  ]
+ },
+ {
+  "id": "storybook",
+  "name": "Storybook",
+  "long": "Storybook pictures",
+  "when": "1900 to 1908",
+  "who": "Potter, Denslow and Smith",
+  "noun": "picture",
+  "cover": "sb-peter",
+  "first": false,
+  "paintings": [
+   {
+    "id": "sb-nutkin",
+    "name": "Nutkin",
+    "by": "Beatrix Potter",
+    "year": "1903",
+    "title": "The Tale of Squirrel Nutkin",
+    "w": 150,
+    "h": 171,
+    "n": 16
+   },
+   {
+    "id": "sb-reader",
+    "name": "Picture-Books",
+    "by": "Jessie Willcox Smith",
+    "year": "1905",
+    "title": "A Child's Garden of Verses",
+    "w": 150,
+    "h": 223,
+    "n": 30
+   },
+   {
+    "id": "sb-benjamin",
+    "name": "Benjamin Bunny",
+    "by": "Beatrix Potter",
+    "year": "1904",
+    "title": "The Tale of Benjamin Bunny",
+    "w": 150,
+    "h": 162,
+    "n": 33
+   },
+   {
+    "id": "sb-scarecrow",
+    "name": "The Scarecrow",
+    "by": "W. W. Denslow",
+    "year": "1900",
+    "title": "The Wonderful Wizard of Oz",
+    "w": 150,
+    "h": 203,
+    "n": 35
+   },
+   {
+    "id": "sb-oz",
+    "name": "The Cowardly Lion",
+    "by": "W. W. Denslow",
+    "year": "1900",
+    "title": "The Wonderful Wizard of Oz",
+    "w": 150,
+    "h": 208,
+    "n": 38
+   },
+   {
+    "id": "sb-jemima",
+    "name": "Jemima",
+    "by": "Beatrix Potter",
+    "year": "1908",
+    "title": "The Tale of Jemima Puddle-Duck",
+    "w": 200,
+    "h": 187,
+    "n": 40
+   },
+   {
+    "id": "sb-peter",
+    "name": "Peter Rabbit",
+    "by": "Beatrix Potter",
+    "year": "1902",
+    "title": "The Tale of Peter Rabbit",
+    "w": 190,
+    "h": 200,
+    "n": 41
+   },
+   {
+    "id": "sb-lands",
+    "name": "Foreign Lands",
+    "by": "Jessie Willcox Smith",
+    "year": "1905",
+    "title": "A Child's Garden of Verses",
+    "w": 150,
+    "h": 232,
+    "n": 46
+   }
+  ]
+ },
+ {
+  "id": "space",
+  "name": "Space",
+  "long": "Space photographs",
+  "when": "1968 to 2015",
+  "who": "NASA",
+  "noun": "photograph",
+  "cover": "sp-pillars",
+  "first": false,
+  "paintings": [
+   {
+    "id": "sp-earth",
+    "name": "Earthrise",
+    "by": "William Anders, Apollo 8",
+    "year": "1968",
+    "title": "Earthrise",
+    "w": 200,
+    "h": 132,
+    "n": 14
+   },
+   {
+    "id": "sp-marble",
+    "name": "Blue Marble",
+    "by": "Apollo 17 crew",
+    "year": "1972",
+    "title": "The Blue Marble",
+    "w": 200,
+    "h": 200,
+    "n": 36
+   },
+   {
+    "id": "sp-saturn",
+    "name": "Saturn",
+    "by": "NASA, JPL and Cassini",
+    "year": "2012",
+    "title": "Saturn and Titan",
+    "w": 200,
+    "h": 187,
+    "n": 52
+   },
+   {
+    "id": "sp-twinjet",
+    "name": "Twin Jet",
+    "by": "NASA, ESA and Hubble",
+    "year": "2015",
+    "title": "The Twin Jet Nebula",
+    "w": 200,
+    "h": 167,
+    "n": 69
+   },
+   {
+    "id": "sp-helix",
+    "name": "Helix Nebula",
+    "by": "NASA, JPL and Spitzer",
+    "year": "2006",
+    "title": "The Helix Nebula",
+    "w": 150,
+    "h": 168,
+    "n": 72
+   },
+   {
+    "id": "sp-crab",
+    "name": "Crab Nebula",
+    "by": "NASA, ESA and Hubble",
+    "year": "2005",
+    "title": "The Crab Nebula",
+    "w": 200,
+    "h": 200,
+    "n": 85
+   },
+   {
+    "id": "sp-pillars",
+    "name": "Pillars of Creation",
+    "by": "NASA, ESA and Hubble",
+    "year": "2014",
+    "title": "Pillars of Creation",
+    "w": 170,
+    "h": 198,
+    "n": 90
+   },
+   {
+    "id": "sp-mystic",
+    "name": "Mystic Mountain",
+    "by": "NASA, ESA and Hubble",
+    "year": "2010",
+    "title": "Mystic Mountain",
+    "w": 200,
+    "h": 184,
+    "n": 97
+   }
+  ]
+ },
+ {
+  "id": "ink",
+  "name": "Ink & Silver",
+  "long": "Ink and silver",
+  "when": "1513 to 1942",
+  "who": "Dürer, Rembrandt and others",
+  "noun": "picture",
+  "cover": "in-tetons",
+  "first": false,
+  "paintings": [
+   {
+    "id": "in-capitan",
+    "name": "El Capitan",
+    "by": "Carleton Watkins",
+    "year": "1865–66",
+    "title": "El Capitan, Yosemite",
+    "w": 150,
+    "h": 190,
+    "n": 10
+   },
+   {
+    "id": "in-chelly",
+    "name": "Canyon",
+    "by": "Timothy O'Sullivan",
+    "year": "1873",
+    "title": "Head of Cañon de Chelle",
+    "w": 200,
+    "h": 147,
+    "n": 13
+   },
+   {
+    "id": "in-trees",
+    "name": "Three Trees",
+    "by": "Rembrandt",
+    "year": "1643",
+    "title": "The Three Trees",
+    "w": 200,
+    "h": 152,
+    "n": 15
+   },
+   {
+    "id": "in-melen",
+    "name": "Melencolia",
+    "by": "Albrecht Dürer",
+    "year": "1514",
+    "title": "Melencolia I",
+    "w": 150,
+    "h": 192,
+    "n": 15
+   },
+   {
+    "id": "in-knight",
+    "name": "The Knight",
+    "by": "Albrecht Dürer",
+    "year": "1513",
+    "title": "Knight, Death and the Devil",
+    "w": 150,
+    "h": 192,
+    "n": 16
+   },
+   {
+    "id": "in-wave",
+    "name": "Great Wave",
+    "by": "Gustave Le Gray",
+    "year": "1857",
+    "title": "The Great Wave, Sète",
+    "w": 200,
+    "h": 162,
+    "n": 16
+   },
+   {
+    "id": "in-tetons",
+    "name": "The Tetons",
+    "by": "Ansel Adams",
+    "year": "1942",
+    "title": "The Tetons and the Snake River",
+    "w": 200,
+    "h": 160,
+    "n": 24
+   },
+   {
+    "id": "in-rhino",
+    "name": "Rhinoceros",
+    "by": "Albrecht Dürer",
+    "year": "1515",
+    "title": "Rhinoceros",
+    "w": 200,
+    "h": 160,
+    "n": 25
+   }
+  ]
+ },
+ {
+  "id": "nature",
+  "name": "Nature Prints",
+  "long": "Nature prints",
+  "when": "1693 to 1904",
+  "who": "Audubon, Redouté and others",
+  "noun": "print",
+  "cover": "nt-flamingo",
+  "first": false,
+  "paintings": [
+   {
+    "id": "nt-capers",
+    "name": "Capers",
+    "by": "Maria Sibylla Merian",
+    "year": "1693",
+    "title": "Study of Capers, Gorse and a Beetle",
+    "w": 150,
+    "h": 232,
+    "n": 12
+   },
+   {
+    "id": "nt-poppy",
+    "name": "Poppy",
+    "by": "Johanna Helena Herolt",
+    "year": "c. 1700",
+    "title": "A Poppy in Three Stages",
+    "w": 150,
+    "h": 210,
+    "n": 14
+   },
+   {
+    "id": "nt-rose",
+    "name": "Cabbage Rose",
+    "by": "Pierre-Joseph Redouté",
+    "year": "1817–24",
+    "title": "Cabbage Rose",
+    "w": 150,
+    "h": 224,
+    "n": 26
+   },
+   {
+    "id": "nt-warbler",
+    "name": "Warbler",
+    "by": "John James Audubon",
+    "year": "1829",
+    "title": "Bay-breasted Warbler",
+    "w": 150,
+    "h": 232,
+    "n": 29
+   },
+   {
+    "id": "nt-falcons",
+    "name": "Falcons",
+    "by": "John James Audubon",
+    "year": "c. 1827",
+    "title": "Peregrine Falcons",
+    "w": 200,
+    "h": 141,
+    "n": 30
+   },
+   {
+    "id": "nt-lily",
+    "name": "Tiger Lily",
+    "by": "Robert Havell",
+    "year": "1831–32",
+    "title": "Tiger Lily",
+    "w": 150,
+    "h": 223,
+    "n": 33
+   },
+   {
+    "id": "nt-flamingo",
+    "name": "Flamingo",
+    "by": "John James Audubon",
+    "year": "1838",
+    "title": "American Flamingo",
+    "w": 150,
+    "h": 216,
+    "n": 55
+   },
+   {
+    "id": "nt-anemones",
+    "name": "Sea Anemones",
+    "by": "Ernst Haeckel",
+    "year": "1904",
+    "title": "Actiniae",
+    "w": 150,
+    "h": 210,
+    "n": 74
+   }
+  ]
+ },
+ {
+  "id": "oldmasters",
+  "name": "Old Masters",
+  "long": "The Old Masters",
+  "when": "1512 to 1662",
+  "who": "Michelangelo to Vermeer",
+  "noun": "painting",
+  "cover": "om-adam",
+  "first": false,
+  "paintings": [
+   {
+    "id": "om-aristotle",
+    "name": "Aristotle",
+    "by": "Rembrandt",
+    "year": "1653",
+    "title": "Aristotle with a Bust of Homer",
+    "w": 150,
+    "h": 158,
+    "n": 12
+   },
+   {
+    "id": "om-nightwatch",
+    "name": "Night Watch",
+    "by": "Rembrandt",
+    "year": "1642",
+    "title": "The Night Watch",
+    "w": 200,
+    "h": 166,
+    "n": 31
+   },
+   {
+    "id": "om-toledo",
+    "name": "Toledo",
+    "by": "El Greco",
+    "year": "c. 1600",
+    "title": "View of Toledo",
+    "w": 150,
+    "h": 169,
+    "n": 43
+   },
+   {
+    "id": "om-harvest",
+    "name": "Harvesters",
+    "by": "Pieter Bruegel the Elder",
+    "year": "1565",
+    "title": "The Harvesters",
+    "w": 200,
+    "h": 147,
+    "n": 75
+   },
+   {
+    "id": "om-milkmaid",
+    "name": "The Milkmaid",
+    "by": "Johannes Vermeer",
+    "year": "c. 1660",
+    "title": "The Milkmaid",
+    "w": 150,
+    "h": 167,
+    "n": 75
+   },
+   {
+    "id": "om-adam",
+    "name": "Creation of Adam",
+    "by": "Michelangelo",
+    "year": "1508–12",
+    "title": "The Creation of Adam",
+    "w": 200,
+    "h": 108,
+    "n": 79
+   },
+   {
+    "id": "om-babel",
+    "name": "Tower of Babel",
+    "by": "Pieter Bruegel the Elder",
+    "year": "1563",
+    "title": "The Tower of Babel",
+    "w": 200,
+    "h": 148,
+    "n": 82
+   },
+   {
+    "id": "om-pitcher",
+    "name": "Water Pitcher",
+    "by": "Johannes Vermeer",
+    "year": "c. 1662",
+    "title": "Young Woman with a Water Pitcher",
+    "w": 150,
+    "h": 169,
+    "n": 85
+   }
+  ]
+ },
+ {
+  "id": "modern",
+  "name": "Modern Art",
+  "long": "Modern Art",
+  "when": "1909 to 1923",
+  "who": "Kandinsky and Franz Marc",
+  "noun": "painting",
+  "cover": "md-horses",
+  "first": false,
+  "paintings": [
+   {
+    "id": "md-comp8",
+    "name": "Composition VIII",
+    "by": "Wassily Kandinsky",
+    "year": "1923",
+    "title": "Composition VIII",
+    "w": 200,
+    "h": 138,
+    "n": 40
+   },
+   {
+    "id": "md-cannons",
+    "name": "Cannons",
+    "by": "Wassily Kandinsky",
+    "year": "1913",
+    "title": "Improvisation No. 30 (Cannons)",
+    "w": 150,
+    "h": 151,
+    "n": 84
+   },
+   {
+    "id": "md-green",
+    "name": "Green Center",
+    "by": "Wassily Kandinsky",
+    "year": "1913",
+    "title": "Painting with Green Center",
+    "w": 200,
+    "h": 186,
+    "n": 96
+   },
+   {
+    "id": "md-troika",
+    "name": "Troika",
+    "by": "Wassily Kandinsky",
+    "year": "1911",
+    "title": "Painting with Troika",
+    "w": 200,
+    "h": 147,
+    "n": 97
+   },
+   {
+    "id": "md-poplars",
+    "name": "Two Poplars",
+    "by": "Wassily Kandinsky",
+    "year": "1912",
+    "title": "Landscape with Two Poplars",
+    "w": 200,
+    "h": 158,
+    "n": 99
+   },
+   {
+    "id": "md-horses",
+    "name": "Blue Horses",
+    "by": "Franz Marc",
+    "year": "1911",
+    "title": "The Large Blue Horses",
+    "w": 200,
+    "h": 118,
+    "n": 102
+   },
+   {
+    "id": "md-mill",
+    "name": "Bewitched Mill",
+    "by": "Franz Marc",
+    "year": "1913",
+    "title": "The Bewitched Mill",
+    "w": 150,
+    "h": 217,
+    "n": 103
+   },
+   {
+    "id": "md-murnau",
+    "name": "Murnau",
+    "by": "Wassily Kandinsky",
+    "year": "1909",
+    "title": "Houses at Murnau",
+    "w": 200,
+    "h": 154,
+    "n": 108
+   }
+  ]
+ }
+]

@@ -16,6 +16,7 @@ import { mixSound, musicStart, musicStop, setSfx, sfx, unlock as soundOn } from 
 import { TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
+import { hallPicture } from './hallpics.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -88,7 +89,7 @@ function ptMend(pt) {
 // perfect: mixes of 95% or better; exact: those of 100%.
 // The hall (src/hall.js): at (when the visitors' drops were last collected: what has come in since is owed), wing (the
 // exhibit's room last looked at), n and got (the notes collected and their drops, for the hidden stats).
-const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0 });
+const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0 });   // v3: visits to the 3D hall (its hint shows on the first few)
 const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall() });
 function load() {
   try {
@@ -537,19 +538,57 @@ let hallPick = null;                               // the painting up close
 let hallNote = null;                               // the visitors' note to show: { people, drops }
 const NOTE_ON = ['home', 'gallery', 'exhibit', 'hall'];        // never over a painting under way
 const hallWings = () => EXHIBITS.filter(x => exhibitOpen(x, S.pt.done));
+// A finished painting's share card, made ready before the tap (the share sheet needs the tap itself).
+function hallShare(p, d) {
+  const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
+  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
+}
 function hallHtml() {
+  if (h3On()) return `<div class="scr hall h3"><div class="h3chip">${walletChip()}</div></div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
   const p = hallPick && paintingOf(hallPick), d = p && S.pt.done[p.id];
   const top = `<div class="top">${backBtn(d ? 'hallback' : 'gallery')}<div class="lvl"><b>Your hall</b></div>${walletChip()}</div>`;
   if (d) {
-    const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
-    prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
+    hallShare(p, d);
     return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
   }
   const chips = wings.length > 1 ? `<div class="hwings scroll">${wings.map(w => `<button class="hwing${w === x ? ' on' : ''}" data-act="hallwing" data-v="${w.id}">${w.name}</button>`).join('')}</div>` : '';
   return `<div class="scr hall">${top}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done)}</div></div>${chips}</div>`;
+}
+// The 3D walk-through (src/hall3d.js, built from hall3d/ with `npm run build` there): loaded the first time the hall opens,
+// it lies under #app, which goes see-through over it. Where there is no WebGL (or it fails to load) the flat hall stays.
+let h3 = null, h3Load = null, h3Shown = false, h3Gl = null;
+function h3On() {
+  if (h3Gl === null) { try { const c = document.createElement('canvas'); h3Gl = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { h3Gl = false; } }
+  return h3Gl;
+}
+function h3Opts() {
+  return {
+    exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: (S.hall.v3 || 0) <= 3,
+    leave: () => { haptic('tap'); go('gallery'); },
+    paint: id => { haptic('tap'); ptOpen(id); },
+    repaint: id => { haptic('tap'); ptOpen(id, true); },
+    quick: id => { const p = id && paintingOf(id), d = p && S.pt.done[id]; hallPick = d ? id : null; if (d) hallShare(p, d); },
+    share: async id => {
+      if (S.screen !== 'hall' || hallPick !== id) return; haptic('tap');
+      const r = await shareNow();
+      if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
+    }
+  };
+}
+function h3Sync() {
+  const want = S.screen === 'hall' && h3On();
+  if (!want) { if (h3 && h3Shown) { h3.closeHall(); h3Shown = false; } document.body.classList.remove('h3on'); return; }
+  document.body.classList.add('h3on');
+  if (!h3) {
+    if (!h3Load) h3Load = import('./hall3d.js').then(m => { h3 = m; }, () => { h3Gl = false; }).then(() => { h3Load = null; if (S.screen === 'hall') render(); });
+    return;
+  }
+  if (!h3Shown) { S.hall.v3 = (S.hall.v3 || 0) + 1; save(); }
+  try { h3.openHall(h3Opts()); h3Shown = true; }
+  catch (e) { try { h3.closeHall(); } catch (e2) { /* no matter */ } h3Shown = false; h3Gl = false; document.body.classList.remove('h3on'); render(); }
 }
 // The visitors' note: owed once the game has been shut `away` ms or longer and they have left a drop or more.
 function hallCheck(away) {
@@ -767,6 +806,7 @@ function render(opts = {}) {
   if (opts.added) squirt(opts.added);
   if (opts.anim) countUp();
   clocks();
+  h3Sync();
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();

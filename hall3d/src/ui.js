@@ -1,0 +1,308 @@
+// The hall's buttons and cards, in the game's own Print Shop look: parchment, navy ink, Titan One and Karla.
+// They sit over the hall and never draw any of it. Everything they show is read from the plan and the visitor's place.
+// Every class is prefixed h3- (C below) so the game's own stylesheet never reaches in.
+import { K, TIERS, at } from './plan.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const STONE = '#e6dcc4';
+const FRAME_INK = ['#2b2623', '#8a5a2c', '#c3c7cd', '#d9a520'];      // plain, wood, silver, gold: for the small marks only
+const AH = K.archW / 2;
+const C = s => String(s).split(/\s+/).filter(Boolean).map(t => 'h3-' + t).join(' ');
+
+function el(tag, cls, ...kids) {
+  const e = document.createElement(tag);
+  if (cls) e.className = C(cls);
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+function button(cls, label, ...kids) {
+  const b = el('button', cls, ...kids);
+  b.type = 'button';
+  if (label) b.setAttribute('aria-label', label);
+  return b;
+}
+function svg(tag, attrs) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, k === 'class' ? C(attrs[k]) : attrs[k]);
+  return e;
+}
+const IC = {
+  back: ['M15 5l-7 7 7 7'], next: ['M9 5l7 7-7 7'], close: ['M6 6l12 12M18 6L6 18'], more: ['M7 14.5l5-5 5 5'],
+  map: ['M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5l-6-2z', 'M9 4.5v13M15 6.5v13'],
+  sndOn: ['M4 9.5v5h3.2l4.8 4v-13l-4.8 4H4z', 'M15.6 9.2a4 4 0 010 5.6M18.2 6.6a7.6 7.6 0 010 10.8'],
+  sndOff: ['M4 9.5v5h3.2l4.8 4v-13l-4.8 4H4z', 'M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.8'],
+  stepBack: ['M12 5v14M6 13l6 6 6-6'],
+  turn: ['M7 19.5v-9a5 5 0 0110 0V17', 'M13.2 13.4L17 17.2l3.8-3.8'],
+  arch: ['M6.5 20V11a5.5 5.5 0 0111 0v9']
+};
+function icon(name, cls) {
+  const s = svg('svg', { viewBox: '0 0 24 24', class: 'ic' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
+  for (const d of IC[name]) s.append(svg('path', { d }));
+  return s;
+}
+const roomLine = x => (x.first ? x.when : x.who || x.when) || '';
+const picLine = it => (it.d ? (it.p.by ? 'Inspired by ' + it.p.by : 'Painted by you') : 'Not painted yet');
+const dateOf = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const coarse = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return true; } };
+
+export class UI {
+  // app: { nav, sound, plan, thumb(item) -> canvas or null, leave(), paint(id), repaint(id), share(id), quick(id or null) }
+  constructor(root, app) {
+    this.root = root; this.app = app; this.plan = null; this.ctx = null;
+    this.open = ''; this.quick = null; this.hintOn = false; this.tt = 0; this.ht = 0; this.capKey = '';
+    this.make();
+  }
+
+  make() {
+    const { nav } = this.app, tick = () => this.app.sound.tick();
+    const on = (b, f, quiet) => { b.addEventListener('click', e => { e.stopPropagation(); if (!quiet) tick(); f(e); }); return b; };
+    this.veil = el('div', 'veil');
+
+    // the top: the way back and where you are (the game's own chip sits at the right)
+    this.backBtn = on(button('ib', 'Back', icon('back')), () => this.goBack());
+    this.placeDot = el('i', 'dot'); this.placeName = el('b', '', 'Your hall');
+    this.place = on(button('place', 'Rooms', this.placeDot, this.placeName), () => this.show('rooms'));
+    this.top = el('div', 'top', this.backBtn, this.place, el('span', 'grow'));
+
+    this.toastEl = el('div', 'toast'); this.toastEl.setAttribute('role', 'status');
+    this.hint = el('div', 'hint', 'Drag to look around. ' + (coarse() ? 'Tap' : 'Click') + ' where you want to go.');
+
+    // the foot: what is in front of you, and the three ways to move without pointing
+    this.capTitle = el('b'); this.capSub = el('small');
+    this.capMore = icon('more', 'more');
+    this.capMid = on(button('mid', '', el('span', 'txt', this.capTitle, this.capSub), this.capMore), () => this.capTap());
+    this.capGo = on(button('go', '', 'Go in'), () => { const b = this.ctx && this.ctx.bay; if (b && b.wing) nav.toRoom(b.wing.id); });
+    this.capPrev = on(button('arrow', 'Previous', icon('back')), () => this.capStep(-1));
+    this.capNext = on(button('arrow', 'Next', icon('next')), () => this.capStep(1));
+    this.cap = el('div', 'cap', this.capPrev, this.capMid, this.capGo, this.capNext);
+    this.padBack = on(button('pad', '', icon('stepBack'), el('span', '', 'Step back')), () => nav.stepBack(), true);
+    this.padMap = on(button('pad', '', icon('map'), el('span', '', 'Rooms')), () => this.show('rooms'));
+    this.padTurn = on(button('pad', '', icon('turn'), el('span', '', 'Turn around')), () => nav.turn(Math.PI), true);
+    this.foot = el('div', 'foot', this.cap, el('div', 'pads', this.padBack, this.padMap, this.padTurn));
+
+    // a picture's card
+    this.qBody = el('div', 'qbody');
+    this.qv = el('div', 'quick', on(button('x', 'Close', icon('close')), () => this.closeQuick()), this.qBody);
+
+    // the sheets
+    this.scrim = el('div', 'scrim');
+    this.scrim.addEventListener('click', () => { if (this.open) this.hide(); });
+    const sheet = (cls, title) => {
+      const body = el('div', 'body'), x = on(button('x', 'Close', icon('close')), () => this.hide());
+      const s = el('div', 'sheet ' + cls, el('header', '', el('h2', '', title), x), body);
+      s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', title);
+      return { s, body, x };
+    };
+    this.rooms = sheet('rooms', 'Rooms');
+
+    this.root.append(this.veil, this.top, this.toastEl, this.hint, this.foot, this.qv, this.scrim, this.rooms.s);
+  }
+
+  // ---- small things ----
+  setPlan(plan) { this.plan = plan; this.capKey = ''; if (this.quick) this.closeQuick(false); }
+  toast(text) {
+    const t = this.toastEl;
+    t.textContent = text; t.classList.add(C('on'));
+    clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove(C('on')), 2000);
+  }
+  fade(on) { this.veil.classList.toggle(C('on'), !!on); }
+  used(what) { if (what === 'walk' && this.hintOn) this.hintStop(); }
+  hintStart() {
+    this.hintOn = true; this.hint.classList.add(C('on'));
+    clearTimeout(this.ht); this.ht = setTimeout(() => this.hintStop(), 12000);
+  }
+  hintStop() { this.hintOn = false; this.hint.classList.remove(C('on')); clearTimeout(this.ht); }
+  // everything put away, as the hall is shown or hidden
+  reset() {
+    if (this.quick) this.closeQuick(false);
+    if (this.open) { this[this.open].s.classList.remove(C('on')); this.scrim.classList.remove(C('on')); this.top.inert = this.foot.inert = false; this.open = ''; }
+    this.hintStop(); this.fade(false);
+    this.toastEl.classList.remove(C('on'));
+    this.app.nav.locked = false;
+  }
+  goBack() {
+    const c = this.ctx;
+    if (this.quick) { this.closeQuick(); return; }
+    if (c && c.wing) this.app.nav.toHall();
+    else this.app.leave();
+  }
+  // how much of the screen the bars cover, so a picture is framed in what is left
+  layout() {
+    const low = this.quick ? this.qv : this.foot, cs = getComputedStyle(low);
+    const top = this.top.offsetTop + this.top.offsetHeight + 8;
+    const bottom = low.offsetHeight + (parseFloat(cs.bottom) || 0) + 8;
+    this.app.nav.inset = { top, bottom };
+  }
+
+  // ---- where the visitor is ----
+  setCtx(c) {
+    this.ctx = c;
+    const w = c.wing;
+    this.placeName.textContent = w ? w.x.name : 'Your hall';
+    this.placeDot.style.background = w ? w.color : STONE;
+    this.backBtn.setAttribute('aria-label', w ? 'Back to the hall' : 'Back to the Gallery');
+    this.padBack.classList.toggle(C('off'), !c.canBack);
+    this.padBack.setAttribute('aria-disabled', c.canBack ? 'false' : 'true');
+    this.caption(c);
+    if (this.quick && !c.walking && c.item !== this.quick) this.closeQuick(false);
+  }
+  caption(c) {
+    let mode = 'hall', title = 'Your hall', sub = '';
+    if (c.item) { mode = 'pic'; title = c.item.p.name; sub = picLine(c.item); }
+    else if (c.wing) { mode = 'room'; title = c.wing.x.name; sub = roomLine(c.wing.x); }
+    else if (c.walking) { this.cap.classList.add(C('moving')); return; }
+    else if (c.bay && c.bay.kind === 'wing') { mode = 'arch'; title = c.bay.wing.x.name; sub = roomLine(c.bay.wing.x); }
+    else if (c.bay && c.bay.kind === 'rope') { mode = 'note'; title = 'Coming soon'; }
+    else if (c.bay && c.bay.kind === 'entry') { mode = 'note'; title = 'Way out'; sub = 'Back to the Gallery'; }
+    this.cap.classList.remove(C('moving'));
+    const key = mode + '|' + title + '|' + sub;
+    if (key === this.capKey) return;
+    this.capKey = key;
+    this.cap.dataset.mode = mode;
+    this.capTitle.textContent = title; this.capSub.textContent = sub;
+    this.capSub.hidden = !sub;
+    const pics = mode === 'pic' || mode === 'room';
+    this.capPrev.setAttribute('aria-label', pics ? 'The picture before' : 'Turn to the arch on the left');
+    this.capNext.setAttribute('aria-label', pics ? 'The next picture' : 'Turn to the arch on the right');
+    this.capMid.setAttribute('aria-label', mode === 'pic' ? 'About ' + title : mode === 'arch' ? 'Go in to ' + title : title);
+  }
+  capTap() {
+    const c = this.ctx;
+    if (!c) return;
+    if (c.item) this.openQuick(c.item);
+    else if (!c.wing && c.bay && c.bay.wing) this.app.nav.toRoom(c.bay.wing.id);
+  }
+  capStep(dir) {
+    const c = this.ctx, nav = this.app.nav;
+    if (c && (c.wing || c.item || (nav.walk && nav.walk.item))) nav.tourStep(dir);
+    else nav.faceBay(-dir);
+  }
+
+  // ---- a picture's card ----
+  openQuick(it) {
+    if (!it) return;
+    const p = it.p, b = this.qBody, tiers = el('div', 'tiers');
+    b.replaceChildren(el('h2', '', p.name));
+    if (it.d) {
+      if (p.by) b.append(el('p', '', 'Inspired by ' + p.by + (p.year ? ', ' + String(p.year).replace(/^c\.\s*/, '') : '')));
+      b.append(el('p', 'you', 'Painted by you · ' + dateOf(it.d.at)));
+      TIERS.forEach(([, score, name], i) => {
+        const dot = el('i'); dot.style.background = FRAME_INK[i + 1];
+        tiers.append(el('span', 'tier' + (it.stars === i + 1 ? ' on' : ''), dot, name + ' ' + score + '%'));
+      });
+      const again = button('btn', '', 'Repaint'), share = button('btn gold', '', 'Share');
+      again.addEventListener('click', e => { e.stopPropagation(); this.app.repaint(it.src); });
+      share.addEventListener('click', e => { e.stopPropagation(); this.app.share(it.src); });   // in the tap itself: the share sheet needs it
+      b.append(tiers, el('div', 'row', again, share));
+    } else {
+      const paint = button('btn gold', '', 'Paint it');
+      paint.addEventListener('click', e => { e.stopPropagation(); this.app.paint(it.src); });
+      b.append(el('p', '', 'Not painted yet'), el('div', 'row', paint));
+    }
+    this.quick = it;
+    this.app.quick(it.src);
+    this.qv.classList.add(C('on')); this.foot.classList.add(C('away'));
+    this.hintStop();
+    this.layout();
+    this.app.nav.toItem(it);
+  }
+  closeQuick(aim = true) {
+    const it = this.quick;
+    if (!it) return;
+    this.quick = null;
+    this.app.quick(null);
+    this.qv.classList.remove(C('on')); this.foot.classList.remove(C('away'));
+    this.layout();
+    const nav = this.app.nav;
+    if (aim && !nav.walk && nav.ctx.item === it) nav.toItem(it);
+  }
+  // a tap on the hall itself: with a card up, it only puts the card away
+  tapped() {
+    if (this.quick) { this.closeQuick(); return true; }
+    return false;
+  }
+
+  // ---- sheets ----
+  show(name) {
+    if (this.quick) this.closeQuick(false);
+    if (this.open) this[this.open].s.classList.remove(C('on'));
+    this.fillRooms();
+    this.open = name;
+    this.scrim.classList.add(C('on')); this[name].s.classList.add(C('on'));
+    this[name].body.scrollTop = 0;
+    this.top.inert = this.foot.inert = true;
+    this.app.nav.locked = true;
+    this.hintStop();
+    try { this[name].x.focus({ preventScroll: true }); } catch (e) { /* no matter */ }
+  }
+  hide() {
+    if (!this.open) return;
+    const was = this[this.open];
+    was.s.classList.remove(C('on')); this.scrim.classList.remove(C('on'));
+    this.top.inert = this.foot.inert = false;
+    this.open = '';
+    this.app.nav.locked = false;
+  }
+  key(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return false;
+    if (e.key === 'Escape') { if (this.open) { this.hide(); return true; } if (this.quick) { this.closeQuick(); return true; } this.goBack(); return true; }
+    if (e.key === 'm' || e.key === 'M') { if (this.open === 'rooms') this.hide(); else if (!this.open) this.show('rooms'); return true; }
+    return false;
+  }
+
+  // the rooms: a plan of the hall drawn from its layout, and a list
+  fillRooms() {
+    const p = this.plan, c = this.ctx || {}, nav = this.app.nav, here = c.wing ? c.wing.id : 'hall';
+    const go = f => () => { this.app.sound.tick(); this.hide(); f(); };
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const pts = (psi, list) => list.map(([lx, d]) => {
+      const q = at(psi, lx, 0, d);
+      x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[2]); z1 = Math.max(z1, q[2]);
+      return q[0].toFixed(2) + ',' + q[2].toFixed(2);
+    }).join(' ');
+    const map = svg('svg', { class: 'map', role: 'img', 'aria-label': 'A plan of your hall' });
+    const add = (points, cls, fill, f, label) => {
+      const g = svg('polygon', { points, class: cls });
+      if (fill) g.style.fill = fill;
+      if (f) { g.addEventListener('click', f); g.setAttribute('role', 'button'); g.setAttribute('aria-label', label); }
+      map.append(g);
+      return g;
+    };
+    const stub = deep => [[-AH, p.R - 0.3], [-AH, deep], [AH, deep], [AH, p.R - 0.3]];
+    add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', () => this.toast('Coming soon'), 'Coming soon');
+    add(pts(p.entry.psi, stub(p.R + K.vest)), 'stone', STONE);
+    for (const w of p.wings) {
+      const shape = [[-AH, p.R - 0.3], [-AH, w.r0], [-w.hw, w.r0], [-w.hw, w.r1], [w.hw, w.r1], [w.hw, w.r0], [AH, w.r0], [AH, p.R - 0.3]];
+      add(pts(w.psi, shape), 'room' + (here === w.id ? ' here' : ''), w.color, go(() => nav.toRoom(w.id)), w.x.name);
+    }
+    const ring = [];
+    for (let k = 0; k < p.N; k++) { const a = (k + 0.5) * p.step; ring.push((-Math.sin(a) * p.Rc).toFixed(2) + ',' + (-Math.cos(a) * p.Rc).toFixed(2)); }
+    add(ring.join(' '), 'stone' + (here === 'hall' ? ' here' : ''), STONE, go(() => nav.toView()), 'Your hall');
+    // the visitor: a dot, and the way they are looking
+    const span = Math.max(x1 - x0, z1 - z0), r = Math.max(0.5, span * 0.019), reach = Math.max(2.2, span * 0.085), a = nav.yaw;
+    const ray = t => (nav.x - Math.sin(a + t) * reach).toFixed(2) + ',' + (nav.z - Math.cos(a + t) * reach).toFixed(2);
+    map.append(svg('polygon', { points: nav.x.toFixed(2) + ',' + nav.z.toFixed(2) + ' ' + ray(0.42) + ' ' + ray(-0.42), class: 'cone' }));
+    map.append(svg('circle', { cx: nav.x.toFixed(2), cy: nav.z.toFixed(2), r: r.toFixed(2), class: 'me' }));
+    const m = span * 0.045 + 0.6;
+    map.setAttribute('viewBox', [x0 - m, z0 - m, x1 - x0 + 2 * m, z1 - z0 + 2 * m].map(v => v.toFixed(2)).join(' '));
+
+    const row = (cls, tile, name, line, f, mark) => {
+      const b = button('rrow ' + cls, '', tile, el('span', 't', el('b', '', name), line ? el('small', '', line) : null), mark ? el('span', 'pill', 'You are here') : null);
+      if (f) b.addEventListener('click', f); else b.setAttribute('aria-disabled', 'true');
+      return b;
+    };
+    const list = el('div', 'rlist');
+    const hallTile = el('span', 'tile', icon('arch')); hallTile.style.background = STONE;
+    list.append(row(here === 'hall' ? 'here' : '', hallTile, 'Your hall', '', go(() => nav.toView()), here === 'hall'));
+    for (const w of p.wings) {
+      const tile = el('span', 'tile'), h = w.hero;
+      tile.style.background = w.color;
+      const shot = h && h.d ? this.app.thumb(h) : null;
+      if (shot) { shot.className = C('cover'); shot.style.outlineColor = FRAME_INK[Math.max(0, h.stars)]; tile.append(shot); }
+      else tile.append(el('i', 'cover'));
+      list.append(row(here === w.id ? 'here' : '', tile, w.x.name, roomLine(w.x), go(() => nav.toRoom(w.id)), here === w.id));
+    }
+    list.append(row('soon', el('span', 'tile blank'), 'Coming soon', '', null, false));
+    this.rooms.body.replaceChildren(map, list);
+  }
+}
