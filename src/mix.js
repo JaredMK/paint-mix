@@ -11,7 +11,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
@@ -49,6 +49,17 @@ export const PM_PAINT = {
   // Modern Art: cobalt violet, the first true violet paint (1859), a favourite of the Fauves and Kandinsky. The base
   // five reach only 76% of it.
   C: { name: 'Cobalt violet', c: [142, 62, 160], s: 10 },
+  // Each room's own period paints (Dec 2026). None is mixable from the starting five at 95% or better.
+  R: { name: 'Vermilion', c: [240, 58, 28], s: 10 },       // mercury red: Old Masters, Impressionists, Klimt, posters
+  H: { name: 'Chrome yellow', c: [252, 196, 20], s: 16 },  // the 1800s' new deep yellow: Monet's and Van Gogh's
+  M: { name: 'Carmine', c: [190, 30, 70], s: 10 },         // the cochineal crimson lake of watercolourists and Renoir
+  E: { name: 'Cerulean', c: [40, 130, 190], s: 10 },       // the Impressionists' sky blue (1860s)
+  Z: { name: 'Viridian', c: [20, 110, 96], s: 9 },         // cool chromium green, 1860s on
+  A: { name: 'Silver leaf', c: [196, 200, 206], s: 14 },   // Klimt laid silver beside his gold
+  O: { name: 'Olive tint', c: [150, 150, 96], s: 12 },     // the grey-green tint ink of Paris posters
+  X: { name: 'Gamboge', c: [240, 184, 24], s: 15 },        // the watercolour box's yellow resin
+  J: { name: 'Indian yellow', c: [236, 162, 26], s: 13 },  // the hand-colourists' glowing yellow
+  T: { name: 'Burnt sienna', c: [164, 74, 30], s: 10 },    // roasted earth, for feathers, rock and shell
 };
 const ksOf = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
 const KS = {}; for (const k of PM_ALL) KS[k] = PM_PAINT[k].c.map(ksOf);

@@ -5,10 +5,10 @@ import { SB_PETER } from './real-sb-peter.js';
 
 export const STORYBOOK = {
   id: 'storybook', name: "Storybook", long: "Storybook pictures", when: '1900 to 1902', who: "Denslow and Beatrix Potter", noun: 'picture',
-  cover: 'sb-peter', keys: ["e", "y", "r", "p", "k", "o"], after: null,
+  cover: 'sb-peter', keys: ["e", "X", "M", "p", "k"], after: null,
   card: {
-    say: "The first pictures from two books every child knows, in ink and watercolour.",
-    pots: {"e": "Paper cream", "y": "Yellow", "r": "Red", "p": "Prussian blue", "k": "Black", "o": "Ochre"},
+    say: "Pen lines filled with a small box of watercolours. New on the shelf: <b>gamboge</b>, a yellow made from tree resin.",
+    pots: {"e": "Paper", "X": "Gamboge", "M": "Carmine", "p": "Prussian blue", "k": "Black ink"},
     foot: "Watercolour is thin. Lots of paper, a little paint.",
   },
   // Fewest colours first.

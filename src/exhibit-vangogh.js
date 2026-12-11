@@ -5,10 +5,10 @@ import { VG_CAFE } from './real-vg-cafe.js';
 
 export const VANGOGH = {
   id: 'vangogh', name: "Van Gogh", long: "Vincent van Gogh", when: '1888', who: "Vincent van Gogh", noun: 'painting',
-  cover: 'vg-sunflowers', keys: ["y", "o", "r", "g", "b", "p", "w"], after: null,
+  cover: 'vg-sunflowers', keys: ["H", "o", "M", "g", "p", "w"], after: null,
   card: {
-    say: "Arles, 1888. Fresh tubes of bright paint and no black at all.",
-    pots: {"y": "Chrome yellow", "o": "Ochre", "r": "Red", "g": "Emerald", "b": "Cobalt blue", "p": "Prussian blue", "w": "Lead white"},
+    say: "Arles, 1888. Fresh tubes of chrome yellow, and no black at all.",
+    pots: {"H": "Chrome yellow", "o": "Ochre", "M": "Carmine", "g": "Emerald", "p": "Prussian blue", "w": "Zinc white"},
     foot: "His darks are deep blues, never black.",
   },
   // Fewest colours first.

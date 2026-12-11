@@ -5,10 +5,10 @@ import { NT_ANEMONES } from './real-nt-anemones.js';
 
 export const NATURE = {
   id: 'nature', name: "Nature Prints", long: "Nature prints", when: '1838 and 1904', who: "Audubon and Haeckel", noun: 'print',
-  cover: 'nt-flamingo', keys: ["e", "r", "y", "k", "o"], after: null,
+  cover: 'nt-flamingo', keys: ["e", "M", "J", "T", "k"], after: null,
   card: {
-    say: "Birds and sea life drawn from life, printed and coloured by hand.",
-    pots: {"e": "Paper cream", "r": "Red", "y": "Yellow", "k": "Black", "o": "Ochre"},
+    say: "Birds and sea life drawn from life, printed, then coloured by hand. New on the shelf: <b>Indian yellow</b> and <b>burnt sienna</b>.",
+    pots: {"e": "Paper cream", "M": "Carmine", "J": "Indian yellow", "T": "Burnt sienna", "k": "Lamp black"},
     foot: "Nature is full of soft, dusty colours.",
   },
   // Fewest colours first.
