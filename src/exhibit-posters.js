@@ -5,10 +5,10 @@ import { PS_GOULUE } from './real-ps-goulue.js';
 
 export const POSTERS = {
   id: 'posters', name: "Poster Art", long: "Paris posters", when: '1891 to 1897', who: "Toulouse-Lautrec and Mucha", noun: 'poster',
-  cover: 'ps-goulue', keys: ["e", "k", "r", "y", "o", "b"], after: null,
+  cover: 'ps-goulue', keys: ["e", "k", "r", "y", "o"], after: null,
   card: {
     say: "Printed in a few flat inks on cream paper, then pasted all over Paris.",
-    pots: {"e": "Paper cream", "k": "Black", "r": "Red", "y": "Yellow", "o": "Ochre", "b": "Blue"},
+    pots: {"e": "Paper cream", "k": "Black", "r": "Red", "y": "Yellow", "o": "Ochre"},
     foot: "Flat colour, bold shapes. Few mixes, done well.",
   },
   // Fewest colours first.
