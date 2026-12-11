@@ -7,7 +7,7 @@
 //
 // Everything passes a gentle room (a short made-up reverb) and a limiter, so no sound is ever sharp or loud.
 import { prefs } from './prefs.js';
-import { TRACKS } from './music.js';
+import { HALL_TRACKS, TRACKS } from './music.js';
 
 try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* the silent switch is the phone's own */ }
 
@@ -146,19 +146,30 @@ export function mixSound(seq, T, swirlMs, drop) {
 // ── Music ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The tracks one after another in a shuffled order, each faded in and out, a short rest between. A track is decoded
 // only when its turn comes, and the one before is let go, so no more than one is ever held in memory.
-const music = { on: false, src: null, gain: null, order: [], i: 0, timer: null, gen: 0 };
+const music = { on: false, src: null, gain: null, order: [], i: 0, timer: null, gen: 0, scene: 'main', list: TRACKS };
 const FADE = 2.5, REST = 2500;
-function shuffle() { const a = TRACKS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const LISTS = { main: TRACKS, hall: HALL_TRACKS };
+function shuffle(list) { const a = list.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function musicStart() {
-  if (!build() || !TRACKS.length) return;
+  if (!build() || !LISTS[music.scene].length) return;
   music.on = true; const gen = ++music.gen;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   next(gen);
 }
+// Which music the screen wants: 'hall' in the gallery's hall, 'main' everywhere else. A change fades the track that is
+// playing out and starts the other list from a fresh shuffle, so walking in brings the hall's music at once.
+export function musicScene(scene) {
+  if (!LISTS[scene] || scene === music.scene) return;
+  music.scene = scene;
+  if (!music.on) return;
+  fadeOut(1.2); musicStart();
+}
 async function next(gen) {
   if (gen !== music.gen) return;
-  if (music.i >= music.order.length) { music.order = shuffle(); music.i = 0; }
-  const tr = TRACKS[music.order[music.i++]];
+  const list = LISTS[music.scene];
+  if (music.list !== list) { music.list = list; music.order = []; music.i = 0; }
+  if (music.i >= music.order.length) { music.order = shuffle(list); music.i = 0; }
+  const tr = list[music.order[music.i++]];
   let buf = null;
   try {
     const res = await fetch(tr.file);
@@ -174,12 +185,14 @@ async function next(gen) {
   music.src = s; music.gain = g;
   s.onended = () => { if (music.src === s) { music.src = null; music.gain = null; } if (gen === music.gen) music.timer = setTimeout(() => next(gen), REST); };
 }
-// Music off: a quick fade, then the track is stopped and let go.
-export function musicStop() {
-  music.on = false; music.gen++; clearTimeout(music.timer);
+// The track playing fades out over `sec` and is let go.
+function fadeOut(sec) {
+  clearTimeout(music.timer);
   const s = music.src, g = music.gain; music.src = null; music.gain = null;
   if (!s || !ctx) return;
-  try { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); s.stop(t + 0.65); } catch (e) { /* gone already */ }
+  try { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + sec); s.stop(t + sec + 0.05); } catch (e) { /* gone already */ }
 }
+// Music off: a quick fade, then the track is stopped and let go.
+export function musicStop() { music.on = false; music.gen++; fadeOut(0.6); }
 export function setSfx(on) { if (fxBus) fxBus.gain.value = on ? FX_VOL : 0; }
 export const musicPlaying = () => music.on;

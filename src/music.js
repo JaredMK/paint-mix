@@ -7,3 +7,10 @@ export const TRACKS = [
   { file: 'assets/music/first-snow.mp3', name: 'First Snow', by: 'Holizna' },
   { file: 'assets/music/snow-drift.mp3', name: 'Snow Drift', by: 'Holizna' },
 ];
+
+// The gallery's own music, played only while the player is in their hall: grand, uplifting orchestral pieces, also CC0.
+export const HALL_TRACKS = [
+  { file: 'assets/music/hall-fantasy.mp3', name: 'Fantasy Orchestral Theme', by: 'Joth' },
+  { file: 'assets/music/hall-hope.mp3', name: 'The Hope', by: 'TAD' },
+  { file: 'assets/music/hall-legend.mp3', name: 'A Legend Will Rise', by: 'CodeM' },
+];

@@ -577,3 +577,8 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .tog.on::after { left: 27px; background: var(--panel); box-shadow: 0 0 0 2.5px var(--ink); }
 .settings .credits { margin: auto 0 4px; text-align: center; font: 700 13px/1.4 var(--font-text); color: var(--muted); }
 .unl .pingme { width: 100%; margin-top: 2px; }
+
+/* The first painting's card: "Wow! Nice painting!", into the gallery. Just finished, it waits for the score to land. */
+.unl.hgift.late, .unl.hgift.late .unlcard { animation-delay: 1.7s; }
+.unl.hgift.late .unlpic { animation-delay: 1.85s; }
+.unl.hgift .unlpic { width: 170px; }

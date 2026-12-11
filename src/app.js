@@ -12,8 +12,8 @@ import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEar
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
-import { mixSound, musicStart, musicStop, setSfx, sfx, unlock as soundOn } from './sound.js';
-import { TRACKS } from './music.js';
+import { mixSound, musicScene, musicStart, musicStop, setSfx, sfx, unlock as soundOn } from './sound.js';
+import { HALL_TRACKS, TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
@@ -90,7 +90,7 @@ function ptMend(pt) {
 // The hall (src/hall.js): at (when the visitors' drops were last collected: what has come in since is owed), wing (the
 // exhibit's room last looked at), n and got (the notes collected and their drops, for the hidden stats).
 const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0 });   // v3: visits to the 3D hall (its hint shows on the first few)
-const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall() });
+const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall(), hallGift: false });
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(saveKey(KEY)));
@@ -342,7 +342,7 @@ const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Sett
 let notifDenied = false;
 function settingsHtml() {
   const row = (k, name, on, note = '') => `<button class="setrow" data-act="pref" data-v="${k}" role="switch" aria-checked="${on}"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span><i class="tog${on ? ' on' : ''}"></i></button>`;
-  const by = {}; TRACKS.forEach(t => { (by[t.by] = by[t.by] || []).push(t.name); });
+  const by = {}; TRACKS.concat(HALL_TRACKS).forEach(t => { (by[t.by] = by[t.by] || []).push(t.name); });
   const credit = Object.keys(by).map(b => `${by[b].join(' and ')} by ${b}`).join(', ');
   return `<div class="scr settings"><div class="top"><button class="back" data-act="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2><span></span></div>
     <div class="setlist">
@@ -679,7 +679,18 @@ function doneHtml(anim) {
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
     <div class="dpair"><figure class="frame ${FRAMES[st]}">${yours}<figcaption>Yours</figcaption></figure><figure class="frame plain">${orig}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
-    <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
+    <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>${S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
+}
+// The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
+// player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
+function hallGiftHtml(p, cols, anim) {
+  return `<div class="unl hgift${anim ? ' late' : ''}" role="dialog" aria-label="Your gallery"><div class="unlcard">
+    <p class="unlh">Wow!</p>
+    <div class="unlpic">${paintingSvg(p, cols, { cls: 'thumb', label: p.name })}</div>
+    <p class="unlname">Nice painting!</p>
+    <p class="unlsay">Hang it in your gallery and people will come to see it.</p>
+    <button class="big pmgo next" data-act="hallgo">Go to gallery ›</button>
+  </div></div>`;
 }
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
 // { x } an open exhibit with something left to paint (the ones this room opens first); else nothing.
@@ -807,6 +818,7 @@ function render(opts = {}) {
   if (opts.anim) countUp();
   clocks();
   h3Sync();
+  musicScene(S.screen === 'hall' ? 'hall' : 'main');             // the hall has its own music; everywhere else the usual
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
@@ -952,7 +964,7 @@ function ptNext() {
   const fin = { cols: r.cols, pcts: r.pcts, avg, pts: r.pts, at: Date.now(), n: (d ? d.n : 0) + 1 };
   const best = !d || avg > d.avg || (avg === d.avg && r.pts > d.pts);
   const got = earn(S.econ, starCoins(starsOf(avg), d ? starsOf(d.avg) : 0), 'stars');   // coins for the stars it had not earned before
-  if (!hallAny(S.pt.done)) S.hall.at = Date.now();          // the first painting hung: the visitors start coming now
+  if (!hallAny(S.pt.done)) { S.hall.at = Date.now(); S.hallGift = true; }   // the first painting hung: the visitors start coming now, and the hall says so
   if (best) S.pt.done[p.id] = fin; else d.n++;
   S.pt.last = { id: p.id, cols: r.cols, pcts: r.pcts, avg, pts: r.pts, best, first: !d, coins: got, xp: r.xp || 0 };
   delete S.pt.cur[p.id]; S.pt.finished++;
@@ -1000,6 +1012,7 @@ const ACT = {
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
   room: toRoom,
   hall: () => { if (!hallAny(S.pt.done)) return; haptic('tap'); go('hall'); },
+  hallgo: () => { if (!S.hallGift) return; S.hallGift = false; if (!hallAny(S.pt.done)) { save(); render(); return; } haptic('good'); go('hall'); },
   hallwing: el => { if (S.screen !== 'hall' || !hallWings().some(x => x.id === el.dataset.v)) return; S.hall.wing = el.dataset.v; haptic('tap'); touch(); render(); },
   hallpick: el => { if (S.screen !== 'hall' || !S.pt.done[el.dataset.v]) return; hallPick = el.dataset.v; haptic('tap'); render(); },
   hallback: () => { hallPick = null; haptic('tap'); render(); },
