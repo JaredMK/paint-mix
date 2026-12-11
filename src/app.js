@@ -15,7 +15,7 @@ import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHapti
 import { mixSound, musicStart, musicStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
-import { HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
+import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -621,9 +621,9 @@ function doneHtml(anim) {
   }
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
-  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
+  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, frame: FRAMES[st], avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
-    <div class="dpair"><figure class="frame">${yours}<figcaption>Yours</figcaption></figure><figure class="frame">${orig}<figcaption>Original</figcaption></figure></div>
+    <div class="dpair"><figure class="frame ${FRAMES[st]}">${yours}<figcaption>Yours</figcaption></figure><figure class="frame plain">${orig}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
     <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div></div>`;
 }
@@ -1043,7 +1043,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('resize', () => fitHall(app));
 
-try { document.documentElement.style.setProperty('--frame', `url(${frameUrl()})`); } catch (e) { /* plain frames */ }
+try { for (const t of FRAMES) document.documentElement.style.setProperty(`--frame-${t}`, `url(${frameUrl(80, t)})`); } catch (e) { /* plain frames */ }
 // ── Start ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 if (S.screen === 'stats' || S.screen === 'settings') S.screen = 'home';
 { const s = S.sessions[S.sessions.length - 1]; hallCheck(s ? Date.now() - s.last : 0); }

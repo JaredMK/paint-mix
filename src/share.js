@@ -64,6 +64,18 @@ function fit(g, text, max) { if (g.measureText(text).width <= max) return text; 
 // and bottom sides in shade), a grain of gold leaf over it, faint mitre joints.
 const PROFILE = [[0, '#2e1f05'], [.04, '#7d5a1c'], [.1, '#f1d991'], [.17, '#c59a3d'], [.27, '#6f4d16'], [.35, '#a17a2d'], [.46, '#e2c271'],
   [.58, '#b98e36'], [.65, '#6a4914'], [.71, '#d2ae58'], [.8, '#f5e3a2'], [.88, '#9c7329'], [.95, '#4a330b'], [1, '#231703']];
+// The other frames (src/hall.js FRAMES: by the stars, gold only for three) are the same moulding in their own metal or
+// wood: each band of the gold profile keeps its lightness, taken along the frame's own ramp from shade to highlight.
+const RAMPS = { silver: ['#1d2026', '#6d7480', '#b9bfc9', '#f4f5f7'], wood: ['#1e1108', '#4c2c16', '#7a4d2a', '#b07c4c'], plain: ['#0b0b0d', '#1f1f23', '#3b3b40', '#6a6a72'] };
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const lum = c => { const [r, g, b] = hex(c); return (.3 * r + .59 * g + .11 * b) / 255; };
+function rampAt(ramp, t) {
+  const k = Math.min(ramp.length - 1.001, Math.max(0, t * (ramp.length - 1))), i = Math.floor(k), f = k - i, a = hex(ramp[i]), b = hex(ramp[i + 1]);
+  return '#' + a.map((v, j) => Math.round(v + (b[j] - v) * f).toString(16).padStart(2, '0')).join('');
+}
+const LMAX = Math.max(...PROFILE.map(([, c]) => lum(c))), LMIN = Math.min(...PROFILE.map(([, c]) => lum(c)));
+const PROFILES = { gold: PROFILE };
+for (const [k, ramp] of Object.entries(RAMPS)) PROFILES[k] = PROFILE.map(([t, c]) => [t, rampAt(ramp, (lum(c) - LMIN) / (LMAX - LMIN))]);
 let grain = null;
 function grainPattern(g) {
   if (!grain) {
@@ -74,7 +86,8 @@ function grainPattern(g) {
   }
   return g.createPattern(grain, 'repeat');
 }
-function giltFrame(g, x, y, w, h, f) {
+function giltFrame(g, x, y, w, h, f, tier = 'gold') {
+  const prof = PROFILES[tier] || PROFILE;
   const X0 = x - f, Y0 = y - f, X1 = x + w + f, Y1 = y + h + f;
   const sides = [
     { pts: [[X0, Y0], [X1, Y0], [x + w, y], [x, y]], from: [0, Y0], to: [0, y], shade: -.06 },          // top
@@ -84,7 +97,7 @@ function giltFrame(g, x, y, w, h, f) {
   ];
   for (const sd of sides) {
     g.save(); g.beginPath(); sd.pts.forEach(([a, b]) => g.lineTo(a, b)); g.closePath(); g.clip();
-    const gr = g.createLinearGradient(sd.from[0], sd.from[1], sd.to[0], sd.to[1]); PROFILE.forEach(([t, c]) => gr.addColorStop(t, c));
+    const gr = g.createLinearGradient(sd.from[0], sd.from[1], sd.to[0], sd.to[1]); prof.forEach(([t, c]) => gr.addColorStop(t, c));
     g.fillStyle = gr; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
     g.globalCompositeOperation = 'overlay'; g.globalAlpha = .22; g.fillStyle = grainPattern(g); g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
     g.globalCompositeOperation = 'source-over';
@@ -101,11 +114,11 @@ function sightShadow(g, x, y, w, h, k) {
   g.lineWidth = k * 2; g.strokeStyle = '#000'; g.strokeRect(x - k, y - k, w + k * 2, h + k * 2); g.restore();
 }
 // A frame alone, for the screen's CSS border-image: a square of 4 * f with the picture's place left clear.
-export function frameUrl(f = 80) {
+export function frameUrl(f = 80, tier = 'gold') {
   const c = document.createElement('canvas'); c.width = c.height = f * 4;
-  giltFrame(c.getContext('2d'), f, f, f * 2, f * 2, f); return c.toDataURL('image/png');
+  giltFrame(c.getContext('2d'), f, f, f * 2, f * 2, f, tier); return c.toDataURL('image/png');
 }
-// d: { name, credit, yours, original (both SVG strings), stars, avg, line, wordmark (SVG string) }. Resolves a PNG Blob.
+// d: { name, credit, yours, original (both SVG strings), stars, frame (yours: plain, wood, silver or gold), avg, line, wordmark (SVG string) }. Resolves a PNG Blob.
 async function drawCard(d) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), ink = cssVar('--ink'), panel = cssVar('--panel'), muted = cssVar('--muted');
@@ -133,13 +146,13 @@ async function drawCard(d) {
   g.textAlign = 'right'; g.fillStyle = ink; g.font = `56px ${display}`; g.fillText(`${d.avg}% match`, W - PAD, 180); g.textAlign = 'left';
 
   // the two paintings in gilt frames, each with its label
-  [[mine, 'Yours'], [orig, 'Original']].forEach(([img, label], i) => {
+  [[mine, 'Yours', d.frame || 'gold'], [orig, 'Original', 'plain']].forEach(([img, label, tier], i) => {
     const x = PAD + F + i * (PW + F * 2 + GAP) + (PW - pw) / 2, y = PY + (PH - ph) / 2, lx = PAD + F + i * (PW + F * 2 + GAP) + PW / 2;
     g.save(); g.shadowColor = 'rgba(20,14,4,.45)'; g.shadowBlur = 26; g.shadowOffsetX = 6; g.shadowOffsetY = 12;
-    g.fillStyle = '#5a3d0e'; g.fillRect(x - F, y - F, pw + F * 2, ph + F * 2); g.restore();
+    g.fillStyle = '#2a1d08'; g.fillRect(x - F, y - F, pw + F * 2, ph + F * 2); g.restore();
     g.drawImage(img, x, y, pw, ph);
     sightShadow(g, x, y, pw, ph, 8);
-    giltFrame(g, x, y, pw, ph, F);
+    giltFrame(g, x, y, pw, ph, F, tier);
     g.font = `44px ${display}`; g.fillStyle = ink; g.textAlign = 'center'; g.fillText(label, lx, PY + PH + F + 62); g.textAlign = 'left';
   });
 
