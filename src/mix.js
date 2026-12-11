@@ -94,3 +94,26 @@ export function paintScore(mix, target) {
   const pct = paintMatch(mix, target), band = BANDS.findIndex(x => pct >= x.at);
   return { pct, pts: band < 0 ? 0 : BANDS[band].pts, band };
 }
+
+// A painting's nudge after a mix short of 100% (Jared, 2026-12-11): one short hint that helps without giving the recipe.
+// target, mix: paint counts ({ r: 2, w: 1 }); tc, mc: the target's and the mix's colours. In this order: a paint the target
+// has and the mix lacks ("Missing Blue"); a paint the mix has far too big a share of ("Too much White"); the mix too dark
+// or too light; a paint it has too small a share of ("More Red"); else "So close".
+export function paintNudge(target, mix, tc, mc) {
+  const sum = m => Object.values(m).reduce((a, b) => a + (b || 0), 0);
+  const tn = sum(target), mn = sum(mix);
+  if (!tn || !mn) return '';
+  const keys = [...new Set([...Object.keys(target), ...Object.keys(mix)])].filter(k => PM_PAINT[k]);
+  const name = k => PM_PAINT[k].name;
+  const missing = keys.filter(k => target[k] && !mix[k]).sort((a, b) => target[b] - target[a]);
+  if (missing.length) return `Missing ${name(missing[0])}`;
+  const gap = k => (mix[k] || 0) / mn - (target[k] || 0) / tn;     // the mix's share less the target's
+  const over = keys.slice().sort((a, b) => gap(b) - gap(a))[0];
+  if (gap(over) >= 0.12) return `Too much ${name(over)}`;
+  const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], dl = lum(mc) - lum(tc);
+  if (dl <= -8) return 'Too dark';
+  if (dl >= 8) return 'Too light';
+  const under = keys.slice().sort((a, b) => gap(a) - gap(b))[0];
+  if (gap(under) <= -0.08) return `More ${name(under)}`;
+  return 'So close';
+}

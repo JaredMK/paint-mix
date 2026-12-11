@@ -125,6 +125,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 @media (max-width: 340px) { .pmlegend.stk { gap: 3px; } .pmlegend.stk .pmk { padding: 0 5px; font-size: 13px; } }
 @keyframes pmhit { from { background: var(--panel); color: var(--ink); transform: scale(1); } 60% { transform: scale(1.14); } to { transform: scale(1); } }
 .recipe { height: 22px; display: flex; justify-content: center; align-items: center; gap: 5px; font: 700 14px/1 var(--font-text); color: var(--muted); }
+.recipe.nudge { color: var(--ink); font-size: 16px; }
 .recipe i { width: 14px; height: 14px; border-radius: 50%; border: 0; }
 
 /* the pots (three at first, up to seven; the next one to come a blank place at the row's end), then Undo, Clear and Mix
