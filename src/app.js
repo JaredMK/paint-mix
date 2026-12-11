@@ -4,7 +4,7 @@
 // opened by finishing the room before it) and a hidden stats screen for the test week (a long press on the title).
 // The debug tools (src/debug.js, hidden behind the stats screen) play on a test copy of the save.
 // Everything lives in localStorage; nothing goes over the network.
-import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintScore, paintSum } from './mix.js';
+import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintNudge, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
@@ -273,7 +273,8 @@ const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 
 // The table: the target on a paint chip at the left, the bowl at the right with a measure mark for every squirt it holds.
 // After a mix: the squirts drop in, swirl into one colour, the bowl slides to the chip and dabs the mix beside the target.
-function table(r, anim, justAdded) {
+// secret: a painting's table, where the recipe is never shown (Jared: the % alone, so a painting can't be learnt and replayed to 100%).
+function table(r, anim, justAdded, secret = false) {
   const res = r.res, seq = res ? seqOf(res.m) : r.seq, n = seq.length, cap = r.cap;
   const mixed = res ? res.c : null;
   const marks = Array.from({ length: cap }, (_, i) => { const ang = Math.PI * (0.5 + (i - (cap - 1) / 2) * (cap > 6 ? 0.16 : 0.19)), x = BOWL.x + Math.cos(ang) * 43, y = BOWL.y + Math.sin(ang) * 43; return `<circle class="pmmk${i < n ? ' on' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3"/>`; }).join('');
@@ -287,7 +288,7 @@ function table(r, anim, justAdded) {
   const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"><circle class="pmoff" cx="${BOWL.x + 3}" cy="${BOWL.y + 3}" r="${BOWL.rim}"/><circle class="pmrim" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.rim}"/><circle class="pmwell" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/><g class="pmblobs${res ? (anim ? ' go' : ' gone') : ''}">${blobs}${flecks}</g>${swirl}${fin}<circle class="pmedge" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>${marks}</g>`;
   const top = CHIP.h - CHIP.strip, R = CHIP.rx;
   const dab = res ? `<g clip-path="url(#pmclip)"><circle class="pmdab${anim ? ' go' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${CHIP.y + top / 2}" r="25" fill="${rgb(mixed)}"/></g>` : '';
-  const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${CHIP.y + top}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2${res ? (anim ? ' out' : ' gone') : ''}"${res && anim ? ` style="--t:${Math.round(times(res.m).say)}ms"` : ''} x="${CHIP.x + CHIP.w / 2}" y="${CHIP.y + CHIP.h - 8}" text-anchor="middle">MATCH</text>${res ? chipRecipe(r, anim) : ''}</g>`;
+  const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${CHIP.y + top}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2${res && !secret ? (anim ? ' out' : ' gone') : ''}"${res && anim && !secret ? ` style="--t:${Math.round(times(res.m).say)}ms"` : ''} x="${CHIP.x + CHIP.w / 2}" y="${CHIP.y + CHIP.h - 8}" text-anchor="middle">MATCH</text>${res && !secret ? chipRecipe(r, anim) : ''}</g>`;
   const defs = `<defs><clipPath id="pmclip"><path d="M${CHIP.x} ${CHIP.y + R}a${R} ${R} 0 0 1 ${R}-${R}h${CHIP.w - 2 * R}a${R} ${R} 0 0 1 ${R} ${R}v${top - R}h-${CHIP.w}z"/></clipPath><clipPath id="pmwellc"><circle cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/></clipPath></defs>`;
   return `<svg class="pmsvg" viewBox="0 0 200 124" role="img" aria-label="The colour to match, and the mixing bowl">${defs}${chip}${bowl}</svg>`;
 }
@@ -457,9 +458,12 @@ function mixerParts(r, anim, o = {}) {
     const band = hit >= 0 ? list[hit] : null, word = band ? (o.noPts ? band.word : `${band.word} +${res.pts}`) : 'Miss';
     const pct = anim ? `<b class="cnt" data-delay="${T.side}" data-ms="${PMT.count}">${res.pct}</b>` : `<b>${res.pct}</b>`;
     line = `<p ${anim ? late('pmline ' + (res.pts ? 'ok' : 'no'), T.side) : `class="pmline ${res.pts ? 'ok' : 'no'}"`} role="status">${pct}% match <span ${anim ? late('pmtail', T.say) : 'class="pmtail"'}>· ${word}</span></p>`;
-    // The recipe is on the match card (table). A painting's result shows the painting in place of the card, so there
-    // (o.recipeRow) it is also a row of dots under the result's line, so the player can see how to do better (Jared).
+    // The recipe is on the match card (table), Endless and practice alone. A painting never shows it (Jared, 2026-12-11:
+    // the % alone, so a painting played again can't be copied to 100%). o.recipeRow: a row of dots too. o.nudge: in its place
+    // one gentle hint (Jared, the same day: to get a little better without being fed the answer), only under o.nudge %
+    // (the three-star line, so a good mix is not nagged).
     if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('')}</div>`;
+    else if (o.nudge && res.pct < o.nudge) recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${paintNudge(r.target.m, res.m, r.target.c)}</div>`;
     else recipe = '<div class="recipe"></div>';
     // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
     // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
@@ -598,7 +602,7 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, recipeRow: true, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nudge: STAR_AT[2], nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
 
   // A mix that reached a level: "Level N!" over the painting once its paint is on (the result at rest), which waits a little longer for it (PT_LV).
   const lvB = res && res.lvUp && art && !o.fill && !o.anim && !res.bfx ? `<div class="burst lv"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>` : '';
@@ -610,7 +614,7 @@ function paintHtml(o = {}) {
     ${walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0)}</div>`;
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}${lvB}</div>`
-    : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded)}${M.burst}</div>`;
+    : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded, true)}${M.burst}</div>`;
   return `<div class="scr play paint" style="${M.vars};--pa:${PT_AUTO}ms">${top}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${outNow(r) ? outHtml() : ''}</div>`;
 }
 
