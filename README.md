@@ -65,5 +65,5 @@ the clipboard, and no service worker. The web page never loads Capacitor; in the
 
 ## Sound, music and haptics
 - Sound effects are made in the browser (Web Audio, `src/sound.js`): nothing to license. The audio session is ambient, so the game mixes with an audiobook and the silent switch mutes it (`scripts/ios-setup.js` sets the same in the app's AppDelegate).
-- Music: CC0 (public domain) tracks from OpenGameArt.org in `assets/music/`, listed in `src/music.js`: Catmint and Forget-me-not by Kistol, Sleepy Clouds by Fupi, First Snow and Snow Drift by Holizna. One track is decoded at a time.
+- Music: CC0 (public domain) tracks from OpenGameArt.org in `assets/music/`, listed in `src/music.js`: Catmint and Forget-me-not by Kistol, Sleepy Clouds by Fupi, First Snow and Snow Drift by Holizna. The hall plays its own: Fantasy Orchestral Theme by Joth, The Hope by TAD, A Legend Will Rise by CodeM (`HALL_TRACKS`; `musicScene` in `src/sound.js` fades one list out and the other in as the player walks in or out). One track is decoded at a time.
 - Settings (the gear on home, `src/prefs.js`): Sound, Music, Vibration, and in the app Brush alerts: a local notification when all brushes are back (`@capacitor/local-notifications`, no server).
