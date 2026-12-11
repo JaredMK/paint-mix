@@ -39,7 +39,7 @@ const app = document.getElementById('app');
 // painted }), last (the one just finished, for its result screen) and the mode's totals. room: the exhibit on screen (its
 // id). seen: the exhibits whose opening card has been read. An exhibit's paintings are kept in cur and done by their ids
 // like any other, so a save from before the exhibits needs nothing done to it.
-const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat([[PT_REAL, 1]])) });
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat(PT_REAL.map(m => [m.key, 1]))) });
 // Colours added to a painting after it went out, so a saved painting's paints move up to make room: at (the new colour's
 // place), from (the colour it was painted with before: its paint stands in for the new one), n (the colours before).
 // cur: also mend a painting under way (only right where every save from before has the old order).
@@ -49,15 +49,24 @@ const PT_ADDED = [
 ];
 // The woodblock prints became the prints themselves (they were drawings), each with new colours to mix. A print
 // finished before stays finished with its score, and hangs as the real one; one under way starts again.
-const PT_REAL = 'uk-real', PT_REAL_IDS = ['uk-fuji', 'uk-wave', 'uk-plum', 'uk-snow', 'uk-rain', 'uk-fire'];
+// shelf2: the rooms got their own period paints (Dec 2026), so these paintings' colours are mixed from new pots: the same
+// rule, a finished one keeps its score and takes the new colours, one under way starts again.
+const PT_REAL = [
+  { key: 'uk-real', ids: ['uk-fuji', 'uk-wave', 'uk-plum', 'uk-snow', 'uk-rain', 'uk-fire'] },
+  { key: 'shelf2', ids: ['om-babel', 'om-adam', 'im-wheat', 'im-lilies', 'im-paris', 'im-jatte', 'im-bedroom', 'im-sisters', 'vg-sunflowers', 'vg-cafe', 'kl-kiss', 'kl-adele', 'ps-zodiac', 'ps-goulue', 'sb-oz', 'sb-peter', 'nt-flamingo', 'nt-anemones', 'md-horses', 'md-comp8'],
+    rooms: ['oldmasters', 'impress', 'vangogh', 'klimt', 'posters', 'storybook', 'nature', 'modern'] },   // their card and warm-up show again
+];
 function ptReal(pt) {
-  if (pt.mig[PT_REAL]) return;
-  pt.mig[PT_REAL] = 1;
-  for (const id of PT_REAL_IDS) {
-    const p = paintingOf(id), d = pt.done[id]; if (!p) continue;
-    if (d && Array.isArray(d.cols)) { d.cols = p.colors.map(c => c.c.slice()); d.pcts = p.colors.map(() => d.avg || 0); }
-    delete pt.cur[id];
-    if (pt.last && pt.last.id === id) pt.last = null;
+  for (const m of PT_REAL) {
+    if (pt.mig[m.key]) continue;
+    pt.mig[m.key] = 1;
+    for (const id of m.ids) {
+      const p = paintingOf(id), d = pt.done[id]; if (!p) continue;
+      if (d && Array.isArray(d.cols)) { d.cols = p.colors.map(c => c.c.slice()); d.pcts = p.colors.map(() => d.avg || 0); }
+      delete pt.cur[id];
+      if (pt.last && pt.last.id === id) pt.last = null;
+    }
+    for (const r of m.rooms || []) { if (pt.seen) delete pt.seen[r]; if (pt.warmed) delete pt.warmed[r]; }
   }
 }
 function ptMend(pt) {
