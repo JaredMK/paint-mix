@@ -289,14 +289,10 @@ export const MASTERS = {
     foot: 'A little ochre in white gives you skin and candlelight.',
   },
   paintings: [
-    { id: 'ms-starry', name: 'Starry Night', cap: 7, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889', real: MS_STARRY,
-      names: ['Sky blue', 'Cypress', 'Night blue', 'Pale sky', 'Midnight', 'Star halo', 'Pale cloud', 'Dark green', 'Starlight', 'Grey green', 'Moon yellow', 'Green glow'] },
-    { id: 'ms-scream', name: 'The Scream', cap: 7, title: 'The Scream', by: 'Edvard Munch', year: '1893', real: MS_SCREAM,
-      names: ['Shadow', 'Dark earth', 'Dull earth', 'Red sky', 'Fjord green', 'Orange sky', 'Bridge brown', 'Pale yellow', 'Ochre', 'Rust', 'Brown'] },
-    { id: 'ms-pearl', name: 'Pearl Earring', cap: 8, title: 'Girl with a Pearl Earring', by: 'Johannes Vermeer', year: 'about 1665', real: MS_PEARL,
-      names: ['Deep shadow','Soft grey','Dark ochre','Brown','Dark umber','Navy','Cream','Dusty rose','Pale blue grey','Dusk violet','Pale olive','White'] },
-    { id: 'ms-mona', name: 'Mona Lisa', cap: 8, title: 'Mona Lisa', by: 'Leonardo da Vinci', year: 'about 1503', real: MS_MONA,
-      names: ['Shadow','Dark brown','Deep green','Pale olive','Dusk olive','Golden light','Amber brown','Ochre','Sage','Warm umber','Skin tan','Olive shade','Russet'] },
+    { id: 'ms-starry', name: 'Starry Night', cap: 7, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889', real: MS_STARRY },
+    { id: 'ms-scream', name: 'The Scream', cap: 7, title: 'The Scream', by: 'Edvard Munch', year: '1893', real: MS_SCREAM },
+    { id: 'ms-pearl', name: 'Pearl Earring', cap: 8, title: 'Girl with a Pearl Earring', by: 'Johannes Vermeer', year: 'about 1665', real: MS_PEARL },
+    { id: 'ms-mona', name: 'Mona Lisa', cap: 8, title: 'Mona Lisa', by: 'Leonardo da Vinci', year: 'about 1503', real: MS_MONA },
     // lilies() below is the hand-drawn version: held back until it is redone from the painting.
   ],
 };

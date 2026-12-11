@@ -55,6 +55,8 @@ const PT_REAL = [
   { key: 'uk-real', ids: ['uk-fuji', 'uk-wave', 'uk-plum', 'uk-snow', 'uk-rain', 'uk-fire'] },
   { key: 'shelf2', ids: ['om-babel', 'om-adam', 'im-wheat', 'im-lilies', 'im-paris', 'im-jatte', 'im-bedroom', 'im-sisters', 'vg-sunflowers', 'vg-cafe', 'kl-kiss', 'kl-adele', 'ps-zodiac', 'ps-goulue', 'sb-oz', 'sb-peter', 'nt-flamingo', 'nt-anemones', 'md-horses', 'md-comp8'],
     rooms: ['oldmasters', 'impress', 'vangogh', 'klimt', 'posters', 'storybook', 'nature', 'modern'] },   // their card and warm-up show again
+  // every1: every painting from a real picture split into every colour its pots can mix (no two-colours-alike merge).
+  { key: 'every1', ids: ['uk-wave', 'uk-snow', 'uk-rain', 'uk-plum', 'uk-fire', 'uk-fuji', 'uk-kaji', 'uk-ejiri', 'uk-amida', 'uk-maple', 'uk-cat', 'uk-storm', 'ms-starry', 'ms-scream', 'ms-pearl', 'ms-mona', 'im-wheat', 'im-lilies', 'im-paris', 'im-jatte', 'im-bedroom', 'im-sisters', 'ps-zodiac', 'ps-goulue', 'vg-sunflowers', 'vg-cafe', 'kl-kiss', 'kl-adele', 'sb-oz', 'sb-peter', 'sp-earth', 'sp-pillars', 'in-rhino', 'in-tetons', 'nt-flamingo', 'nt-anemones', 'om-babel', 'om-adam', 'md-horses', 'md-comp8'] },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {
