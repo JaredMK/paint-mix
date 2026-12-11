@@ -95,25 +95,28 @@ export function paintScore(mix, target) {
   return { pct, pts: band < 0 ? 0 : BANDS[band].pts, band };
 }
 
-// A painting's nudge after a mix short of 100% (Jared, 2026-12-11): one short hint that helps without giving the recipe.
-// target, mix: paint counts ({ r: 2, w: 1 }); tc, mc: the target's and the mix's colours. In this order: a paint the target
-// has and the mix lacks ("Missing Blue"); a paint the mix has far too big a share of ("Too much White"); the mix too dark
-// or too light; a paint it has too small a share of ("More Red"); else "So close".
-export function paintNudge(target, mix, tc, mc) {
-  const sum = m => Object.values(m).reduce((a, b) => a + (b || 0), 0);
-  const tn = sum(target), mn = sum(mix);
-  if (!tn || !mn) return '';
-  const keys = [...new Set([...Object.keys(target), ...Object.keys(mix)])].filter(k => PM_PAINT[k]);
-  const name = k => PM_PAINT[k].name;
-  const missing = keys.filter(k => target[k] && !mix[k]).sort((a, b) => target[b] - target[a]);
-  if (missing.length) return `Missing ${name(missing[0])}`;
-  const gap = k => (mix[k] || 0) / mn - (target[k] || 0) / tn;     // the mix's share less the target's
-  const over = keys.slice().sort((a, b) => gap(b) - gap(a))[0];
-  if (gap(over) >= 0.12) return `Too much ${name(over)}`;
-  const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], dl = lum(mc) - lum(tc);
-  if (dl <= -8) return 'Too dark';
-  if (dl >= 8) return 'Too light';
-  const under = keys.slice().sort((a, b) => gap(a) - gap(b))[0];
-  if (gap(under) <= -0.08) return `More ${name(under)}`;
-  return 'So close';
+// A painting's nudge after a mix short of 100% (Jared, 2026-12-11): one gentle, casual hint that helps without giving
+// the recipe, never a plain "so close". target, mix: paint counts ({ r: 2, w: 1 }); tc: the target's colour. It names the
+// one squirt added or taken away that brings the colour nearest (the target's own paints and the mix's). Each kind has a
+// few wordings, picked from the mix itself, so the same mix always reads the same.
+const NUDGE = {
+  add: ['Maybe a little {p}?', 'A touch of {p} might help', 'Try a dab of {p}', '{p} could be nice in there'],
+  skip: ['Maybe leave out the {p}', 'Could do without the {p}', 'Try it without the {p}', 'This one might not need {p}'],
+  less: ['Maybe a little less {p}', 'Go easy on the {p}', 'A bit less {p}, perhaps', 'Try holding back the {p}'],
+  more: ['Maybe a little more {p}', 'A bit more {p} might help', 'Try another dab of {p}', 'More {p} could bring it in'],
+};
+export function paintNudge(target, mix, tc) {
+  const keys = [...new Set([...Object.keys(target), ...Object.keys(mix)])].filter(k => PM_PAINT[k] && (target[k] || mix[k]));
+  if (!keys.length) return '';
+  // Try one squirt more or less of each paint in play and name the change that brings the colour nearest.
+  const dist = m => paintDist(paintMix(m), tc);
+  let best = null;
+  for (const k of keys) for (const d of [1, -1]) {
+    const n = (mix[k] || 0) + d; if (n < 0) continue;
+    const m = { ...mix, [k]: n }; if (!Object.values(m).some(Boolean)) continue;
+    const v = dist(m); if (!best || v < best.v) best = { k, d, v };
+  }
+  const k = best.k, kind = best.d > 0 ? (mix[k] ? 'more' : 'add') : ((mix[k] || 0) <= 1 && !target[k] ? 'skip' : 'less');
+  const list = NUDGE[kind], seed = keys.reduce((h, x) => h * 31 + x.charCodeAt(0) * 7 + (mix[x] || 0) * 13 + (target[x] || 0), 7);
+  return list[Math.abs(seed) % list.length].replace('{p}', PM_PAINT[k].name);
 }

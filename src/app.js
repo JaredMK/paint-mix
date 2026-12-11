@@ -460,7 +460,7 @@ function mixerParts(r, anim, o = {}) {
     // the % alone, so a painting played again can't be copied to 100%). o.recipeRow: a row of dots too. o.nudge: in its place
     // one short hint, "Missing Blue", "Too dark" (Jared, the same day: to get a little better without being fed the answer).
     if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('')}</div>`;
-    else if (o.nudge && res.pct < 100) recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${paintNudge(r.target.m, res.m, r.target.c, res.c)}</div>`;
+    else if (o.nudge && res.pct < 100) recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${paintNudge(r.target.m, res.m, r.target.c)}</div>`;
     else recipe = '<div class="recipe"></div>';
     // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
     // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
