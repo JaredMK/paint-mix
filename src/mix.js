@@ -11,7 +11,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
@@ -46,6 +46,9 @@ export const PM_PAINT = {
   Q: { name: 'Oxygen teal', c: [34, 156, 170], s: 10 },
   S: { name: 'Sulphur red', c: [200, 74, 44], s: 10 },
   U: { name: 'Star gold', c: [226, 176, 84], s: 12 },
+  // Modern Art: cobalt violet, the first true violet paint (1859), a favourite of the Fauves and Kandinsky. The base
+  // five reach only 76% of it.
+  C: { name: 'Cobalt violet', c: [142, 62, 160], s: 10 },
 };
 const ksOf = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
 const KS = {}; for (const k of PM_ALL) KS[k] = PM_PAINT[k].c.map(ksOf);
