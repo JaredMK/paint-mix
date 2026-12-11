@@ -399,10 +399,13 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .back.share svg { width: 20px; height: 20px; flex: none; }
 .back.share:active { box-shadow: none; translate: 3px 3px; }
 
-/* The finished painting's two pictures in gilt frames (the frame drawn once by share.js frameUrl, as --frame), each with
-   a brass museum label under it */
+/* The finished painting's two pictures framed (each frame drawn once by share.js frameUrl, as --frame-<tier>): yours by
+   its stars as in the hall (none plain, one wood, two silver, three gold), the original in the plain dark frame */
 .dpair { gap: 30px; padding-bottom: 24px; }
-.dpair figure.frame { padding: 0; border: 15px solid #b48a35; border-image: var(--frame) 80 stretch; box-shadow: 2px 6px 12px rgba(20, 14, 4, .4); }
+.dpair figure.frame { padding: 0; border: 15px solid #b48a35; border-image: var(--frame-gold) 80 stretch; box-shadow: 2px 6px 12px rgba(20, 14, 4, .4); }
+.dpair figure.frame.silver { border-color: #9aa1ac; border-image-source: var(--frame-silver); }
+.dpair figure.frame.wood { border-color: #5e3a1e; border-image-source: var(--frame-wood); }
+.dpair figure.frame.plain { border-color: #2a2a2e; border-image-source: var(--frame-plain); }
 .dpair figure.frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 3px 4px 6px rgba(0, 0, 0, .5); }
 .dpair figure.frame .ptsvg.lg { width: min(100cqw - 4px - 30px, (50cqh - 36px - 30px) * var(--ar, 1.3333)); border: 0; border-radius: 0; box-shadow: none; }
 /* a tall painting: the two side by side */

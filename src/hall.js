@@ -11,9 +11,11 @@ import { EXHIBITS } from './exhibits.js';
 // Visitors an hour: `per` for each painting hung, `gold` more for each in a gold frame, `wing` more for each exhibit
 // all painted. `perDrop` visitors leave one drop. The till holds `capMs` of visitors; the note shows after `awayMs`.
 export const HALL = { per: 1, gold: 2, wing: 5, perDrop: 10, capMs: 8 * 3600e3, awayMs: 30 * 60e3 };
-// The frames: a painting's average match for each (under the last: a plain dark frame).
-export const TIERS = [['wood', 70, 'Wood'], ['silver', 85, 'Silver'], ['gold', 95, 'Gold']];
-export const tierOf = avg => (avg >= 95 ? 'gold' : avg >= 85 ? 'silver' : avg >= 70 ? 'wood' : 'plain');
+// The frames go with the stars (Jared: gold only for three stars): a painting's average match for each, the same as
+// its stars' (app.js STAR_AT), so one star is wood, two silver, three gold, and none a plain dark frame.
+export const TIERS = [['wood', 70, 'Wood'], ['silver', 85, 'Silver'], ['gold', 92, 'Gold']];
+export const FRAMES = ['plain', 'wood', 'silver', 'gold'];          // by the number of stars
+export const tierOf = avg => FRAMES[TIERS.filter(([, at]) => avg >= at).length];
 
 const hung = (x, done) => x.paintings.filter(p => done[p.id]);
 export const wingPull = (x, done) => { const h = hung(x, done); return h.length * HALL.per + h.filter(p => tierOf(done[p.id].avg) === 'gold').length * HALL.gold + (h.length && h.length === x.paintings.length ? HALL.wing : 0); };
@@ -109,7 +111,7 @@ export function closeHtml(p, d, x) {
   return `<div class="hclose" style="${wallCss(x)}"><div class="hcwall"><i class="hcorn"></i><i class="hcpool"></i><i class="hclampstem"></i><i class="hclamp"></i>${pic}
 <div class="hcard"><b>${p.name}</b>${sub}<em>Painted by you${when}</em></div></div>
 <div class="hcfloor"></div>
-<div class="htiers" aria-label="Frames: wood at 70%, silver at 85%, gold at 95%. Yours matched ${d.avg}%.">${chips}</div>
+<div class="htiers" aria-label="Frames: ${TIERS.map(([, at, n]) => `${n.toLowerCase()} at ${at}%`).join(', ')}. Yours matched ${d.avg}%.">${chips}</div>
 <div class="pmbtns two hbtns"><button class="big" data-act="hallagain">Repaint</button><button class="big hshare" data-act="share">Share</button></div></div>`;
 }
 
