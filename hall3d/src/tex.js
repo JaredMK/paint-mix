@@ -1,0 +1,309 @@
+// Every surface's texture is drawn here on a canvas (plaster, oak, stone, the dome's coffers, the lettering),
+// so the hall needs no picture files but the paintings themselves.
+import * as THREE from 'three';
+import { rng } from './geo.js';
+
+export const INK = '#1c2a4a', PARCH = '#f2e6cc';
+export const FONT_D = '"Titan One", "Arial Black", sans-serif', FONT_T = 'Karla, "Helvetica Neue", Arial, sans-serif';
+
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const tex = (c, o = {}) => {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  t.anisotropy = o.aniso || 1;
+  t.generateMipmaps = o.mip !== false;
+  t.minFilter = o.mip === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+  if (o.data) t.colorSpace = THREE.NoColorSpace;      // a mask, not a colour
+  t.needsUpdate = true;
+  return t;
+};
+
+// noise that repeats every `size` pixels: a few layers of smoothed random values
+function tileNoise(size, cells, seed) {
+  const R = rng(seed), g = new Float32Array(cells * cells);
+  for (let i = 0; i < g.length; i++) g[i] = R();
+  const out = new Float32Array(size * size), k = cells / size;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const fx = x * k, fy = y * k, x0 = Math.floor(fx), y0 = Math.floor(fy);
+      let tx = fx - x0, ty = fy - y0; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+      const x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells;
+      const a = g[y0 * cells + x0], b = g[y0 * cells + x1], c = g[y1 * cells + x0], d = g[y1 * cells + x1];
+      out[y * size + x] = a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+    }
+  }
+  return out;
+}
+function fbm(size, seed, layers) {
+  const out = new Float32Array(size * size);
+  let sum = 0;
+  for (const [cells, amp] of layers) {
+    const n = tileNoise(size, cells, seed + cells * 7);
+    for (let i = 0; i < out.length; i++) out[i] += n[i] * amp;
+    sum += amp;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= sum;
+  return out;
+}
+
+// painted plaster: nearly white, it multiplies the wall's own colour
+export function plaster(aniso) {
+  const S = 256, c = canvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S);
+  const n = fbm(S, 11, [[4, 0.5], [16, 0.3], [64, 0.35], [128, 0.3]]);
+  for (let i = 0; i < S * S; i++) {
+    const v = 232 + (n[i] - 0.5) * 46;
+    im.data[i * 4] = v; im.data[i * 4 + 1] = v; im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  return tex(c, { repeat: true, aniso });
+}
+
+// polished stone for the hall's floor: warm and pale, with soft veins, laid in big slabs (one tile is 2 x 2 slabs)
+export function stone(aniso) {
+  const S = 512, c = canvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S);
+  const a = fbm(S, 5, [[3, 0.6], [8, 0.5], [32, 0.3], [128, 0.22]]);
+  const b = fbm(S, 23, [[4, 0.7], [12, 0.4], [48, 0.2]]);
+  const R = rng(91), slab = [0.97 + R() * 0.06, 0.97 + R() * 0.06, 0.97 + R() * 0.06, 0.97 + R() * 0.06];
+  for (let i = 0; i < S * S; i++) {
+    const px = i % S, py = (i / S) | 0, h = S / 2;
+    // veins where one noise field crosses its middle
+    const vein = Math.max(0, 1 - Math.abs(b[i] - 0.5) * 26);
+    let v = 0.86 + (a[i] - 0.5) * 0.3 - vein * 0.09;
+    v *= slab[(px < h ? 0 : 1) + (py < h ? 0 : 2)];
+    const jx = Math.min(px % h, h - (px % h)), jy = Math.min(py % h, h - (py % h)), j = Math.min(jx, jy);
+    if (j < 1.5) v *= 0.8; else if (j < 2.5) v *= 0.93;
+    im.data[i * 4] = Math.min(255, 255 * v); im.data[i * 4 + 1] = Math.min(255, 247 * v); im.data[i * 4 + 2] = Math.min(255, 232 * v); im.data[i * 4 + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  return tex(c, { repeat: true, aniso });
+}
+
+// a herringbone oak floor. One tile is 20 x 20 plank widths and repeats both ways (see the notes in build.js for its size on the floor)
+export function oak(aniso) {
+  const S = 1024, U = 20, n = 5, px = S / U;
+  const c = canvas(S, S), x = c.getContext('2d'), R = rng(77);
+  x.fillStyle = '#8a5f35'; x.fillRect(0, 0, S, S);
+  const plank = (gx, gy, w, h) => {
+    const tone = R(), warm = R();
+    const l = 0.86 + tone * 0.26;
+    const col = `rgb(${Math.round((176 + warm * 14) * l)},${Math.round((126 + warm * 6) * l)},${Math.round(74 * l)})`;
+    for (const ox of [-U, 0, U]) for (const oy of [-U, 0, U]) {
+      const X = (gx + ox) * px, Y = (gy + oy) * px, W = w * px, H = h * px;
+      if (X > S || Y > S || X + W < 0 || Y + H < 0) continue;
+      x.fillStyle = col; x.fillRect(X, Y, W, H);
+      // the grain runs along the plank
+      x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip();
+      const G = rng(Math.floor(tone * 1e6) + 3);
+      for (let i = 0; i < 9; i++) {
+        x.strokeStyle = `rgba(${G() < 0.5 ? '60,34,12' : '255,226,170'},${0.05 + G() * 0.08})`;
+        x.lineWidth = 0.6 + G() * 1.6;
+        x.beginPath();
+        if (w > h) { const yy = Y + G() * H; x.moveTo(X, yy); x.bezierCurveTo(X + W * 0.3, yy + (G() - 0.5) * 6, X + W * 0.7, yy + (G() - 0.5) * 6, X + W, yy + (G() - 0.5) * 4); }
+        else { const xx = X + G() * W; x.moveTo(xx, Y); x.bezierCurveTo(xx + (G() - 0.5) * 6, Y + H * 0.3, xx + (G() - 0.5) * 6, Y + H * 0.7, xx + (G() - 0.5) * 4, Y + H); }
+        x.stroke();
+      }
+      x.restore();
+      x.strokeStyle = 'rgba(46,26,10,0.55)'; x.lineWidth = 1.4; x.strokeRect(X + 0.5, Y + 0.5, W - 1, H - 1);
+      x.strokeStyle = 'rgba(255,230,180,0.10)'; x.lineWidth = 1; x.strokeRect(X + 2, Y + 2, W - 4, H - 4);
+    }
+  };
+  // planks lying flat step up to the right; the upright ones fill between them
+  for (let k = -U; k < U * 2; k++) for (let j = -2; j <= 2; j++) {
+    const hx = k + 2 * n * j, hy = k;
+    const mod = v => ((v % U) + U) % U;
+    if (k >= 0 && k < U) {
+      if (hx >= 0 && hx < U) plank(mod(hx), mod(hy), n, 1);
+      const vx = k + n + 2 * n * j, vy = k - n + 1;
+      if (vx >= 0 && vx < U) plank(mod(vx), mod(vy), 1, n);
+    }
+  }
+  return tex(c, { repeat: true, aniso });
+}
+
+// one sunk panel of the dome, repeated
+export function coffer() {
+  const S = 256, c = canvas(S, S), x = c.getContext('2d');
+  x.fillStyle = '#f4f4f4'; x.fillRect(0, 0, S, S);
+  const step = (m, top, side, bottom, face) => {
+    const a = m, b = S - m;
+    x.fillStyle = face; x.fillRect(a, a, b - a, b - a);
+    const w = 14;
+    x.fillStyle = top; x.beginPath(); x.moveTo(a, a); x.lineTo(b, a); x.lineTo(b - w, a + w); x.lineTo(a + w, a + w); x.fill();
+    x.fillStyle = bottom; x.beginPath(); x.moveTo(a, b); x.lineTo(b, b); x.lineTo(b - w, b - w); x.lineTo(a + w, b - w); x.fill();
+    x.fillStyle = side; x.beginPath(); x.moveTo(a, a); x.lineTo(a + w, a + w); x.lineTo(a + w, b - w); x.lineTo(a, b); x.fill();
+    x.beginPath(); x.moveTo(b, a); x.lineTo(b - w, a + w); x.lineTo(b - w, b - w); x.lineTo(b, b); x.fill();
+  };
+  // lit from below (the light sits behind the cornice): the upper step of each recess is bright, the lower in shade
+  step(26, '#ffffff', '#d2d2d2', '#a9a9a9', '#dcdcdc');
+  step(58, '#f6f6f6', '#c4c4c4', '#9e9e9e', '#cfcfcf');
+  x.fillStyle = '#e6e6e6'; x.beginPath(); x.arc(S / 2, S / 2, 20, 0, 7); x.fill();
+  x.fillStyle = '#b5b5b5'; x.beginPath(); x.arc(S / 2, S / 2 + 2, 11, 0, 7); x.fill();
+  x.fillStyle = '#f2f2f2'; x.beginPath(); x.arc(S / 2, S / 2, 9, 0, 7); x.fill();
+  return tex(c, { repeat: true, aniso: 4 });
+}
+
+// one pane of a gallery's roof light, repeated: bright frosted glass in a dark glazing bar
+export function glass() {
+  const S = 128, c = canvas(S, S), x = c.getContext('2d');
+  x.fillStyle = '#5b5448'; x.fillRect(0, 0, S, S);
+  const g = x.createRadialGradient(S / 2, S / 2, S * 0.1, S / 2, S / 2, S * 0.72);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#fff6e2'); g.addColorStop(1, '#efdcb8');
+  x.fillStyle = g; x.fillRect(4, 4, S - 8, S - 8);
+  return tex(c, { repeat: true, aniso: 4 });
+}
+
+// a ball lit the way everything shiny in the hall is lit: a bright window up and to the left, a glow from below
+function ball(S, paint) {
+  const c = canvas(S, S), x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
+  paint(x, S);
+  const t = tex(c, { mip: true });
+  return t;
+}
+export function matcaps() {
+  const gloss = ball(256, (x, S) => {
+    let g = x.createRadialGradient(S * 0.5, S * 0.5, 0, S * 0.5, S * 0.5, S * 0.5);
+    g.addColorStop(0, '#8f8f8f'); g.addColorStop(0.6, '#6e6e6e'); g.addColorStop(0.86, '#454545'); g.addColorStop(1, '#2a2a2a');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    // the light from above
+    g = x.createLinearGradient(0, 0, 0, S);
+    g.addColorStop(0, 'rgba(255,255,255,0.42)'); g.addColorStop(0.45, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0.3)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    g = x.createRadialGradient(S * 0.36, S * 0.24, 0, S * 0.36, S * 0.24, S * 0.34);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    g = x.createRadialGradient(S * 0.7, S * 0.84, 0, S * 0.7, S * 0.84, S * 0.3);
+    g.addColorStop(0, 'rgba(255,240,215,0.35)'); g.addColorStop(1, 'rgba(255,240,215,0)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+  });
+  const clay = ball(256, (x, S) => {
+    let g = x.createLinearGradient(0, 0, 0, S);
+    g.addColorStop(0, '#f2f2f2'); g.addColorStop(0.35, '#c9c9c9'); g.addColorStop(0.75, '#8a8a8a'); g.addColorStop(1, '#666');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    g = x.createRadialGradient(S * 0.5, S * 0.5, S * 0.2, S * 0.5, S * 0.5, S * 0.5);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.3)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    g = x.createRadialGradient(S * 0.4, S * 0.22, 0, S * 0.4, S * 0.22, S * 0.4);
+    g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+  });
+  return { gloss, clay };
+}
+
+// ---- lettering ----
+
+const fit = (x, text, font, size, maxW, min = 10) => {
+  let s = size;
+  for (;;) { x.font = font.replace('%', s); if (x.measureText(text).width <= maxW || s <= min) return s; s -= 2; }
+};
+
+// A sheet of equal cells, each drawn once and then used as a patch of one texture.
+export class Sheet {
+  constructor(w, h, cw, ch, o = {}) {
+    this.w = w; this.h = h; this.cw = cw; this.ch = ch; this.cols = Math.floor(w / cw); this.rows = Math.floor(h / ch);
+    this.c = canvas(w, h); this.x = this.c.getContext('2d');
+    this.n = 0; this.o = o;
+    // a mask sheet is white lettering on black: its brightness is how solid the lettering is (see mats.js, title)
+    this.tex = tex(this.c, { aniso: o.aniso || 4, data: !!o.mask });
+    this.wipe(0, 0, w, h);
+  }
+  wipe(X, Y, w, h) { const x = this.x; if (this.o.mask) { x.fillStyle = '#000'; x.fillRect(X, Y, w, h); } else x.clearRect(X, Y, w, h); }
+  get room() { return this.cols * this.rows - this.n; }
+  // draw(x, w, h) paints one cell; the answer is its corner of the sheet: [u0, v0, u1, v1], v measured upwards as three.js does
+  add(draw) {
+    const i = Math.min(this.n, this.cols * this.rows - 1); this.n++;
+    const X = (i % this.cols) * this.cw, Y = Math.floor(i / this.cols) * this.ch, x = this.x;
+    x.save(); x.beginPath(); x.rect(X, Y, this.cw, this.ch); x.clip(); this.wipe(X, Y, this.cw, this.ch); x.translate(X, Y);
+    draw(x, this.cw, this.ch);
+    x.restore();
+    this.tex.needsUpdate = true;
+    const e = 0.75;      // stay off the neighbours
+    return [(X + e) / this.w, 1 - (Y + this.ch - e) / this.h, (X + this.cw - e) / this.w, 1 - (Y + e) / this.h];
+  }
+  clear() { this.n = 0; this.wipe(0, 0, this.w, this.h); this.tex.needsUpdate = true; }
+}
+
+// the board over an arch: the room's name, the game's own way (parchment, navy letters)
+export const drawPlaque = (name, edge) => (x, w, h) => {
+  x.fillStyle = PARCH; x.fillRect(0, 0, w, h);
+  x.fillStyle = edge || INK; x.fillRect(0, h - 16, w, 16);
+  x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const s = fit(x, name, `400 %px ${FONT_D}`, Math.round(h * 0.56), w - 90);
+  x.font = `400 ${s}px ${FONT_D}`;
+  x.fillText(name, w / 2, (h - 16) / 2 + s * 0.04);
+};
+
+// the card beside a picture
+export const drawLabel = (name, line) => (x, w, h) => {
+  x.fillStyle = '#f6eedc'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = 'rgba(28,42,74,0.35)'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3);
+  x.fillStyle = INK; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  const s = fit(x, name, `400 %px ${FONT_D}`, 44, w - 40);
+  x.font = `400 ${s}px ${FONT_D}`; x.fillText(name, 20, h * 0.5);
+  x.fillStyle = '#4a4a55';
+  const s2 = fit(x, line, `700 %px ${FONT_T}`, 28, w - 40);
+  x.font = `700 ${s2}px ${FONT_T}`; x.fillText(line, 20, h * 0.5 + 38);
+};
+
+// a room's name lettered straight onto its wall (clear background): the name big, a short bar, then a line or two about it
+const wrapText = (x, text, font, size, maxW) => {
+  // on one line if it fits, else on two; the letters only get smaller if two lines are not enough
+  for (let s = size; ; s -= 2) {
+    x.font = font.replace('%', s);
+    if (x.measureText(text).width <= maxW) return { s, rows: [text] };
+    const words = text.split(' ');
+    let best = null;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const wa = x.measureText(a).width, wb = x.measureText(b).width;
+      if (wa <= maxW && wb <= maxW && (!best || Math.abs(wa - wb) < best.d)) best = { d: Math.abs(wa - wb), rows: [a, b] };
+    }
+    if (best) return { s, rows: best.rows };
+    if (s <= 20) return { s, rows: [text] };
+  }
+};
+export const drawTitle = (name, lines, colour) => (x, w, h) => {
+  const pad = 10, maxW = w - pad * 2, fontD = `400 %px ${FONT_D}`;
+  x.fillStyle = colour; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  const subs = lines.filter(Boolean);
+  const lay = cap => {
+    // the name on one line, or on two if that lets its letters be a good deal bigger
+    const one = fit(x, name, fontD, cap, maxW);
+    let rows = [name], s = one;
+    const words = name.split(' ');
+    for (let i = 1; i < words.length; i++) {
+      const two = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+      const s2 = Math.min(fit(x, two[0], fontD, cap, maxW), fit(x, two[1], fontD, cap, maxW));
+      if (s2 >= one * 1.25 && s2 > (rows.length === 2 ? s : 0)) { rows = two; s = s2; }
+    }
+    const out = [];
+    let y = s * 0.80;
+    rows.forEach((t, i) => { if (i) y += s * 1.04; out.push({ t, y, font: fontD.replace('%', s) }); });
+    y += s * 0.24;
+    const bar = y; y += 8;
+    subs.forEach((line, i) => {
+      const f = `${i === 0 ? 700 : 500} %px ${FONT_T}`, wr = wrapText(x, line, f, i === 0 ? 46 : 40, maxW);
+      wr.rows.forEach((t, k) => { y += wr.s * (k === 0 ? 1.22 : 1.2); out.push({ t, y, font: f.replace('%', wr.s) }); });
+      y += 4;
+    });
+    return { out, bar, total: y + 12 };
+  };
+  let L = lay(116);
+  for (let cap = 104; L.total > h - 12 && cap >= 56; cap -= 12) L = lay(cap);
+  const y0 = Math.max(4, (h - L.total) / 2);
+  for (const r of L.out) { x.font = r.font; x.fillText(r.t, pad, y0 + r.y); }
+  x.fillRect(pad, y0 + L.bar, 170, 8);
+};
+
+export const loadImage = src => new Promise((res, rej) => {
+  const im = new Image();
+  im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => res(im));
+  im.onerror = () => rej(new Error('image ' + src));
+  im.src = src;
+});
+export const imageTexture = (im, aniso) => {
+  const t = new THREE.Texture(im);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso || 1; t.needsUpdate = true;
+  return t;
+};

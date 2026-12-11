@@ -1,0 +1,14 @@
+{
+  "type": "module",
+  "name": "hall3d",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/game.js --bundle --format=esm --minify --legal-comments=none --outfile=../src/hall3d.js",
+    "test": "node test/plan.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

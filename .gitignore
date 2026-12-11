@@ -14,3 +14,4 @@ ios/App/App/config.xml
 
 # Made by `cap sync` (a link into node_modules). Committed, it broke the GitHub Pages build: the link points nowhere there.
 ios/App/CapApp-SPM/symlinks/
+hall3d/shots/

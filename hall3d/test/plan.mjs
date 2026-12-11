@@ -1,0 +1,75 @@
+import fs from 'node:fs';
+import { makePlan, K, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
+const data = JSON.parse(fs.readFileSync(new URL('./exhibits.json', import.meta.url)));
+const ex = data.exhibits || data;
+const mkSave = (openIds, frac, avgOf) => {
+  const done = {};
+  for (const x of ex) if (openIds.includes(x.id)) x.paintings.forEach((p, i) => { if (i < Math.ceil(x.paintings.length * frac(x))) done[p.id] = { avg: avgOf(p, i), at: Date.now() }; });
+  return { open: openIds, done };
+};
+const cases = {
+  fresh: mkSave(['first'], () => 0, () => 0),
+  few: mkSave(['first', 'ukiyoe', 'masters', 'impress', 'vangogh', 'klimt'], x => ({ first: 1, ukiyoe: 0.58, masters: 0.75, impress: 0.5, vangogh: 0.5, klimt: 0 })[x.id], (p, i) => [96, 88, 74, 93, 86, 99, 71, 90][i % 8]),
+  all: mkSave(ex.map(x => x.id), () => 1, () => 97),
+};
+const tanV = Math.tan(39 * Math.PI / 180 / 1), aspect = 390 / 844;
+let bad = 0;
+for (const [name, save] of Object.entries(cases)) {
+  const t0 = performance.now();
+  const plan = makePlan(ex, save);
+  const t1 = performance.now();
+  console.log(`\n== ${name}: N=${plan.N} n=${plan.n} R=${plan.R.toFixed(2)} r0=${plan.r0.toFixed(2)} fw=${plan.fw.toFixed(2)} Rc=${plan.Rc.toFixed(2)} items=${plan.items.length} people=${plan.people.length} hall=${plan.hallPeople.length} (${(t1 - t0).toFixed(1)} ms)`);
+  for (const w of plan.wings) {
+    const L = w.items.filter(i => i.wall === 'L'), Rr = w.items.filter(i => i.wall === 'R');
+    console.log(`  ${w.id.padEnd(11)} psi=${(w.psi * 180 / Math.PI).toFixed(0).padStart(5)} L=${w.L.toFixed(2)} left=${L.length} right=${Rr.length} hero=${w.hero.id} ${w.hero.w.toFixed(2)}x${w.hero.h.toFixed(2)} cy=${w.hero.cy.toFixed(2)} title@${w.title.along.toFixed(2)}`);
+    // overlap check per wall
+    for (const seq of [L, [...Rr, { along: w.title.along, ow: K.titleW, title: true }]]) {
+      const s = seq.slice().sort((a, b) => a.along - b.along);
+      for (let i = 1; i < s.length; i++) {
+        const gap = (s[i].along - s[i].ow / 2) - (s[i - 1].along + s[i - 1].ow / 2);
+        if (gap < 0.5) { bad++; console.log('    TIGHT gap', gap.toFixed(2), s[i - 1].id, s[i].id); }
+      }
+      for (const it of s) if (it.along - it.ow / 2 < 0.3 || it.along + it.ow / 2 > w.L - 0.3) { bad++; console.log('    EDGE', it.id || 'title', it.along, w.L); }
+    }
+    for (const it of w.items) {
+      if (it.cy + it.oh / 2 > K.galH - 0.75) { bad++; console.log('    TALL', it.id, (it.cy + it.oh / 2).toFixed(2)); }
+      if (it.wall === 'E' && it.ow > K.galW - 1.0) { bad++; console.log('    WIDE hero', it.id, it.ow.toFixed(2)); }
+    }
+  }
+  // stances walkable, people not in stances
+  const fov = Math.min(80, Math.max(46, 2 * Math.atan(Math.tan(39 * Math.PI / 180) / 1) * 180 / Math.PI));
+  const tV = Math.tan(fov * Math.PI / 360), tH = tV * aspect;
+  const st = plan.items.map(it => stanceOf(it, tH, tV));
+  st.forEach((s, i) => {
+    if (!walkable(plan, s.x, s.z)) { bad++; console.log('  STANCE off floor', plan.items[i].id, s.back.toFixed(2), plan.items[i].wall); }
+    for (const q of plan.people) if (Math.hypot(q.x - s.x, q.z - s.z) < 0.55) { bad++; console.log('  PERSON in stance', plan.items[i].id, Math.hypot(q.x - s.x, q.z - s.z).toFixed(2)); }
+  });
+  for (const q of plan.people) if (!walkable(plan, q.x, q.z)) { /* people may stand off the walk area near walls */ }
+  // people overlapping each other
+  for (let i = 0; i < plan.people.length; i++) for (let j = i + 1; j < plan.people.length; j++) {
+    const a = plan.people[i], b = plan.people[j], d = Math.hypot(a.x - b.x, a.z - b.z);
+    if (d < 0.5) { bad++; console.log('  PEOPLE overlap', a.item && a.item.id, b.item && b.item.id, d.toFixed(2)); }
+  }
+  // routes between stances (sample), from entry, from centre
+  const startE = (() => { const b = plan.entry; const s = Math.sin(b.psi), c = Math.cos(b.psi); const d = plan.R + K.vest - 1.4; return [-s * d, -c * d]; })();
+  const pts = [[0, 0], startE, ...st.map(s => [s.x, s.z])];
+  let nr = 0, fail = 0, maxLen = 0, tt = 0, maxT = 0;
+  for (let i = 0; i < pts.length; i++) for (let j = 0; j < pts.length; j++) {
+    if (i === j) continue;
+    if (pts.length > 30 && (i * 7 + j * 3) % 5) continue;
+    const a0 = performance.now();
+    const r = route(plan, pts[i], pts[j]);
+    const dt = performance.now() - a0; tt += dt; maxT = Math.max(maxT, dt);
+    nr++;
+    if (!r) { fail++; if (fail < 6) console.log('  NO ROUTE', i, j, pts[i].map(v => v.toFixed(1)), pts[j].map(v => v.toFixed(1)), whereIs(plan, ...pts[i]), whereIs(plan, ...pts[j])); continue; }
+    const sw = smoothWalk(r, plan); maxLen = Math.max(maxLen, sw.len);
+    // every sample on the floor (a hand's width of slack: the floor's edge is 0.7 m from any wall)
+    for (const p of sw.pts) if (!walkable(plan, p[0], p[1], 0.1)) { bad++; console.log('  SMOOTH off floor', i, j); break; }
+  }
+  console.log(`  routes ${nr}, failed ${fail}, longest ${maxLen.toFixed(1)} m, avg ${(tt / nr).toFixed(2)} ms, max ${maxT.toFixed(1)} ms`);
+  bad += fail;
+  // fit factor
+  const worst = st.map((s, i) => [s.fit, plan.items[i].id, s.back]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+  console.log('  worst fit (phone):', worst.map(w => `${w[1]} ${w[0].toFixed(2)} @${w[2].toFixed(2)}`).join(', '));
+}
+console.log('\nproblems:', bad);
