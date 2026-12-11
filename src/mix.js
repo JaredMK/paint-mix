@@ -11,7 +11,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
@@ -35,6 +35,17 @@ export const PM_PAINT = {
   o: { name: 'Ochre', c: [206, 150, 66], s: 12 },
   // Storybook printers' green: emerald, brighter than any blue and yellow will mix.
   g: { name: 'Emerald', c: [24, 150, 98], s: 10 },
+  // Klimt's gold: real gold leaf, laid on the canvas. Its warm metal is not a mix of any of the base five.
+  D: { name: 'Gold leaf', c: [212, 170, 72], s: 12 },
+  // The old masters' blue: ultramarine, ground from lapis lazuli and dearer than gold; deeper and purer than any mixed blue.
+  V: { name: 'Ultramarine', c: [40, 52, 170], s: 10 },
+  // Their bright yellow before the 1700s: lead-tin yellow, pale and warm, for light on cloth and sky.
+  L: { name: 'Lead-tin yellow', c: [236, 208, 118], s: 16 },
+  // Space: NASA gives each gas its own colour in a Hubble picture: oxygen glows teal, sulphur red, and the stars and dust
+  // light up gold. Keys are capitals from here on: the small letters are nearly all taken.
+  Q: { name: 'Oxygen teal', c: [34, 156, 170], s: 10 },
+  S: { name: 'Sulphur red', c: [200, 74, 44], s: 10 },
+  U: { name: 'Star gold', c: [226, 176, 84], s: 12 },
 };
 const ksOf = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
 const KS = {}; for (const k of PM_ALL) KS[k] = PM_PAINT[k].c.map(ksOf);
