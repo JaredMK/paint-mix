@@ -245,7 +245,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .xinsay { margin: 11px 0 0; font: 700 clamp(14.5px, 4.3vw, 16px)/1.32 var(--font-text); color: var(--ink); text-wrap: pretty; }
 .xinsay b { font-weight: 800; color: #1c428e; }
 .xinsay.sm { margin: 10px 0 12px; font-size: 14px; color: var(--muted); }
-.xpots { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin-top: 12px; text-align: left; }
+.xpots { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin: 12px 0 14px; text-align: left; }
 .xpot { display: flex; align-items: center; gap: 7px; min-width: 0; font: 700 14px/1.1 var(--font-text); }
 .xpot i { flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; }
 

@@ -361,7 +361,7 @@ function ptSub() {
   const x = done === PAINTINGS.length ? EXHIBITS.find(e => exhibitOpen(e, S.pt.done) && e.paintings.some(q => !S.pt.done[q.id])) : null;
   if (x) { const n = x.paintings.filter(q => S.pt.done[q.id]).length; return n ? `${x.name} · ${n} of ${x.paintings.length}` : `New exhibit: ${x.name}`; }
   if (done === PAINTINGS.length) return `${ALL_PAINTINGS.filter(q => S.pt.done[q.id]).length} of ${ALL_PAINTINGS.length} painted`;
-  return done ? `${done} of ${PAINTINGS.length} painted` : 'Colour them in';
+  return done ? `${done} of ${PAINTINGS.length} painted` : '';
 }
 const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.4"/></svg></button>`;
 
@@ -406,7 +406,7 @@ function homeHtml() {
     <div class="modes">${ptLocked()
     ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
       <button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
-    : `<button class="mode main" data-act="gallery"><b>Gallery</b><small>${ptSub()}</small>${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
+    : `<button class="mode main" data-act="gallery"><b>Gallery</b>${ptSub() ? `<small>${ptSub()}</small>` : ''}${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
       <button class="mode alt practice" data-act="play"><b>Practice</b><small>Endless · level ${level()}</small></button>`}
     </div>
     <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
@@ -652,7 +652,6 @@ function exhibitCardHtml(x) {
     <p class="xind">${x.when} · ${x.who}</p>
     <p class="xinsay">${x.card.say}</p>
     <div class="xpots">${pots}</div>
-    <p class="xinsay sm">${x.card.foot}</p>
     ${cardBtns(x)}
   </div></div>`;
 }
