@@ -4,6 +4,7 @@
 import { P, T, D, l, o } from './paintings.js';
 import { MS_STARRY } from './real-ms-starry.js';
 import { MS_SCREAM } from './real-ms-scream.js';
+import { MS_POKER } from './real-ms-poker.js';
 import { MS_PEARL } from './real-ms-pearl.js';
 import { MS_MONA } from './real-ms-mona.js';
 import { MS_WANDERER } from './real-ms-wanderer.js';
@@ -285,7 +286,7 @@ function lilies() {
 }
 
 export const MASTERS = {
-  id: 'masters', name: 'Masterpieces', long: 'Masterpieces', when: '1434 to 1893', who: 'Van Eyck, Leonardo and others', noun: 'painting',
+  id: 'masters', name: 'Masterpieces', long: 'Masterpieces', when: '1434 to 1903', who: 'Van Eyck, Leonardo and others', noun: 'painting',
   cover: 'ms-starry', keys: ['r', 'y', 'b', 'k', 'w', 'o'], after: null,
   card: {
     say: 'You’ve seen these before. The brushstrokes are theirs, the colours are up to you. New on the shelf: <b>ochre</b>, a yellow clay painters have used since the caves.',
@@ -300,6 +301,7 @@ export const MASTERS = {
     { id: 'ms-pearl', name: 'Pearl Earring', cap: 8, title: 'Girl with a Pearl Earring', by: 'Johannes Vermeer', year: 'about 1665', real: MS_PEARL },
     { id: 'ms-mona', name: 'Mona Lisa', cap: 8, title: 'Mona Lisa', by: 'Leonardo da Vinci', year: 'about 1503', real: MS_MONA },
     { id: 'ms-arnolfini', name: 'Arnolfini', cap: 7, title: 'The Arnolfini Portrait', by: 'Jan van Eyck', year: '1434', real: MS_ARNOLFINI },
+    { id: 'ms-poker', name: 'Poker Dogs', cap: 7, title: 'A Friend in Need', by: 'Cassius Marcellus Coolidge', year: '1903', real: MS_POKER },
     { id: 'ms-temeraire', name: 'Temeraire', cap: 7, title: 'The Fighting Temeraire', by: 'J. M. W. Turner', year: '1839', real: MS_TEMERAIRE },
     // lilies() below is the hand-drawn version: held back until it is redone from the painting.
   ],
