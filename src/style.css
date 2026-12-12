@@ -593,3 +593,31 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .askwall { position: relative; display: flex; justify-content: center; gap: 8px; width: 150px; height: 70px; padding: 14px 12px 0; border-radius: 10px; background: var(--c); box-shadow: 3px 3px 0 var(--ink); box-sizing: border-box; }
 .askwall i { width: 26px; height: 32px; border: 3px solid #6b4426; border-radius: 2px; background: #e9dcbc; }
 .askwall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; border-radius: 0 0 10px 10px; background: #8a6a4a; }
+
+/* Songs: the shop's list with previews, the Songs screen (Settings) and its picker */
+.ssongs { display: grid; gap: 7px; width: 100%; }
+.ssong { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 8px 6px 6px; border-radius: 14px; background: var(--panel-2); }
+.ssong.on { background: #f7d97a; }
+.spv { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); display: grid; place-items: center; cursor: pointer; }
+.spv svg { width: 20px; height: 20px; } .spv:active { translate: 2px 2px; box-shadow: none; }
+.ssong.on .spv { animation: spvbeat 1s ease-in-out infinite; }
+@keyframes spvbeat { 50% { scale: 1.08; } }
+.ssn { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
+.ssn b { font: 400 18px/1.1 var(--font-display); letter-spacing: .02em; overflow-wrap: anywhere; padding-right: .15em; }
+.ssn small { font: 700 12px/1.1 var(--font-text); color: var(--muted); }
+.sbuy, .sown { min-height: 40px; min-width: 64px; padding: 4px 10px 2px; border: 0; border-radius: 10px; font: 400 17px/1 var(--font-display); color: var(--ink); cursor: pointer; }
+.sbuy { background: var(--gold); box-shadow: 2px 2px 0 var(--ink); } .sbuy .pdi { width: 16px; height: 16px; } .sbuy .pds b { font-size: 17px; }
+.sbuy:active { translate: 2px 2px; box-shadow: none; }
+.sown { background: none; color: var(--green); }
+.setrow .chev { flex: none; font: 400 28px/1 var(--font-display); font-style: normal; color: var(--muted); }
+.tunes .setlist { overflow-y: auto; min-height: 0; flex: 1; padding: 2px 6px 6px 2px; }
+.tunes .tunerow { min-height: 58px; }
+.tunemore { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; }
+.tunemore small { font: 700 13px/1 var(--font-text); opacity: .8; }
+.unl.tunesheet .unlcard { width: min(100%, 330px); max-height: 100%; }
+.tuneopts { display: grid; gap: 6px; width: 100%; overflow-y: auto; max-height: min(52vh, 420px); padding: 2px 4px 4px 2px; }
+.tuneopt { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); text-align: left; cursor: pointer; }
+.tuneopt span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tuneopt b { font: 400 18px/1.1 var(--font-display); letter-spacing: .02em; } .tuneopt small { font: 700 12px/1.1 var(--font-text); color: var(--muted); }
+.tuneopt .tick { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--ink); }
+.tuneopt.on { background: #f7d97a; } .tuneopt.on .tick { background: var(--green); box-shadow: inset 0 0 0 2.5px var(--ink), inset 0 0 0 6px #f7d97a; }

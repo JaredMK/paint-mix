@@ -37,7 +37,7 @@ export const SHOP = {
 export const packBonus = (k, base = SHOP.packs[0]) => Math.round((k.coins / k.price) / (base.coins / base.price) * 20 - 20) * 5;
 
 // stats: what the wallet has seen, for the hidden stats screen (tuning the numbers above).
-export const freshEcon = now => ({ b: ECON.max, at: now, coins: ECON.start, unlimited: false, open: {}, st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 } });
+export const freshEcon = now => ({ b: ECON.max, at: now, coins: ECON.start, unlimited: false, open: {}, songs: {}, st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 } });
 
 // A wallet from the save, made whole (an old save has none: a full one).
 export function loadEcon(e, now) {
