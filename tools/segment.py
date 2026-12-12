@@ -3,6 +3,7 @@
 # The woodblock prints: `segment.py crop-wave.png vnypie 6 16 wave 800 528 93` (tall ones 600 888).
 import sys, json, numpy as np
 from PIL import Image, ImageFilter, ImageDraw, ImageFont
+import os; THR = float(os.environ.get("THR", 84))
 src, keys, cap, K0, name = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
 W, H = (int(sys.argv[6]), int(sys.argv[7])) if len(sys.argv) > 7 else (800, 600)
 im = Image.open(src).convert('RGB'); w, h = im.size
@@ -32,7 +33,7 @@ for k in order:
     if not (lab_px == k).any(): continue
     mean = flatO[lab_px == k].mean(0); dd = np.sqrt(((RL - lab(mean[None])) ** 2).sum(1)); dd = dd + 0.35 * RN * (dd - dd.min() < 6); cand = np.argsort(dd)[:40]; hit = None
     for j, (rc, _) in enumerate(chosen):
-        if 100 - pdist(RC[cand[0]], rc) / 3 >= 84: hit = j; break
+        if 100 - pdist(RC[cand[0]], rc) / 3 >= THR: hit = j; break
     if hit is None: chosen.append((RC[cand[0]], R[cand[0]])); remap[k] = len(chosen) - 1
     else: remap[k] = hit
 lbl = np.vectorize(remap.get)(lab_px).reshape(H, W).astype(np.uint8)
