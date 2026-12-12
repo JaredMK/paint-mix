@@ -16,6 +16,7 @@ import { UK_AMIDA } from './real-uk-amida.js';
 import { UK_MAPLE } from './real-uk-maple.js';
 import { UK_CAT } from './real-uk-cat.js';
 import { UK_STORM } from './real-uk-storm.js';
+import { UK_GLORIES } from './real-uk-glories.js';
 
 // The first six, fewest colours first, then the six added after them, the same way (a room already painted keeps its order).
 const PRINTS = [
@@ -31,10 +32,11 @@ const PRINTS = [
   { id: 'uk-maple', name: 'Maple Leaves', cap: 6, by: 'Hiroshige', year: '1857', title: 'Maple Trees at Mama', real: UK_MAPLE },
   { id: 'uk-cat', name: 'Window Cat', cap: 6, by: 'Hiroshige', year: '1857', title: 'Asakusa Rice Fields and Torinomachi Festival', real: UK_CAT },
   { id: 'uk-storm', name: 'Stormy Fuji', cap: 6, by: 'Hokusai', year: 'c. 1831', title: 'Shower Below the Summit', real: UK_STORM },
+  { id: 'uk-glories', name: 'Morning Glory', cap: 6, by: 'Katsushika Ōi', year: 'c. 1820', title: 'Woman with Morning Glories', real: UK_GLORIES },
 ];
 
 export const WOODBLOCK = {
-  id: 'ukiyoe', name: 'Woodblock prints', long: 'Japanese woodblock prints', when: 'Japan, 1830s to 1850s', who: 'Hokusai and Hiroshige',
+  id: 'ukiyoe', name: 'Woodblock prints', long: 'Japanese woodblock prints', when: 'Japan, 1820 to 1850s', who: 'Hokusai, Hiroshige, Ōi',
   noun: 'print', cover: 'uk-wave',
   // The pots, in their order: the two reds (bengara, then the beni rose), yellow, the two blues, and cream where white
   // would be. There is no black pot: indigo is the dark here, as it was for the printers (it would only repeat it).
