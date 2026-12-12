@@ -12,7 +12,7 @@ import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEar
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
-import { mixSound, musicScene, musicStart, musicStop, setSfx, sfx, unlock as soundOn } from './sound.js';
+import { mixSound, musicScene, musicStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { HALL_TRACKS, TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
@@ -1126,7 +1126,7 @@ const ACT = {
     if (k === 'notif') { haptic('tap'); setNotif(!prefs.notif); return; }
     setPref(k, !prefs[k]);
     if (k === 'sfx') setSfx(prefs.sfx);
-    if (k === 'music') { if (prefs.music) { soonOn(); musicStart(); } else musicStop(); }
+    if (k === 'music') { if (prefs.music) soundOn(); else musicStop(); }   // soundOn makes the context and starts the music
     haptic('tap'); render();
   },
   notifyask: async () => { haptic('tap'); const ok = await askNotify(); setPref('notif', ok); refillAlert(); render(); toast(ok ? 'You’ll get a note when they’re back' : 'Turn on notifications in iPhone Settings', 2600); },
