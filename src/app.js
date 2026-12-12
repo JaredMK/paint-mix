@@ -13,7 +13,7 @@ import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
-import { DEFAULT_SONG, SONGS, songOf } from './music.js';
+import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
@@ -398,13 +398,13 @@ const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Sett
 let notifDenied = false;
 function settingsHtml() {
   const row = (k, name, on, note = '') => `<button class="setrow" data-act="pref" data-v="${k}" role="switch" aria-checked="${on}"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span><i class="tog${on ? ' on' : ''}"></i></button>`;
-  const mine = SONGS.filter(g => ownsSong(S.econ, g.id)), cc = g => g.lic !== 'CC0';
+  const mine = CALM.concat(SONGS.filter(g => ownsSong(S.econ, g.id))), cc = g => g.lic && g.lic !== 'CC0';
   const credit = mine.map(g => `${g.name} by ${g.by}${cc(g) ? ' (incompetech.com, CC BY 4.0)' : ''}`).join(', ');
   return `<div class="scr settings"><div class="top"><button class="back" data-act="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2><span></span></div>
     <div class="setlist">
       ${row('sfx', 'Sound', prefs.sfx)}
       ${row('music', 'Music', prefs.music)}
-      <button class="setrow" data-act="tunes"><span><b>Songs</b><small>${songOf(songAt('main')).name} plays in the main area</small></span><i class="chev">›</i></button>
+      <button class="setrow" data-act="tunes"><span><b>Songs</b><small>${songOf(songAt('main')).name} plays in your gallery hall</small></span><i class="chev">›</i></button>
       ${row('vib', 'Vibration', prefs.vib)}
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
     </div>
@@ -412,27 +412,19 @@ function settingsHtml() {
   </div>`;
 }
 // ── Songs: which plays where ─────────────────────────────────────────────────────────────────────────────────────────
-// S.tunes: { main: song id, [exhibit id]: song id }. A place without its own plays the main area's. The place is the
-// exhibit the player is in: its room, one of its paintings (the first paintings count as their room), its warm-up, or
-// its room in the 3D hall; everywhere else (home, Endless, the gallery, the hall's lobby) is the main area.
+// S.tunes: { main: the hall's song, [exhibit id]: that room's song }. Songs play only in the gallery hall (Jared,
+// 2026-12-12): its lobby plays `main`, a room its own or else `main`. Everywhere else the calm tracks shuffle (CALM).
 const songAt = spot => { const id = S.tunes[spot]; return ownsSong(S.econ, id) ? id : ownsSong(S.econ, S.tunes.main) ? S.tunes.main : DEFAULT_SONG; };
-function tuneSpot() {
-  const scr = S.screen;
-  if (scr === 'hall') return curRoom || 'main';
-  if (scr === 'exhibit') return S.pt.room || FIRST_ID;
-  if (scr === 'warm') return (S.warm && S.warm.x) || 'main';
-  if (scr === 'paint' || scr === 'done') { const p = paintingOf(S.pt.open); return p ? p.ex || FIRST_ID : 'main'; }
-  return 'main';
-}
-function musicTune() { musicSong(songOf(songAt(tuneSpot())).file); }
+const tuneSpot = () => (S.screen === 'hall' ? curRoom || 'main' : null);
+function musicTune() { const at = tuneSpot(); musicSong(at ? songOf(songAt(at)).file : null); }
 // The Songs screen (from Settings): every place and the song it plays; a tap opens the picker (tunePick: the place).
 let tunePick = null;
-const tunePlaces = () => [{ id: 'main', name: 'Main area' }].concat(EXHIBITS.filter(x => !x.test && exhibitOpen(x, S.pt.done)).map(x => ({ id: x.id, name: x.long || x.name })));
+const tunePlaces = () => [{ id: 'main', name: 'Gallery hall' }].concat(EXHIBITS.filter(x => !x.test && exhibitOpen(x, S.pt.done)).map(x => ({ id: x.id, name: x.long || x.name })));
 function tunesHtml() {
   const rows = tunePlaces().map(pl => {
     const own = pl.id === 'main' || ownsSong(S.econ, S.tunes[pl.id]);
     const g = songOf(songAt(pl.id));
-    return `<button class="setrow tunerow" data-act="tunepick" data-v="${pl.id}"><span><b>${pl.name}</b><small>${pl.id !== 'main' && !own ? 'Main area’s song' : g.name}</small></span><i class="chev">›</i></button>`;
+    return `<button class="setrow tunerow" data-act="tunepick" data-v="${pl.id}"><span><b>${pl.name}</b><small>${pl.id !== 'main' && !own ? 'The hall’s song' : g.name}</small></span><i class="chev">›</i></button>`;
   }).join('');
   const have = SONGS.filter(g => ownsSong(S.econ, g.id)).length;
   return `<div class="scr settings tunes"><div class="top"><button class="back" data-act="settings" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Songs</h2><span></span></div>
@@ -445,7 +437,7 @@ function tunePickHtml() {
   const pl = tunePlaces().find(x => x.id === tunePick); if (!pl) return '';
   const set = S.tunes[pl.id], mainName = songOf(songAt('main')).name;
   const opt = (v, name, sub, on) => `<button class="tuneopt${on ? ' on' : ''}" data-act="tuneset" data-v="${v}" aria-pressed="${on}"><span><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="tick"></i></button>`;
-  const opts = (pl.id === 'main' ? '' : opt('', 'Same as main area', mainName, !ownsSong(S.econ, set)))
+  const opts = (pl.id === 'main' ? '' : opt('', 'Same as the hall', mainName, !ownsSong(S.econ, set)))
     + SONGS.filter(g => ownsSong(S.econ, g.id)).map(g => opt(g.id, g.name, g.by, pl.id === 'main' ? songAt('main') === g.id : set === g.id)).join('');
   return `<div class="unl ask tunesheet" role="dialog" aria-label="Song for ${pl.name}"><div class="unlcard">
     <p class="askh">${pl.name}</p><div class="tuneopts">${opts}</div>
@@ -480,7 +472,7 @@ function markPv() {
 }
 function songBuy(id) {
   const g = songOf(id); if (!g || ownsSong(S.econ, id)) return;
-  confirmBuy({ title: `Buy “${g.name}”?`, sub: 'Yours to play in the main area or any exhibit.', cost: g.price, run: () => {
+  confirmBuy({ title: `Buy “${g.name}”?`, sub: 'Yours to play in your gallery hall or any of its rooms.', cost: g.price, run: () => {
     if (!pay(g.price)) return;
     S.econ.songs[id] = true; save(); paintShop(); toast('Song added! Choose where it plays in Songs', 2400);
   } });
@@ -1062,7 +1054,7 @@ function render(opts = {}) {
   if (opts.anim) countUp();
   clocks();
   h3Sync();
-  musicTune();                                                     // the place's song: an exhibit's own, else the main area's
+  musicTune();                                                     // in the hall its song; everywhere else the calm tracks
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();

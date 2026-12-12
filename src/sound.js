@@ -7,7 +7,7 @@
 //
 // Everything passes a gentle room (a short made-up reverb) and a limiter, so no sound is ever sharp or loud.
 import { prefs } from './prefs.js';
-import { DEFAULT_SONG, songOf } from './music.js';
+import { CALM } from './music.js';
 
 try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* the silent switch is the phone's own */ }
 
@@ -144,20 +144,22 @@ export function mixSound(seq, T, swirlMs, drop) {
 }
 
 // ── Music ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// The place's song (src/music.js: the main area's or an exhibit's) on repeat, faded in and out, a short rest between.
-// Only the song playing is held in memory. A change of song fades the old one out and the new one in.
-const music = { on: false, src: null, gain: null, timer: null, gen: 0, file: songOf(DEFAULT_SONG).file };
+// Outside the hall the calm tracks in a shuffled order (music.file null); in the hall the place's song on repeat. Each is
+// faded in and out with a short rest between. Only the track playing is held in memory. A change fades the old one out.
+const music = { on: false, src: null, gain: null, timer: null, gen: 0, file: null, order: [], i: 0 };
+function shuffle(n) { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const FADE = 2.5, REST = 2500;
 export function musicStart() {
-  if (!build() || !music.file) return;
+  if (!build()) return;
   music.on = true; const gen = ++music.gen;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   next(gen);
 }
-// The song the screen wants (its file). The same song keeps playing; another fades in at once.
+// The song the screen wants (its file), or null for the calm shuffle. The same keeps playing; another fades in at once.
 export function musicSong(file) {
-  if (!file || file === music.file) return;
-  music.file = file;
+  file = file || null;
+  if (file === music.file) return;
+  music.file = file; music.order = [];
   if (!music.on) return;
   fadeOut(1.2); musicStart();
 }
@@ -187,7 +189,8 @@ async function decode(url) {
 let held = { file: null, buf: null };          // the song decoded last, so a repeat needs no second decode
 async function next(gen) {
   if (gen !== music.gen) return;
-  const file = music.file;
+  let file = music.file;
+  if (!file) { if (music.i >= music.order.length) { music.order = shuffle(CALM.length); music.i = 0; } file = CALM[music.order[music.i++]].file; }
   const buf = held.file === file ? held.buf : await decode(file);
   if (gen !== music.gen) return;
   if (!buf) { music.timer = setTimeout(() => next(gen), REST); return; }
