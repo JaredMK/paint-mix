@@ -21,8 +21,9 @@ const TAPS = 5, TAP_MS = 2500;                     // the taps on the stats head
 const ARM_MS = 4000;                               // how long a two-tap button stays armed
 
 // on: debug mode (the app plays on the test copy). recipe: the recipe shows while mixing. live: the bowl's match shows
-// as it fills. all: every painting and exhibit is open. The last three only count while debug mode is on.
-export const DBG = { on: false, recipe: true, live: false, all: false };
+// as it fills. all: every painting and exhibit is open. auto: every mix is made by itself (the bowl filled with the
+// recipe, then Mix pressed), so the game plays on while it is watched. The last four only count while debug mode is on.
+export const DBG = { on: false, recipe: true, live: false, all: false, auto: false };
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 try { const p = JSON.parse(get(PREFS)); if (p && typeof p === 'object') for (const k of Object.keys(DBG)) if (typeof p[k] === 'boolean') DBG[k] = p[k]; } catch (e) { /* the defaults */ }
@@ -36,6 +37,8 @@ export const saveKey = real => (DBG.on ? COPY : real);
 export const unlockAll = () => DBG.on && DBG.all;
 // The recipe's tap fills the bowl?
 export const canFill = () => DBG.on && DBG.recipe;
+// Every mix made by itself?
+export const autoMix = () => DBG.on && DBG.auto;
 // While mixing (no result yet): { recipe, line } to show in the recipe's and the result line's places, either null to
 // leave the app's own. seq: the target's recipe as a list of paints; m: the bowl's counts.
 export function mixerPeek(r, seq, m) {
@@ -113,6 +116,7 @@ function html() {
       <div class="dbgrow">${act('brush0', 'None')}${act('brush1', '1 left')}${act('brushes', 'Full set')}</div>
       <div class="dbgrow">${act('coins0', '0 drops')}${act('coins', '+100')}${act('unlim', s.econ && s.econ.unlimited ? 'Unlimited: on' : 'Unlimited: off')}</div>
       <h4>While mixing</h4>
+      ${sw('auto', 'Auto-mix: fill the bowl and mix by itself')}
       ${sw('recipe', 'Show the recipe (tap it to fill the bowl)')}
       ${sw('live', 'Show the bowl’s match as it fills')}
       <h4>Gallery</h4>
@@ -130,6 +134,7 @@ function html() {
 function draw() {
   document.documentElement.classList.toggle('dbg', DBG.on);
   strip.hidden = !DBG.on;
+  strip.firstChild.textContent = DBG.auto ? 'Debug · auto-mix' : 'Debug · test copy';
   root.hidden = !open;
   const was = root.querySelector('.dbgb'), top = was ? was.scrollTop : 0;
   root.innerHTML = open ? html() : '';
@@ -185,7 +190,7 @@ function turn(on) {
 }
 const DO = {
   close,
-  sw: v => { if (v === 'on') turn(!DBG.on); else if (v in DBG) { DBG[v] = !DBG[v]; keep(); api.render(); } },
+  sw: v => { if (v === 'on') turn(!DBG.on); else if (v in DBG) { DBG[v] = !DBG[v]; keep(); if (v === 'auto' && DBG.auto) open = false; api.render(); } },
   lv: v => toLevel(+v),
   lvup: () => toLevel(levelAt(S().xp).lv + 1),
   lvdown: () => toLevel(levelAt(S().xp).lv - 1),

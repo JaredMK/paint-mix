@@ -10,7 +10,7 @@ import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonT
 import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
-import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
+import { autoMix, canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
@@ -1060,6 +1060,7 @@ function render(opts = {}) {
   if (S.screen === 'home') bindHold();
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
   if (S.screen === 'paint' && !shop && !opts.anim && !opts.keepTimers && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
+  autoKick();                                                      // debug auto-mix: the next mix, by itself
 }
 // A tap on a pot: the tin squashes and jumps, a dollop of its paint arcs up into the bowl and lands where the new blob
 // is (which plops in as it arrives, flecks flying), and the pot's count bumps. All from the tap, once.
@@ -1242,6 +1243,25 @@ function brush(ms) {
 
 // ── Input ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.round);      // the round the pots and buttons act on
+// Debug mode: the bowl filled with the target's recipe (the recipe's tap, and auto-mix).
+const recipeSeq = r => { const p = S.screen === 'paint' ? paintingOf(S.pt.open) : null; return seqOf(r.target.m, (p && p.keys) || r.keys || PM_KEYS).slice(0, r.cap); };
+function dbgFill() { const r = round(); if (!r || r.res || !r.target) return; r.seq = recipeSeq(r); peek = false; touch(); haptic('tap'); render(); }
+// Debug auto-mix: on a mixing screen with nothing playing and nothing over it, the bowl fills with the recipe, then Mix
+// is pressed, a beat apart, so the game plays itself while Next, the menus and the cards are left to the player.
+const AUTO_MS = 450;
+let autoT = 0;
+function autoKick() {
+  clearTimeout(autoT); autoT = 0;
+  if (!autoMix() || !['play', 'paint', 'warm'].includes(S.screen)) return;
+  autoT = setTimeout(() => {
+    autoT = 0;
+    const r = round();
+    if (!autoMix() || !r || r.res || !r.target || r.gift || shop || ask || timers.length || document.hidden || app.querySelector('.unl')) return;
+    if (!app.querySelector('[data-act="mix"]')) return;
+    const want = recipeSeq(r);
+    if (r.seq.join() !== want.join()) dbgFill(); else ACT.mix();
+  }, AUTO_MS);
+}
 const ACT = {
   play: () => { go('play'); if (S.unlock && S.round && !S.round.res && !S.round.gift) { S.round.gift = true; haptic('perfect'); render(); } },
   home: () => go('home'),
@@ -1341,7 +1361,7 @@ const ACT = {
   undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
   clear: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq = []; peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
-  dbgfill: () => { const r = round(), p = S.screen === 'paint' ? paintingOf(S.pt.open) : null; if (!canFill() || !r || r.res || !r.target) return; r.seq = seqOf(r.target.m, (p && p.keys) || r.keys || PM_KEYS).slice(0, r.cap); peek = false; touch(); haptic('tap'); render(); },
+  dbgfill: () => { if (canFill()) dbgFill(); },
   mix: () => (S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
   next: () => (S.screen === 'paint' ? ptNext() : S.screen === 'warm' ? warmNext() : next()),
   got,
