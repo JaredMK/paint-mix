@@ -11,7 +11,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B', 'N'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
@@ -65,6 +65,7 @@ export const PM_PAINT = {
   F: { name: 'Cadmium red', c: [222, 16, 40], s: 11 },
   G: { name: 'Cadmium yellow', c: [255, 206, 0], s: 15 },
   B: { name: 'Cobalt blue', c: [0, 72, 176], s: 8 },
+  N: { name: 'Midnight blue', c: [12, 16, 44], s: 8 },     // the 1920s film poster's deep night-blue ink
 };
 const ksOf = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
 const KS = {}; for (const k of PM_ALL) KS[k] = PM_PAINT[k].c.map(ksOf);
