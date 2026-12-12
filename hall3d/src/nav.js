@@ -177,10 +177,29 @@ export class Nav {
     }
     return best && best.it;
   }
+  // the visitor under a point on the screen, if one is nearer than anything else in the way
+  pickPerson(o, d, slopPx) {
+    const p = this.plan, px = 2 * this.tans()[1] / this.h, hl2 = d[0] * d[0] + d[2] * d[2];
+    if (hl2 < 1e-4) return null;
+    let best = null;
+    for (const who of p.people) {
+      const t = ((who.x - o[0]) * d[0] + (who.z - o[2]) * d[2]) / hl2;
+      if (t < 0.4 || t > 14 || (best && t > best.t)) continue;
+      const y = o[1] + d[1] * t;
+      if (y < 0.1 || y > 1.85) continue;
+      const mx = o[0] + d[0] * t - who.x, mz = o[2] + d[2] * t - who.z;
+      if (Math.hypot(mx, mz) > 0.24 + slopPx * px * t) continue;
+      if (sight(p, [o[0], o[2]], [who.x, who.z]) < 0.999) continue;
+      best = { who, t };
+    }
+    return best;
+  }
   deepIn(w) { return into(w.psi, this.x, this.z)[1] > this.plan.r0 + 0.2; }
   // what a tap at (px, py) means
   pick(px, py, slop = 6) {
     const o = [this.x, K.eye, this.z], d = this.ray(px, py);
+    const pp = this.pickPerson(o, d, slop);
+    if (pp) return { kind: 'person', who: pp.who };
     const it = this.pickItem(o, d, slop);
     if (it) return { kind: 'item', item: it };
     const hit = this.cast(o, d);
@@ -250,6 +269,7 @@ export class Nav {
       case 'room': this.toRoom(pk.wing.id); break;
       case 'out': this.toHall(pk.wing); break;
       case 'spot': this.goTo(pk.x, pk.z, { yaw: pk.yaw }); break;
+      case 'person': this.say('chat', pk.who); break;
       case 'soon': this.say('toast', 'Coming soon'); break;
       case 'door': this.say('leave'); break;
     }

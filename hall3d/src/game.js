@@ -7,6 +7,7 @@
 //
 // o: { exhibits, open: [exhibit ids, in the order opened], done: { id: { cols, avg, at } }, draw(p, d, px) -> canvas
 //      (or a promise of one), sound: bool, hint: bool, leave(), paint(id), repaint(id), share(id), quick(id or null) }
+import * as THREE from 'three';
 import { makePlan, at } from './plan.js';
 import { World } from './build.js';
 import { Nav } from './nav.js';
@@ -111,6 +112,17 @@ function build(o) {
   fillAtlas(A, tex);
 }
 
+// a point in the hall on the screen, in CSS pixels; null behind the eye or off the screen
+const P3 = new THREE.Vector3();
+function project(x, y, z) {
+  const c = H.world.camera, cv = H.canvas;
+  c.updateMatrixWorld();
+  P3.set(x, y, z).project(c);
+  if (P3.z > 1 || P3.z < -1 || Math.abs(P3.x) > 1.05 || Math.abs(P3.y) > 1.05) return null;
+  const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
+  return { x: (P3.x + 1) / 2 * w, y: (1 - P3.y) / 2 * h };
+}
+
 function make(o) {
   const root = document.createElement('div');
   root.id = 'hall3d';
@@ -129,6 +141,7 @@ function make(o) {
     ctx: c => H.ui && H.ui.setCtx(c),
     toast: t => H.ui && H.ui.toast(t),
     quick: it => H.ui && H.ui.openQuick(it),
+    chat: who => H.ui && H.ui.chat(who),
     fade: on => H.ui && H.ui.fade(on),
     step: (v, floor) => sound.step(v, floor),
     enter: (where, wing, was) => { sound.setSpace(wing ? 'room' : 'hall'); if (wing && was !== '' && !quiet) sound.chime(); },
@@ -139,6 +152,7 @@ function make(o) {
   H.ui = new UI(ui, {
     nav, sound,
     get plan() { return H.plan; },
+    project,
     thumb,
     leave: () => H.o.leave(),
     paint: id => H.o.paint(id),
@@ -183,6 +197,7 @@ function make(o) {
     H.lastT = t;
     const live = nav.update(Math.min(real, 0.1));
     if (world.dirty) world.render();
+    if (H.ui.talker) H.ui.placeBub();
     if (live && step < STEPS.length - 1) {
       if (real < 0.4) times.push(real);
       if (times.length >= 30) {
