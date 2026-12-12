@@ -77,6 +77,17 @@ export function nextUnlock(level, own = []) {
   return null;
 }
 
+// A brand-new player's first two targets are the plainest mixes there are, while the hand hint teaches play: orange
+// (a red and a yellow), then green (a blue and a yellow). `n` is the rounds played so far; null once they are done.
+export const FIRST = [{ r: 1, y: 1 }, { b: 1, y: 1 }];
+export function firstTarget(n, keys) {
+  const f = FIRST[n];
+  if (!f || !Object.keys(f).every(k => keys.includes(k))) return null;
+  const m = {};
+  for (const k of PM_ALL) m[k] = f[k] || 0;
+  return { m, c: paintMix(m) };
+}
+
 // A new target for a level from the paints in `keys`: { m: the recipe, c: its colour }, kept well apart from the recent
 // targets' colours. `must` is a paint the recipe has to hold (the one just unlocked); on the level that unlocks a paint
 // it is in most targets anyway.
