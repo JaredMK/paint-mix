@@ -28,6 +28,8 @@ export const K = {
   low: 0.6,             // a frame's bottom never hangs lower
   FA: 0.13,             // room kept for a frame's moulding on each side
   titleW: 1.9,          // the room's name on its right wall
+  benchL: 1.4, benchD: 0.46, benchOut: 0.42,   // a bench: its length, its depth, its middle out from the wall
+  plantOut: 0.42,       // a potted plant's middle, out from both walls of its corner
   vest: 5.2,            // the way in: a passage this long
   back: 3.1,            // the furthest a visitor stands back from a side wall
   heroBack: 5.0,
@@ -65,7 +67,24 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seedOf = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const rnd = seed => { let a = (seed >>> 0) || 1; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
-// exhibits: the game's own list. save: { open: [exhibit ids], done: { paintingId: { avg, at } } }
+// What the player has done to a room (save.deco[id]: { wall, bench, plant }) adds up to how pretty it is: a wall painted,
+// each bench, each plant. A prettier room draws more people (and in the game, more paint drops: src/curate.js).
+export const beautyOf = dc => (dc ? (dc.wall ? 1 : 0) + Math.min(2, dc.bench | 0) + Math.min(4, dc.plant | 0) : 0);
+// A room's paintings in the order of the round (left wall in, the end wall, the right wall out), as the player arranged
+// them (order: [ids]); any the order leaves out (new ones) go where they would have gone.
+export function seqOf(x, order) {
+  const hero = x.paintings.find(p => p.id === x.cover) || x.paintings[0];
+  const rest = x.paintings.filter(p => p !== hero), nl = Math.ceil(rest.length / 2);
+  const def = [...rest.slice(0, nl), hero, ...rest.slice(nl)];
+  if (!Array.isArray(order) || !order.length) return def;
+  const out = [], seen = new Set();
+  for (const id of order) { const p = def.find(q => q.id === id); if (p && !seen.has(id)) { seen.add(id); out.push(p); } }
+  def.forEach((p, i) => { if (!seen.has(p.id)) out.splice(Math.min(i, out.length), 0, p); });
+  return out;
+}
+
+// exhibits: the game's own list. save: { open: [exhibit ids], done: { paintingId: { avg, at } },
+//   order: { exhibitId: [painting ids in the round's order] }, deco: { exhibitId: { wall, bench, plant } } } (the last two may be left out)
 export function makePlan(exhibits, save) {
   // rooms keep the order they were opened in, so a new room never makes the others swap places
   const open = save.open.map(id => exhibits.find(x => x.id === id)).filter(Boolean);
@@ -87,9 +106,9 @@ export function makePlan(exhibits, save) {
   const items = [], wings = [], people = [];
   open.forEach((x, k) => {
     const bay = bays[k], psi = bay.psi;
-    const hero = x.paintings.find(p => p.id === x.cover) || x.paintings[0];
-    const rest = x.paintings.filter(p => p !== hero);
-    const nl = Math.ceil(rest.length / 2);
+    const seq = seqOf(x, save.order && save.order[x.id]), nl = Math.ceil((seq.length - 1) / 2);
+    const hero = seq[nl], rest = seq.filter(p => p !== hero);
+    const dc = (save.deco && save.deco[x.id]) || {}, nb = Math.min(2, dc.bench | 0), np = Math.min(4, dc.plant | 0);
     const mk = (p, wall, big) => {
       const d = save.done[p.id] || null, s = K.S * (p.scale || 1) * (big ? K.hero : 1);
       return { id: p.id, src: p.src || p.id, p, x, wing: null, wall, hero: !!big, w: (p.w || 200) * s, h: (p.h || 150) * s, d, stars: d ? starsOf(d.avg) : -1 };
@@ -98,18 +117,29 @@ export function makePlan(exhibits, save) {
     const right = rest.slice(nl).map(p => mk(p, 'R'));           // in the order they are met coming back: far end first
     const end = mk(hero, 'E', true);
     const title = { title: true, w: K.titleW };
-    const span = it => (it.title ? it.w : it.w + 2 * K.FA);
+    const span = it => (it.title || it.bench ? it.w : it.w + 2 * K.FA);
+    // benches stand against a wall between two frames: the first half way down the left wall, the second the right's
+    const lseq = left.slice(), benchL = { bench: true, w: K.benchL }, benchR = { bench: true, w: K.benchL };
+    if (nb >= 1) lseq.splice(Math.ceil(left.length / 2), 0, benchL);
     const need = seq => K.m0 + K.m1 + seq.reduce((s, it) => s + span(it), 0) + K.gap * (seq.length + 1);
     const rseq = [title, ...right.slice().reverse()];            // near end first
-    const L = Math.max(K.minL, need(left), need(rseq));
+    if (nb >= 2) rseq.splice(1 + Math.floor(right.length / 2), 0, benchR);
+    const L = Math.max(K.minL, need(lseq), need(rseq));
     const r1 = r0 + L;
     const place = seq => {
       const free = L - K.m0 - K.m1 - seq.reduce((s, it) => s + span(it), 0), sp = free / (seq.length + 1);
       let c = K.m0 + sp;
       for (const it of seq) { it.along = c + span(it) / 2; c += span(it) + sp; }
     };
-    place(left); place(rseq);
-    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: wallOf(x, k), items: [], title: null, people: [] };
+    place(lseq); place(rseq);
+    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, k), beauty: beautyOf(dc), items: [], title: null, people: [], benches: [], plants: [] };
+    // a bench: its middle on the floor, the way along it, and the way a sitter faces (out of the wall)
+    const bench = (b, sd) => { const lx = sd * (hw - K.benchOut); wing.benches.push({ lx, d: r0 + b.along, pos: at(psi, lx, 0, r0 + b.along), side: sd }); };
+    if (nb >= 1) bench(benchL, -1);
+    if (nb >= 2) bench(benchR, 1);
+    // plants fill the corners: the far two first, then the two by the door
+    const PL = [[-1, r1 - K.plantOut], [1, r1 - K.plantOut], [-1, r0 + K.plantOut], [1, r0 + K.plantOut]];
+    for (let j = 0; j < np; j++) { const [sd, d] = PL[j], lx = sd * (hw - K.plantOut); wing.plants.push({ lx, d, pos: at(psi, lx, 0, d), seed: seedOf('pl:' + x.id + j) }); }
     bay.kind = 'wing'; bay.wing = wing;
     const yc = it => Math.max(K.hang, K.low + K.FA + it.h / 2);
     const fin = (it, lx, dist, yaw, maxBack) => {
@@ -151,12 +181,19 @@ export function makePlan(exhibits, save) {
     return true;
   };
   for (const it of items) { it.people = []; it.rnd = rnd(seedOf('v:' + it.id)); it.flip = it.rnd() < 0.5 ? -1 : 1; }
+  // nobody stands in a bench or a plant
+  for (const w of wings) {
+    for (const b of w.benches) for (const f of [-0.5, 0, 0.5]) { const q = at(w.psi, b.lx - b.side * 0.2, 0, b.d + f * K.benchL); taken.push({ x: q[0], z: q[2] }); }
+    for (const pl of w.plants) taken.push({ x: pl.pos[0], z: pl.pos[2] });
+  }
   // gold draws three, silver two, wood one; but a room only holds so many before it stops being a quiet place to look,
   // so each room is filled in turn: everyone's first admirer (best frames first), then the seconds, then the thirds
   for (const w of wings) {
-    const room = clamp(Math.round(w.L * 0.6), 3, 9);
+    // a prettier room: one more admirer at every painting hung (two, past a point), and room for them
+    const extra = w.beauty >= 5 ? 2 : w.beauty >= 2 ? 1 : 0;
+    const room = clamp(Math.round(w.L * 0.6), 3, 9) + extra * 2;
     const asks = [];
-    for (const it of w.items) for (let j = 0; j < it.stars; j++) asks.push([j * 10 - it.stars, it, j]);
+    for (const it of w.items) for (let j = 0; j < (it.d ? Math.min(3, it.stars + extra) : 0); j++) asks.push([j * 10 - it.stars, it, j]);
     asks.sort((a, b) => a[0] - b[0] || a[1].index - b[1].index);
     for (const [, it, j] of asks) {
       if (w.people.length >= room) break;

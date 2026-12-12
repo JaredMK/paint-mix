@@ -11,6 +11,7 @@ body.h3on { background: #14110f; }
 body.h3on #app { z-index: 1; pointer-events: none; background: transparent; }
 body.h3on #app > .h3 { position: absolute; inset: 0; pointer-events: none; }
 body.h3on #app :is(.h3chip, .unl) { pointer-events: auto; }
+.h3chip { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .h3chip { position: absolute; top: calc(var(--sat) + 10px); right: calc(var(--sar) + 12px); pointer-events: auto; }
 .h3view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 .h3ui { position: fixed; inset: 0; pointer-events: none; }

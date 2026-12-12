@@ -95,10 +95,12 @@ function thumb(it) {
   return c;
 }
 
-const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',');
+const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {});
 
 function build(o) {
-  const plan = makePlan(o.exhibits, { open: o.open, done: o.done });
+  // built again while it is on show (the player moved something): stay in the same place in the same room
+  const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
+  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco });
   H.gen++;
   const A = makeAtlas(plan, H.world.maxTex), tex = imageTexture(A.cv, 1);
   H.atlasLong = A.long;
@@ -109,6 +111,7 @@ function build(o) {
   H.nav.setPlan(plan);
   H.ui.setPlan(plan);
   fillAtlas(A, tex);
+  if (keep) { H.nav.restore(keep); H.nav.update(0); }
 }
 
 function make(o) {
@@ -131,7 +134,7 @@ function make(o) {
     quick: it => H.ui && H.ui.openQuick(it),
     fade: on => H.ui && H.ui.fade(on),
     step: (v, floor) => sound.step(v, floor),
-    enter: (where, wing, was) => { sound.setSpace(wing ? 'room' : 'hall'); if (wing && was !== '' && !quiet) sound.chime(); },
+    enter: (where, wing, was) => { sound.setSpace(wing ? 'room' : 'hall'); if (wing && was !== '' && !quiet) sound.chime(); if (H.o.room) H.o.room(wing ? wing.id : null); },
     used: what => H.ui && H.ui.used(what),
     tap: () => !!H.ui && H.ui.tapped(),
     leave: () => H.o.leave()
@@ -206,15 +209,22 @@ export function openHall(o) {
   if (H.sound.out) H.sound.setOn(!!o.sound);
   const sig = sigOf(o), first = !H.plan, again = !H.shown;
   if (sig !== H.sig) { H.sig = sig; build(o); }
-  if (!again) return;
+  const focus = o.focus && H.plan.items.find(it => it.id === o.focus);
+  if (!again) { if (focus) H.nav.toItem(focus); return; }
   H.shown = true;
   H.root.hidden = false;
   document.body.classList.add('h3on');
   H.quiet(true);
   H.fit();
   const mark = H.mark && Date.now() - H.mark.at < KEEP_MS ? H.mark.b : null;
-  if (mark) { H.nav.restore(mark); H.ui.reset(); }
-  else {
+  if (mark) { H.nav.restore(mark); H.ui.reset(); if (focus) H.nav.toItem(focus); }
+  else if (focus) {
+    // come to see a painting just hung: in at the door and straight to it
+    const p = H.plan;
+    H.ui.reset();
+    H.nav.jump(p.start.x, p.start.z, p.start.yaw, 0);
+    H.nav.toItem(focus);
+  } else {
     // in at the door, then a few steps in to where the whole hall is in view
     const p = H.plan;
     H.ui.reset();

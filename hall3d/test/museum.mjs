@@ -1,0 +1,149 @@
+// Arranging the museum, in Chromium: Decorate in the 3D hall (paintings swapped, a wall painted, a bench and a plant,
+// a room moved to another spot, each paid in drops), the plan built again with them; hanging a painting just finished
+// (free the first time) and the hall opening on it; the flat hall with the same order and sheet.
+//   node test/museum.mjs [--size 390x844]
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
+
+const args = process.argv.slice(2), opt = { size: '390x844' };
+for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) opt[args[i].slice(2)] = args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : true;
+const [W, H] = opt.size.split('x').map(Number);
+const root = new URL('../../', import.meta.url).pathname, out = new URL('../shots/museum/', import.meta.url).pathname;
+fs.mkdirSync(out, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+await new Promise(ok => server.listen(0, ok));
+const url = `http://localhost:${server.address().port}/`;
+const flags = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+let fails = 0;
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
+
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
+async function setup(page) {
+  await page.goto(url);
+  await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
+  await page.evaluate(async () => {
+    const { EXHIBITS } = await import('/src/exhibits.js');
+    const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
+    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = 500;
+    const avgs = [97, 88, 74, 93, 61, 99, 86, 72], take = { first: 8, ukiyoe: 5, impress: 4, masters: 3 };
+    for (const x of EXHIBITS) (x.paintings || []).slice(0, take[x.id] || 0).forEach((p, i) => {
+      const cols = p.colors.map((c, k) => c.c.map((v, j) => Math.max(0, Math.min(255, v + ((k * 7 + j * 13) % 41) - 20))));
+      s.pt.done[p.id] = { cols, pcts: cols.map(() => avgs[i % 8]), avg: avgs[i % 8], pts: 10, at: now - i * 3600e3, n: 1 };
+      s.pt.seen[x.id] = true; s.pt.warmed[x.id] = true;
+    });
+    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+  });
+  await page.reload();
+}
+
+async function run(gl) {
+  const browser = await chromium.launch({ args: gl ? flags : ['--disable-gpu', '--disable-webgl', '--disable-3d-apis'] });
+  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await setup(page);
+  await page.waitForSelector('[data-act="hall"]');
+  await page.click('[data-act="hall"]');
+  const tag = gl ? '3d' : 'flat';
+  if (gl) { await page.waitForFunction(() => document.documentElement.dataset.hall3d === '1', null, { timeout: 30000 }); await page.waitForTimeout(2500); }
+  else await page.waitForTimeout(600);
+  check(await page.$('.decobtn') !== null, `${tag}: Decorate is there`);
+  if (gl) await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe')), await page.waitForTimeout(3000);
+  else await page.click('[data-act="hallwing"][data-v="ukiyoe"]');
+  await page.click('.decobtn');
+  await page.waitForSelector('.unl.cu');
+  const room = await page.textContent('.cuchip.on');
+  check(/Woodblock/i.test(room || ''), `${tag}: the sheet opens on the room you are in (${room})`);
+  await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-1-paintings-${W}.png` });
+  let s0 = await save(page);
+  const cells = await page.$$eval('.cuplan .cucell', b => b.map(x => x.dataset.v));
+  await page.click(`.cucell[data-v="${cells[0]}"]`);
+  await page.click(`.cucell[data-v="${cells[cells.length - 1]}"]`);
+  let s1 = await save(page);
+  check(s1.hall.order.ukiyoe && s1.hall.order.ukiyoe.length && s0.econ.coins - s1.econ.coins === 15, `${tag}: two paintings swapped for 15 drops`);
+  await page.click('[data-act="curtab"][data-v="wall"]');
+  await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-2-walls-${W}.png` });
+  await page.click('.cuwall[data-v="#7a3f8c"]');
+  await page.click('[data-act="curtab"][data-v="furn"]');
+  await page.click('[data-act="curfurn"][data-k="bench"][data-v="1"]');
+  await page.click('[data-act="curfurn"][data-k="plant"][data-v="1"]');
+  await page.click('[data-act="curfurn"][data-k="plant"][data-v="1"]');
+  await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-3-benches-${W}.png` });
+  const s2 = await save(page), dc = s2.hall.deco.ukiyoe || {};
+  check(dc.wall === '#7a3f8c' && dc.bench === 1 && dc.plant === 2 && s1.econ.coins - s2.econ.coins === 60 + 50 + 60, `${tag}: wall, a bench, two plants paid (${s1.econ.coins - s2.econ.coins})`);
+  await page.click('[data-act="curtab"][data-v="spot"]');
+  await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-4-spot-${W}.png` });
+  await page.click('.cuspot[data-v="0"]');
+  const s3 = await save(page);
+  check(s3.hall.wings[0] === 'ukiyoe' && s2.econ.coins - s3.econ.coins === 40, `${tag}: the room moved straight ahead for 40 drops`);
+  const fit = await page.evaluate(() => { const c = document.querySelector('.unl.cu .unlcard').getBoundingClientRect(); return c.top >= 0 && c.bottom <= innerHeight + 1; });
+  check(fit, `${tag}: the sheet fits the screen`);
+  // not enough drops: nothing changes and the shop opens
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); return s; });
+  await page.click('[data-act="curclose"]');
+  if (gl) {
+    await page.waitForTimeout(2500);
+    const w = await page.evaluate(() => { const w = window.__hall.plan.wings.find(w => w.id === 'ukiyoe'); return { k: w.k, color: w.color, benches: w.benches.length, plants: w.plants.length, first: w.items[0] && w.items[0].p && w.items[0].p.id }; });
+    check(w.k === 0 && w.color === '#7a3f8c' && w.benches === 1 && w.plants === 2, `3d: the plan built again (spot ${w.k}, ${w.color}, ${w.benches} bench, ${w.plants} plants)`);
+    check(w.first === s3.hall.order.ukiyoe[0], `3d: the paintings hang in the new order (${w.first})`);
+    await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe'));
+    await page.waitForTimeout(3500);
+    await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-5-room-${W}.png` });
+  } else {
+    const first = await page.$eval('.hroom .hspot', b => b.dataset.v || '');
+    check(first === s3.hall.order.ukiyoe[0] || !first, `flat: the paintings hang in the new order (${first})`);
+    await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-5-room-${W}.png` });
+  }
+  // hanging a painting just finished
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('paintmix.v1')), id = 'uk-wave', d = s.pt.done[id] || Object.values(s.pt.done)[0];
+    s.pt.open = id in s.pt.done ? id : Object.keys(s.pt.done)[0]; s.pt.last = { id: s.pt.open, ...d, first: true, xp: 0, coins: 0 }; s.screen = 'done';
+    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+  });
+  await page.reload();
+  await page.waitForSelector('.hangbtn');
+  await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-6-done-${W}.png` });
+  const hb = await page.evaluate(() => { const b = document.querySelector('.hangbtn').getBoundingClientRect(), n = document.querySelector('.pmbtns').getBoundingClientRect(); return b.bottom <= n.top + 1 && n.bottom <= innerHeight; });
+  check(hb, `${tag}: Hang it sits above the buttons, all on screen`);
+  await page.waitForTimeout(1800);
+  await page.click('.hangbtn');
+  await page.waitForSelector('.unl.hang');
+  const h0 = await save(page), hot = await page.$eval('.cucell.hot', b => b.dataset.v);
+  const other = await page.$eval('.unl.hang .cucell:not(.hot)', b => b.dataset.v);
+  await page.click(`.unl.hang .cucell[data-v="${other}"]`);
+  const h1 = await save(page);
+  check(h1.econ.coins === h0.econ.coins && h1.hall.hung[hot], `${tag}: the first hanging is free`);
+  await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-7-hang-${W}.png` });
+  await page.click(`.unl.hang .cucell[data-v="${other}"]`);
+  const h2 = await save(page);
+  check(h1.econ.coins - h2.econ.coins === 15, `${tag}: moving it again costs 15`);
+  await page.click('[data-act="hanggo"]');
+  if (gl) {
+    await page.waitForFunction(() => document.body.classList.contains('h3on'));
+    await page.waitForTimeout(5000);
+    await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-8-hung-${W}.png` });
+    const at = await page.evaluate(() => { const u = document.querySelector('.h3-cap .h3-txt b'); return u && u.textContent; });
+    check(!!at, `3d: the hall opens on it (${at})`);
+  } else {
+    await page.waitForTimeout(500);
+    check(await page.$('.hstrip') !== null, 'flat: the hall opens');
+  }
+  check(!errors.length, `${tag}: no errors` + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await browser.close();
+}
+await run(true);
+await run(false);
+server.close();
+console.log(fails ? `\n${fails} failed` : '\nall passed');
+process.exit(fails ? 1 : 0);

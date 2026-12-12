@@ -95,3 +95,75 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .hngot { margin: 2px 0 8px; padding: 5px 18px 3px 14px; border-radius: 999px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); font: 400 24px/1 var(--font-display); display: inline-flex; align-items: center; }
 .hngot .pds b { font-size: 24px; } .hngot .pdi { width: 24px; height: 24px; }
 .hnote .big.pmgo.next { background: var(--red); }
+
+/* ---- Arranging the museum (src/curate.js): the Decorate button, the museum sheet and hanging a painting ---- */
+.decobtn { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: 12px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); font: 400 16px/1 var(--font-display); letter-spacing: .02em; cursor: pointer; }
+.decobtn svg { width: 22px; height: 22px; flex: none; }
+.decobtn:active { box-shadow: none; translate: 3px 3px; }
+.hdeco { display: flex; justify-content: center; padding: 6px 0 calc(var(--sab) + 4px); }
+.unl.cu .unlcard { position: relative; width: min(100%, 380px); gap: 8px; max-height: 100%; overflow-y: auto; padding: 16px 14px 16px; }
+.cuh { margin: 2px 0 0; font: 400 26px/1 var(--font-display); letter-spacing: .02em; }
+.cusay { margin: 0; font: 700 14px/1.3 var(--font-text); color: var(--muted); }
+.cusay .pds b { font-size: 15px; color: var(--ink); } .cusay .pdi { width: 16px; height: 16px; }
+.cusay .free { color: #2c6b42; }
+.cuhave { margin: 2px 0 0; font: 700 13px/1 var(--font-text); color: var(--muted); }
+.cuhave .pds b { font-size: 15px; color: var(--ink); } .cuhave .pdi { width: 16px; height: 16px; }
+.curooms { display: flex; gap: 6px; width: 100%; overflow-x: auto; padding: 2px 4px 6px; scrollbar-width: none; }
+.cuchip { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--ink); font: 800 13px/1 var(--font-text); cursor: pointer; }
+.cuchip.on { background: var(--ink); color: var(--panel); }
+.cutabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; padding: 4px; border-radius: 14px; background: var(--panel-2); }
+.cutab { height: 36px; padding: 0 2px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 800 12.5px/1.05 var(--font-text); cursor: pointer; }
+.cutab.on { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); }
+.cubody { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-height: 240px; }
+
+/* a room from above: the end wall at the top, the side walls down the sides, the way in at the foot */
+.cuplan { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.55fr) minmax(0,1fr); grid-template-rows: auto repeat(var(--rows), auto) 22px; gap: 6px 8px; width: 100%; max-width: 300px; padding: 10px 10px 0; border: 5px solid var(--wall); border-bottom: 0; border-radius: 8px 8px 0 0; background: #e9dcbc; }
+.cuend { grid-column: 1 / -1; display: flex; justify-content: center; }
+.cuend .cucell { width: auto; }
+.cul, .cur { display: flex; min-width: 0; align-items: center; } .cul { justify-content: flex-start; } .cur { justify-content: flex-end; }
+.cudoor { grid-column: 2; align-self: end; height: 22px; display: grid; place-items: center; border-top: 4px dashed var(--muted); font: 800 11px/1 var(--font-text); color: var(--muted); text-transform: none; }
+.cucell { width: 100%; padding: 3px; border: 0; border-radius: 6px; background: #6b4426; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; display: grid; transition: translate .12s ease; }
+.cucell, .cuend .cucell { min-width: 0; max-width: 100%; }
+.unl.cu .unlcard > *, .cubody > * { flex-shrink: 0; }
+.cuplan { --ch: clamp(34px, calc((100svh - 360px) / (var(--rows) + 1)), 74px); }
+.unl.hang .cuplan { --ch: clamp(34px, calc((100svh - 300px) / (var(--rows) + 1)), 80px); }
+.cuplan .cucell { width: auto; height: var(--ch); place-items: center; }
+.cuplan .cucell svg, .cuplan .cucell svg.thumb { display: block; width: auto; height: 100%; max-width: 100%; max-height: none; }
+.cuplan .cuempty { width: auto; height: 100%; }
+.cuempty { display: block; width: 100%; background: repeating-linear-gradient(135deg, #d8ccb0 0 6px, #cfc2a4 6px 12px); }
+.cucell.wait { background: #8a7a62; }
+.cucell.on { outline: 4px solid var(--gold); outline-offset: 1px; translate: 0 -3px; }
+.cucell.hot { outline: 4px solid var(--gold); outline-offset: 1px; animation: cuhot 1s ease-in-out infinite alternate; }
+@keyframes cuhot { to { outline-color: #b23a24; } }
+
+.cuwalls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.cuwall { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); font: 800 12.5px/1 var(--font-text); cursor: pointer; }
+.cuwall i { width: 46px; height: 34px; border-radius: 8px; background: var(--c); box-shadow: 2px 2px 0 var(--ink); }
+.cuwall.orig i { background: linear-gradient(135deg, #2a52b8 50%, #b23a24 50%); }
+.cuwall.on { outline: 3px solid var(--ink); cursor: default; }
+.cuwall:disabled { opacity: 1; }
+
+.cufurn { display: grid; grid-template-columns: 1fr 44px auto; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--panel-2); text-align: left; }
+.cufn b { display: block; font: 400 19px/1 var(--font-display); }
+.cudots { display: flex; gap: 4px; margin-top: 5px; } .cudots i { width: 14px; height: 14px; display: block; }
+.cudots svg { width: 100%; height: 100%; fill: #fff; stroke: var(--ink); stroke-width: 3; } .cudots i.on svg { fill: #3f8f5a; }
+.cuminus, .cuplus { height: 40px; border: 0; border-radius: 10px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); cursor: pointer; }
+.cuminus { font: 800 22px/1 var(--font-text); }
+.cuplus { display: flex; align-items: center; gap: 4px; padding: 0 10px; font: 400 16px/1 var(--font-display); background: var(--gold); }
+.cuplus .pds b { font-size: 16px; } .cuplus .pdi { width: 16px; height: 16px; }
+:is(.cuminus, .cuplus):disabled { opacity: .4; box-shadow: none; cursor: default; }
+
+.cuspots { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.cuspot { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); text-align: left; cursor: pointer; }
+.cuspot span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cuspot b { font: 400 16px/1.05 var(--font-display); } .cuspot small { font: 700 12.5px/1.2 var(--font-text); color: var(--muted); }
+.cuspot.on { outline: 3px solid var(--ink); cursor: default; } .cuspot:disabled { opacity: 1; }
+.cuarr { width: 36px; height: 36px; flex: none; }
+.cuarr .cuo { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; }
+.cuarr .cua { fill: none; stroke: #b23a24; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.cuarr .cud { fill: var(--ink); }
+
+.unl.hang .cuplan { max-width: 280px; }
+.unl.hang .pmgo { width: 100%; margin-top: 4px; }
+.hangbtn { width: 100%; height: 50px; margin-top: 2px; background: var(--gold); font-size: 19px; }
+.hangbtn.late { animation: appear .3s var(--t) ease-out both; }

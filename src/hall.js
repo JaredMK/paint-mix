@@ -7,6 +7,7 @@
 // the wallet's own drawing of an amount of drops.
 import { paintingSvg } from './paintings.js';
 import { EXHIBITS } from './exhibits.js';
+import { beautyPull, roomSeq } from './curate.js';
 
 // Visitors an hour: `per` for each painting hung, `gold` more for each in a gold frame, `wing` more for each exhibit
 // all painted. `perDrop` visitors leave one drop. The till holds `capMs` of visitors; the note shows after `awayMs`.
@@ -18,13 +19,14 @@ export const FRAMES = ['plain', 'wood', 'silver', 'gold'];          // by the nu
 export const tierOf = avg => FRAMES[TIERS.filter(([, at]) => avg >= at).length];
 
 const hung = (x, done) => x.paintings.filter(p => done[p.id]);
-export const wingPull = (x, done) => { const h = hung(x, done); return h.length * HALL.per + h.filter(p => tierOf(done[p.id].avg) === 'gold').length * HALL.gold + (h.length && h.length === x.paintings.length ? HALL.wing : 0); };
-export const hallRate = done => EXHIBITS.reduce((t, x) => t + wingPull(x, done), 0);
+// A room done up (deco: S.hall.deco, src/curate.js) draws more of them.
+export const wingPull = (x, done, deco) => { const h = hung(x, done); return (h.length * HALL.per + h.filter(p => tierOf(done[p.id].avg) === 'gold').length * HALL.gold + (h.length && h.length === x.paintings.length ? HALL.wing : 0)) * beautyPull(deco && deco[x.id]); };
+export const hallRate = (done, deco) => EXHIBITS.reduce((t, x) => t + wingPull(x, done, deco), 0);
 export const hallAny = done => EXHIBITS.some(x => hung(x, done).length);
 // What has come in since H.at: the people, the drops they left, and how long it has been.
 export function hallDue(H, done, now) {
   if (!(H.at > 0) || H.at > now) H.at = now;
-  const people = Math.floor(hallRate(done) * Math.min(now - H.at, HALL.capMs) / 3600e3);
+  const people = Math.floor(hallRate(done, H.deco) * Math.min(now - H.at, HALL.capMs) / 3600e3);
   return { people, drops: Math.floor(people / HALL.perDrop), ms: now - H.at };
 }
 
@@ -32,7 +34,7 @@ export function hallDue(H, done, now) {
 const WALLS = { first: ['#2a52b8', '#1f3f93'], ukiyoe: ['#b23a24', '#8a2a19'], masters: ['#26386a', '#18233f'], impress: ['#3f8f5a', '#2c6b42'] };
 const SPARE = [['#c9781c', '#9c5a10'], ['#7a3f8c', '#572a66'], ['#2a52b8', '#1f3f93'], ['#b23a24', '#8a2a19']];
 export const wallOf = x => WALLS[x.id] || SPARE[Math.max(0, EXHIBITS.indexOf(x)) % SPARE.length];
-const wallCss = x => { const [a, b] = wallOf(x); return `--w1:${a};--w2:${b}`; };
+const wallCss = (x, c) => { const [a, b] = wallOf(x); return c ? `--w1:${c};--w2:color-mix(in srgb, ${c} 72%, #000)` : `--w1:${a};--w2:${b}`; };
 // The line under a wing's name on its wall.
 const wingSub = x => (x.first ? 'Every great artist started somewhere' : x.who);
 
@@ -70,10 +72,11 @@ export const HALL_H = 660;
 const WH = 470, FH = 190, MID = 282;
 // A wing: its wall with every painting of the exhibit in its place (the finished ones framed and lit, the others a
 // faint mark under an unlit lamp), the floor, and the people looking. A tap on a frame is `hallpick`, on a mark `open`.
-export function wingHtml(x, done) {
+export function wingHtml(x, done, H) {
+  const dc = (H && H.deco && H.deco[x.id]) || {};
   let cx = 30, wall = '', floor = '';
   const spots = [];
-  for (const p of x.paintings) {
+  for (const p of roomSeq(x, H && H.order && H.order[x.id])) {
     const d = done[p.id], tier = d ? tierOf(d.avg) : 'wood', D = dims(p, tier), y = r(MID - D.oh / 2), mid = cx + r(D.ow / 2);
     wall += lamp(mid, y, D.ow, !!d);
     if (d) {
@@ -89,12 +92,12 @@ export function wingHtml(x, done) {
   }
   const W = Math.max(cx - 26, 560);
   // the people: as many as the wing draws, each before a painting that hangs, the nearer ones larger and drawn last
-  const pull = wingPull(x, done), n = spots.length ? Math.max(1, Math.min(spots.length * 2, 14, r(pull / 4))) : 0, R = rng(x.id + spots.length + ':' + pull);
+  const pull = wingPull(x, done, H && H.deco), n = spots.length ? Math.max(1, Math.min(spots.length * 2, 14, r(pull / 4))) : 0, R = rng(x.id + spots.length + ':' + pull);
   const ppl = [];
   for (let i = 0; i < n; i++) { const dy = 36 + r(R() * 110); ppl.push([spots[(i * 5 + r(R() * 2)) % spots.length] + r((R() - .5) * 150), dy, .95 + dy / 380, COATS[r(R() * 5)], HAIR[r(R() * 4)], R() < .3]); }
   ppl.sort((a, b) => a[1] - b[1]);
   const crowd = ppl.map(([px, dy, s, c, h, b]) => visitor(Math.max(24, Math.min(W - 24, px)), WH + dy, s, c, h, b)).join('');
-  return `<div class="hroom" style="width:${W}px;height:${HALL_H}px;${wallCss(x)}" data-w="${W}">
+  return `<div class="hroom" style="width:${W}px;height:${HALL_H}px;${wallCss(x, dc.wall)}" data-w="${W}">
 <i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i><i class="hrail"></i><i class="hfloor"></i><i class="hfshade"></i>${floor}<i class="hskirt"></i>
 <div class="hname"><b>${x.name}</b><small>${wingSub(x)}</small></div>${wall}${crowd}</div>`;
 }
