@@ -16,6 +16,7 @@ import { INK } from './exhibit-ink.js';
 import { NATURE } from './exhibit-nature.js';
 import { OLDMASTERS } from './exhibit-oldmasters.js';
 import { MODERN } from './exhibit-modern.js';
+import { SILVER } from './exhibit-silver.js';
 // Holidays (exhibit-holidays.js) waits to be redone from real pictures.
 
 // The first paintings: the eight starters as a room of their own, open from the start. The exhibits that name no room
@@ -31,7 +32,7 @@ const FIRST = {
   },
 };
 PAINTINGS.forEach(p => { p.ex = FIRST_ID; });
-const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN];
+const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN, SILVER];
 
 export const EXHIBITS = [FIRST].concat(RAW.map(x => Object.assign({}, x, { after: x.after || FIRST_ID, paintings: x.paintings.map(p => buildPainting(p, { keys: x.keys, ex: x.id })) })));
 export const ALL_PAINTINGS = [].concat(...EXHIBITS.map(x => x.paintings));
