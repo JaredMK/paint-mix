@@ -287,12 +287,13 @@ const recipe = s => { const m = emptyRecipe(); s.replace(RECIPE, (_, k, n) => { 
 export function buildPainting(p, more = {}) {
   // A real painting (tools/export.py): `real` holds its colours, each one's traced regions and, where it is not the
   // usual 200 by 150, its own size (a tall print keeps its shape); the brushwork is two
-  // pictures in art/, laid over the mixed colours (see paintingSvg).
-  if (p.real) p = { ...p, colors: p.real.colors.map((c, i) => [c[0], (p.names && p.names[i]) || c[1], c[2]]), shapes: p.real.paths.map((d, i) => ['c' + i, `<path fill-rule="evenodd" d="${d}"/>`]), ink: '', art: p.id };
+  // pictures in art/, laid over the mixed colours (see paintingSvg). tools/focal.py moves a colour to the end of the list
+  // without changing its id ("c12" stays "c12"), so `orig` (each colour's place as export.py listed it) carries saves over.
+  if (p.real) p = { ...p, colors: p.real.colors.map((c, i) => [c[0], (p.names && p.names[i]) || c[1], c[2]]), shapes: p.real.paths.map((d, i) => [p.real.colors[i][0], `<path fill-rule="evenodd" d="${d}"/>`]), ink: '', art: p.id };
   const keys = p.colors.map(c => c[0]);
   const colors = p.colors.map(([, name, rec]) => { const m = recipe(rec); return { name, m, c: paintMix(m), n: paintSum(m) }; });
   const shapes = p.shapes.map(([k, el, t, d]) => { const i = keys.indexOf(k); if (i < 0) throw new Error(`${p.id}: no colour ${k}`); return t || d ? [i, el, t || 0, d ? 1 : 0] : [i, el]; });
-  return { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, art: p.art || '', w: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[0], h: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[1], by: p.by || '', year: p.year || '', title: p.title || '' };
+  return { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, art: p.art || '', w: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[0], h: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[1], by: p.by || '', year: p.year || '', title: p.title || '', orig: p.real ? p.real.colors.map(c => +c[0].slice(1)) : null };
 }
 export const PAINTINGS = RAW.map(p => buildPainting(p));
 export const PM_ORDER = PM_KEYS;

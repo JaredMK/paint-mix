@@ -41,7 +41,7 @@ const app = document.getElementById('app');
 // painted }), last (the one just finished, for its result screen) and the mode's totals. room: the exhibit on screen (its
 // id). seen: the exhibits whose opening card has been read. An exhibit's paintings are kept in cur and done by their ids
 // like any other, so a save from before the exhibits needs nothing done to it.
-const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat(PT_REAL.map(m => [m.key, 1]))) });
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat(PT_REAL.map(m => [m.key, 1]), PT_ORDER.map(k => [k, 1]))) });
 // Colours added to a painting after it went out, so a saved painting's paints move up to make room: at (the new colour's
 // place), from (the colour it was painted with before: its paint stands in for the new one), n (the colours before).
 // cur: also mend a painting under way (only right where every save from before has the old order).
@@ -73,6 +73,26 @@ function ptReal(pt) {
     for (const r of m.rooms || []) { if (pt.seen) delete pt.seen[r]; if (pt.warmed) delete pt.warmed[r]; }
   }
 }
+// focal1 (Dec 2026): each real painting's special part (the wave's crest, a face, the summit) moved to the end of its
+// colours (tools/focal.py). A saved painting's paints move with their colours: a finished one is the same picture with
+// the same score; one under way keeps the colours it has that still come first in the new order and mixes the rest.
+const PT_ORDER = ['focal1'];
+function ptOrder(pt) {
+  for (const key of PT_ORDER) {
+    if (pt.mig[key]) continue;
+    pt.mig[key] = 1;
+    for (const p of ALL_PAINTINGS) {
+      const o = p.orig, n = p.colors.length; if (!o || o.every((k, j) => k === j)) continue;
+      const turn = x => { if (!x || !Array.isArray(x.cols) || x.cols.length !== n) return; const c = x.cols, q = x.pcts; x.cols = o.map(k => c[k]); if (Array.isArray(q) && q.length === n) x.pcts = o.map(k => q[k]); };
+      turn(pt.done[p.id]);
+      if (pt.last && pt.last.id === p.id) turn(pt.last);
+      const r = pt.cur[p.id]; if (!r || !Array.isArray(r.cols)) continue;
+      const m = r.cols.length; let j = 0; while (j < n && o[j] < m) j++;
+      const c = r.cols, q = Array.isArray(r.pcts) ? r.pcts : [];
+      r.cols = o.slice(0, j).map(k => c[k]); r.pcts = o.slice(0, j).map(k => q[k] || 0); r.seq = []; r.res = null;
+    }
+  }
+}
 function ptMend(pt) {
   for (const a of PT_ADDED) {
     if (pt.mig[a.key]) continue;
@@ -102,7 +122,7 @@ function load() {
       if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
       if (!out.pt.warmed || typeof out.pt.warmed !== 'object') out.pt.warmed = {};
       out.pt.mig = s.pt && s.pt.mig && typeof s.pt.mig === 'object' ? s.pt.mig : {};
-      ptMend(out.pt); ptReal(out.pt);
+      ptMend(out.pt); ptOrder(out.pt); ptReal(out.pt);
       if (out.screen === 'paint' && !out.pt.cur[out.pt.open]) out.screen = 'home';
       // A player who has already painted in the first paintings needs no opening card for them.
       if (!out.pt.seen[FIRST_ID] && PAINTINGS.some(p => out.pt.done[p.id] || out.pt.cur[p.id])) out.pt.seen[FIRST_ID] = true;
