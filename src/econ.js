@@ -18,7 +18,7 @@ export const ECON = {
   start: 50,                     // coins a new wallet holds
   refill: 40,                    // coins for a full set of brushes
   warm: 20,                      // coins to replay an exhibit's "Meet the paints" (the first one is free)
-  exhibit: 150,                  // coins to open an exhibit early
+  exhibit: 150,                  // coins to open an exhibit (every room but the first paintings)
   level: 10,                     // coins for each Endless level reached
   star: 10,                      // coins for each star a painting earns, the first time it earns it
 };
