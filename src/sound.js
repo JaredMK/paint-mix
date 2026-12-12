@@ -164,6 +164,22 @@ export function musicScene(scene) {
   if (!music.on) return;
   fadeOut(1.2); musicStart();
 }
+// A track's bytes. The iPhone app's web view gets an MP3 from Capacitor's file server as a bare (non-HTTP) response, so
+// fetch() sees status 0 and ok false although the whole file is there: status 0 is taken as fine, and an empty body is
+// asked for again through XMLHttpRequest. A missing file still fails in decodeAudioData and is skipped.
+async function loadFile(url) {
+  try {
+    const res = await fetch(url);
+    if (res.ok || res.status === 0) { const ab = await res.arrayBuffer(); if (ab.byteLength) return ab; }
+  } catch (e) { /* tried again below */ }
+  return new Promise(done => {
+    try {
+      const x = new XMLHttpRequest(); x.open('GET', url); x.responseType = 'arraybuffer';
+      x.onload = () => done((x.status === 200 || x.status === 0) ? x.response : null);
+      x.onerror = () => done(null); x.send();
+    } catch (e) { done(null); }
+  });
+}
 async function next(gen) {
   if (gen !== music.gen) return;
   const list = LISTS[music.scene];
@@ -172,8 +188,8 @@ async function next(gen) {
   const tr = list[music.order[music.i++]];
   let buf = null;
   try {
-    const res = await fetch(tr.file);
-    if (res.ok) { const ab = await res.arrayBuffer(); buf = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no)); }
+    const ab = await loadFile(tr.file);
+    if (ab && ab.byteLength) buf = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));
   } catch (e) { buf = null; }
   if (gen !== music.gen) return;
   if (!buf) { music.timer = setTimeout(() => next(gen), REST); return; }
