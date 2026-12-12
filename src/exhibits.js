@@ -20,6 +20,8 @@ import { MODERN } from './exhibit-modern.js';
 import { ABSTRACT } from './exhibit-abstract.js';
 import { SILVER } from './exhibit-silver.js';
 import { EGYPT } from './exhibit-egypt.js';
+import { TEST90 } from './exhibit-test90.js';
+import { DBG } from './debug.js';
 // Holidays (exhibit-holidays.js) waits to be redone from real pictures.
 
 // The first paintings: the eight starters as a room of their own, open from the start.
@@ -34,9 +36,10 @@ const FIRST = {
   },
 };
 PAINTINGS.forEach(p => { p.ex = FIRST_ID; });
-const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN, ABSTRACT, SILVER, EGYPT];
+// The test room (exhibit-test90.js) is there only while debug mode is on, so players never see it.
+const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN, ABSTRACT, SILVER, EGYPT].concat(DBG.on ? [TEST90] : []);
 
-export const EXHIBITS = [FIRST].concat(RAW.map(x => Object.assign({}, x, { after: x.after || FIRST_ID, paintings: x.paintings.map(p => buildPainting(p, { keys: x.keys, ex: x.id })) })));
+export const EXHIBITS = [FIRST].concat(RAW.map(x => Object.assign({}, x, { after: x.after || FIRST_ID, paintings: x.paintings.map(p => { const b = buildPainting(p, { keys: x.keys, ex: x.id }); return p.post ? p.post(b) : b; }) })));
 export const ALL_PAINTINGS = [].concat(...EXHIBITS.map(x => x.paintings));
 export const findPainting = id => ALL_PAINTINGS.find(p => p.id === id) || null;
 export const exhibitOf = id => EXHIBITS.find(x => x.id === id) || null;
@@ -47,6 +50,6 @@ export const roomOf = p => (p && exhibitOf(p.ex) ? exhibitOf(p.ex).paintings : P
 export const neededFor = x => (x.first ? [] : (exhibitOf(x.after) || EXHIBITS[0]).paintings);
 export const exhibitEarnedOld = (x, done) => neededFor(x).every(p => done[p.id]);
 // Open without buying: the first paintings alone.
-export const exhibitOpen = x => !!x.first;
+export const exhibitOpen = x => !!x.first || !!x.test;   // the debug test room is open while it is there
 // The exhibits that finishing a room opens (room: an exhibit's id).
 export const opensAfter = room => EXHIBITS.filter(x => !x.first && x.after === (room || FIRST_ID));
