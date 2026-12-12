@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { K, MOULD, rightOf } from './plan.js';
 import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
-import { dim, gain, stain, C, AH, TILE, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip } from './kit.js';
+import { dim, gain, stain, C, AH, TILE, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip, patch } from './kit.js';
 import { drawLabel, drawTitle } from './tex.js';
 
 const OAK = 1.8;                                   // metres of floor to one repeat of the oak
@@ -134,6 +134,8 @@ export function buildWing(plan, w, zone, ctx) {
   }
 
   for (const it of w.items) addPicture(zone, it, ink, ctx);
+  for (const b of w.benches || []) addBench(zone, M, b);
+  for (const pl of w.plants || []) addPlant(zone, M, pl);
 
   // the room's name, lettered straight onto the wall by the door
   {
@@ -146,6 +148,39 @@ export function buildWing(plan, w, zone, ctx) {
     const P = (a, b) => [t.pos[0] + Rt[0] * a + Nt[0] * 0.004, t.pos[1] + b, t.pos[2] + Rt[2] * a + Nt[2] * 0.004];
     zone.geo('title').quad(P(-tw / 2, -th / 2), P(tw / 2, -th / 2), P(tw / 2, th / 2), P(-tw / 2, th / 2), { uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], c: tc, face: Nt });
   }
+}
+
+// A gallery bench against the wall: an oak frame on four square legs, a buttoned navy cushion, and its shadow on the oak.
+const BENCH_OAK = lin('#6b4426'), BENCH_TOP = lin('#1c2a4a');
+function addBench(zone, M, b) {
+  const L = K.benchL / 2, D = K.benchD / 2, x = b.lx, d = b.d, z = -d;
+  const g = zone.geo('clay', M), oak = f => mul(BENCH_OAK, CLAY * (f[1] > 0 ? 1.05 : f[1] < 0 ? 0.4 : 0.75));
+  // shadow first, flat on the floor
+  patch(zone.geo('shade', M), x, z, 0.003, [[0, stain('#3b2a1c', 0.55)], [1, [1, 1, 1]]], 14, D + 0.16, L + 0.14);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lx = x + sx * (D - 0.06), lz = z + sz * (L - 0.07);
+    g.box([lx - 0.035, 0, lz - 0.035], [lx + 0.035, 0.36, lz + 0.035], oak);
+  }
+  g.box([x - D, 0.33, z - L], [x + D, 0.39, z + L], oak);
+  g.box([x - D + 0.02, 0.39, z - L + 0.02], [x + D - 0.02, 0.47, z + L - 0.02], f => mul(BENCH_TOP, CLAY * (f[1] > 0 ? 1.25 : 0.7)));
+  // the buttons along the cushion
+  const bt = mul(BENCH_TOP, CLAY * 0.55);
+  for (let k = -2; k <= 2; k++) g.ball([x, 0.472, z + k * (L - 0.1) / 2], 0.018, 0.006, 0.018, 6, 2, bt);
+}
+// A potted plant in a corner: a terracotta pot, earth, and a round bush of leaves (a few balls of green, seeded per plant).
+const POT = lin('#b5532a'), LEAF = [lin('#2f6b3a'), lin('#3f8f5a'), lin('#5f8a2f')];
+function addPlant(zone, M, pl) {
+  const x = pl.lx, z = -pl.d, g = zone.geo('clay', M);
+  patch(zone.geo('shade', M), x, z, 0.003, [[0, stain('#3b2a1c', 0.5)], [1, [1, 1, 1]]], 14, 0.42, 0.42);
+  g.lathe([[0, 0], [0.17, 0], [0.2, 0.05], [0.24, 0.5], [0.27, 0.52], [0.27, 0.58], [0.22, 0.58]], 14, { x, z, c: (k, p) => mul(POT, CLAY * (p[1] > 0.5 ? 1.15 : 0.55 + 0.6 * p[1])) });
+  g.lathe([[0.22, 0.56], [0, 0.56]], 14, { x, z, c: mul(lin('#3b2a1c'), CLAY) });
+  let s = pl.seed >>> 0;
+  const r = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  const blobs = [[0, 1.0, 0, 0.36], [0.14, 0.82, 0.1, 0.28], [-0.13, 0.86, -0.08, 0.27], [0.05, 1.24, -0.06, 0.24], [-0.08, 0.7, 0.14, 0.22], [0.1, 0.72, -0.15, 0.22]];
+  blobs.forEach(([bx, by, bz, br], i) => {
+    const c = mul(LEAF[(i + (pl.seed & 3)) % 3], CLAY * (0.55 + 0.25 * (by - 0.6) + 0.15 * r()));
+    g.ball([x + bx + (r() - 0.5) * 0.05, by, z + bz + (r() - 0.5) * 0.05], br, br * 0.92, br, 10, 6, c);
+  });
 }
 
 // the picture's own frame of reference: x to the viewer's right, y up, z out of the wall

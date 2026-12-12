@@ -11,6 +11,13 @@ const cases = {
   fresh: mkSave(['first'], () => 0, () => 0),
   few: mkSave(['first', 'ukiyoe', 'masters', 'impress', 'vangogh', 'klimt'], x => ({ first: 1, ukiyoe: 0.58, masters: 0.75, impress: 0.5, vangogh: 0.5, klimt: 0 })[x.id], (p, i) => [96, 88, 74, 93, 86, 99, 71, 90][i % 8]),
   all: mkSave(ex.map(x => x.id), () => 1, () => 97),
+  // arranged by the player: wings in another order, paintings reversed, every bench and plant, walls painted
+  decorated: (() => {
+    const s = mkSave(ex.map(x => x.id).reverse(), () => 1, (p, i) => [96, 88, 74, 93][i % 4]);
+    s.order = {}; s.deco = {};
+    for (const x of ex) { s.order[x.id] = x.paintings.map(p => p.id).reverse(); s.deco[x.id] = { wall: '#b23a24', bench: 2, plant: 4 }; }
+    return s;
+  })(),
 };
 const tanV = Math.tan(39 * Math.PI / 180 / 1), aspect = 390 / 844;
 let bad = 0;
@@ -35,6 +42,18 @@ for (const [name, save] of Object.entries(cases)) {
       if (it.cy + it.oh / 2 > K.galH - 0.75) { bad++; console.log('    TALL', it.id, (it.cy + it.oh / 2).toFixed(2)); }
       if (it.wall === 'E' && it.ow > K.galW - 1.0) { bad++; console.log('    WIDE hero', it.id, it.ow.toFixed(2)); }
     }
+  }
+  // benches and plants: off the walk, clear of every frame and of people
+  for (const w of plan.wings) {
+    for (const b of w.benches) {
+      for (const f of [-0.5, 0, 0.5]) { const q = [b.pos[0], b.pos[2]]; void q; }
+      const near = (b.lx < 0 ? w.items.filter(i => i.wall === 'L') : w.items.filter(i => i.wall === 'R'));
+      for (const it of near) { const da = Math.abs((it.pos[0] - b.pos[0]) * Math.cos(w.psi) * 0 + Math.hypot(it.pos[0] - b.pos[0], it.pos[2] - b.pos[2])); if (da < it.ow / 2 + K.benchL / 2 + 0.3) { bad++; console.log('  BENCH under a frame', w.id, it.id, da.toFixed(2)); } }
+      if (Math.abs(b.lx) - K.benchD / 2 < K.galW / 2 - 0.72) { bad++; console.log('  BENCH on the walk', w.id); }
+      for (const q of plan.people) if (Math.hypot(q.x - b.pos[0], q.z - b.pos[2]) < 0.6) { bad++; console.log('  PERSON on a bench', w.id); }
+    }
+    for (const pl of w.plants) for (const q of plan.people) if (Math.hypot(q.x - pl.pos[0], q.z - pl.pos[2]) < 0.55) { bad++; console.log('  PERSON in a plant', w.id); }
+    if (save.order && save.order[w.id]) { const want = save.order[w.id], got = w.items.map(i => i.id); if (want.join() !== got.join()) { bad++; console.log('  ORDER not kept', w.id, got.join()); } }
   }
   // stances walkable, people not in stances
   const fov = Math.min(80, Math.max(46, 2 * Math.atan(Math.tan(39 * Math.PI / 180) / 1) * 180 / Math.PI));

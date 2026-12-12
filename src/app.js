@@ -17,6 +17,7 @@ import { HALL_TRACKS, TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
+import { CUR, curFields, curateHtml, hangHtml, swapIn, wingOrder } from './curate.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -89,7 +90,9 @@ function ptMend(pt) {
 // perfect: mixes of 95% or better; exact: those of 100%.
 // The hall (src/hall.js): at (when the visitors' drops were last collected: what has come in since is owed), wing (the
 // exhibit's room last looked at), n and got (the notes collected and their drops, for the hidden stats).
-const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0 });   // v3: visits to the 3D hall (its hint shows on the first few)
+// v3: visits to the 3D hall (its hint shows on the first few). The museum as the player arranged it (src/curate.js):
+// wings (rooms in spot order), order (each room's paintings), deco (wall, bench, plant), hung (paintings hung once).
+const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {} });
 const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall(), hallGift: false });
 function load() {
   try {
@@ -114,7 +117,7 @@ function load() {
       out.must = null;
       if (out.teach && !(typeof out.teach === 'object' && PM_PAINT[out.teach.k] && out.teach.i >= 0 && Array.isArray(out.teach.used))) out.teach = null;
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
-      out.hall = Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null);   // a save from before the hall: its visitors start now
+      out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
       out.econ = loadEcon(s.econ, Date.now());          // brushes and coins (src/econ.js); a save from before them gets a full set
       return out;
     }
@@ -537,14 +540,27 @@ function galleryHtml() {
 let hallPick = null;                               // the painting up close
 let hallNote = null;                               // the visitors' note to show: { people, drops }
 const NOTE_ON = ['home', 'gallery', 'exhibit', 'hall'];        // never over a painting under way
-const hallWings = () => EXHIBITS.filter(x => exhibitOpen(x, S.pt.done));
+// the open rooms, in the order of their spots in the hall (the player can move them: src/curate.js)
+const hallWings = () => { const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)); return wingOrder(S.hall, open.map(x => x.id)).map(id => open.find(x => x.id === id)); };
+// Arranging the museum: the sheet over the hall (cur: { x, tab, sel }) and, on a painting just finished, where to hang it
+// (hang: { id }). Every change costs drops (CUR), but a painting's first hanging.
+let cur = null, hang = null, curRoom = null, h3Focus = null;
+const DECO_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1"/></svg>`;
+const decoBtn = () => `<button class="decobtn" data-act="cur" aria-label="Decorate your museum">${DECO_IC}<span>Decorate</span></button>`;
+function pay(n) {
+  if (!n) return true;
+  if (spend(S.econ, n)) { haptic('good', 'coin'); return true; }
+  toast('Not enough paint drops'); openShop(); return false;
+}
+const curWings = () => hallWings();
+const curHtml = () => cur ? curateHtml(S.hall, { x: cur.x, wings: curWings(), tab: cur.tab, sel: cur.sel, done: S.pt.done, coins, have: S.econ.coins }) : '';
 // A finished painting's share card, made ready before the tap (the share sheet needs the tap itself).
 function hallShare(p, d) {
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
 }
 function hallHtml() {
-  if (h3On()) return `<div class="scr hall h3"><div class="h3chip">${walletChip()}</div></div>`;
+  if (h3On()) return `<div class="scr hall h3"><div class="h3chip">${walletChip()}${decoBtn()}</div>${curHtml()}</div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
@@ -555,7 +571,7 @@ function hallHtml() {
     return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
   }
   const chips = wings.length > 1 ? `<div class="hwings scroll">${wings.map(w => `<button class="hwing${w === x ? ' on' : ''}" data-act="hallwing" data-v="${w.id}">${w.name}</button>`).join('')}</div>` : '';
-  return `<div class="scr hall">${top}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done)}</div></div>${chips}</div>`;
+  return `<div class="scr hall">${top}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done, S.hall)}</div></div>${chips}<div class="hdeco">${decoBtn()}</div>${curHtml()}</div>`;
 }
 // The 3D walk-through (src/hall3d.js, built from hall3d/ with `npm run build` there): loaded the first time the hall opens,
 // it lies under #app, which goes see-through over it. Where there is no WebGL (or it fails to load) the flat hall stays.
@@ -567,6 +583,7 @@ function h3On() {
 function h3Opts() {
   return {
     exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: (S.hall.v3 || 0) <= 3,
+    order: S.hall.order, deco: S.hall.deco, focus: h3Focus, room: id => { curRoom = id; },
     leave: () => { haptic('tap'); go('gallery'); },
     paint: id => { haptic('tap'); ptOpen(id); },
     repaint: id => { haptic('tap'); ptOpen(id, true); },
@@ -578,6 +595,8 @@ function h3Opts() {
     }
   };
 }
+// The hall opened on one painting: the 3D hall walks to it; the flat one opens its room.
+function hallFocus(id) { const p = paintingOf(id); if (!p || !S.pt.done[id]) return; h3Focus = id; if (p.ex) S.hall.wing = p.ex; }
 function h3Sync() {
   const want = S.screen === 'hall' && h3On();
   if (!want) { if (h3 && h3Shown) { h3.closeHall(); h3Shown = false; } document.body.classList.remove('h3on'); return; }
@@ -587,7 +606,7 @@ function h3Sync() {
     return;
   }
   if (!h3Shown) { S.hall.v3 = (S.hall.v3 || 0) + 1; save(); }
-  try { h3.openHall(h3Opts()); h3Shown = true; }
+  try { h3.openHall(h3Opts()); h3Shown = true; h3Focus = null; }
   catch (e) { try { h3.closeHall(); } catch (e2) { /* no matter */ } h3Shown = false; h3Gl = false; document.body.classList.remove('h3on'); render(); }
 }
 // The visitors' note: owed once the game has been shut `away` ms or longer and they have left a drop or more.
@@ -679,7 +698,7 @@ function doneHtml(anim) {
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
     <div class="dpair"><figure class="frame ${FRAMES[st]}">${yours}<figcaption>Yours</figcaption></figure><figure class="frame plain">${orig}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
-    <div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>${S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
+    ${L && best ? `<button class="big hangbtn${anim ? ' late' : ''}" data-act="hang" style="--t:1500ms">Hang it in your museum</button>` : ''}<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>${S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : hang && hang.id === p.id ? hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins }) : ''}</div>`;
 }
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
@@ -805,7 +824,8 @@ function render(opts = {}) {
   if (S.screen !== 'stats') resetArmed = false;
   if (S.screen !== 'gallery') buyX = null;
   if (S.screen === 'hall' && !hallAny(S.pt.done)) S.screen = 'gallery';
-  if (S.screen !== 'hall') hallPick = null;
+  if (S.screen !== 'hall') { hallPick = null; cur = null; }
+  if (S.screen !== 'done') hang = null;
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
@@ -1012,7 +1032,47 @@ const ACT = {
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
   room: toRoom,
   hall: () => { if (!hallAny(S.pt.done)) return; haptic('tap'); go('hall'); },
-  hallgo: () => { if (!S.hallGift) return; S.hallGift = false; if (!hallAny(S.pt.done)) { save(); render(); return; } haptic('good'); go('hall'); },
+  hallgo: () => { if (!S.hallGift) return; S.hallGift = false; if (!hallAny(S.pt.done)) { save(); render(); return; } haptic('good'); hallFocus(S.pt.open); go('hall'); },
+  // the museum: arranging it (src/curate.js)
+  cur: () => {
+    if (S.screen !== 'hall') return; const ws = curWings(); if (!ws.length) return;
+    cur = { x: ws.find(w => w.id === curRoom) || ws.find(w => w.id === S.hall.wing) || ws[0], tab: 'art', sel: null }; haptic('tap'); render();
+  },
+  curclose: () => { if (!cur) return; cur = null; haptic('tap'); render(); },
+  curroom: el => { const x = cur && curWings().find(w => w.id === el.dataset.v); if (!x) return; cur.x = x; cur.sel = null; haptic('tap'); render(); },
+  curtab: el => { if (!cur) return; cur.tab = el.dataset.v; cur.sel = null; haptic('tap'); render(); },
+  curpic: el => {
+    if (!cur) return; const id = el.dataset.v;
+    if (!cur.sel || cur.sel === id) { cur.sel = cur.sel === id ? null : id; haptic('tap'); render(); return; }
+    const ids = swapIn(cur.x, S.hall.order[cur.x.id], cur.sel, id); if (!ids || !pay(CUR.move)) return;
+    S.hall.order[cur.x.id] = ids; cur.sel = null; touch(); render();
+  },
+  curwall: el => {
+    if (!cur) return; const c = el.dataset.v, dc = S.hall.deco[cur.x.id] || {};
+    if ((dc.wall || '') === c || (c && !pay(CUR.wall))) return;
+    S.hall.deco[cur.x.id] = { ...dc, wall: c || undefined }; if (!c) haptic('tap'); touch(); render();
+  },
+  curfurn: el => {
+    if (!cur) return; const k = el.dataset.k, up = +el.dataset.v > 0, dc = { ...(S.hall.deco[cur.x.id] || {}) }, max = k === 'bench' ? CUR.benchMax : CUR.plantMax, n = dc[k] | 0;
+    if (k !== 'bench' && k !== 'plant') return;
+    if (up) { if (n >= max || !pay(CUR[k])) return; dc[k] = n + 1; } else { if (!n) return; dc[k] = n - 1; haptic('tap'); }
+    S.hall.deco[cur.x.id] = dc; touch(); render();
+  },
+  curspot: el => {
+    if (!cur) return; const ids = curWings().map(w => w.id), i = ids.indexOf(cur.x.id), j = +el.dataset.v;
+    if (i < 0 || !(j >= 0 && j < ids.length) || i === j || !pay(CUR.wing)) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]]; S.hall.wings = ids; touch(); render();
+  },
+  // hanging a painting just finished
+  hang: () => { const p = paintingOf(S.pt.open); if (S.screen !== 'done' || !p || !S.pt.done[p.id] || !exhibitOf(p.ex)) return; hang = { id: p.id }; haptic('tap'); render(); },
+  hangclose: () => { if (!hang) return; hang = null; haptic('tap'); render(); },
+  hangpic: el => {
+    const p = hang && paintingOf(hang.id), x = p && exhibitOf(p.ex); if (!x || el.dataset.v === p.id) return;
+    const ids = swapIn(x, S.hall.order[x.id], p.id, el.dataset.v); if (!ids || !pay(S.hall.hung[p.id] ? CUR.move : 0)) return;
+    if (!S.hall.hung[p.id]) haptic('tap');
+    S.hall.order[x.id] = ids; S.hall.hung[p.id] = true; touch(); render();
+  },
+  hanggo: () => { const p = hang && paintingOf(hang.id); if (!p) return; S.hall.hung[p.id] = true; hang = null; S.hallGift = false; haptic('good'); hallFocus(p.id); go('hall'); },
   hallwing: el => { if (S.screen !== 'hall' || !hallWings().some(x => x.id === el.dataset.v)) return; S.hall.wing = el.dataset.v; haptic('tap'); touch(); render(); },
   hallpick: el => { if (S.screen !== 'hall' || !S.pt.done[el.dataset.v]) return; hallPick = el.dataset.v; haptic('tap'); render(); },
   hallback: () => { hallPick = null; haptic('tap'); render(); },
