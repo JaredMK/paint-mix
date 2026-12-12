@@ -289,7 +289,9 @@ export function buildPainting(p, more = {}) {
   // usual 200 by 150, its own size (a tall print keeps its shape); the brushwork is two
   // pictures in art/, laid over the mixed colours (see paintingSvg). tools/focal.py moves a colour to the end of the list
   // without changing its id ("c12" stays "c12"), so `orig` (each colour's place as export.py listed it) carries saves over.
-  if (p.real) p = { ...p, colors: p.real.colors.map((c, i) => [c[0], (p.names && p.names[i]) || c[1], c[2]]), shapes: p.real.paths.map((d, i) => [p.real.colors[i][0], `<path fill-rule="evenodd" d="${d}"/>`]), ink: '', art: p.id };
+  // The shapes are still drawn in export.py's order (by id): neighbouring paths overlap a little at their edges and the
+  // brushwork pictures were made against that order, so only the play order changes, never the finished picture.
+  if (p.real) p = { ...p, colors: p.real.colors.map((c, i) => [c[0], (p.names && p.names[i]) || c[1], c[2]]), shapes: p.real.paths.map((d, i) => [p.real.colors[i][0], `<path fill-rule="evenodd" d="${d}"/>`]).sort((a, b) => a[0].slice(1) - b[0].slice(1)), ink: '', art: p.id };
   const keys = p.colors.map(c => c[0]);
   const colors = p.colors.map(([, name, rec]) => { const m = recipe(rec); return { name, m, c: paintMix(m), n: paintSum(m) }; });
   const shapes = p.shapes.map(([k, el, t, d]) => { const i = keys.indexOf(k); if (i < 0) throw new Error(`${p.id}: no colour ${k}`); return t || d ? [i, el, t || 0, d ? 1 : 0] : [i, el]; });
