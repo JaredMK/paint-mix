@@ -6,7 +6,7 @@
 // Everything lives in localStorage; nothing goes over the network.
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintNudge, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
-import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
+import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
@@ -880,8 +880,9 @@ let dealt = false;                                 // a new round's first drawin
 function startRound() {
   dealt = true;
   const lv = level(), keys = paints(), L = S.teach && keys.includes(S.teach.k) && S.teach.i < LESSON.length ? S.teach : null;
-  // A paint just unlocked: its lesson's next small mix. Otherwise a target of the level's own.
-  const t = L ? lessonTarget(L.k, L.i, keys, L.used, S.recent) : newTarget(lv, keys, S.recent, null);
+  // A paint just unlocked: its lesson's next small mix. A brand-new player's first two: orange, then green. Otherwise a
+  // target of the level's own.
+  const t = L ? lessonTarget(L.k, L.i, keys, L.used, S.recent) : firstTarget(S.rounds, keys) || newTarget(lv, keys, S.recent, null);
   S.round = { target: { m: t.m, c: t.c }, seq: [], res: null, cap: LEVELS[clampLv(lv) - 1].cap, lv, keys };
   S.recent = [t.c].concat(S.recent).slice(0, 4);
   S.teach = L && L.i + 1 < LESSON.length ? { k: L.k, i: L.i + 1, used: L.used.concat(t.with.filter(x => !L.used.includes(x))) } : null;
