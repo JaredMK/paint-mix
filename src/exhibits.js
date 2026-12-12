@@ -1,5 +1,6 @@
-// Paint Mix: the exhibits. An exhibit is a room of paintings of one kind of art with its own pots of paint. It opens
-// once the room before it is all painted (the eight starter paintings, where it names none).
+// Paint Mix: the exhibits. An exhibit is a room of paintings of one kind of art with its own pots of paint. The first
+// paintings are open from the start; every other room is bought with paint drops, in any order (app.js keeps the ones
+// bought in S.econ.open). `after` only says which rooms a save from before this earned free (neededFor).
 // To add one: a file like src/exhibit-woodblock.js exporting { id, name, long, when, who, noun, cover, keys, card,
 // paintings, after }, listed in RAW below (and in sw.js). Its pigments, if new, go in src/mix.js (PM_EXHIBIT). `after`
 // is the id of the exhibit that has to be finished first; none: the first paintings (FIRST below).
@@ -21,8 +22,7 @@ import { SILVER } from './exhibit-silver.js';
 import { EGYPT } from './exhibit-egypt.js';
 // Holidays (exhibit-holidays.js) waits to be redone from real pictures.
 
-// The first paintings: the eight starters as a room of their own, open from the start. The exhibits that name no room
-// to finish first (after: null) open after it.
+// The first paintings: the eight starters as a room of their own, open from the start.
 export const FIRST_ID = 'first';
 const FIRST = {
   id: FIRST_ID, first: true, name: 'First paintings', long: 'First paintings', when: 'Warm-up room', who: 'up to 20 colours', noun: 'painting',
@@ -30,7 +30,7 @@ const FIRST = {
   card: {
     say: 'Every great artist started somewhere. This is where you start.',
     pots: {},
-    foot: 'Paint all eight and the next rooms open.',
+    foot: 'Then pick any room you like.',
   },
 };
 PAINTINGS.forEach(p => { p.ex = FIRST_ID; });
@@ -42,9 +42,11 @@ export const findPainting = id => ALL_PAINTINGS.find(p => p.id === id) || null;
 export const exhibitOf = id => EXHIBITS.find(x => x.id === id) || null;
 // The room a painting hangs in: its exhibit's paintings.
 export const roomOf = p => (p && exhibitOf(p.ex) ? exhibitOf(p.ex).paintings : PAINTINGS);
-// The paintings that have to be finished before an exhibit opens (none for the first paintings), and whether they are
-// (done: the finished ones, by id).
+// The paintings that used to open an exhibit for free (none for the first paintings), and whether a save had them all
+// (done: the finished ones, by id): the rooms a save from before buying earned stay open (app.js load, mig.buy).
 export const neededFor = x => (x.first ? [] : (exhibitOf(x.after) || EXHIBITS[0]).paintings);
-export const exhibitOpen = (x, done) => neededFor(x).every(p => done[p.id]);
+export const exhibitEarnedOld = (x, done) => neededFor(x).every(p => done[p.id]);
+// Open without buying: the first paintings alone.
+export const exhibitOpen = x => !!x.first;
 // The exhibits that finishing a room opens (room: an exhibit's id).
 export const opensAfter = room => EXHIBITS.filter(x => !x.first && x.after === (room || FIRST_ID));

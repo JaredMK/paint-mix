@@ -8,7 +8,7 @@ import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, pain
 import { WORDMARK } from './wordmark.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
-import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitOpen as exhibitEarned, findPainting as paintingOf, neededFor, opensAfter, roomOf } from './exhibits.js';
+import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
@@ -29,8 +29,9 @@ function mixFeel(r, m) { const T = times(m); mixHaptic(paintSum(m), T, PMT.drop)
 import { ECON, SHOP, packBonus, afterMix, canMix, clock, clockHM, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
 const KEY = 'paintmix.v1';
-// debug mode can open every exhibit; one bought with coins is open whatever is done
-const exhibitOpen = (x, done) => unlockAll() || !!(S && S.econ && S.econ.open[x.id]) || exhibitEarned(x, done);
+// debug mode can open every exhibit; otherwise only the first paintings, and the ones bought with coins (every room is
+// bought, in any order; `done` is kept in the calls but no longer opens anything)
+const exhibitOpen = (x, done) => unlockAll() || !!(S && S.econ && S.econ.open[x.id]) || exhibitFree(x);
 const SESSION_GAP = 10 * 60 * 1000;               // a new session after ten minutes away
 const HOLD_MS = 700;                               // the long press that opens the stats
 const app = document.getElementById('app');
@@ -141,6 +142,8 @@ function load() {
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
       out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
       out.econ = loadEcon(s.econ, Date.now());          // brushes and coins (src/econ.js); a save from before them gets a full set
+      // Exhibits are all bought now. A save from before keeps every room it had opened by painting (once, mig.buy).
+      if (!out.pt.mig.buy) { EXHIBITS.forEach(x => { if (!x.first && exhibitEarnedOld(x, out.pt.done)) out.econ.open[x.id] = true; }); out.pt.mig.buy = true; }
       return out;
     }
   } catch (e) { /* a broken save: start again */ }
@@ -280,16 +283,16 @@ function outHtml() {
     <button class="unlnot" data-act="home">Home</button>
   </div></div>`;
 }
-// An exhibit not open yet: open it now for coins, or finish the room before it (free).
+// An exhibit not open yet: it is bought with coins (every room but the first paintings, in any order).
 let buyX = null;
 function buyHtml(x) {
-  const need = neededFor(x), left = need.filter(p => !S.pt.done[p.id]).length, can = S.econ.coins >= ECON.exhibit, cover = paintingOf(x.cover) || x.paintings[0];
-  return `<div class="unl buy" role="dialog" aria-label="Open ${x.name} early"><div class="unlcard">
-    <p class="xinw">Locked exhibit</p>
+  const can = S.econ.coins >= ECON.exhibit, cover = paintingOf(x.cover) || x.paintings[0];
+  return `<div class="unl buy" role="dialog" aria-label="Open ${x.name}"><div class="unlcard">
+    <p class="xinw">${x.when}</p>
     <p class="xinh">${x.long}</p>
     <div class="unlpic">${paintingSvg(cover, [], { cls: 'thumb', label: x.long })}</div>
-    <p class="unlsay">Paint ${left} more to open it free, or open it now.</p>
-    <button class="big pmgo next" data-act="buyx"${can ? '' : ' disabled'}>Open now · ${coins(ECON.exhibit)}</button>
+    <p class="unlsay">${x.paintings.length} ${x.noun}s · ${x.who}</p>
+    <button class="big pmgo next" data-act="buyx"${can ? '' : ' disabled'}>Open · ${coins(ECON.exhibit)}</button>
     <p class="outhave">${can ? `You have ${coins(S.econ.coins)}` : `You have ${coins(S.econ.coins)} · need ${ECON.exhibit}`}</p>
     <button class="unlnot" data-act="buyno">Not now</button>
   </div></div>`;
@@ -539,21 +542,20 @@ const LOCK = '<svg class="xlock" viewBox="0 0 24 24" aria-hidden="true"><path d=
 // An exhibit's card in the gallery: its cover, its name and how far along it is; locked, what opens it.
 function exhibitCard(x) {
   const open = exhibitOpen(x, S.pt.done), cover = paintingOf(x.cover) || x.paintings[0], n = x.paintings.length;
-  const done = x.paintings.filter(p => S.pt.done[p.id]).length, need = neededFor(x), got = need.filter(p => S.pt.done[p.id]).length;
+  const done = x.paintings.filter(p => S.pt.done[p.id]).length;
   const d = S.pt.done[cover.id], r = S.pt.cur[cover.id];
   const art = paintingSvg(cover, open ? (r && r.cols.length ? r.cols : d ? d.cols : []) : [], { cls: 'thumb', label: x.long });
   const fresh = open && !S.pt.seen[x.id];
   const st = x.paintings.reduce((t, p) => t + (S.pt.done[p.id] ? starsOf(S.pt.done[p.id].avg) : 0), 0);
-  const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `Paint ${x.after === FIRST_ID ? `all ${need.length} first paintings` : `the ${exhibitOf(x.after).name}`} to open, or ${coins(ECON.exhibit)}`;
-  const bar = open ? '' : `<div class="ptbar" aria-label="${got} of ${need.length}"><i style="width:${Math.round(got / need.length * 100)}%"></i></div><small class="xgot">${got} of ${need.length}</small>`;
-  return `<button class="xcard${open ? '' : ' locked'}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b><small>${sub}</small>${bar}</span>${fresh ? '<i class="pmnew">New</i>' : ''}</button>`;
+  const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `${n} ${x.noun}s · ${coins(ECON.exhibit)}`;
+  return `<button class="xcard${open ? '' : ' locked'}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b><small>${sub}</small></span>${fresh ? '<i class="pmnew">New</i>' : ''}</button>`;
 }
 // The gallery: every exhibit as a card, the first paintings at the top, the open ones before the locked.
 function galleryHtml() {
   const done = ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length;
   const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), shut = EXHIBITS.filter(x => !exhibitOpen(x, S.pt.done));
   const head = t => `<h3 class="galh">${t}</h3>`;
-  const body = (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'Next exhibits' : 'Next exhibit') + shut.map(exhibitCard).join('') : '');
+  const body = (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
   return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Gallery</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div>${walletChip()}</div><div class="galgrid scroll">${body}</div>${buy}</div>`;
 }
@@ -707,7 +709,7 @@ function doneHtml(anim) {
   const n = p.colors.length, st = starsOf(d.avg), nx = nextStop(p), gift = nx && nx.x && !S.pt.seen[nx.x.id];
   const note = L ? (L.first ? 'Finished!' : L.best ? 'New best!' : `Best ${best.avg}%`) : `Painted ${best.n} time${best.n === 1 ? '' : 's'}`;
   const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
-  const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : 'Next ›'}</button>`;
+  const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : nx && nx.g ? 'Gallery ›' : 'Next ›'}</button>`;
   // Just finished: what it added to the level, the level's bar filling by it ("+N" beside it, a gold "Level N" where it reached one).
   let lvl = '';
   if (L && L.xp > 0) {
@@ -739,7 +741,7 @@ function nextStop(p) {
   const q = roomOf(p).find(o => o.id !== p.id && !S.pt.done[o.id]); if (q) return { p: q };
   const left = x => exhibitOpen(x, S.pt.done) && x.id !== p.ex && x.paintings.some(o => !S.pt.done[o.id]);
   const x = opensAfter(p.ex).find(left) || EXHIBITS.find(left);
-  return x ? { x } : null;
+  return x ? { x } : EXHIBITS.some(e => !exhibitOpen(e, S.pt.done)) ? { g: true } : null;   // { g }: rooms to buy in the gallery
 }
 // Back to the room a painting hangs in.
 function toRoom() { const p = paintingOf(S.pt.open); if (p && p.ex) { S.pt.room = p.ex; go('exhibit'); } else go('gallery'); }
@@ -1129,7 +1131,7 @@ const ACT = {
     const r = await shareNow();
     if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
   },
-  nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
+  nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else if (n.g) { haptic('tap'); go('gallery'); } else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
   add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
   undo: () => { const r = round(); if (!r || r.res || !r.seq.length) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
@@ -1207,6 +1209,6 @@ initDebug({
   key: KEY, state: () => S, save, render,
   reload: () => { S = load(); S.screen = 'home'; peek = false; card = false; render(); },
   rooms: () => EXHIBITS.map(x => (x.first ? Object.assign({}, x, { name: 'the first paintings' }) : x)), painting: paintingOf,
-  locks: true, locked: x => !exhibitEarned(x, S.pt.done),
+  locks: true, locked: x => !exhibitFree(x) && !S.econ.open[x.id],
 });
 registerServiceWorker();
