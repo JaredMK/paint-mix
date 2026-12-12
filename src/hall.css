@@ -117,7 +117,7 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cubody { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-height: 240px; }
 
 /* a room from above: the end wall at the top, the side walls down the sides, the way in at the foot */
-.cuplan { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.55fr) minmax(0,1fr); grid-template-rows: auto repeat(var(--rows), auto) 22px; gap: 6px 8px; width: 100%; max-width: 300px; padding: 10px 10px 0; border: 5px solid var(--wall); border-bottom: 0; border-radius: 8px 8px 0 0; background: #e9dcbc; }
+.cuplan { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.55fr) minmax(0,1fr); grid-template-rows: auto auto repeat(var(--rows), auto) 22px; gap: 6px 8px; width: 100%; max-width: 300px; padding: 10px 10px 0; border: 5px solid var(--wall); border-bottom: 0; border-radius: 8px 8px 0 0; background: #e9dcbc; }
 .cuend { grid-column: 1 / -1; display: flex; justify-content: center; }
 .cuend .cucell { width: auto; }
 .cul, .cur { display: flex; min-width: 0; align-items: center; } .cul { justify-content: flex-start; } .cur { justify-content: flex-end; }
@@ -167,3 +167,6 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.hang .pmgo { width: 100%; margin-top: 4px; }
 .hangbtn { width: 100%; height: 50px; margin-top: 2px; background: var(--gold); font-size: 19px; }
 .hangbtn.late { animation: appear .3s var(--t) ease-out both; }
+
+.cutitle { grid-column: 1 / -1; justify-self: center; margin-bottom: 2px; font: 400 17px/1.1 var(--font-display); color: var(--ink); text-align: center; }
+.unl.cu.hang .unlcard .cuh { font-size: 21px; padding: 0 40px; margin-top: 6px; }

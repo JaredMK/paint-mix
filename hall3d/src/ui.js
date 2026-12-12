@@ -2,6 +2,7 @@
 // They sit over the hall and never draw any of it. Everything they show is read from the plan and the visitor's place.
 // Every class is prefixed h3- (C below) so the game's own stylesheet never reaches in.
 import { K, TIERS, at } from './plan.js';
+import { persona, nextLine } from './talk.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const STONE = '#e6dcc4';
@@ -95,15 +96,54 @@ export class UI {
     };
     this.rooms = sheet('rooms', 'Rooms');
 
-    this.root.append(this.veil, this.top, this.toastEl, this.hint, this.foot, this.qv, this.scrim, this.rooms.s);
+    // what a visitor says when tapped: a bubble over their head
+    this.bubName = el('b'); this.bubText = el('span');
+    this.bub = el('div', 'bub', this.bubName, this.bubText);
+    this.bub.setAttribute('role', 'status');
+    this.talker = null;
+
+    this.root.append(this.veil, this.top, this.toastEl, this.hint, this.bub, this.foot, this.qv, this.scrim, this.rooms.s);
   }
 
   // ---- small things ----
-  setPlan(plan) { this.plan = plan; this.capKey = ''; if (this.quick) this.closeQuick(false); }
+  setPlan(plan) { this.plan = plan; this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false); }
   toast(text) {
     const t = this.toastEl;
     t.textContent = text; t.classList.add(C('on'));
     clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove(C('on')), 2000);
+  }
+  // a visitor's line, held over their head while they are in view
+  chat(who) {
+    const plan = this.plan;
+    if (!plan || !who) return;
+    const line = nextLine(plan, who);
+    if (!line) return;
+    this.app.sound.tick();
+    if (this.quick) this.closeQuick(false);
+    this.hintStop();
+    this.bubName.textContent = persona(who).name;
+    this.bubText.textContent = line;
+    this.talker = who;
+    const b = this.bub;
+    b.classList.remove(C('on')); void b.offsetWidth; b.classList.add(C('on'));
+    this.placeBub();
+    clearTimeout(this.bt); this.bt = setTimeout(() => this.hush(), 3200 + line.length * 45);
+  }
+  hush() {
+    clearTimeout(this.bt);
+    this.talker = null;
+    this.bub.classList.remove(C('on'));
+  }
+  // keep the bubble over the head it belongs to; out of sight, it goes
+  placeBub() {
+    const who = this.talker;
+    if (!who) return;
+    const q = this.app.project(who.x, 1.95, who.z);
+    if (!q) { this.hush(); return; }
+    const b = this.bub, W = this.root.clientWidth || window.innerWidth, half = Math.min(b.offsetWidth / 2, W / 2 - 10);
+    const x = Math.max(10 + half, Math.min(W - 10 - half, q.x));
+    b.style.left = x + 'px'; b.style.top = Math.max(b.offsetHeight + 70, q.y) + 'px';
+    b.style.setProperty('--tail', (q.x - x) + 'px');
   }
   fade(on) { this.veil.classList.toggle(C('on'), !!on); }
   used(what) { if (what === 'walk' && this.hintOn) this.hintStop(); }
@@ -116,7 +156,7 @@ export class UI {
   reset() {
     if (this.quick) this.closeQuick(false);
     if (this.open) { this[this.open].s.classList.remove(C('on')); this.scrim.classList.remove(C('on')); this.top.inert = this.foot.inert = false; this.open = ''; }
-    this.hintStop(); this.fade(false);
+    this.hintStop(); this.fade(false); this.hush();
     this.toastEl.classList.remove(C('on'));
     this.app.nav.locked = false;
   }
@@ -218,6 +258,7 @@ export class UI {
   }
   // a tap on the hall itself: with a card up, it only puts the card away
   tapped() {
+    if (this.talker) this.hush();
     if (this.quick) { this.closeQuick(); return true; }
     return false;
   }

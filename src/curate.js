@@ -79,7 +79,7 @@ export function roomPlan(x, H, done, sel, hot, act) {
     const l = left[left.length - 1 - r], rr = right[r];                         // the left wall walks in from the foot; the right walks out from the top
     g += `<span class="cul">${l ? cell(l, done, sel === l.id, hot === l.id, act) : ''}</span><span class="cumid"></span><span class="cur">${rr ? cell(rr, done, sel === rr.id, hot === rr.id, act) : ''}</span>`;
   }
-  return `<div class="cuplan" style="--rows:${rows};--wall:${(H.deco[x.id] && H.deco[x.id].wall) || 'var(--panel-2)'}">${g}<span class="cudoor">Way in</span></div>`;
+  return `<div class="cuplan" style="--rows:${rows};--wall:${(H.deco[x.id] && H.deco[x.id].wall) || 'var(--panel-2)'}"><span class="cutitle">${x.name} exhibit</span>${g}<span class="cudoor">Way in</span></div>`;
 }
 
 const price = (n, coins) => (n ? coins(n) : '<b class="free">Free</b>');
@@ -122,9 +122,9 @@ export function curateHtml(H, o) {
 // Hanging a painting just finished: its room's plan with it lit; a tap on a spot moves it there (free the first time).
 export function hangHtml(H, o) {
   const { x, p, sel, done, coins } = o, free = !H.hung[p.id];
-  return `<div class="unl cu hang" role="dialog" aria-label="Hang it"><div class="unlcard">
+  return `<div class="unl cu hang" role="dialog" aria-label="Choose where to hang"><div class="unlcard">
     <button class="shopx" data-act="hangclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <p class="cuh">Hang it</p><p class="cusay">${x.name}. Tap a spot to move it there. ${price(free ? 0 : CUR.move, coins)}</p>
+    <p class="cuh">Choose where to hang</p><p class="cusay">Tap a spot. ${price(free ? 0 : CUR.move, coins)}</p>
     ${roomPlan(x, H, done, sel, p.id, 'hangpic')}
     <button class="big pmgo next" data-act="hanggo">Hang it ›</button>
   </div></div>`;

@@ -79,6 +79,32 @@ async function run(gl) {
   await page.evaluate(() => { const w = window.__hall.plan.wings.find(w => w.id === 'ukiyoe'); window.__hall.nav.toRoom(w.id); });
   await page.waitForTimeout(3500);
   await page.screenshot({ path: out + `2-room-${W}.png` });
+  // a visitor in view: a tap on them puts a line over their head, a tap on the floor puts it away
+  const spot = await page.evaluate(() => {
+    const H = window.__hall, cv = document.querySelector('.h3view'), r = cv.getBoundingClientRect();
+    for (const who of H.plan.people) {
+      const c = H.world.camera; c.updateMatrixWorld();
+      const v = { x: who.x, y: 1.1, z: who.z };
+      const t = c.position.clone().set(v.x, v.y, v.z).project(c);
+      if (t.z > 1 || Math.abs(t.x) > 0.8 || Math.abs(t.y) > 0.6) continue;
+      const x = r.left + (t.x + 1) / 2 * r.width, y = r.top + (1 - t.y) / 2 * r.height;
+      const pk = H.nav.pick(x, y, 16);
+      if (pk && pk.kind === 'person' && pk.who === who) return { x, y };
+    }
+    return null;
+  });
+  check(!!spot, 'a visitor in view can be picked');
+  if (spot) {
+    await page.mouse.click(spot.x, spot.y);
+    await page.waitForTimeout(400);
+    const said = await page.evaluate(() => { const b = document.querySelector('.h3-bub'); return b && b.classList.contains('h3-on') ? b.textContent : ''; });
+    check(said.length > 8, 'tapping a visitor shows what they say: ' + said);
+    await page.screenshot({ path: out + `2b-visitor-${W}.png` });
+    await page.mouse.click(spot.x, spot.y);
+    await page.waitForTimeout(300);
+    const said2 = await page.evaluate(() => document.querySelector('.h3-bub').textContent);
+    check(said2 && said2 !== said, 'tapping them again gets a new line');
+  }
   await page.click('.h3-cap .h3-arrow[aria-label="The next picture"]');
   await page.waitForTimeout(2500);
   await page.click('.h3-cap .h3-mid');
