@@ -20,7 +20,7 @@ import { MODERN } from './exhibit-modern.js';
 import { ABSTRACT } from './exhibit-abstract.js';
 import { SILVER } from './exhibit-silver.js';
 import { EGYPT } from './exhibit-egypt.js';
-import { TEST90 } from './exhibit-test90.js';
+import { TEST90, TEST95 } from './exhibit-test90.js';
 import { DBG } from './debug.js';
 // Holidays (exhibit-holidays.js) waits to be redone from real pictures.
 
@@ -37,7 +37,7 @@ const FIRST = {
 };
 PAINTINGS.forEach(p => { p.ex = FIRST_ID; });
 // The test room (exhibit-test90.js) is there only while debug mode is on, so players never see it.
-const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN, ABSTRACT, SILVER, EGYPT].concat(DBG.on ? [TEST90] : []);
+const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN, ABSTRACT, SILVER, EGYPT].concat(DBG.on ? [TEST90, TEST95] : []);
 
 export const EXHIBITS = [FIRST].concat(RAW.map(x => Object.assign({}, x, { after: x.after || FIRST_ID, paintings: x.paintings.map(p => { const b = buildPainting(p, { keys: x.keys, ex: x.id }); return p.post ? p.post(b) : b; }) })));
 export const ALL_PAINTINGS = [].concat(...EXHIBITS.map(x => x.paintings));
