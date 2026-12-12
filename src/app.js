@@ -42,7 +42,7 @@ const app = document.getElementById('app');
 // painted }), last (the one just finished, for its result screen) and the mode's totals. room: the exhibit on screen (its
 // id). seen: the exhibits whose opening card has been read. An exhibit's paintings are kept in cur and done by their ids
 // like any other, so a save from before the exhibits needs nothing done to it.
-const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat(PT_REAL.map(m => [m.key, 1]), PT_ORDER.map(k => [k, 1]))) });
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat(PT_REAL.map(m => [m.key, 1]), PT_ORDER.map(k => [k, 1]), PT_MERGE.map(k => [k, 1]))) });
 // Colours added to a painting after it went out, so a saved painting's paints move up to make room: at (the new colour's
 // place), from (the colour it was painted with before: its paint stands in for the new one), n (the colours before).
 // cur: also mend a painting under way (only right where every save from before has the old order).
@@ -80,12 +80,32 @@ function ptReal(pt) {
 // colours (tools/focal.py). A saved painting's paints move with their colours: a finished one is the same picture with
 // the same score; one under way keeps the colours it has that still come first in the new order and mixes the rest.
 const PT_ORDER = ['focal1'];
+// merge93 (Dec 2026): a real painting's colours that match at 92.5% or better became one (paintings.js MERGE_AT). A saved
+// painting keeps the paint it mixed for each colour that stayed: a finished one is the same picture with the same score
+// (a merged colour's regions take its kept colour's paint), one under way keeps the colours it has done and goes on.
+const PT_MERGE = ['merge93'];
+function ptMerge(pt) {
+  for (const key of PT_MERGE) {
+    if (pt.mig[key]) continue;
+    pt.mig[key] = 1;
+    for (const p of ALL_PAINTINGS) {
+      const k = p.kept, n = p.orig ? p.orig.length : 0; if (!k || k.length === n) continue;
+      const cut = x => { if (!x || !Array.isArray(x.cols) || x.cols.length !== n) return; const c = x.cols, q = x.pcts; x.cols = k.map(i => c[i]); if (Array.isArray(q) && q.length === n) x.pcts = k.map(i => q[i]); };
+      cut(pt.done[p.id]);
+      if (pt.last && pt.last.id === p.id) cut(pt.last);
+      const r = pt.cur[p.id]; if (!r || !Array.isArray(r.cols)) continue;
+      const m = r.cols.length; let j = 0; while (j < k.length && k[j] < m) j++;
+      const c = r.cols, q = Array.isArray(r.pcts) ? r.pcts : [];
+      r.cols = k.slice(0, j).map(i => c[i]); r.pcts = k.slice(0, j).map(i => q[i] || 0); r.seq = []; r.res = null;
+    }
+  }
+}
 function ptOrder(pt) {
   for (const key of PT_ORDER) {
     if (pt.mig[key]) continue;
     pt.mig[key] = 1;
     for (const p of ALL_PAINTINGS) {
-      const o = p.orig, n = p.colors.length; if (!o || o.every((k, j) => k === j)) continue;
+      const o = p.orig, n = o ? o.length : 0; if (!o || o.every((k, j) => k === j)) continue;   // n: the colours before merge93
       const turn = x => { if (!x || !Array.isArray(x.cols) || x.cols.length !== n) return; const c = x.cols, q = x.pcts; x.cols = o.map(k => c[k]); if (Array.isArray(q) && q.length === n) x.pcts = o.map(k => q[k]); };
       turn(pt.done[p.id]);
       if (pt.last && pt.last.id === p.id) turn(pt.last);
@@ -125,7 +145,7 @@ function load() {
       if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
       if (!out.pt.warmed || typeof out.pt.warmed !== 'object') out.pt.warmed = {};
       out.pt.mig = s.pt && s.pt.mig && typeof s.pt.mig === 'object' ? s.pt.mig : {};
-      ptMend(out.pt); ptOrder(out.pt); ptReal(out.pt);
+      ptMend(out.pt); ptOrder(out.pt); ptMerge(out.pt); ptReal(out.pt);
       if (out.screen === 'paint' && !out.pt.cur[out.pt.open]) out.screen = 'home';
       // A player who has already painted in the first paintings needs no opening card for them.
       if (!out.pt.seen[FIRST_ID] && PAINTINGS.some(p => out.pt.done[p.id] || out.pt.cur[p.id])) out.pt.seen[FIRST_ID] = true;

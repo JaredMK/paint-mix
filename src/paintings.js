@@ -2,7 +2,7 @@
 // outlines on a 200 by 150 canvas, in drawing order (back to front). Every shape belongs to one of the painting's colours,
 // and every colour is a recipe the bowl can really make (never more squirts than the painting's bowl holds), so a
 // perfect match is always possible. A painting starts as line art and each colour mixed fills its shapes.
-import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintSum } from './mix.js';
+import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintMatch, paintSum } from './mix.js';
 import { n1, blob, stroke, dab, oval, poly, box } from './artkit.js';
 export { n1 };
 
@@ -284,6 +284,15 @@ const RECIPE = new RegExp(`([${PM_ALL.join('')}])(\\d)`, 'g');
 const recipe = s => { const m = emptyRecipe(); s.replace(RECIPE, (_, k, n) => { m[k] = +n; }); return m; };
 // A painting from its drawing. `more` is what an exhibit adds (src/exhibits.js): keys (its pots, in their order; the five
 // where none are given) and ex (the exhibit's id). by, year and title are a print's own credits.
+// Two colours of a real painting that match at MERGE_AT% or better are one colour to mix (Dec 2026, Jared: every colour
+// the pots could mix was too many). paintMatch gives whole numbers, so 93 is 92.5% rounded up. Going through the colours
+// in play order, a colour that matches one already kept is dropped and its shapes take the kept colour; the brushwork
+// pictures and the drawing order stay as they were. kept: each colour's place in the play order before the merge (saves).
+export const MERGE_AT = 93;
+function mergeColours(b) {
+  const kept = [], to = b.colors.map((c, i) => { const j = kept.findIndex(k => paintMatch(b.colors[k].c, c.c) >= MERGE_AT); if (j >= 0) return j; kept.push(i); return kept.length - 1; });
+  return Object.assign(b, { colors: kept.map(i => b.colors[i]), shapes: b.shapes.map(([i, ...rest]) => [to[i], ...rest]), kept });
+}
 export function buildPainting(p, more = {}) {
   // A real painting (tools/export.py): `real` holds its colours, each one's traced regions and, where it is not the
   // usual 200 by 150, its own size (a tall print keeps its shape); the brushwork is two
@@ -295,7 +304,8 @@ export function buildPainting(p, more = {}) {
   const keys = p.colors.map(c => c[0]);
   const colors = p.colors.map(([, name, rec]) => { const m = recipe(rec); return { name, m, c: paintMix(m), n: paintSum(m) }; });
   const shapes = p.shapes.map(([k, el, t, d]) => { const i = keys.indexOf(k); if (i < 0) throw new Error(`${p.id}: no colour ${k}`); return t || d ? [i, el, t || 0, d ? 1 : 0] : [i, el]; });
-  return { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, art: p.art || '', w: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[0], h: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[1], by: p.by || '', year: p.year || '', title: p.title || '', orig: p.real ? p.real.colors.map(c => +c[0].slice(1)) : null };
+  const b = { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, art: p.art || '', w: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[0], h: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[1], by: p.by || '', year: p.year || '', title: p.title || '', orig: p.real ? p.real.colors.map(c => +c[0].slice(1)) : null, kept: null };
+  return p.real ? mergeColours(b) : b;
 }
 export const PAINTINGS = RAW.map(p => buildPainting(p));
 export const PM_ORDER = PM_KEYS;
