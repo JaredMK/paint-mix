@@ -11,7 +11,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B', 'N'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B', 'N', 'I', 'Y', 'P'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
@@ -66,6 +66,11 @@ export const PM_PAINT = {
   G: { name: 'Cadmium yellow', c: [255, 206, 0], s: 15 },
   B: { name: 'Cobalt blue', c: [0, 72, 176], s: 8 },
   N: { name: 'Midnight blue', c: [12, 16, 44], s: 8 },     // the 1920s film poster's deep night-blue ink
+  // Ancient Egypt: the painters' own shelf. Egyptian blue, the first man-made pigment (copper, sand and lime fired
+  // together), malachite ground from copper ore, and red ochre, the iron earth of men's skin and of the borders.
+  I: { name: 'Egyptian blue', c: [20, 140, 200], s: 10 },  // base five best 69%
+  Y: { name: 'Malachite', c: [70, 176, 120], s: 9 },       // base five best 71%
+  P: { name: 'Red ochre', c: [176, 70, 46], s: 11 },       // base five best 84%
 };
 const ksOf = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
 const KS = {}; for (const k of PM_ALL) KS[k] = PM_PAINT[k].c.map(ksOf);
