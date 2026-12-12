@@ -7,7 +7,7 @@
 //
 // Everything passes a gentle room (a short made-up reverb) and a limiter, so no sound is ever sharp or loud.
 import { prefs } from './prefs.js';
-import { HALL_TRACKS, TRACKS } from './music.js';
+import { DEFAULT_SONG, songOf } from './music.js';
 
 try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* the silent switch is the phone's own */ }
 
@@ -144,23 +144,20 @@ export function mixSound(seq, T, swirlMs, drop) {
 }
 
 // ── Music ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// The tracks one after another in a shuffled order, each faded in and out, a short rest between. A track is decoded
-// only when its turn comes, and the one before is let go, so no more than one is ever held in memory.
-const music = { on: false, src: null, gain: null, order: [], i: 0, timer: null, gen: 0, scene: 'main', list: TRACKS };
+// The place's song (src/music.js: the main area's or an exhibit's) on repeat, faded in and out, a short rest between.
+// Only the song playing is held in memory. A change of song fades the old one out and the new one in.
+const music = { on: false, src: null, gain: null, timer: null, gen: 0, file: songOf(DEFAULT_SONG).file };
 const FADE = 2.5, REST = 2500;
-const LISTS = { main: TRACKS, hall: HALL_TRACKS };
-function shuffle(list) { const a = list.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function musicStart() {
-  if (!build() || !LISTS[music.scene].length) return;
+  if (!build() || !music.file) return;
   music.on = true; const gen = ++music.gen;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   next(gen);
 }
-// Which music the screen wants: 'hall' in the gallery's hall, 'main' everywhere else. A change fades the track that is
-// playing out and starts the other list from a fresh shuffle, so walking in brings the hall's music at once.
-export function musicScene(scene) {
-  if (!LISTS[scene] || scene === music.scene) return;
-  music.scene = scene;
+// The song the screen wants (its file). The same song keeps playing; another fades in at once.
+export function musicSong(file) {
+  if (!file || file === music.file) return;
+  music.file = file;
   if (!music.on) return;
   fadeOut(1.2); musicStart();
 }
@@ -180,19 +177,21 @@ async function loadFile(url) {
     } catch (e) { done(null); }
   });
 }
+async function decode(url) {
+  try {
+    const ab = await loadFile(url);
+    if (ab && ab.byteLength) return await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));
+  } catch (e) { /* none */ }
+  return null;
+}
+let held = { file: null, buf: null };          // the song decoded last, so a repeat needs no second decode
 async function next(gen) {
   if (gen !== music.gen) return;
-  const list = LISTS[music.scene];
-  if (music.list !== list) { music.list = list; music.order = []; music.i = 0; }
-  if (music.i >= music.order.length) { music.order = shuffle(list); music.i = 0; }
-  const tr = list[music.order[music.i++]];
-  let buf = null;
-  try {
-    const ab = await loadFile(tr.file);
-    if (ab && ab.byteLength) buf = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));
-  } catch (e) { buf = null; }
+  const file = music.file;
+  const buf = held.file === file ? held.buf : await decode(file);
   if (gen !== music.gen) return;
   if (!buf) { music.timer = setTimeout(() => next(gen), REST); return; }
+  held = { file, buf };
   const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + 0.05, d = buf.duration;
   s.buffer = buf;
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + FADE);
@@ -201,6 +200,33 @@ async function next(gen) {
   music.src = s; music.gain = g;
   s.onended = () => { if (music.src === s) { music.src = null; music.gain = null; } if (gen === music.gen) music.timer = setTimeout(() => next(gen), REST); };
 }
+
+// ── A song's 15-second preview (the shop) ─────────────────────────────────────────────────────────────────────────────
+// Plays whether the music is on or not; the music dips under it and comes back after. One at a time.
+const pv = { src: null, gain: null, n: 0 };
+export async function previewPlay(file, onEnd) {
+  if (!build()) return false;
+  previewStop(); const n = ++pv.n;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  const buf = await decode(file);
+  if (n !== pv.n || !buf) { if (n === pv.n && onEnd) onEnd(); return !!buf; }
+  const t = ctx.currentTime + 0.03, s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = buf; g.gain.value = MUS_VOL * 2.2; s.connect(g); g.connect(out); s.start(t);
+  musBus.gain.cancelScheduledValues(t); musBus.gain.setValueAtTime(musBus.gain.value, t); musBus.gain.linearRampToValueAtTime(MUS_VOL * 0.12, t + 0.4);
+  pv.src = s; pv.gain = g;
+  s.onended = () => { if (pv.src !== s) return; pv.src = null; pv.gain = null; duckBack(); if (onEnd) onEnd(); };
+  return true;
+}
+export function previewStop() {
+  pv.n++;
+  const s = pv.src; pv.src = null; pv.gain = null;
+  if (!s || !ctx) return;
+  try { s.onended = null; s.stop(); } catch (e) { /* ended */ }
+  duckBack();
+}
+function duckBack() { if (!ctx) return; const t = ctx.currentTime; musBus.gain.cancelScheduledValues(t); musBus.gain.setValueAtTime(musBus.gain.value, t); musBus.gain.linearRampToValueAtTime(MUS_VOL, t + 1.2); }
+export const previewing = () => !!pv.src;
+
 // The track playing fades out over `sec` and is let go.
 function fadeOut(sec) {
   clearTimeout(music.timer);

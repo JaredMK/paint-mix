@@ -12,8 +12,8 @@ import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitEarnedOld, exhibit
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { canFill, initDebug, mixerPeek, saveKey, unlockAll } from './debug.js';
 import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
-import { mixSound, musicScene, musicStop, setSfx, sfx, unlock as soundOn } from './sound.js';
-import { HALL_TRACKS, TRACKS } from './music.js';
+import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
+import { DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
@@ -116,7 +116,7 @@ function ptMend(pt) {
 // v3: visits to the 3D hall (its hint shows on the first few). The museum as the player arranged it (src/curate.js):
 // wings (rooms in spot order), order (each room's paintings), deco (wall, bench, plant), hung (paintings hung once).
 const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {} });
-const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall(), hallGift: false });
+const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall(), hallGift: false, tunes: { main: DEFAULT_SONG } });
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(saveKey(KEY)));
@@ -141,7 +141,12 @@ function load() {
       if (out.teach && !(typeof out.teach === 'object' && PM_PAINT[out.teach.k] && out.teach.i >= 0 && Array.isArray(out.teach.used))) out.teach = null;
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
       out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
-      out.econ = loadEcon(s.econ, Date.now());          // brushes and coins (src/econ.js); a save from before them gets a full set
+      out.econ = loadEcon(s.econ, Date.now());
+      // Songs bought (src/music.js; The Ancient Legend is everyone's) and which plays where: main, or an exhibit's id.
+      if (!out.econ.songs || typeof out.econ.songs !== 'object') out.econ.songs = {};
+      if (!out.tunes || typeof out.tunes !== 'object') out.tunes = {};
+      Object.keys(out.tunes).forEach(k => { if (!ownsSong(out.econ, out.tunes[k])) delete out.tunes[k]; });
+      if (!out.tunes.main) out.tunes.main = DEFAULT_SONG;          // brushes and coins (src/econ.js); a save from before them gets a full set
       // Exhibits are all bought now. A save from before keeps every room it had opened by painting (once, mig.buy).
       if (!out.pt.mig.buy) { EXHIBITS.forEach(x => { if (!x.first && exhibitEarnedOld(x, out.pt.done)) out.econ.open[x.id] = true; }); out.pt.mig.buy = true; }
       return out;
@@ -149,6 +154,7 @@ function load() {
   } catch (e) { /* a broken save: start again */ }
   return fresh();
 }
+function ownsSong(E, id) { const g = songOf(id); return !!g && (!g.price || !!(E.songs && E.songs[id])); }
 let S = load();
 let storeOk = true;
 function save() { try { localStorage.setItem(saveKey(KEY), JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } }
@@ -235,6 +241,8 @@ function shopHtml() {
       <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill · ${coins(ECON.refill)}</button></div>
     <p class="shead">Paint drop packs <small>on sale in the App Store version</small></p>
     <div class="spacks">${packs}</div>
+    <p class="shead" id="shopsongs">Songs <small>listen, then buy once to play anywhere</small></p>
+    <div class="ssongs">${songsShop()}</div>
     <p class="searn">Earn drops free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level.</p>
   </div></div>`;
 }
@@ -247,7 +255,7 @@ function openShop() {
   app.insertAdjacentHTML('beforeend', shopHtml());
 }
 function closeShop() {
-  if (!shop) return; shop = false; haptic('tap');
+  if (!shop) return; shop = false; haptic('tap'); pvStop();
   const el = app.querySelector('.unl.shop'); if (el) el.remove();
   app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
   if (S.screen === 'paint' && !timers.length && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
@@ -370,17 +378,92 @@ const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Sett
 let notifDenied = false;
 function settingsHtml() {
   const row = (k, name, on, note = '') => `<button class="setrow" data-act="pref" data-v="${k}" role="switch" aria-checked="${on}"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span><i class="tog${on ? ' on' : ''}"></i></button>`;
-  const by = {}; TRACKS.concat(HALL_TRACKS).forEach(t => { (by[t.by] = by[t.by] || []).push(t.name); });
-  const credit = Object.keys(by).map(b => `${by[b].join(' and ')} by ${b}`).join(', ');
+  const mine = SONGS.filter(g => ownsSong(S.econ, g.id)), cc = g => g.lic !== 'CC0';
+  const credit = mine.map(g => `${g.name} by ${g.by}${cc(g) ? ' (incompetech.com, CC BY 4.0)' : ''}`).join(', ');
   return `<div class="scr settings"><div class="top"><button class="back" data-act="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2><span></span></div>
     <div class="setlist">
       ${row('sfx', 'Sound', prefs.sfx)}
       ${row('music', 'Music', prefs.music)}
+      <button class="setrow" data-act="tunes"><span><b>Songs</b><small>${songOf(songAt('main')).name} plays in the main area</small></span><i class="chev">›</i></button>
       ${row('vib', 'Vibration', prefs.vib)}
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
     </div>
-    <p class="credits">Music: ${credit}. Public domain (CC0), from OpenGameArt.</p>
+    <p class="credits">Music: ${credit}. From OpenGameArt${mine.some(cc) ? ' and incompetech.com' : ''}; CC0 unless marked.</p>
   </div>`;
+}
+// ── Songs: which plays where ─────────────────────────────────────────────────────────────────────────────────────────
+// S.tunes: { main: song id, [exhibit id]: song id }. A place without its own plays the main area's. The place is the
+// exhibit the player is in: its room, one of its paintings (the first paintings count as their room), its warm-up, or
+// its room in the 3D hall; everywhere else (home, Endless, the gallery, the hall's lobby) is the main area.
+const songAt = spot => { const id = S.tunes[spot]; return ownsSong(S.econ, id) ? id : ownsSong(S.econ, S.tunes.main) ? S.tunes.main : DEFAULT_SONG; };
+function tuneSpot() {
+  const scr = S.screen;
+  if (scr === 'hall') return curRoom || 'main';
+  if (scr === 'exhibit') return S.pt.room || FIRST_ID;
+  if (scr === 'warm') return (S.warm && S.warm.x) || 'main';
+  if (scr === 'paint' || scr === 'done') { const p = paintingOf(S.pt.open); return p ? p.ex || FIRST_ID : 'main'; }
+  return 'main';
+}
+function musicTune() { musicSong(songOf(songAt(tuneSpot())).file); }
+// The Songs screen (from Settings): every place and the song it plays; a tap opens the picker (tunePick: the place).
+let tunePick = null;
+const tunePlaces = () => [{ id: 'main', name: 'Main area' }].concat(EXHIBITS.filter(x => !x.test && exhibitOpen(x, S.pt.done)).map(x => ({ id: x.id, name: x.long || x.name })));
+function tunesHtml() {
+  const rows = tunePlaces().map(pl => {
+    const own = pl.id === 'main' || ownsSong(S.econ, S.tunes[pl.id]);
+    const g = songOf(songAt(pl.id));
+    return `<button class="setrow tunerow" data-act="tunepick" data-v="${pl.id}"><span><b>${pl.name}</b><small>${pl.id !== 'main' && !own ? 'Main area’s song' : g.name}</small></span><i class="chev">›</i></button>`;
+  }).join('');
+  const have = SONGS.filter(g => ownsSong(S.econ, g.id)).length;
+  return `<div class="scr settings tunes"><div class="top"><button class="back" data-act="settings" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Songs</h2><span></span></div>
+    <div class="setlist">${rows}</div>
+    <button class="big pmgo next tunemore" data-act="shopsongs">Get more songs <small>${have} of ${SONGS.length}</small></button>
+  </div>`;
+}
+function tunePickHtml() {
+  if (!tunePick) return '';
+  const pl = tunePlaces().find(x => x.id === tunePick); if (!pl) return '';
+  const set = S.tunes[pl.id], mainName = songOf(songAt('main')).name;
+  const opt = (v, name, sub, on) => `<button class="tuneopt${on ? ' on' : ''}" data-act="tuneset" data-v="${v}" aria-pressed="${on}"><span><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="tick"></i></button>`;
+  const opts = (pl.id === 'main' ? '' : opt('', 'Same as main area', mainName, !ownsSong(S.econ, set)))
+    + SONGS.filter(g => ownsSong(S.econ, g.id)).map(g => opt(g.id, g.name, g.by, pl.id === 'main' ? songAt('main') === g.id : set === g.id)).join('');
+  return `<div class="unl ask tunesheet" role="dialog" aria-label="Song for ${pl.name}"><div class="unlcard">
+    <p class="askh">${pl.name}</p><div class="tuneopts">${opts}</div>
+    <button class="unlnot" data-act="tunemore">Get more songs</button>
+    <button class="unlnot" data-act="tunex">Done</button>
+  </div></div>`;
+}
+// The shop's songs: each with its 15-second preview (its fullest stretch) and its price, or "Yours" once bought.
+let pvId = null;
+const PLAY_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="#1c2a4a"/></svg>`, STOP_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="#1c2a4a"/></svg>`;
+function songsShop() {
+  return SONGS.map(g => {
+    const own = ownsSong(S.econ, g.id), on = pvId === g.id;
+    return `<div class="ssong${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
+      <span class="ssn"><b>${g.name}</b><small>${g.by}</small></span>
+      ${own ? `<button class="sown" data-act="tunes">Yours ›</button>` : `<button class="sbuy" data-act="songbuy" data-v="${g.id}">${coins(g.price)}</button>`}</div>`;
+  }).join('');
+}
+function songPv(id) {
+  const g = songOf(id); if (!g) return;
+  if (pvId === id) { pvStop(); return; }
+  pvId = id; markPv(); haptic('tap');
+  previewPlay(g.preview, () => { if (pvId === id) { pvId = null; markPv(); } });
+}
+function toSongs() { const h = app.querySelector('#shopsongs'); if (h) h.scrollIntoView({ block: 'start' }); }
+function pvStop() { if (!pvId) return; pvId = null; previewStop(); markPv(); }
+function markPv() {
+  app.querySelectorAll('.ssong').forEach(r => {
+    const on = r.dataset.song === pvId, b = r.querySelector('.spv'), g = songOf(r.dataset.song);
+    r.classList.toggle('on', on); b.innerHTML = on ? STOP_IC : PLAY_IC; b.setAttribute('aria-label', `${on ? 'Stop' : 'Listen to'} ${g.name}`);
+  });
+}
+function songBuy(id) {
+  const g = songOf(id); if (!g || ownsSong(S.econ, id)) return;
+  confirmBuy({ title: `Buy “${g.name}”?`, sub: 'Yours to play in the main area or any exhibit.', cost: g.price, run: () => {
+    if (!pay(g.price)) return;
+    S.econ.songs[id] = true; save(); paintShop(); toast('Song added! Choose where it plays in Songs', 2400);
+  } });
 }
 async function setNotif(on) {
   if (!on) { setPref('notif', false); refillAlert(); render(); return; }
@@ -702,7 +785,7 @@ function h3On() {
 function h3Opts() {
   return {
     exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: (S.hall.v3 || 0) <= 3,
-    order: S.hall.order, deco: S.hall.deco, focus: h3Focus, room: id => { curRoom = id; },
+    order: S.hall.order, deco: S.hall.deco, focus: h3Focus, room: id => { curRoom = id; musicTune(); },
     leave: () => { haptic('tap'); go('gallery'); },
     paint: id => { haptic('tap'); ptOpen(id); },
     repaint: id => { haptic('tap'); ptOpen(id, true); },
@@ -946,11 +1029,12 @@ function render(opts = {}) {
   if (S.screen !== 'done') hang = null;
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
-    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'tunes' ? tunesHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
   if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
+  if (tunePick && S.screen === 'tunes') app.insertAdjacentHTML('beforeend', tunePickHtml());
   if (ask) app.insertAdjacentHTML('beforeend', askHtml());
   if (cur) cur.shown = true; if (hang) hang.shown = true;
   if (app.querySelector('.pmpots')) dealt = false;
@@ -958,7 +1042,7 @@ function render(opts = {}) {
   if (opts.anim) countUp();
   clocks();
   h3Sync();
-  musicScene(S.screen === 'hall' ? 'hall' : 'main');             // the hall has its own music; everywhere else the usual
+  musicTune();                                                     // the place's song: an exhibit's own, else the main area's
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
@@ -1266,6 +1350,14 @@ const ACT = {
   },
   notifyask: async () => { haptic('tap'); const ok = await askNotify(); setPref('notif', ok); refillAlert(); render(); toast(ok ? 'You’ll get a note when they’re back' : 'Turn on notifications in iPhone Settings', 2600); },
   shopx: () => closeShop(),
+  tunes: () => { if (shop) closeShop(); tunePick = null; haptic('tap'); go('tunes'); },
+  tunepick: el => { if (S.screen !== 'tunes') return; tunePick = el.dataset.v; haptic('tap'); render(); },
+  tuneset: el => { if (!tunePick) return; const v = el.dataset.v; if (v) S.tunes[tunePick] = v; else delete S.tunes[tunePick]; tunePick = null; haptic('good'); save(); render(); },
+  tunex: () => { tunePick = null; haptic('tap'); render(); },
+  tunemore: () => { tunePick = null; render(); openShop(); toSongs(); },
+  shopsongs: () => { openShop(); toSongs(); },
+  songpv: el => songPv(el.dataset.v),
+  songbuy: el => songBuy(el.dataset.v),
   pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },
   buyx: () => { const x = buyX && exhibitOf(buyX); if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
   buyno: () => { buyX = null; haptic('tap'); render(); },

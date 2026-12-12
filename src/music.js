@@ -1,16 +1,29 @@
-// The background music: CC0 (public domain) tracks from OpenGameArt.org, played in a shuffled order by sound.js.
-// Credits are not required for CC0 but are given anyway (the settings screen and the README).
-export const TRACKS = [
-  { file: 'assets/music/catmint.mp3', name: 'Catmint', by: 'Kistol' },
-  { file: 'assets/music/forget.mp3', name: 'Forget-me-not', by: 'Kistol' },
-  { file: 'assets/music/sleepy.mp3', name: 'Sleepy Clouds', by: 'Fupi' },
-  { file: 'assets/music/first-snow.mp3', name: 'First Snow', by: 'Holizna' },
-  { file: 'assets/music/snow-drift.mp3', name: 'Snow Drift', by: 'Holizna' },
+// The game's songs. Every player owns The Ancient Legend from the start and it plays everywhere; the rest are bought once
+// with paint drops in the shop and can then be set to play in the main area or in any exhibit (the Music screen, from
+// Settings). A place with no song of its own plays the main area's. sound.js plays the place's song on repeat.
+//
+// Every song is CC0 (public domain) from OpenGameArt.org except Kevin MacLeod's two, which are CC BY 4.0 and must keep
+// their credit (Settings and the README name them): "Kevin MacLeod (incompetech.com), licensed under CC BY 4.0".
+// `preview` is a 15-second clip of each song's fullest stretch (never its opening), cut by loudness when the songs were
+// added; `at` is where in the song it starts, in seconds.
+const M = 'assets/music/';
+const song = (id, name, by, lic, at, price) => ({ id, name, by, lic, at, price, file: M + id + '.mp3', preview: M + 'preview/' + id + '.mp3' });
+export const DEFAULT_SONG = 'legend';
+export const SONGS = [
+  song('legend', 'The Ancient Legend', 'vitalezzz', 'CC0', 18, 0),
+  song('ending', 'Ending Scene', 'nene', 'CC0', 37, 100),
+  song('sunrise', 'New Sunrise', 'nene', 'CC0', 74, 100),
+  song('fly', 'Determined to Fly', 'OwlishMedia', 'CC0', 28, 100),
+  song('armies', 'Five Armies', 'Kevin MacLeod', 'CC BY 4.0', 129.5, 100),
+  song('inspired', 'Inspired', 'Kevin MacLeod', 'CC BY 4.0', 220, 100),
+  song('eclipse', 'Eclipse Legion', 'vitalezzz', 'CC0', 16, 100),
+  song('memories', 'Chasing Memories', 'vitalezzz', 'CC0', 92, 100),
+  song('path', "Adventurer's Path", 'vitalezzz', 'CC0', 100, 100),
+  song('grass', 'Fantasy Grasslands', 'Doge', 'CC0', 29, 100),
+  song('catmint', 'Catmint', 'Kistol', 'CC0', 52.5, 100),
+  song('forget', 'Forget-me-not', 'Kistol', 'CC0', 88, 100),
+  song('sleepy', 'Sleepy Clouds', 'Fupi', 'CC0', 47, 100),
+  song('first-snow', 'First Snow', 'Holizna', 'CC0', 115, 100),
+  song('snow-drift', 'Snow Drift', 'Holizna', 'CC0', 112.5, 100),
 ];
-
-// The gallery's own music, played only while the player is in their hall: grand, uplifting orchestral pieces, also CC0.
-export const HALL_TRACKS = [
-  { file: 'assets/music/hall-fantasy.mp3', name: 'Fantasy Orchestral Theme', by: 'Joth' },
-  { file: 'assets/music/hall-hope.mp3', name: 'The Hope', by: 'TAD' },
-  { file: 'assets/music/hall-legend.mp3', name: 'A Legend Will Rise', by: 'CodeM' },
-];
+export const songOf = id => SONGS.find(s => s.id === id) || null;
