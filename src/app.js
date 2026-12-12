@@ -652,7 +652,6 @@ function exhibitCardHtml(x) {
     <p class="xind">${x.when} · ${x.who}</p>
     <p class="xinsay">${x.card.say}</p>
     <div class="xpots">${pots}</div>
-    <p class="xinsay sm">${x.card.foot}</p>
     ${cardBtns(x)}
   </div></div>`;
 }
