@@ -17,7 +17,7 @@ import { HALL_TRACKS, TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
-import { CUR, curFields, curateHtml, hangHtml, swapIn, wingOrder } from './curate.js';
+import { CUR, WALL_PAINTS, curFields, curateHtml, hangHtml, spotOf, swapIn, wingOrder } from './curate.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -173,7 +173,7 @@ function session() {
 }
 function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
-function go(screen) { session(); S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
+function go(screen) { session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
@@ -571,13 +571,108 @@ const hallWings = () => { const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.
 let cur = null, hang = null, curRoom = null, h3Focus = null;
 const DECO_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1"/></svg>`;
 const decoBtn = () => `<button class="decobtn" data-act="cur" aria-label="Decorate your museum">${DECO_IC}<span>Decorate</span></button>`;
+// Every purchase asks first: a small card over everything with what it is and its price, Buy or Cancel (ask: { title,
+// sub, cost, swatch, run }). Not enough drops: straight to the shop instead, nothing asked.
+let ask = null;
 function pay(n) {
   if (!n) return true;
   if (spend(S.econ, n)) { haptic('good', 'coin'); return true; }
   toast('Not enough paint drops'); openShop(); return false;
 }
+function askHtml() {
+  if (!ask) return '';
+  const sw = ask.swatch ? `<span class="askwall" style="--c:${ask.swatch}"><i></i><i></i><i></i></span>` : '';
+  return `<div class="unl ask" role="dialog" aria-label="${ask.title}"><div class="unlcard">
+    ${sw}<p class="askh">${ask.title}</p>${ask.sub ? `<p class="asksay">${ask.sub}</p>` : ''}
+    <button class="big pmgo next" data-act="askyes">Buy · ${coins(ask.cost)}</button>
+    <p class="outhave">You have ${coins(S.econ.coins)}</p>
+    <button class="unlnot" data-act="askno">Cancel</button>
+  </div></div>`;
+}
+function confirmBuy(o) {
+  if (!o.cost) { o.run(); return; }
+  if (S.econ.coins < o.cost) { haptic('miss'); toast('Not enough paint drops'); openShop(); return; }
+  ask = o; haptic('tap');
+  const old = app.querySelector('.unl.ask'); if (old) old.remove();
+  app.insertAdjacentHTML('beforeend', askHtml());
+}
+function askClose() { ask = null; const el = app.querySelector('.unl.ask'); if (el) el.remove(); }
+const walletChips = () => app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
 const curWings = () => hallWings();
-const curHtml = () => cur ? curateHtml(S.hall, { x: cur.x, wings: curWings(), tab: cur.tab, sel: cur.sel, done: S.pt.done, coins, have: S.econ.coins }) : '';
+const curHtml = () => {
+  if (!cur) return '';
+  const h = curateHtml(S.hall, { x: cur.x, wings: curWings(), tab: cur.tab, sel: cur.sel, done: S.pt.done, coins, have: S.econ.coins });
+  return cur.shown ? h.replace('class="unl cu"', 'class="unl cu stay"') : h;
+};
+const hangSheet = p => { const h = hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins }); return hang.shown ? h.replace('class="unl cu hang"', 'class="unl cu hang stay"') : h; };
+// The museum sheet (or the hang sheet) drawn again in place: no pop, the card's scroll and the rooms row kept, the
+// wallet chips with it. The 3D hall takes the changes when the sheet closes (one rebuild, not one a tap).
+function paintCur() {
+  const el = app.querySelector('.unl.cu'); if (!el) { render(); return; }
+  const p = hang && paintingOf(hang.id), html = cur ? curHtml() : p ? hangSheet(p) : '';
+  if (!html) { el.remove(); return; }
+  const card = el.querySelector('.unlcard'), top = card ? card.scrollTop : 0, rr = el.querySelector('.curooms'), left = rr ? rr.scrollLeft : 0;
+  const t = document.createElement('template'); t.innerHTML = html.trim();
+  const nu = t.content.firstElementChild; nu.classList.add('stay'); el.replaceWith(nu);
+  const c2 = nu.querySelector('.unlcard'); if (c2) c2.scrollTop = top;
+  const r2 = nu.querySelector('.curooms'); if (r2) { r2.scrollLeft = left; if (cur && !left) { const on = r2.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
+  walletChips();
+}
+// Two paintings of the plan trade places, seen: each frame glides from where it was to where it lands.
+function swapPlan(x, a, b) {
+  const ids = swapIn(x, S.hall.order[x.id], a, b); if (!ids) return false;
+  const at = id => { const c = app.querySelector(`.cuplan .cucell[data-v="${id}"]`); return c ? c.getBoundingClientRect() : null; };
+  const ra = at(a), rb = at(b);
+  S.hall.order[x.id] = ids; touch(); paintCur();
+  if (ra && rb && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const [id, from] of [[a, ra], [b, rb]]) {
+      const c = app.querySelector(`.cuplan .cucell[data-v="${id}"]`); if (!c) continue;
+      const to = c.getBoundingClientRect();
+      c.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`, transformOrigin: '0 0', zIndex: 3 }, { transform: 'none', transformOrigin: '0 0', zIndex: 3 }], { duration: 280, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
+    }
+  }
+  haptic('good', 'ok');
+  return true;
+}
+// Dragging a painting on the plan onto another spot (the museum sheet's or the hang sheet's): a ghost under the finger,
+// the spot under it lit, let go to swap. A press that does not move is a tap (the click carries on as ever).
+let drag = null;
+app.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.cuplan .cucell'); if (!c || (e.button && e.pointerType === 'mouse')) return;
+  const hangOn = !!(hang && c.dataset.act === 'hangpic');
+  if (c.classList.contains('wait') && !hangOn) return;                     // an empty frame is a place to go, not a thing to move
+  if (hangOn && c.dataset.v !== hang.id) return;                           // hanging: only the new painting moves
+  drag = { c, id: c.dataset.v, x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null, pid: e.pointerId };
+});
+app.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.on) {
+    if (Math.hypot(dx, dy) < 8) return;
+    drag.on = true; const r = drag.c.getBoundingClientRect();
+    const g = drag.c.cloneNode(true); g.className = 'cughost'; g.removeAttribute('data-act'); g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    drag.ox = drag.x0 - r.left; drag.oy = drag.y0 - r.top; drag.ghost = g; document.body.appendChild(g); drag.c.classList.add('lift'); haptic('tap');
+  }
+  e.preventDefault();
+  drag.ghost.style.left = (e.clientX - drag.ox) + 'px'; drag.ghost.style.top = (e.clientY - drag.oy) + 'px';
+  const t = document.elementFromPoint(e.clientX, e.clientY), slot = t && t.closest('.cuplan :is(.cul, .cur, .cuend)'), over = t && (t.closest('.cuplan .cucell') || (slot && slot.querySelector('.cucell')));
+  const ok = over && over !== drag.c ? over : null;
+  if (ok !== drag.over) { if (drag.over) drag.over.classList.remove('over'); drag.over = ok; if (ok) { ok.classList.add('over'); haptic('tap'); } }
+}, { passive: false });
+function dragEnd(e, drop) {
+  if (!drag || (e && e.pointerId !== drag.pid)) return;
+  const d = drag; drag = null;
+  if (!d.on) return;                                                       // a tap: the click does it
+  d.ghost.remove(); d.c.classList.remove('lift'); if (d.over) d.over.classList.remove('over');
+  dragClick = Date.now();
+  if (!drop || !d.over) return;
+  const to = d.over.dataset.v;
+  if (cur) { cur.sel = null; swapPlan(cur.x, d.id, to); }
+  else if (hang) { const p = paintingOf(hang.id), x = p && exhibitOf(p.ex); if (x) { S.hall.hung[p.id] = true; swapPlan(x, d.id, to); } }
+}
+let dragClick = 0;                                                         // the click that ends a drag does nothing
+app.addEventListener('pointerup', e => dragEnd(e, true));
+app.addEventListener('pointercancel', e => dragEnd(e, false));
 // A finished painting's share card, made ready before the tap (the share sheet needs the tap itself).
 function hallShare(p, d) {
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
@@ -721,7 +816,7 @@ function doneHtml(anim) {
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
     <div class="dpair"><figure class="frame ${FRAMES[st]}">${yours}<figcaption>Yours</figcaption></figure><figure class="frame plain">${orig}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
-    ${L && best ? `<button class="big hangbtn${anim ? ' late' : ''}" data-act="hang" style="--t:1500ms">Hang it in your museum</button>` : ''}<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>${S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : hang && hang.id === p.id ? hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins }) : ''}</div>`;
+    ${L && best ? `<button class="big hangbtn${anim ? ' late' : ''}" data-act="hang" style="--t:1500ms">Hang it in your museum</button>` : ''}<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>${S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : hang && hang.id === p.id ? hangSheet(p) : ''}</div>`;
 }
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
@@ -856,6 +951,8 @@ function render(opts = {}) {
   fitHall(app);
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
+  if (ask) app.insertAdjacentHTML('beforeend', askHtml());
+  if (cur) cur.shown = true; if (hang) hang.shown = true;
   if (app.querySelector('.pmpots')) dealt = false;
   if (opts.added) squirt(opts.added);
   if (opts.anim) countUp();
@@ -1062,41 +1159,52 @@ const ACT = {
     if (S.screen !== 'hall') return; const ws = curWings(); if (!ws.length) return;
     cur = { x: ws.find(w => w.id === curRoom) || ws.find(w => w.id === S.hall.wing) || ws[0], tab: 'art', sel: null }; haptic('tap'); render();
   },
-  curclose: () => { if (!cur) return; cur = null; haptic('tap'); render(); },
-  curroom: el => { const x = cur && curWings().find(w => w.id === el.dataset.v); if (!x) return; cur.x = x; cur.sel = null; haptic('tap'); render(); },
-  curtab: el => { if (!cur) return; cur.tab = el.dataset.v; cur.sel = null; haptic('tap'); render(); },
+  curclose: () => { if (!cur) return; cur = null; askClose(); haptic('tap'); render(); },
+  curroom: el => { const x = cur && curWings().find(w => w.id === el.dataset.v); if (!x) return; cur.x = x; cur.sel = null; haptic('tap'); paintCur(); },
+  curtab: el => { if (!cur) return; cur.tab = el.dataset.v; cur.sel = null; haptic('tap'); paintCur(); },
+  // moving paintings within a room: free, no asking
   curpic: el => {
-    if (!cur) return; const id = el.dataset.v;
-    if (!cur.sel || cur.sel === id) { cur.sel = cur.sel === id ? null : id; haptic('tap'); render(); return; }
-    const ids = swapIn(cur.x, S.hall.order[cur.x.id], cur.sel, id); if (!ids || !pay(CUR.move)) return;
-    S.hall.order[cur.x.id] = ids; cur.sel = null; touch(); render();
+    if (!cur) return; const id = el.dataset.v, filled = !el.classList.contains('wait');
+    if (!cur.sel) { if (!filled) return; cur.sel = id; haptic('tap'); paintCur(); return; }
+    if (cur.sel === id) { cur.sel = null; haptic('tap'); paintCur(); return; }
+    const a = cur.sel; cur.sel = null; swapPlan(cur.x, a, id);
   },
   curwall: el => {
-    if (!cur) return; const c = el.dataset.v, dc = S.hall.deco[cur.x.id] || {};
-    if ((dc.wall || '') === c || (c && !pay(CUR.wall))) return;
-    S.hall.deco[cur.x.id] = { ...dc, wall: c || undefined }; if (!c) haptic('tap'); touch(); render();
+    if (!cur) return; const c = el.dataset.v, x = cur.x, dc = S.hall.deco[x.id] || {};
+    if ((dc.wall || '') === c) return;
+    const put = () => { S.hall.deco[x.id] = { ...(S.hall.deco[x.id] || {}), wall: c || undefined }; touch(); paintCur(); };
+    if (!c) { haptic('tap'); put(); return; }                             // back to as built: free
+    const name = (WALL_PAINTS.find(w => w[0] === c) || [, 'new'])[1];
+    confirmBuy({ title: `Paint the walls ${name}?`, sub: `${x.name}, all its walls.`, cost: CUR.wall, swatch: c, run: () => { if (pay(CUR.wall)) put(); } });
   },
   curfurn: el => {
-    if (!cur) return; const k = el.dataset.k, up = +el.dataset.v > 0, dc = { ...(S.hall.deco[cur.x.id] || {}) }, max = k === 'bench' ? CUR.benchMax : CUR.plantMax, n = dc[k] | 0;
+    if (!cur) return; const k = el.dataset.k, up = +el.dataset.v > 0, x = cur.x;
     if (k !== 'bench' && k !== 'plant') return;
-    if (up) { if (n >= max || !pay(CUR[k])) return; dc[k] = n + 1; } else { if (!n) return; dc[k] = n - 1; haptic('tap'); }
-    S.hall.deco[cur.x.id] = dc; touch(); render();
+    const max = k === 'bench' ? CUR.benchMax : CUR.plantMax, n = (S.hall.deco[x.id] || {})[k] | 0;
+    const put = d => { const dc = { ...(S.hall.deco[x.id] || {}) }; dc[k] = Math.max(0, Math.min(max, (dc[k] | 0) + d)); S.hall.deco[x.id] = dc; touch(); paintCur(); };
+    if (!up) { if (!n) return; haptic('tap'); put(-1); return; }
+    if (n >= max) return;
+    confirmBuy({ title: k === 'bench' ? 'Add a bench?' : 'Add a plant?', sub: `In ${x.name}.`, cost: CUR[k], run: () => { if (pay(CUR[k])) put(1); } });
   },
   curspot: el => {
-    if (!cur) return; const ids = curWings().map(w => w.id), i = ids.indexOf(cur.x.id), j = +el.dataset.v;
-    if (i < 0 || !(j >= 0 && j < ids.length) || i === j || !pay(CUR.wing)) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]]; S.hall.wings = ids; touch(); render();
+    if (!cur) return; const ids = curWings().map(w => w.id), x = cur.x, i = ids.indexOf(x.id), j = +el.dataset.v;
+    if (i < 0 || !(j >= 0 && j < ids.length) || i === j) return;
+    const s = spotOf(j, ids.length), other = curWings()[j];
+    confirmBuy({ title: `Move ${x.name}?`, sub: `To ${s.name.toLowerCase()}. ${other.name} takes its old spot.`, cost: CUR.wing, run: () => {
+      const now = curWings().map(w => w.id), a = now.indexOf(x.id); if (a < 0 || !pay(CUR.wing)) return;
+      [now[a], now[j]] = [now[j], now[a]]; S.hall.wings = now; touch(); paintCur();
+    } });
   },
-  // hanging a painting just finished
+  // hanging a painting just finished: free, as often as wanted
   hang: () => { const p = paintingOf(S.pt.open); if (S.screen !== 'done' || !p || !S.pt.done[p.id] || !exhibitOf(p.ex)) return; hang = { id: p.id }; haptic('tap'); render(); },
   hangclose: () => { if (!hang) return; hang = null; haptic('tap'); render(); },
   hangpic: el => {
     const p = hang && paintingOf(hang.id), x = p && exhibitOf(p.ex); if (!x || el.dataset.v === p.id) return;
-    const ids = swapIn(x, S.hall.order[x.id], p.id, el.dataset.v); if (!ids || !pay(S.hall.hung[p.id] ? CUR.move : 0)) return;
-    if (!S.hall.hung[p.id]) haptic('tap');
-    S.hall.order[x.id] = ids; S.hall.hung[p.id] = true; touch(); render();
+    S.hall.hung[p.id] = true; swapPlan(x, p.id, el.dataset.v);
   },
   hanggo: () => { const p = hang && paintingOf(hang.id); if (!p) return; S.hall.hung[p.id] = true; hang = null; S.hallGift = false; haptic('good'); hallFocus(p.id); go('hall'); },
+  askyes: () => { const o = ask; askClose(); if (o) o.run(); },
+  askno: () => { askClose(); haptic('tap'); },
   hallwing: el => { if (S.screen !== 'hall' || !hallWings().some(x => x.id === el.dataset.v)) return; S.hall.wing = el.dataset.v; haptic('tap'); touch(); render(); },
   hallpick: el => { if (S.screen !== 'hall' || !S.pt.done[el.dataset.v]) return; hallPick = el.dataset.v; haptic('tap'); render(); },
   hallback: () => { hallPick = null; haptic('tap'); render(); },
@@ -1119,8 +1227,9 @@ const ACT = {
   exskip: () => { const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return; S.pt.seen[x.id] = true; card = false; touch(); haptic('tap'); render(); },
   warmgo: () => {
     const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x || !warmKeys(x).length) return;
-    if (S.pt.warmed[x.id] && !spend(S.econ, ECON.warm, 'warm')) { haptic('miss'); return; }
-    card = false; haptic('good'); warmStart(x);
+    const start = () => { card = false; haptic('good'); warmStart(x); };
+    if (!S.pt.warmed[x.id]) { start(); return; }
+    confirmBuy({ title: 'Meet the paints again?', sub: `Four practice mixes with ${x.name}’s paints.`, cost: ECON.warm, run: () => { if (spend(S.econ, ECON.warm)) start(); else haptic('miss'); } });
   },
   warmback: () => { const x = S.warm && exhibitOf(S.warm.x); S.warm = null; if (x) { S.pt.room = x.id; go('exhibit'); } else go('gallery'); },
   open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; go('done'); } else ptOpen(id); },
@@ -1142,7 +1251,9 @@ const ACT = {
   got,
   reset,
   // Brushes and coins: a full set for coins (the out card); an exhibit opened early for coins (the gallery's card).
-  refill: () => { if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect', 'coin'); refillAlert(); if (shop) paintShop(); else render(); toast('Brushes refilled'); },
+  refill: () => confirmBuy({ title: 'Refill your brushes?', sub: `All ${ECON.max} back now.`, cost: ECON.refill, run: () => {
+    if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect', 'coin'); refillAlert(); if (shop) paintShop(); else render(); toast('Brushes refilled');
+  } }),
   shop: () => openShop(),
   settings: () => { haptic('tap'); go('settings'); },
   pref: el => {
@@ -1163,6 +1274,7 @@ const ACT = {
 app.addEventListener('click', e => {
   if (shop && e.target.classList.contains('shop') && e.target.classList.contains('unl')) { closeShop(); return; }
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  if (Date.now() - dragClick < 400 && el.closest('.cuplan')) return;
   const f = ACT[el.dataset.act]; if (f) f(el);
 });
 async function copyText(text) {

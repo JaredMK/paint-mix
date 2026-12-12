@@ -1,6 +1,7 @@
 // Perfect Palette: arranging the museum. Where each finished painting hangs in its room, which spot of the round hall
 // each room (wing) takes, and how each room is done up: its wall paint, benches and plants. Every change costs paint
-// drops (the first hanging of a painting is free), and a prettier room draws more visitors (src/hall.js wingPull).
+// drops but moving paintings about within a room, which is free; every purchase is confirmed first (the app's ask card).
+// A prettier room draws more visitors (src/hall.js wingPull).
 // The prices are never shown as a formula, only as the cost on each button.
 //
 // Pure: the app hands in the save's hall (S.hall: wings, order, deco, hung) and the finished paintings; nothing here
@@ -8,7 +9,7 @@
 import { paintingSvg } from './paintings.js';
 
 // The prices, in drops.
-export const CUR = { move: 15, wing: 40, wall: 60, bench: 50, plant: 30, benchMax: 2, plantMax: 4, pull: 0.08 };
+export const CUR = { move: 0, wing: 40, wall: 60, bench: 50, plant: 30, benchMax: 2, plantMax: 4, pull: 0.08 };
 // Wall paints: the game's own inks (no muted museum green).
 export const WALL_PAINTS = [['#b23a24', 'Vermilion'], ['#2a52b8', 'Cobalt'], ['#c9781c', 'Ochre'], ['#7a3f8c', 'Plum'], ['#26386a', 'Navy'], ['#3f8f5a', 'Leaf'], ['#a8455f', 'Rose'], ['#4d4a46', 'Slate']];
 
@@ -63,11 +64,12 @@ export function spotOf(k, n) {
 const DOT = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>`;
 const ARROW = deg => `<svg class="cuarr" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" class="cuo"/><g transform="rotate(${-deg} 20 20)"><path d="M20 30V9M13 16l7-7 7 7" class="cua"/></g><rect x="15" y="34" width="10" height="5" rx="1.5" class="cud"/></svg>`;
 
-// A painting on the room's plan: the painted one in small, one not painted yet as an empty frame.
+// A painting on the room's plan: the painted one in small, one not painted yet as an empty frame. The frame keeps the
+// painting's shape and never runs past its slot (width from the slot's height, capped at the slot's width).
 function cell(p, done, on, hot, act) {
-  const d = done[p.id], cls = `cucell${on ? ' on' : ''}${hot ? ' hot' : ''}${d ? '' : ' wait'}`;
-  const pic = d ? paintingSvg(p, d.cols, { cls: 'thumb', label: p.name }) : `<span class="cuempty" style="aspect-ratio:${p.w || 200}/${p.h || 150}" aria-label="${p.name}: not painted yet"></span>`;
-  return `<button class="${cls}" data-act="${act}" data-v="${p.id}" aria-label="${p.name}">${pic}</button>`;
+  const d = done[p.id], cls = `cucell${on ? ' on' : ''}${hot ? ' hot' : ''}${d ? '' : ' wait'}`, ar = ((p.w || 200) / (p.h || 150)).toFixed(3);
+  const pic = d ? paintingSvg(p, d.cols, { cls: 'thumb', label: p.name }) : `<span class="cuempty" aria-hidden="true"></span>`;
+  return `<button class="${cls}" data-act="${act}" data-v="${p.id}" style="--ar:${ar}" aria-label="${d ? p.name : `${p.name}: not painted yet`}">${pic}</button>`;
 }
 // A room seen from above: the end wall at the top, the left wall up the left, the right wall down the right, the way
 // in at the foot. `sel` the painting picked to move, `hot` the one being hung.
@@ -79,10 +81,11 @@ export function roomPlan(x, H, done, sel, hot, act) {
     const l = left[left.length - 1 - r], rr = right[r];                         // the left wall walks in from the foot; the right walks out from the top
     g += `<span class="cul">${l ? cell(l, done, sel === l.id, hot === l.id, act) : ''}</span><span class="cumid"></span><span class="cur">${rr ? cell(rr, done, sel === rr.id, hot === rr.id, act) : ''}</span>`;
   }
-  return `<div class="cuplan" style="--rows:${rows};--wall:${(H.deco[x.id] && H.deco[x.id].wall) || 'var(--panel-2)'}"><span class="cutitle">${x.name} exhibit</span>${g}<span class="cudoor">Way in</span></div>`;
+  return `<div class="cuplan${sel ? ' picking' : ''}" style="--rows:${rows};--wall:${(H.deco[x.id] && H.deco[x.id].wall) || 'var(--panel-2)'}"><span class="cutitle">${x.name} exhibit</span>${g}<span class="cudoor">Way in</span></div>`;
 }
 
 const price = (n, coins) => (n ? coins(n) : '<b class="free">Free</b>');
+// What a tap on a cost does is ask first (the app's confirm card); the sheet only shows the price.
 // The museum sheet for one room: its rooms to pick from, then what can be done to it, one tab at a time.
 // o: { x (the room), wings ([exhibits] in spot order), tab, sel, done, coins (the wallet's drawing), have (drops) }
 export function curateHtml(H, o) {
@@ -92,7 +95,7 @@ export function curateHtml(H, o) {
     .map(([k, t]) => `<button class="cutab${tab === k ? ' on' : ''}" data-act="curtab" data-v="${k}">${t}</button>`).join('');
   let body = '';
   if (tab === 'art') {
-    body = `<p class="cusay">${sel ? 'Now tap where it goes.' : 'Tap a painting, then tap where it goes.'} ${price(CUR.move, coins)}</p>${roomPlan(x, H, done, sel, null, 'curpic')}`;
+    body = `<p class="cusay">${sel ? 'Now tap where it goes, or drag it there.' : 'Drag a painting to a new spot, or tap two to swap.'}</p>${roomPlan(x, H, done, sel, null, 'curpic')}`;
   } else if (tab === 'wall') {
     const now = dc.wall || '';
     body = `<p class="cusay">Paint the walls. ${price(CUR.wall, coins)}</p><div class="cuwalls">${WALL_PAINTS.map(([c, n]) => `<button class="cuwall${now === c ? ' on' : ''}" data-act="curwall" data-v="${c}" style="--c:${c}"${now === c ? ' disabled' : ''}><i></i><span>${n}</span></button>`).join('')}
@@ -119,12 +122,12 @@ export function curateHtml(H, o) {
   </div></div>`;
 }
 
-// Hanging a painting just finished: its room's plan with it lit; a tap on a spot moves it there (free the first time).
+// Hanging a painting just finished: its room's plan with it lit; a tap (or a drag) on a spot moves it there. Free.
 export function hangHtml(H, o) {
-  const { x, p, sel, done, coins } = o, free = !H.hung[p.id];
+  const { x, p, sel, done, coins } = o;
   return `<div class="unl cu hang" role="dialog" aria-label="Choose where to hang"><div class="unlcard">
     <button class="shopx" data-act="hangclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <p class="cuh">Choose where to hang</p><p class="cusay">Tap a spot. ${price(free ? 0 : CUR.move, coins)}</p>
+    <p class="cuh">Choose where to hang</p><p class="cusay">Drag it or tap a spot. ${price(0, coins)}</p>
     ${roomPlan(x, H, done, sel, p.id, 'hangpic')}
     <button class="big pmgo next" data-act="hanggo">Hang it ›</button>
   </div></div>`;
