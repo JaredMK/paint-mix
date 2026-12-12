@@ -11,7 +11,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour and its strength in a mix (in tenths).
 export const PM_PAINT = {
@@ -60,6 +60,11 @@ export const PM_PAINT = {
   X: { name: 'Gamboge', c: [240, 184, 24], s: 15 },        // the watercolour box's yellow resin
   J: { name: 'Indian yellow', c: [236, 162, 26], s: 13 },  // the hand-colourists' glowing yellow
   T: { name: 'Burnt sienna', c: [164, 74, 30], s: 10 },    // roasted earth, for feathers, rock and shell
+  // Abstract Art: the modern primaries. Cadmium red and cadmium yellow (sold widely from about 1910) and cobalt blue were
+  // the clean, strong colours of Mondrian, Kandinsky and Malevich. The base five reach 79%, 86% and 73% of them.
+  F: { name: 'Cadmium red', c: [222, 16, 40], s: 11 },
+  G: { name: 'Cadmium yellow', c: [255, 206, 0], s: 15 },
+  B: { name: 'Cobalt blue', c: [0, 72, 176], s: 8 },
 };
 const ksOf = v => { const R = Math.max(5, v) / 255; return (1 - R) * (1 - R) / (2 * R); };
 const KS = {}; for (const k of PM_ALL) KS[k] = PM_PAINT[k].c.map(ksOf);
