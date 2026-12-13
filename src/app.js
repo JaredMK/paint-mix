@@ -341,7 +341,9 @@ function table(r, anim, justAdded, secret = false, trial = false) {
   const all = res ? (pre ? res.add : seqOf(res.m)) : r.seq, n = res ? paintSum(res.m) : r.seq.length, cap = r.cap;
   const seq = res ? all : trial ? r.seq.slice(0, pre) : r.seq.slice(pre), sn = seq.length, off = res || trial ? 0 : pre;
   const mixed = res ? res.c : null;
-  const marks = Array.from({ length: cap }, (_, i) => { const ang = Math.PI * (0.5 + (i - (cap - 1) / 2) * (cap > 6 ? 0.16 : 0.19)), x = BOWL.x + Math.cos(ang) * 43, y = BOWL.y + Math.sin(ang) * 43; return `<circle class="pmmk${i < n ? ' on' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3"/>`; }).join('');
+  // Each used mark is filled with the paint that went in at that squirt (an ink ring, so white still shows on the rim).
+  const used = !res ? r.seq : r.seq && r.seq.length === n ? r.seq : seqOf(res.m);
+  const marks = Array.from({ length: cap }, (_, i) => { const ang = Math.PI * (0.5 + (i - (cap - 1) / 2) * (cap > 6 ? 0.17 : 0.2)), x = BOWL.x + Math.cos(ang) * 43, y = BOWL.y + Math.sin(ang) * 43, k = i < n ? used[i] : null; return `<circle class="pmmk${i < n ? ' on' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.9"${k && PM_PAINT[k] ? ` style="fill:${rgb(PM_PAINT[k].c)}"` : ''}/>`; }).join('');
   const blobs = (base && !trial ? `<circle class="pmbase" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}" fill="${rgb(base)}"/>` : '') + seq.map((k, i) => { const [x, y, rr] = slot(i, sn); return `<circle class="pmblob${anim ? ' late' : ''}${!res && justAdded && i + off === n - 1 ? ' nw' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${rgb(PM_PAINT[k].c)}"${anim ? ` style="--t:${i * PMT.drop}ms"` : ''}/>`; }).join('');
   // the newest blob's flecks: little drops of its paint splashing out as it lands
   const nk = !res && !trial && justAdded && sn ? seq[sn - 1] : null, nx = nk ? slot(sn - 1, sn) : null;
