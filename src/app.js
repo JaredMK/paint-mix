@@ -665,6 +665,9 @@ const hallWings = () => { const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.
 // (hang: { id }). Every change costs drops (CUR), but a painting's first hanging.
 let cur = null, hang = null, curRoom = null, h3Focus = null;
 const DECO_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1"/></svg>`;
+// Out of the 3D hall to the Gallery's list of exhibits in one tap, from anywhere in it (its own Back only steps out of a room).
+const EXIT_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14"/><path d="M10 12h10M16.5 8.5L20 12l-3.5 3.5"/></svg>`;
+const exitBtn = () => `<button class="decobtn exitbtn" data-act="hallexit" aria-label="Leave the hall: back to the Gallery">${EXIT_IC}<span>Gallery</span></button>`;
 const decoBtn = () => `<button class="decobtn" data-act="cur" aria-label="Decorate your museum">${DECO_IC}<span>Decorate</span></button>`;
 // Every purchase asks first: a small card over everything with what it is and its price, Buy or Cancel (ask: { title,
 // sub, cost, swatch, run }). Not enough drops: straight to the shop instead, nothing asked.
@@ -774,7 +777,7 @@ function hallShare(p, d) {
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
 }
 function hallHtml() {
-  if (h3On()) return `<div class="scr hall h3"><div class="h3chip">${walletChip()}${decoBtn()}</div>${curHtml()}</div>`;
+  if (h3On()) return `<div class="scr hall h3"><div class="h3chip">${walletChip()}${decoBtn()}${exitBtn()}</div>${curHtml()}</div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
@@ -908,10 +911,15 @@ function doneHtml(anim) {
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, frame: FRAMES[st], avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
-  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}"><div class="top">${backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
+  // Just finished, it must be hung (Jared): Hang it is the only way on, no back, Exhibit, Again or Next.
+  const must = !!(L && best && exhibitOf(p.ex));
+  const btns = must
+    ? `<button class="big hangbtn must${anim ? ' late' : ''}" data-act="hang" style="--t:1500ms">Hang it in your museum</button>`
+    : `<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>`;
+  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}"><div class="top">${must ? '<span class="back" aria-hidden="true" style="visibility:hidden"></span>' : backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${SHARE_BTN}</div></div>
     <div class="dpair"><figure class="frame ${FRAMES[st]}">${yours}<figcaption>Yours</figcaption></figure><figure class="frame plain">${orig}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
-    ${L && best ? `<button class="big hangbtn${anim ? ' late' : ''}" data-act="hang" style="--t:1500ms">Hang it in your museum</button>` : ''}<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>${S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : hang && hang.id === p.id ? hangSheet(p) : ''}</div>`;
+    ${btns}${S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : hang && hang.id === p.id ? hangSheet(p) : ''}</div>`;
 }
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
@@ -921,7 +929,7 @@ function hallGiftHtml(p, cols, anim) {
     <div class="unlpic">${paintingSvg(p, cols, { cls: 'thumb', label: p.name })}</div>
     <p class="unlname">Nice painting!</p>
     <p class="unlsay">Hang it in your gallery and people will come to see it.</p>
-    <button class="big pmgo next" data-act="hallgo">Go to gallery ›</button>
+    <button class="big pmgo next" data-act="hang">Hang it ›</button>
   </div></div>`;
 }
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
@@ -1312,7 +1320,8 @@ const ACT = {
     } });
   },
   // hanging a painting just finished: free, as often as wanted
-  hang: () => { const p = paintingOf(S.pt.open); if (S.screen !== 'done' || !p || !S.pt.done[p.id] || !exhibitOf(p.ex)) return; hang = { id: p.id }; haptic('tap'); render(); },
+  hang: () => { const p = paintingOf(S.pt.open); if (S.screen !== 'done' || !p || !S.pt.done[p.id] || !exhibitOf(p.ex)) return; hang = { id: p.id }; if (S.hallGift) { S.hallGift = false; save(); } haptic('tap'); render(); },
+  hallexit: () => { if (S.screen !== 'hall') return; haptic('tap'); go('gallery'); },
   hangclose: () => { if (!hang) return; hang = null; haptic('tap'); render(); },
   hangpic: el => {
     const p = hang && paintingOf(hang.id), x = p && exhibitOf(p.ex); if (!x || el.dataset.v === p.id) return;
