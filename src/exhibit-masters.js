@@ -1,6 +1,6 @@
 // Perfect Palette: the Masterpieces exhibit. Famous paintings, all long in the public domain, each redrawn by hand
 // as flat shapes with brushwork and shading (paintings.js T and D: tones and details of the colour the player mixed).
-// Its pots: the five basics and yellow ochre, the old masters' earth.
+// Its pots: the five basics and malachite, the green the basics cannot mix (ochre before Dec 2026: the basics could).
 import { P, T, D, l, o } from './paintings.js';
 import { MS_STARRY } from './real-ms-starry.js';
 import { MS_SCREAM } from './real-ms-scream.js';
@@ -287,11 +287,11 @@ function lilies() {
 
 export const MASTERS = {
   id: 'masters', name: 'Masterpieces', long: 'Masterpieces', when: '1434 to 1903', who: 'Van Eyck, Leonardo and others', noun: 'painting',
-  cover: 'ms-starry', keys: ['r', 'y', 'b', 'k', 'w', 'o'], after: null,
+  cover: 'ms-starry', keys: ['r', 'y', 'b', 'k', 'w', 'Y'], after: null,
   card: {
-    say: 'You’ve seen these before. The brushstrokes are theirs, the colours are up to you. New on the shelf: <b>ochre</b>, a yellow clay painters have used since the caves.',
-    pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', o: 'Ochre' },
-    foot: 'A little ochre in white gives you skin and candlelight.',
+    say: 'You’ve seen these before. The brushstrokes are theirs, the colours are up to you. New on the shelf: <b>malachite</b>, a green stone painters ground into paint.',
+    pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', Y: 'Malachite' },
+    foot: 'Malachite and a little black make the deep old greens.',
   },
   paintings: [
     { id: 'ms-wanderer', name: 'Sea of Fog', cap: 7, title: 'Wanderer above the Sea of Fog', by: 'Caspar David Friedrich', year: 'about 1818', real: MS_WANDERER },

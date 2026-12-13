@@ -11,10 +11,10 @@ import { KL_KAMMER } from './real-kl-kammer.js';
 
 export const KLIMT = {
   id: 'klimt', name: "Klimt", long: "Gustav Klimt", when: '1903 to 1913', who: "Gustav Klimt", noun: 'painting',
-  cover: 'kl-kiss', keys: ["D", "A", "w", "R", "Z", "k"], after: null,
+  cover: 'kl-kiss', keys: ["D", "V", "w", "R", "Z", "k"], after: null,
   card: {
-    say: "Vienna. Klimt laid real gold and silver leaf on his canvases. New on the shelf: <b>gold leaf</b> and <b>silver leaf</b>.",
-    pots: {"D": "Gold leaf", "A": "Silver leaf", "w": "White", "R": "Vermilion", "Z": "Viridian", "k": "Black"},
+    say: "Vienna. Klimt laid real gold leaf on his canvases. New on the shelf: <b>gold leaf</b> and <b>ultramarine</b>.",
+    pots: {"D": "Gold leaf", "V": "Ultramarine", "w": "White", "R": "Vermilion", "Z": "Viridian", "k": "Black"},
     foot: "Gold dulled with a touch of black makes his darker golds.",
   },
   // Fewest colours first.

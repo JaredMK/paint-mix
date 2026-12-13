@@ -55,17 +55,17 @@ export const PM_PAINT = {
   M: { name: 'Carmine', c: [190, 30, 70], s: 8.8 },         // the cochineal crimson lake of watercolourists and Renoir
   E: { name: 'Cerulean', c: [40, 130, 190], s: 10 },       // the Impressionists' sky blue (1860s)
   Z: { name: 'Viridian', c: [20, 110, 96], s: 6.6 },         // cool chromium green, 1860s on
-  A: { name: 'Silver leaf', c: [196, 200, 206], s: 20 },   // Klimt laid silver beside his gold
+  A: { name: 'Silver leaf', c: [196, 200, 206], s: 20 },   // Klimt's silver; on no shelf since Dec 2026 (white and black remade it)
   O: { name: 'Olive tint', c: [150, 150, 96], s: 15 },     // the grey-green tint ink of Paris posters
   X: { name: 'Gamboge', c: [240, 184, 24], s: 15 },        // the watercolour box's yellow resin
   J: { name: 'Indian yellow', c: [236, 162, 26], s: 17 },  // the hand-colourists' glowing yellow
-  T: { name: 'Burnt sienna', c: [164, 74, 30], s: 12 },    // roasted earth, for feathers, rock and shell
+  T: { name: 'Burnt sienna', c: [164, 74, 30], s: 12 },    // roasted earth; on no shelf since Dec 2026 (carmine, yellow and black remade it)
   // Abstract Art: the modern primaries. Cadmium red and cadmium yellow (sold widely from about 1910) and cobalt blue were
   // the clean, strong colours of Mondrian, Kandinsky and Malevich.
   F: { name: 'Cadmium red', c: [222, 16, 40], s: 6.8 },
   G: { name: 'Cadmium yellow', c: [255, 206, 0], s: 16 },
   B: { name: 'Cobalt blue', c: [0, 72, 176], s: 5.3 },
-  N: { name: 'Midnight blue', c: [12, 16, 44], s: 5.2 },     // the 1920s film poster's deep night-blue ink
+  N: { name: 'Midnight blue', c: [12, 16, 44], s: 5.2 },     // the 1920s film poster's deep night-blue ink; Van Gogh's dark too
   // Ancient Egypt: the painters' own shelf. Egyptian blue, the first man-made pigment (copper, sand and lime fired
   // together), malachite ground from copper ore, and red ochre, the iron earth of men's skin and of the borders.
   I: { name: 'Egyptian blue', c: [20, 140, 200], s: 11 },
