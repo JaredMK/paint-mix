@@ -11,10 +11,10 @@ import { NT_CAPERS } from './real-nt-capers.js';
 
 export const NATURE = {
   id: 'nature', name: "Nature Prints", long: "Nature prints", when: '1693 to 1904', who: "Audubon, Redouté and others", noun: 'print',
-  cover: 'nt-flamingo', keys: ["e", "M", "J", "T", "k"], after: null,
+  cover: 'nt-flamingo', keys: ["e", "M", "J", "p", "k"], after: null,
   card: {
-    say: "Flowers, birds and sea life drawn from life, printed, then coloured by hand. New on the shelf: <b>Indian yellow</b> and <b>burnt sienna</b>.",
-    pots: {"e": "Paper cream", "M": "Carmine", "J": "Indian yellow", "T": "Burnt sienna", "k": "Lamp black"},
+    say: "Flowers, birds and sea life drawn from life, printed, then coloured by hand. New on the shelf: <b>Indian yellow</b> and <b>Prussian blue</b>.",
+    pots: {"e": "Paper cream", "M": "Carmine", "J": "Indian yellow", "p": "Prussian blue", "k": "Lamp black"},
     foot: "Nature is full of soft, dusty colours.",
   },
   // Fewest colours first.

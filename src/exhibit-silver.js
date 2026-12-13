@@ -12,10 +12,10 @@ import { SV_HUNCHBACK } from './real-sv-hunchback.js';
 
 export const SILVER = {
   id: 'silver', name: "Silver Screen", long: "Silent film posters", when: '1920 to 1926', who: "Hollywood studios", noun: 'poster',
-  cover: 'sv-phantom', keys: ["e", "k", "N", "p", "H", "R"], after: null,
+  cover: 'sv-phantom', keys: ["e", "g", "N", "p", "H", "R"], after: null,
   card: {
-    say: "Printed in a few bold inks to sell the silent pictures. New on the shelf: <b>midnight blue</b>.",
-    pots: {"e": "Paper cream", "k": "Litho black", "N": "Midnight blue", "p": "Milori blue", "H": "Chrome yellow", "R": "Vermilion"},
+    say: "Printed in a few bold inks to sell the silent pictures. New on the shelf: <b>midnight blue</b>, the posters' black.",
+    pots: {"e": "Paper cream", "g": "Emerald green", "N": "Midnight blue", "p": "Milori blue", "H": "Chrome yellow", "R": "Vermilion"},
     foot: "Dark nights, bright faces, big type.",
   },
   // Fewest colours first.
