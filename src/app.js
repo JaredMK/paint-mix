@@ -261,8 +261,6 @@ function shopHtml() {
       <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill · ${coins(ECON.refill)}</button></div>
     <p class="shead">Paint drop packs <small>on sale in the App Store version</small></p>
     <div class="spacks">${packs}</div>
-    <p class="shead" id="shopsongs">Songs <small>listen, then buy once to play anywhere</small></p>
-    <div class="ssongs">${songsShop()}</div>
     <p class="searn">Earn drops free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level.</p>
   </div></div>`;
 }
@@ -415,7 +413,6 @@ function settingsHtml() {
     <div class="setlist">
       ${row('sfx', 'Sound', prefs.sfx)}
       ${row('music', 'Music', prefs.music)}
-      <button class="setrow" data-act="tunes"><span><b>Songs</b><small>${songOf(songAt('main')).name} plays in your gallery hall</small></span><i class="chev">›</i></button>
       ${row('vib', 'Vibration', prefs.vib)}
       ${row('two', 'Two-step mix', !!prefs.two, 'Test: mix once to see the colour, add more, then finish')}
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
@@ -429,64 +426,55 @@ function settingsHtml() {
 const songAt = spot => { const id = S.tunes[spot]; return ownsSong(S.econ, id) ? id : ownsSong(S.econ, S.tunes.main) ? S.tunes.main : DEFAULT_SONG; };
 const tuneSpot = () => (S.screen === 'hall' ? curRoom || 'main' : null);
 function musicTune() { const at = tuneSpot(); musicSong(at ? songOf(songAt(at)).file : null); }
-// The Songs screen (from Settings): every place and the song it plays; a tap opens the picker (tunePick: the place).
-let tunePick = null;
-const tunePlaces = () => [{ id: 'main', name: 'Gallery hall' }].concat(EXHIBITS.filter(x => !x.test && exhibitOpen(x, S.pt.done)).map(x => ({ id: x.id, name: x.long || x.name })));
-function tunesHtml() {
-  const rows = tunePlaces().map(pl => {
-    const own = pl.id === 'main' || ownsSong(S.econ, S.tunes[pl.id]);
-    const g = songOf(songAt(pl.id));
-    return `<button class="setrow tunerow" data-act="tunepick" data-v="${pl.id}"><span><b>${pl.name}</b><small>${pl.id !== 'main' && !own ? 'The hall’s song' : g.name}</small></span><i class="chev">›</i></button>`;
+// The Music tab of the museum sheet (Jared 2026-12-13: songs are sold in the gallery's store, beside the plants and
+// benches, never in Settings or the main shop). cur.scope: 'room' sets the room open in the sheet, 'hall' the hall's
+// song (its lobby and every room without its own). Each song: its 15-second preview, its price or Play here.
+function curMusicHtml(x) {
+  const scope = cur.scope || 'room', spot = scope === 'hall' ? 'main' : x.id, set = S.tunes[x.id];
+  const roomOwn = ownsSong(S.econ, set), hallName = songOf(songAt('main')).name;
+  const now = scope === 'hall' ? songAt('main') : roomOwn ? set : '';
+  const sc = (v, t) => `<button class="${scope === v ? 'on' : ''}" data-act="curscope" data-v="${v}">${t}</button>`;
+  const say = scope === 'hall' ? `The whole hall plays <b>${hallName}</b>, unless a room has its own.` : `${x.name} plays <b>${roomOwn ? songOf(set).name : hallName}</b>${roomOwn ? '' : ', the hall’s song'}.`;
+  const same = scope === 'room' ? `<div class="ssong"><span></span><span class="ssn"><b>Same as the hall</b><small>${hallName}</small></span>${roomOwn ? `<button class="sown cuplay" data-act="curtune" data-v="">Use</button>` : `<button class="sown cuon" disabled>Playing</button>`}</div>` : '';
+  const rows = SONGS.map(g => {
+    const own = ownsSong(S.econ, g.id), on = pvId === g.id;
+    const btn = !own ? `<button class="sbuy" data-act="songbuy" data-v="${g.id}">${coins(g.price)}</button>`
+      : now === g.id ? `<button class="sown cuon" disabled>Playing</button>` : `<button class="sown cuplay" data-act="curtune" data-v="${g.id}">Play here</button>`;
+    return `<div class="ssong${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
+      <span class="ssn"><b>${g.name}</b><small>${g.by}</small></span>${btn}</div>`;
   }).join('');
-  const have = SONGS.filter(g => ownsSong(S.econ, g.id)).length;
-  return `<div class="scr settings tunes"><div class="top"><button class="back" data-act="settings" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Songs</h2><span></span></div>
-    <div class="setlist">${rows}</div>
-    <button class="big pmgo next tunemore" data-act="shopsongs">Get more songs <small>${have} of ${SONGS.length}</small></button>
-  </div>`;
+  return `<div class="cumscope">${sc('room', 'This room')}${sc('hall', 'Whole hall')}</div><p class="cusay">${say} Buy a song once, play it anywhere.</p><div class="ssongs">${same}${rows}</div>`;
 }
-function tunePickHtml() {
-  if (!tunePick) return '';
-  const pl = tunePlaces().find(x => x.id === tunePick); if (!pl) return '';
-  const set = S.tunes[pl.id], mainName = songOf(songAt('main')).name;
-  const opt = (v, name, sub, on) => `<button class="tuneopt${on ? ' on' : ''}" data-act="tuneset" data-v="${v}" aria-pressed="${on}"><span><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="tick"></i></button>`;
-  const opts = (pl.id === 'main' ? '' : opt('', 'Same as the hall', mainName, !ownsSong(S.econ, set)))
-    + SONGS.filter(g => ownsSong(S.econ, g.id)).map(g => opt(g.id, g.name, g.by, pl.id === 'main' ? songAt('main') === g.id : set === g.id)).join('');
-  return `<div class="unl ask tunesheet" role="dialog" aria-label="Song for ${pl.name}"><div class="unlcard">
-    <p class="askh">${pl.name}</p><div class="tuneopts">${opts}</div>
-    <button class="unlnot" data-act="tunemore">Get more songs</button>
-    <button class="unlnot" data-act="tunex">Done</button>
-  </div></div>`;
+function curTune(id) {
+  if (!cur) return;
+  const spot = (cur.scope || 'room') === 'hall' ? 'main' : cur.x.id;
+  if (id && !ownsSong(S.econ, id)) return;
+  if (id) S.tunes[spot] = id; else delete S.tunes[spot];
+  save(); haptic('tap'); musicTune(); paintCur();
 }
 // The shop's songs: each with its 15-second preview (its fullest stretch) and its price, or "Yours" once bought.
 let pvId = null;
 const PLAY_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="#1c2a4a"/></svg>`, STOP_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="#1c2a4a"/></svg>`;
-function songsShop() {
-  return SONGS.map(g => {
-    const own = ownsSong(S.econ, g.id), on = pvId === g.id;
-    return `<div class="ssong${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
-      <span class="ssn"><b>${g.name}</b><small>${g.by}</small></span>
-      ${own ? `<button class="sown" data-act="tunes">Yours ›</button>` : `<button class="sbuy" data-act="songbuy" data-v="${g.id}">${coins(g.price)}</button>`}</div>`;
-  }).join('');
-}
 function songPv(id) {
   const g = songOf(id); if (!g) return;
   if (pvId === id) { pvStop(); return; }
   pvId = id; markPv(); haptic('tap');
   previewPlay(g.preview, () => { if (pvId === id) { pvId = null; markPv(); } });
 }
-function toSongs() { const h = app.querySelector('#shopsongs'); if (h) h.scrollIntoView({ block: 'start' }); }
 function pvStop() { if (!pvId) return; pvId = null; previewStop(); markPv(); }
 function markPv() {
-  app.querySelectorAll('.ssong').forEach(r => {
+  app.querySelectorAll('.ssong[data-song]').forEach(r => {
     const on = r.dataset.song === pvId, b = r.querySelector('.spv'), g = songOf(r.dataset.song);
     r.classList.toggle('on', on); b.innerHTML = on ? STOP_IC : PLAY_IC; b.setAttribute('aria-label', `${on ? 'Stop' : 'Listen to'} ${g.name}`);
   });
 }
 function songBuy(id) {
   const g = songOf(id); if (!g || ownsSong(S.econ, id)) return;
-  confirmBuy({ title: `Buy “${g.name}”?`, sub: 'Yours to play in your gallery hall or any of its rooms.', cost: g.price, run: () => {
+  confirmBuy({ title: `Buy “${g.name}”?`, sub: 'Yours to play in your hall or any of its rooms.', cost: g.price, run: () => {
     if (!pay(g.price)) return;
-    S.econ.songs[id] = true; save(); paintShop(); toast('Song added! Choose where it plays in Songs', 2400);
+    S.econ.songs[id] = true;
+    if (cur) S.tunes[(cur.scope || 'room') === 'hall' ? 'main' : cur.x.id] = id;
+    save(); musicTune(); paintCur(); toast(cur && (cur.scope || 'room') === 'room' ? `Now playing in ${cur.x.name}` : 'Now playing in your hall', 2200);
   } });
 }
 async function setNotif(on) {
@@ -712,7 +700,7 @@ const walletChips = () => app.querySelectorAll('.wchip').forEach(c => { c.outerH
 const curWings = () => hallWings();
 const curHtml = () => {
   if (!cur) return '';
-  const h = curateHtml(S.hall, { x: cur.x, wings: curWings(), tab: cur.tab, sel: cur.sel, done: S.pt.done, coins, have: S.econ.coins });
+  const h = curateHtml(S.hall, { x: cur.x, wings: curWings(), tab: cur.tab, sel: cur.sel, done: S.pt.done, coins, have: S.econ.coins, music: cur.tab === 'music' ? curMusicHtml(cur.x) : '' });
   return cur.shown ? h.replace('class="unl cu"', 'class="unl cu stay"') : h;
 };
 const hangSheet = p => { const h = hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins }); return hang.shown ? h.replace('class="unl cu hang"', 'class="unl cu hang stay"') : h; };
@@ -1060,12 +1048,11 @@ function render(opts = {}) {
   if (S.screen !== 'done') hang = null;
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
-    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'tunes' ? tunesHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
   if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
-  if (tunePick && S.screen === 'tunes') app.insertAdjacentHTML('beforeend', tunePickHtml());
   if (ask) app.insertAdjacentHTML('beforeend', askHtml());
   if (cur) cur.shown = true; if (hang) hang.shown = true;
   if (app.querySelector('.pmpots')) dealt = false;
@@ -1310,9 +1297,9 @@ const ACT = {
     if (S.screen !== 'hall') return; const ws = curWings(); if (!ws.length) return;
     cur = { x: ws.find(w => w.id === curRoom) || ws.find(w => w.id === S.hall.wing) || ws[0], tab: 'art', sel: null }; haptic('tap'); render();
   },
-  curclose: () => { if (!cur) return; cur = null; askClose(); haptic('tap'); render(); },
+  curclose: () => { if (!cur) return; pvStop(); cur = null; askClose(); haptic('tap'); render(); },
   curroom: el => { const x = cur && curWings().find(w => w.id === el.dataset.v); if (!x) return; cur.x = x; cur.sel = null; haptic('tap'); paintCur(); },
-  curtab: el => { if (!cur) return; cur.tab = el.dataset.v; cur.sel = null; haptic('tap'); paintCur(); },
+  curtab: el => { if (!cur) return; pvStop(); cur.tab = el.dataset.v; cur.sel = null; haptic('tap'); paintCur(); },
   // moving paintings within a room: free, no asking
   curpic: el => {
     if (!cur) return; const id = el.dataset.v, filled = !el.classList.contains('wait');
@@ -1417,12 +1404,8 @@ const ACT = {
   },
   notifyask: async () => { haptic('tap'); const ok = await askNotify(); setPref('notif', ok); refillAlert(); render(); toast(ok ? 'You’ll get a note when they’re back' : 'Turn on notifications in iPhone Settings', 2600); },
   shopx: () => closeShop(),
-  tunes: () => { if (shop) closeShop(); tunePick = null; haptic('tap'); go('tunes'); },
-  tunepick: el => { if (S.screen !== 'tunes') return; tunePick = el.dataset.v; haptic('tap'); render(); },
-  tuneset: el => { if (!tunePick) return; const v = el.dataset.v; if (v) S.tunes[tunePick] = v; else delete S.tunes[tunePick]; tunePick = null; haptic('good'); save(); render(); },
-  tunex: () => { tunePick = null; haptic('tap'); render(); },
-  tunemore: () => { tunePick = null; render(); openShop(); toSongs(); },
-  shopsongs: () => { openShop(); toSongs(); },
+  curscope: el => { if (!cur) return; cur.scope = el.dataset.v; haptic('tap'); paintCur(); },
+  curtune: el => curTune(el.dataset.v),
   songpv: el => songPv(el.dataset.v),
   songbuy: el => songBuy(el.dataset.v),
   pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },

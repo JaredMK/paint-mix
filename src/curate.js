@@ -87,11 +87,12 @@ export function roomPlan(x, H, done, sel, hot, act) {
 const price = (n, coins) => (n ? coins(n) : '<b class="free">Free</b>');
 // What a tap on a cost does is ask first (the app's confirm card); the sheet only shows the price.
 // The museum sheet for one room: its rooms to pick from, then what can be done to it, one tab at a time.
-// o: { x (the room), wings ([exhibits] in spot order), tab, sel, done, coins (the wallet's drawing), have (drops) }
+// o: { x (the room), wings ([exhibits] in spot order), tab, sel, done, coins (the wallet's drawing), have (drops),
+//      music (the Music tab's body: the song store, drawn by app.js, which owns the songs) }
 export function curateHtml(H, o) {
   const { x, wings, tab, sel, done, coins } = o, dc = H.deco[x.id] || {};
   const rooms = wings.length > 1 ? `<div class="curooms scroll">${wings.map(w => `<button class="cuchip${w === x ? ' on' : ''}" data-act="curroom" data-v="${w.id}">${w.name}</button>`).join('')}</div>` : '';
-  const tabs = [['art', 'Paintings'], ['wall', 'Walls'], ['furn', 'Benches'], ['spot', 'Room spot']]
+  const tabs = [['art', 'Paintings'], ['wall', 'Walls'], ['furn', 'Benches'], ['music', 'Music'], ['spot', 'Room spot']]
     .map(([k, t]) => `<button class="cutab${tab === k ? ' on' : ''}" data-act="curtab" data-v="${k}">${t}</button>`).join('');
   let body = '';
   if (tab === 'art') {
@@ -108,6 +109,8 @@ export function curateHtml(H, o) {
         <button class="cuplus" data-act="curfurn" data-k="${k}" data-v="1"${n < max ? '' : ' disabled'}>Add ${coins(cost)}</button></div>`;
     };
     body = `<p class="cusay">A nicer room brings more visitors.</p>${row('bench', 'Benches', CUR.benchMax, CUR.bench)}${row('plant', 'Plants', CUR.plantMax, CUR.plant)}`;
+  } else if (tab === 'music') {
+    body = o.music || '';
   } else {
     const k = wings.indexOf(x);
     body = `<p class="cusay">Pick a spot for ${x.name}. The room there swaps with it. ${price(CUR.wing, coins)}</p><div class="cuspots">${wings.map((w, i) => {
