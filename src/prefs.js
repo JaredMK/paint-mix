@@ -4,8 +4,9 @@
 //   music  the background music                    on by default (Jared, 2026-12-10)
 //   vib    vibration (the Taptic Engine in the app) on by default
 //   notif  the "brushes are back" alert (the app only): null not asked yet, true, false
+//   two    two-step mixing, a test (Jared, 2026-12-13): a first mix shows its colour, more paint may go in, then the final mix  off by default
 const KEY = 'paintmix.prefs';
-const DEF = { sfx: true, music: true, vib: true, notif: null };
+const DEF = { sfx: true, music: true, vib: true, notif: null, two: false };
 export const prefs = (() => {
   try { const p = JSON.parse(localStorage.getItem(KEY)); return Object.assign({}, DEF, p && typeof p === 'object' ? p : null); } catch (e) { return Object.assign({}, DEF); }
 })();
