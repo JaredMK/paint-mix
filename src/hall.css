@@ -181,4 +181,7 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.hang .cuplan .cucell.over { outline: 4px solid #3f8f5a; }
 /* Just finished: Hang it is the only button (no Back, no Share, no Exhibit/Again/Next). */
 .back.nob { visibility: hidden; pointer-events: none; }
-.scr.done.must .hangbtn { height: 56px; font-size: 21px; margin-top: 8px; }
+.hangrow { display: flex; gap: 10px; align-items: stretch; margin-top: 8px; }
+.hangrow.late { animation: appear .3s var(--t) ease-out both; }
+.scr.done.must .hangbtn { flex: 1; min-width: 0; height: 56px; margin-top: 0; padding: 0 8px; font-size: min(21px, 5vw); white-space: nowrap; }
+.hangrow .back.share { height: 56px; flex: none; }
