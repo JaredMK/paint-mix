@@ -179,3 +179,6 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.cu.hang .unlcard .cuh { font-size: 21px; padding: 0 40px; margin-top: 6px; }
 .unl.hang .cuplan .cucell:not(.hot) { outline: 2px dashed rgba(28, 42, 74, .45); outline-offset: 2px; }
 .unl.hang .cuplan .cucell.over { outline: 4px solid #3f8f5a; }
+/* Just finished: Hang it is the only button (no Back, no Share, no Exhibit/Again/Next). */
+.back.nob { visibility: hidden; pointer-events: none; }
+.scr.done.must .hangbtn { height: 56px; font-size: 21px; margin-top: 8px; }
