@@ -62,12 +62,16 @@ const PT_REAL = [
   { key: 'every1', ids: ['uk-wave', 'uk-snow', 'uk-rain', 'uk-plum', 'uk-fire', 'uk-fuji', 'uk-kaji', 'uk-ejiri', 'uk-amida', 'uk-maple', 'uk-cat', 'uk-storm', 'ms-starry', 'ms-scream', 'ms-pearl', 'ms-mona', 'im-wheat', 'im-lilies', 'im-paris', 'im-jatte', 'im-bedroom', 'im-sisters', 'ps-zodiac', 'ps-goulue', 'vg-sunflowers', 'vg-cafe', 'kl-kiss', 'kl-adele', 'sb-oz', 'sb-peter', 'sp-earth', 'sp-pillars', 'in-rhino', 'in-tetons', 'nt-flamingo', 'nt-anemones', 'om-babel', 'om-adam', 'md-horses', 'md-comp8'] },
   // scream2: The Scream redone from the whole upright painting (it was a 4:3 crop).
   { key: 'scream2', ids: ['ms-scream'] },
+  // mix2 (Dec 2026): the paints mix by a new sum (mix.js), so every painting's colours were chosen again, the first
+  // paintings' too. The same rule for all of them: a finished one keeps its score and takes the new colours, one under
+  // way starts again.
+  { key: 'mix2', all: true },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {
     if (pt.mig[m.key]) continue;
     pt.mig[m.key] = 1;
-    for (const id of m.ids) {
+    for (const id of m.all ? ALL_PAINTINGS.map(p => p.id) : m.ids) {
       const p = paintingOf(id), d = pt.done[id]; if (!p) continue;
       if (d && Array.isArray(d.cols)) { d.cols = p.colors.map(c => c.c.slice()); d.pcts = p.colors.map(() => d.avg || 0); }
       delete pt.cur[id];
@@ -160,6 +164,8 @@ function load() {
       out.must = null;
       if (out.teach && !(typeof out.teach === 'object' && PM_PAINT[out.teach.k] && out.teach.i >= 0 && Array.isArray(out.teach.used))) out.teach = null;
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
+      // A round left open keeps its recipe; its colour is mixed afresh, never trusted from the save (the mixing changed).
+      for (const r of [out.round, out.warm && out.warm.round]) if (r && r.target && r.target.m && typeof r.target.m === 'object') r.target.c = paintMix(r.target.m);
       out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
       out.econ = loadEcon(s.econ, Date.now());
       // Songs bought (src/music.js; The Ancient Legend is everyone's) and which plays where: main, or an exhibit's id.
