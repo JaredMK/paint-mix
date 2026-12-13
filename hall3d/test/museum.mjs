@@ -133,8 +133,10 @@ async function run(gl) {
   await page.reload();
   await page.waitForSelector('.hangbtn');
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-6-done-${W}.png` });
-  const hb = await page.evaluate(() => { const b = document.querySelector('.hangbtn').getBoundingClientRect(), n = document.querySelector('.pmbtns').getBoundingClientRect(); return b.bottom <= n.top + 1 && n.bottom <= innerHeight; });
-  check(hb, `${tag}: Hang it sits above the buttons, all on screen`);
+  const hb = await page.evaluate(() => { const b = document.querySelector('.hangbtn').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
+  check(hb, `${tag}: Hang it is on screen`);
+  const only = await page.evaluate(() => [...document.querySelectorAll('.scr.done button')].filter(b => getComputedStyle(b).visibility !== 'hidden' && b.offsetWidth && !b.closest('.wchip') && !b.classList.contains('wchip')).map(b => b.dataset.act));
+  check(only.length === 1 && only[0] === 'hang', `${tag}: Hang it is the only button (${only.join(', ')})`);
   await page.waitForTimeout(1800);
   await page.click('.hangbtn');
   await page.waitForSelector('.unl.hang');
@@ -154,10 +156,15 @@ async function run(gl) {
     await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-8-hung-${W}.png` });
     const at = await page.evaluate(() => { const u = document.querySelector('.h3-cap .h3-txt b'); return u && u.textContent; });
     check(!!at, `3d: the hall opens on it (${at})`);
+    await page.click('.h3chip [data-act="gallery"]');
+    await page.waitForTimeout(400);
+    check(await page.$('.scr.gal') !== null && !(await page.evaluate(() => document.body.classList.contains('h3on'))), '3d: the Gallery button leaves the hall');
   } else {
     await page.waitForTimeout(500);
     check(await page.$('.hstrip') !== null, 'flat: the hall opens');
   }
+  const after = await save(page);
+  check(!after.pt.last, `${tag}: hanging clears the just-finished mark (no second ask)`);
   check(!errors.length, `${tag}: no errors` + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
 }
