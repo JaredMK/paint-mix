@@ -924,12 +924,12 @@ function doneHtml(anim) {
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, frame: FRAMES[st], avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
-  // Just finished (and hangable): hanging it is required, so Hang it is the only button on the screen (Jared).
+  // Just finished (and hangable): hanging it is required, so Hang it is the only way on, with Share beside it (Jared).
   const must = !!(L && best && exhibitOf(p.ex));
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}${must ? ' must' : ''}"><div class="top">${must ? '<span class="back nob"></span>' : backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${must ? '' : SHARE_BTN}</div></div>
     <div class="dpair"><figure class="frame ${FRAMES[st]}">${yours}<figcaption>Yours</figcaption></figure><figure class="frame plain">${orig}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
-    ${must ? `<button class="big hangbtn${anim ? ' late' : ''}" data-act="hang" style="--t:1500ms">Hang it in your museum</button>` : `<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id ? hangSheet(p) : !must && S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
+    ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id ? hangSheet(p) : !must && S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
 }
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.

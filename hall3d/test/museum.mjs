@@ -136,7 +136,9 @@ async function run(gl) {
   const hb = await page.evaluate(() => { const b = document.querySelector('.hangbtn').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
   check(hb, `${tag}: Hang it is on screen`);
   const only = await page.evaluate(() => [...document.querySelectorAll('.scr.done button')].filter(b => getComputedStyle(b).visibility !== 'hidden' && b.offsetWidth && !b.closest('.wchip') && !b.classList.contains('wchip')).map(b => b.dataset.act));
-  check(only.length === 1 && only[0] === 'hang', `${tag}: Hang it is the only button (${only.join(', ')})`);
+  check(only.length === 2 && only.includes('hang') && only.includes('share'), `${tag}: only Hang it and Share (${only.join(', ')})`);
+  const row = await page.evaluate(() => { const a = document.querySelector('.hangbtn').getBoundingClientRect(), b = document.querySelector('.hangrow .share').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.right <= innerWidth && a.width > 150; });
+  check(row, `${tag}: Share sits beside Hang it, on screen`);
   await page.waitForTimeout(1800);
   await page.click('.hangbtn');
   await page.waitForSelector('.unl.hang');
