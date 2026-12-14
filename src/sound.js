@@ -36,19 +36,54 @@ function build() {
 }
 
 // The first touch anywhere makes the context and starts the music (once); every later one makes sure it is running.
+// A context that came back from the background dead (see below) is made again here, inside the touch, where the iPhone
+// lets a new one start.
 export function unlock() {
+  if (stuck) { stuck = false; remake(); return; }
   if (!build()) return;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   if (prefs.music && !music.on) musicStart();
 }
+// Out of sight: the context sleeps (the music pauses where it is); back in front, it wakes. The iPhone does not always
+// let it: after another app or the home screen the context can stay 'interrupted' or 'suspended', or say 'running'
+// while its clock stands still and nothing is heard. So half a second after coming back its clock is checked, and a
+// context that is not running is closed and a new one made, the music starting again on it (or, if the phone wants
+// a touch first, on the next touch).
+let stuck = false, wake = 0;
+function remake() {
+  const old = ctx;
+  ctx = null; out = fxBus = musBus = room = null; noiseBuf = null; held = { file: null, buf: null };
+  music.src = music.gain = null; clearTimeout(music.timer); music.gen++;
+  pv.n++; pv.src = pv.gain = null;
+  if (old) { try { old.close().catch(() => {}); } catch (e) { /* gone */ } }
+  if (!build()) return;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (prefs.music) musicStart(); else music.on = false;
+}
+function revive() {
+  if (!ctx || document.visibilityState !== 'visible') return;
+  const n = ++wake;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  setTimeout(() => {
+    if (n !== wake || !ctx || document.visibilityState !== 'visible') return;
+    const t0 = ctx.currentTime;
+    setTimeout(() => {
+      if (n !== wake || !ctx || document.visibilityState !== 'visible') return;
+      if (ctx.state === 'running' && ctx.currentTime > t0) return;      // alive
+      remake();
+      // still not going: the phone wants a touch, and the next one makes it again
+      setTimeout(() => { if (n === wake && ctx && ctx.state !== 'running') stuck = true; }, 400);
+    }, 250);
+  }, 300);
+}
 if (typeof document !== 'undefined') {
   ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
-  // Out of sight: the context sleeps (the music pauses where it is); back in front, it wakes.
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.visibilityState === 'hidden') ctx.suspend().catch(() => {});
-    else if (prefs.sfx || prefs.music) ctx.resume().catch(() => {});
+    if (document.visibilityState === 'hidden') { wake++; stuck = false; ctx.suspend().catch(() => {}); }
+    else if (prefs.sfx || prefs.music) revive();
   });
+  window.addEventListener('pageshow', e => { if (e.persisted && ctx && (prefs.sfx || prefs.music)) revive(); });
 }
 const ready = () => !!(ctx && ctx.state === 'running');
 

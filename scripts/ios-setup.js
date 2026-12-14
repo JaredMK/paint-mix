@@ -106,13 +106,16 @@ function art() {
 }
 
 // AppDelegate.swift: the audio session made ambient as the app starts (iOS's default for a web view is playback,
-// which would stop the player's audiobook and ignore the silent switch).
-const AUDIO = '        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])\n        try? AVAudioSession.sharedInstance().setActive(true)\n';
+// which would stop the player's audiobook and ignore the silent switch), and made active again each time the app comes
+// back to the front (iOS lets it go in the background, and the game's music came back silent).
+const WAKE = '        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in\n            try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])\n            try? AVAudioSession.sharedInstance().setActive(true)\n        }\n';
+const AUDIO = '        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])\n        try? AVAudioSession.sharedInstance().setActive(true)\n' + WAKE;
 function audio() {
   const f = path.join(APP, 'AppDelegate.swift'); let s = rd(f);
   if (!s.includes('import AVFoundation')) s = s.replace('import UIKit\n', 'import UIKit\nimport AVFoundation\n');
   if (!s.includes('setCategory(.ambient')) s = s.replace(/(didFinishLaunchingWithOptions[^{]*\{\n)/, `$1${AUDIO}`);
-  if (!s.includes('setCategory(.ambient')) die('AppDelegate.swift: could not add the audio session');
+  if (!s.includes('didBecomeActiveNotification')) s = s.replace(/(setActive\(true\)\n)/, `$1${WAKE}`);
+  if (!s.includes('setCategory(.ambient') || !s.includes('didBecomeActiveNotification')) die('AppDelegate.swift: could not add the audio session');
   wr(f, s); log('audio session: ambient (mixes with other audio, obeys the silent switch)');
 }
 
