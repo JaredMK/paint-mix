@@ -143,22 +143,12 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.cu.stay, .unl.cu.stay .unlcard { animation: none; }
 @keyframes cuhot { to { outline-color: #b23a24; } }
 
-.cuwalls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.cuwalls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
 .cuwall { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); font: 800 12.5px/1 var(--font-text); cursor: pointer; }
 .cuwall i { width: 46px; height: 34px; border-radius: 8px; background: var(--c); box-shadow: 2px 2px 0 var(--ink); }
 .cuwall.orig i { background: linear-gradient(135deg, #2a52b8 50%, #b23a24 50%); }
 .cuwall.on { outline: 3px solid var(--ink); cursor: default; }
 .cuwall:disabled { opacity: 1; }
-
-.cufurn { display: grid; grid-template-columns: 1fr 44px auto; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--panel-2); text-align: left; }
-.cufn b { display: block; font: 400 19px/1 var(--font-display); }
-.cudots { display: flex; gap: 4px; margin-top: 5px; } .cudots i { width: 14px; height: 14px; display: block; }
-.cudots svg { width: 100%; height: 100%; fill: #fff; stroke: var(--ink); stroke-width: 3; } .cudots i.on svg { fill: #3f8f5a; }
-.cuminus, .cuplus { height: 40px; border: 0; border-radius: 10px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); cursor: pointer; }
-.cuminus { font: 800 22px/1 var(--font-text); }
-.cuplus { display: flex; align-items: center; gap: 4px; padding: 0 10px; font: 400 16px/1 var(--font-display); background: var(--gold); }
-.cuplus .pds b { font-size: 16px; } .cuplus .pdi { width: 16px; height: 16px; }
-:is(.cuminus, .cuplus):disabled { opacity: .4; box-shadow: none; cursor: default; }
 
 .cuspots { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .cuspot { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); text-align: left; cursor: pointer; }
@@ -194,3 +184,58 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cuplay { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); font-size: 15px; }
 .cuplay:active { translate: 2px 2px; box-shadow: none; }
 .cuon { color: var(--green); cursor: default; }
+
+/* ---- Furnish and Style (src/decor.js, curate.js): the shop's pieces, the room seen from above, walls and floors ---- */
+.dthumb { display: block; width: 52px; height: 52px; flex: none; background: url('../assets/decor.webp') no-repeat; pointer-events: none; }
+.cush { align-self: flex-start; margin: 4px 0 -4px; font: 400 17px/1 var(--font-display); color: var(--ink); }
+.cuwall small, .cusw small, .cupiece span { font: 800 12px/1 var(--font-text); color: var(--muted); display: flex; align-items: center; gap: 2px; }
+:is(.cuwall, .cusw, .cupiece) .pds b { font-size: 13px; color: var(--ink); } :is(.cuwall, .cusw, .cupiece) .pdi { width: 13px; height: 13px; }
+.cuwall .free, .cusw .free, .cupiece .free { color: #2c6b42; }
+.cuwall { padding: 7px 2px 6px; font-size: 11.5px; }
+.cuwall i { width: 40px; height: 30px; }
+.cuwall span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+.cuswatch { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; width: 100%; }
+.cusw { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); font: 800 12.5px/1 var(--font-text); cursor: pointer; }
+.cusw i { width: 54px; height: 36px; border-radius: 8px; box-shadow: 2px 2px 0 var(--ink); background: var(--c); }
+.cusw.on { outline: 3px solid var(--ink); cursor: default; } .cusw:disabled { opacity: 1; }
+.cusw.fin-panel i { background: linear-gradient(var(--c), var(--c)) 0 0 / 100% 55% no-repeat, repeating-linear-gradient(90deg, color-mix(in srgb, var(--c) 78%, #000) 0 2px, var(--c) 2px 13px); }
+.cusw.fin-stripe i { background: repeating-linear-gradient(90deg, var(--c) 0 7px, color-mix(in srgb, var(--c) 72%, #fff) 7px 14px); }
+.cusw.flr-oak i, .cusw.flr-walnut i, .cusw.flr-bleach i { background: repeating-linear-gradient(0deg, var(--c) 0 8px, color-mix(in srgb, var(--c) 82%, #000) 8px 9px); }
+.cusw.flr-stone i { background: linear-gradient(90deg, transparent 49%, rgba(0,0,0,.18) 49% 51%, transparent 51%) 0 0 / 18px 18px, linear-gradient(0deg, transparent 49%, rgba(0,0,0,.18) 49% 51%, transparent 51%) 0 0 / 18px 18px, var(--c); }
+.cusw.flr-check i { background: conic-gradient(#2a2c33 25%, #e8e1d2 0 50%, #2a2c33 0 75%, #e8e1d2 0) 0 0 / 18px 18px; }
+
+/* the room from above: corners in the corners, the side walls, the rug between, the way in at the foot */
+.cufloor { position: relative; display: grid; grid-template-columns: 1fr 1.2fr 1fr; grid-template-areas: "t t t" "k0 . k1" "kl kr kw" "k2 . k3" "d d d"; gap: 8px; width: 100%; max-width: 300px; padding: 10px 10px 0; border: 6px solid var(--wall); border-bottom: 0; border-radius: 8px 8px 0 0; background: repeating-linear-gradient(0deg, var(--floor) 0 14px, color-mix(in srgb, var(--floor) 85%, #000) 14px 15px); }
+.cufloor.fl-stone { background: linear-gradient(90deg, transparent 49%, rgba(0,0,0,.15) 49% 51%, transparent 51%) 0 0 / 34px 34px, linear-gradient(0deg, transparent 49%, rgba(0,0,0,.15) 49% 51%, transparent 51%) 0 0 / 34px 34px, var(--floor); }
+.cufloor.fl-check { background: conic-gradient(#2a2c33 25%, #e8e1d2 0 50%, #2a2c33 0 75%, #e8e1d2 0) 0 0 / 34px 34px; }
+.cufloor .cutitle { grid-area: t; padding: 2px 10px; border-radius: 8px; background: var(--panel); }
+.cufloor .cudoor { grid-area: d; justify-self: center; width: 40%; height: 22px; display: grid; place-items: center; border-top: 4px dashed var(--ink); background: var(--panel); font: 800 11px/1 var(--font-text); color: var(--muted); }
+.cuslot { display: grid; place-items: center; min-height: 58px; padding: 2px; border: 2px dashed rgba(28, 42, 74, .55); border-radius: 12px; background: rgba(242, 230, 204, .78); color: var(--ink); cursor: pointer; }
+.cuslot > b { font: 400 26px/1 var(--font-display); color: var(--muted); }
+.cuslot.full { border: 0; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); }
+.cuslot.on { outline: 4px solid var(--gold); outline-offset: 1px; translate: 0 -2px; }
+.cuslot.k0 { grid-area: k0; } .cuslot.k1 { grid-area: k1; } .cuslot.k2 { grid-area: k2; } .cuslot.k3 { grid-area: k3; }
+.cuslot.kl { grid-area: kl; } .cuslot.kw { grid-area: kw; } .cuslot.kr { grid-area: kr; min-height: 66px; border-radius: 40%; }
+.cuslot.kr .dthumb { width: 60px; height: 60px; }
+.cuslot.hallc { display: flex; justify-content: flex-start; gap: 10px; width: 100%; max-width: 300px; padding: 6px 10px; text-align: left; border-radius: 14px; }
+.cuslot.hallc span { display: flex; flex-direction: column; gap: 2px; } .cuslot.hallc span b { font: 400 17px/1 var(--font-display); }
+.cuslot.hallc small { font: 700 12.5px/1.2 var(--font-text); color: var(--muted); }
+
+.cutray { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 10px; border-radius: 14px; background: var(--panel-2); }
+.cutrh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; }
+.cutrh b { font: 400 18px/1 var(--font-display); } .cutrh span { font: 700 13px/1.1 var(--font-text); color: var(--muted); text-align: right; }
+.cutake { align-self: flex-start; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); font: 800 13px/1 var(--font-text); cursor: pointer; }
+.cutake:active { translate: 2px 2px; box-shadow: none; }
+.cupieces, .cudrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.cupiece { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 3px 7px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); cursor: pointer; }
+.cupiece:active { translate: 2px 2px; box-shadow: none; }
+.cupiece > b { font: 800 12px/1.1 var(--font-text); text-align: center; min-height: 2.2em; display: grid; place-items: center; }
+.cupiece span { flex-wrap: wrap; justify-content: center; text-align: center; }
+.cupiece s { color: var(--muted); font-weight: 700; }
+.cupiece span small { font: 700 11px/1.15 var(--font-text); }
+.cupiece.here { outline: 3px solid var(--ink); }
+.cupiece.lock { opacity: .6; box-shadow: none; cursor: default; } .cupiece.lock .dthumb { filter: grayscale(1); }
+.cupiece em { position: absolute; top: -7px; left: 50%; translate: -50% 0; padding: 2px 7px; border-radius: 999px; background: var(--red); color: #fff; font: 400 11px/1.1 var(--font-display); font-style: normal; letter-spacing: .03em; }
+.cudeliv { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 35%, var(--panel)); }
+.cudeliv .cush { margin: 0; }

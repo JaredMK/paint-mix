@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { makePlan, K, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
+import { DECOR } from '../../src/decor.js';
 const data = JSON.parse(fs.readFileSync(new URL('./exhibits.json', import.meta.url)));
 const ex = data.exhibits || data;
 const mkSave = (openIds, frac, avgOf) => {
@@ -16,6 +17,14 @@ const cases = {
     const s = mkSave(ex.map(x => x.id).reverse(), () => 1, (p, i) => [96, 88, 74, 93][i % 4]);
     s.order = {}; s.deco = {};
     for (const x of ex) { s.order[x.id] = x.paintings.map(p => p.id).reverse(); s.deco[x.id] = { wall: '#b23a24', bench: 2, plant: 4 }; }
+    return s;
+  })(),
+  // furnished from the catalogue, with a fountain in the middle of the hall
+  furnished: (() => {
+    const s = mkSave(ex.map(x => x.id), () => 1, (p, i) => [96, 88, 74, 93][i % 4]);
+    s.deco = {}; s.centre = 'fountain';
+    const side = DECOR.filter(p => p.kind === 'side'), corner = DECOR.filter(p => p.kind === 'corner'), rugs = DECOR.filter(p => p.kind === 'rug');
+    ex.forEach((x, i) => { s.deco[x.id] = { wall: '#2f7a86', fin: ['panel', 'stripe', ''][i % 3], floor: ['', 'walnut', 'bleach', 'stone', 'check'][i % 5], rug: rugs[i % rugs.length].id, at: { wl: side[i % side.length].id, wr: side[(i + 3) % side.length].id, c0: corner[i % corner.length].id, c1: corner[(i * 3 + 1) % corner.length].id, c2: corner[(i * 5 + 2) % corner.length].id, c3: corner[(i * 7 + 3) % corner.length].id } }; });
     return s;
   })(),
 };
@@ -43,16 +52,19 @@ for (const [name, save] of Object.entries(cases)) {
       if (it.wall === 'E' && it.ow > K.galW - 1.0) { bad++; console.log('    WIDE hero', it.id, it.ow.toFixed(2)); }
     }
   }
-  // benches and plants: off the walk, clear of every frame and of people
+  // what stands in a room: off the walk, clear of every frame and of people
   for (const w of plan.wings) {
-    for (const b of w.benches) {
-      for (const f of [-0.5, 0, 0.5]) { const q = [b.pos[0], b.pos[2]]; void q; }
-      const near = (b.lx < 0 ? w.items.filter(i => i.wall === 'L') : w.items.filter(i => i.wall === 'R'));
-      for (const it of near) { const da = Math.abs((it.pos[0] - b.pos[0]) * Math.cos(w.psi) * 0 + Math.hypot(it.pos[0] - b.pos[0], it.pos[2] - b.pos[2])); if (da < it.ow / 2 + K.benchL / 2 + 0.3) { bad++; console.log('  BENCH under a frame', w.id, it.id, da.toFixed(2)); } }
-      if (Math.abs(b.lx) - K.benchD / 2 < K.galW / 2 - 0.72) { bad++; console.log('  BENCH on the walk', w.id); }
-      for (const q of plan.people) if (Math.hypot(q.x - b.pos[0], q.z - b.pos[2]) < 0.6) { bad++; console.log('  PERSON on a bench', w.id); }
+    for (const b of w.pieces) {
+      if (b.kind === 'side') {
+        const bw = b.p.w || K.benchL, near = (b.lx < 0 ? w.items.filter(i => i.wall === 'L') : w.items.filter(i => i.wall === 'R'));
+        for (const it of near) { const da = Math.hypot(it.pos[0] - b.pos[0], it.pos[2] - b.pos[2]); if (da < it.ow / 2 + bw / 2 + 0.3) { bad++; console.log('  PIECE under a frame', w.id, b.id, it.id, da.toFixed(2)); } }
+        if (Math.abs(b.lx) - 0.23 < K.galW / 2 - 0.72) { bad++; console.log('  PIECE on the walk', w.id, b.id); }
+      }
+      if (walkable(plan, b.pos[0], b.pos[2])) { bad++; console.log('  PIECE where feet go', w.id, b.id); }
+      for (const q of plan.people) if (Math.hypot(q.x - b.pos[0], q.z - b.pos[2]) < 0.55) { bad++; console.log('  PERSON in a piece', w.id, b.id); }
     }
-    for (const pl of w.plants) for (const q of plan.people) if (Math.hypot(q.x - pl.pos[0], q.z - pl.pos[2]) < 0.55) { bad++; console.log('  PERSON in a plant', w.id); }
+    if (save.deco && save.deco[w.id] && save.deco[w.id].at) { const want = Object.keys(save.deco[w.id].at).length; if (w.pieces.length !== want) { bad++; console.log('  PIECES missing', w.id, w.pieces.length, want); } }
+    if (save.deco && save.deco[w.id] && save.deco[w.id].bench === 2 && w.pieces.length !== 6) { bad++; console.log('  OLD decor not carried over', w.id, w.pieces.length); }
     if (save.order && save.order[w.id]) { const want = save.order[w.id], got = w.items.map(i => i.id); if (want.join() !== got.join()) { bad++; console.log('  ORDER not kept', w.id, got.join()); } }
   }
   // stances walkable, people not in stances
@@ -71,7 +83,8 @@ for (const [name, save] of Object.entries(cases)) {
   }
   // routes between stances (sample), from entry, from centre
   const startE = (() => { const b = plan.entry; const s = Math.sin(b.psi), c = Math.cos(b.psi); const d = plan.R + K.vest - 1.4; return [-s * d, -c * d]; })();
-  const pts = [[0, 0], startE, ...st.map(s => [s.x, s.z])];
+  const mid = walkable(plan, 0, 0) ? [0, 0] : nearestWalk(plan, 0, 0).slice(0, 2);
+  const pts = [mid, startE, ...st.map(s => [s.x, s.z])];
   let nr = 0, fail = 0, maxLen = 0, tt = 0, maxT = 0;
   for (let i = 0; i < pts.length; i++) for (let j = 0; j < pts.length; j++) {
     if (i === j) continue;

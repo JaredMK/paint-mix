@@ -96,12 +96,12 @@ function thumb(it) {
   return c;
 }
 
-const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {});
+const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '');
 
 function build(o) {
   // built again while it is on show (the player moved something): stay in the same place in the same room
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
-  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco });
+  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre });
   H.gen++;
   const A = makeAtlas(plan, H.world.maxTex), tex = imageTexture(A.cv, 1);
   H.atlasLong = A.long;

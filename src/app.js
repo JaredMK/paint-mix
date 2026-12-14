@@ -17,7 +17,8 @@ import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
-import { CUR, WALL_PAINTS, curFields, curateHtml, hangHtml, spotOf, swapIn, wingOrder } from './curate.js';
+import { CUR, WALL_PAINTS, curFields, curateHtml, hangHtml, pieceAt, spotOf, swapIn, wingOrder } from './curate.js';
+import { FINISHES, FLOORS, SLOT_NAME, SLOTS, WALL_COST, dayKey, delivery, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, slotKind, spareCount } from './decor.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -142,9 +143,18 @@ function ptMend(pt) {
 // The hall (src/hall.js): at (when the visitors' drops were last collected: what has come in since is owed), wing (the
 // exhibit's room last looked at), n and got (the notes collected and their drops, for the hidden stats).
 // v3: visits to the 3D hall (its hint shows on the first few). The museum as the player arranged it (src/curate.js):
-// wings (rooms in spot order), order (each room's paintings), deco (wall, bench, plant), hung (paintings hung once).
-const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {} });
+// wings (rooms in spot order), order (each room's paintings), deco (each room's wall, finish, floor, rug and pieces:
+// src/decor.js), hung (paintings hung once), own (pieces and styles bought), centre (the great hall's centrepiece).
+const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '' });
 const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall(), hallGift: false, tunes: { main: DEFAULT_SONG } });
+// A save from before the pieces: its benches and plants become pieces the player owns, the wall paint in use is theirs.
+function decoMend(H) {
+  for (const room of Object.keys(H.deco)) {
+    const dc = normDeco(H.deco[room]); H.deco[room] = dc;
+    for (const s of SLOTS) if (dc.at[s]) H.own[dc.at[s]] = (H.own[dc.at[s]] | 0) + 1;
+    if (dc.wall) H.own['wall:' + dc.wall] = 1;
+  }
+}
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(saveKey(KEY)));
@@ -171,6 +181,7 @@ function load() {
       // A round left open keeps its recipe; its colour is mixed afresh, never trusted from the save (the mixing changed).
       for (const r of [out.round, out.warm && out.warm.round]) if (r && r.target && r.target.m && typeof r.target.m === 'object') r.target.c = paintMix(r.target.m);
       out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
+      if (!out.hall.dv) { decoMend(out.hall); out.hall.dv = 2; }
       out.econ = loadEcon(s.econ, Date.now());
       // Songs bought (src/music.js; The Ancient Legend is everyone's) and which plays where: main, or an exhibit's id.
       if (!out.econ.songs || typeof out.econ.songs !== 'object') out.econ.songs = {};
@@ -328,11 +339,35 @@ function buyHtml(x) {
     <p class="xinh">${x.long}</p>
     <div class="unlpic">${paintingSvg(cover, [], { cls: 'thumb', label: x.long })}</div>
     <p class="unlsay">${x.paintings.length} ${x.noun}s · ${x.who}</p>
+    ${peekRow(x)}
     <button class="big pmgo next" data-act="buyx"${can ? '' : ' disabled'}>Open · ${coins(ECON.exhibit)}</button>
     <p class="outhave">${can ? `You have ${coins(S.econ.coins)}` : `You have ${coins(S.econ.coins)} · need ${ECON.exhibit}`}</p>
     <button class="unlnot" data-act="buyno">Not now</button>
   </div></div>`;
 }
+// The first real exhibit is free: after a few starter paintings the player picks one of three (Jared's ask: how and when rooms come in).
+const FREE_PICK = ['masters', 'ukiyoe', 'space'], FREE_AFTER = 3;
+let freeLater = false;                                 // "Later" for this visit; a banner in the gallery brings it back
+const freeChoices = () => FREE_PICK.map(id => exhibitOf(id)).filter(Boolean);
+function freeDue() {
+  if (!S || S.pt.freeRoom || unlockAll() || !freeChoices().length) return false;
+  if (EXHIBITS.some(x => !x.first && S.econ.open[x.id])) return false;           // already has a room of their own
+  return PAINTINGS.filter(p => S.pt.done[p.id]).length >= FREE_AFTER;
+}
+function freeHtml() {
+  const card = x => { const cover = paintingOf(x.cover) || x.paintings[0];
+    return `<button class="frpick" data-act="freepick" data-v="${x.id}"><span class="frart">${paintingSvg(cover, cover.colors.map(c => c.c), { cls: 'thumb', label: x.long })}</span><span class="frtxt"><b>${x.name}</b><small>${x.who}</small></span></button>`; };
+  return `<div class="unl free" role="dialog" aria-label="Pick a free exhibit"><div class="unlcard">
+    <p class="xinh">Pick an exhibit</p>
+    <p class="unlsay">Your first one is free.</p>
+    <div class="frlist">${freeChoices().map(card).join('')}</div>
+    <button class="unlnot" data-act="freelater">Later</button>
+  </div></div>`;
+}
+const freeBanner = () => `<button class="frban" data-act="freeopen"><b>Pick a free exhibit</b><small>Your first room is on the house</small></button>`;
+// what a room holds, before buying: a few of its pictures as bare line drawings
+const peekRow = x => `<div class="buypeek">${x.paintings.slice(0, 4).map(p => paintingSvg(p, [], { cls: 'thumb', label: p.name })).join('')}</div>`;
+
 // The out card shows over a round waiting for its mix (none over a result, a new paint's moment or the Gallery's).
 // Two-step mixing (Settings, a test): the squirts already given their first mix (r.pre; 0 none yet), and their colour.
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
@@ -662,9 +697,9 @@ function galleryHtml() {
   const done = ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length;
   const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), shut = EXHIBITS.filter(x => !exhibitOpen(x, S.pt.done));
   const head = t => `<h3 class="galh">${t}</h3>`;
-  const body = (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
+  const body = (freeDue() && freeLater ? freeBanner() : '') + (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
-  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Gallery</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div>${walletChip()}</div><div class="galgrid scroll">${body}</div>${buy}</div>`;
+  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Gallery</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div>${walletChip()}</div><div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
 }
 
 // The hall: a wing for each open exhibit (chips under the room), or one painting up close (hallPick).
@@ -708,9 +743,31 @@ function confirmBuy(o) {
 function askClose() { ask = null; const el = app.querySelector('.unl.ask'); if (el) el.remove(); }
 const walletChips = () => app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
 const curWings = () => hallWings();
+// An exhibit's own piece is the player's once half its paintings are painted.
+const giftEarned = id => { const x = EXHIBITS.find(e => e.id === id); return !!x && x.paintings.filter(p => S.pt.done[p.id]).length >= Math.ceil(x.paintings.length / 2); };
+// What stands in a slot ('' takes it away: back to the storeroom, still the player's).
+function setSlot(room, slot, id) {
+  if (slot === 'centre') { S.hall.centre = id || ''; return; }
+  const dc = normDeco(S.hall.deco[room]);
+  if (slot === 'rug') dc.rug = id || ''; else if (id) dc.at[slot] = id; else delete dc.at[slot];
+  S.hall.deco[room] = dc;
+}
+// A piece put in place: seen to land in its slot.
+function placed(slot) {
+  touch(); paintCur(); haptic('good', 'ok');
+  const el = app.querySelector(`.cuslot[data-v="${slot}"]`);
+  if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
+}
+// A free slot of a piece's kind in a room (for a piece bought from the delivery), or null.
+function freeSlot(room, p) {
+  if (p.kind === 'centre') return S.hall.centre ? null : 'centre';
+  if (p.kind === 'rug') return normDeco(S.hall.deco[room]).rug ? null : 'rug';
+  const dc = normDeco(S.hall.deco[room]);
+  return SLOTS.find(s => slotKind(s) === p.kind && !dc.at[s]) || null;
+}
 const curHtml = () => {
   if (!cur) return '';
-  const h = curateHtml(S.hall, { x: cur.x, wings: curWings(), tab: cur.tab, sel: cur.sel, done: S.pt.done, coins, have: S.econ.coins, music: cur.tab === 'music' ? curMusicHtml(cur.x) : '' });
+  const h = curateHtml(S.hall, { x: cur.x, wings: curWings(), tab: cur.tab, sel: cur.sel, slot: cur.slot, done: S.pt.done, coins, have: S.econ.coins, day: dayKey(), earned: giftEarned, roomName: id => (EXHIBITS.find(e => e.id === id) || { name: '' }).name, music: cur.tab === 'music' ? curMusicHtml(cur.x) : '' });
   return cur.shown ? h.replace('class="unl cu"', 'class="unl cu stay"') : h;
 };
 const hangSheet = p => { const h = hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins }); return hang.shown ? h.replace('class="unl cu hang"', 'class="unl cu hang stay"') : h; };
@@ -811,7 +868,7 @@ function h3On() {
 function h3Opts() {
   return {
     exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: (S.hall.v3 || 0) <= 3,
-    order: S.hall.order, deco: S.hall.deco, focus: h3Focus, room: id => { curRoom = id; musicTune(); },
+    order: S.hall.order, deco: S.hall.deco, centre: S.hall.centre, focus: h3Focus, room: id => { curRoom = id; musicTune(); },
     leave: () => { haptic('tap'); go('gallery'); },
     paint: id => { haptic('tap'); ptOpen(id); },
     repaint: id => { haptic('tap'); ptOpen(id, true); },
@@ -1062,6 +1119,7 @@ function render(opts = {}) {
   if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
+  if (S.screen === 'exhibit' && S.pt.room === FIRST_ID && !card && !shop && !ask && freeDue() && !freeLater) app.insertAdjacentHTML('beforeend', freeHtml());
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
   if (ask) app.insertAdjacentHTML('beforeend', askHtml());
   if (cur) cur.shown = true; if (hang) hang.shown = true;
@@ -1305,11 +1363,11 @@ const ACT = {
   // the museum: arranging it (src/curate.js)
   cur: () => {
     if (S.screen !== 'hall') return; const ws = curWings(); if (!ws.length) return;
-    cur = { x: ws.find(w => w.id === curRoom) || ws.find(w => w.id === S.hall.wing) || ws[0], tab: 'art', sel: null }; haptic('tap'); render();
+    cur = { x: ws.find(w => w.id === curRoom) || ws.find(w => w.id === S.hall.wing) || ws[0], tab: 'art', sel: null, slot: null }; haptic('tap'); render();
   },
   curclose: () => { if (!cur) return; pvStop(); cur = null; askClose(); haptic('tap'); render(); },
-  curroom: el => { const x = cur && curWings().find(w => w.id === el.dataset.v); if (!x) return; cur.x = x; cur.sel = null; haptic('tap'); paintCur(); },
-  curtab: el => { if (!cur) return; pvStop(); cur.tab = el.dataset.v; cur.sel = null; haptic('tap'); paintCur(); },
+  curroom: el => { const x = cur && curWings().find(w => w.id === el.dataset.v); if (!x) return; cur.x = x; cur.sel = null; cur.slot = null; haptic('tap'); paintCur(); },
+  curtab: el => { if (!cur) return; pvStop(); cur.tab = el.dataset.v; cur.sel = null; cur.slot = null; haptic('tap'); paintCur(); },
   // moving paintings within a room: free, no asking
   curpic: el => {
     if (!cur) return; const id = el.dataset.v, filled = !el.classList.contains('wait');
@@ -1317,22 +1375,47 @@ const ACT = {
     if (cur.sel === id) { cur.sel = null; haptic('tap'); paintCur(); return; }
     const a = cur.sel; cur.sel = null; swapPlan(cur.x, a, id);
   },
-  curwall: el => {
-    if (!cur) return; const c = el.dataset.v, x = cur.x, dc = S.hall.deco[x.id] || {};
-    if ((dc.wall || '') === c) return;
-    const put = () => { S.hall.deco[x.id] = { ...(S.hall.deco[x.id] || {}), wall: c || undefined }; touch(); paintCur(); };
-    if (!c) { haptic('tap'); put(); return; }                             // back to as built: free
-    const name = (WALL_PAINTS.find(w => w[0] === c) || [, 'new'])[1];
-    confirmBuy({ title: `Paint the walls ${name}?`, sub: `${x.name}, all its walls.`, cost: CUR.wall, swatch: c, run: () => { if (pay(CUR.wall)) put(); } });
+  curslot: el => { if (!cur) return; const v = el.dataset.v; cur.slot = cur.slot === v ? null : v; haptic('tap'); paintCur(); },
+  curtake: () => { if (!cur || !cur.slot || !pieceAt(S.hall, cur.x.id, cur.slot)) return; setSlot(cur.x.id, cur.slot, ''); haptic('tap'); touch(); paintCur(); },
+  // a piece into the slot picked: one of the player's own is free; one in another room moves here; else it is bought
+  curput: el => {
+    if (!cur || !cur.slot) return; const x = cur.x, slot = cur.slot, p = pieceOf(el.dataset.v);
+    if (!p || p.kind !== slotKind(slot)) return;
+    const here = pieceAt(S.hall, x.id, slot); if (here && here.id === p.id) return;
+    if (spareCount(S.hall, p.id, giftEarned) > 0) { setSlot(x.id, slot, p.id); placed(slot); return; }
+    const cost = priceOf(p.id, dayKey());
+    if (cost != null) {
+      confirmBuy({ title: `${p.name}?`, sub: `For ${x.name}. Yours to move any time.`, cost, run: () => {
+        if (!pay(cost)) return; S.hall.own[p.id] = (S.hall.own[p.id] | 0) + 1; setSlot(x.id, slot, p.id); placed(slot);
+      } });
+      return;
+    }
+    if (ownCount(S.hall, p.id, giftEarned) > 0) {                        // a gift or a rare piece standing elsewhere: it moves here
+      const at = placedAll(S.hall).find(a => a[0] === p.id); if (at) setSlot(at[1], at[2], '');
+      setSlot(x.id, slot, p.id); placed(slot);
+    }
   },
-  curfurn: el => {
-    if (!cur) return; const k = el.dataset.k, up = +el.dataset.v > 0, x = cur.x;
-    if (k !== 'bench' && k !== 'plant') return;
-    const max = k === 'bench' ? CUR.benchMax : CUR.plantMax, n = (S.hall.deco[x.id] || {})[k] | 0;
-    const put = d => { const dc = { ...(S.hall.deco[x.id] || {}) }; dc[k] = Math.max(0, Math.min(max, (dc[k] | 0) + d)); S.hall.deco[x.id] = dc; touch(); paintCur(); };
-    if (!up) { if (!n) return; haptic('tap'); put(-1); return; }
-    if (n >= max) return;
-    confirmBuy({ title: k === 'bench' ? 'Add a bench?' : 'Add a plant?', sub: `In ${x.name}.`, cost: CUR[k], run: () => { if (pay(CUR[k])) put(1); } });
+  curdeliv: el => {
+    if (!cur) return; const x = cur.x, p = pieceOf(el.dataset.v), d = p && delivery(dayKey()).find(q => q.id === p.id); if (!d) return;
+    confirmBuy({ title: `${p.name}?`, sub: p.rare ? 'Only in today\'s delivery.' : 'A quarter off, today only.', cost: d.cost, run: () => {
+      if (!pay(d.cost)) return; S.hall.own[p.id] = (S.hall.own[p.id] | 0) + 1;
+      const slot = freeSlot(x.id, p);
+      if (slot) { cur.slot = slot; setSlot(x.id, slot, p.id); placed(slot); toast(`In ${x.name}`); }
+      else { touch(); paintCur(); haptic('good', 'ok'); toast('Saved for later: tap a spot to place it'); }
+    } });
+  },
+  // walls, finish, floor: each bought once, then free in every room
+  curstyle: el => {
+    if (!cur) return; const x = cur.x, k = el.dataset.k, v = el.dataset.v || '';
+    if (!['wall', 'fin', 'floor'].includes(k)) return;
+    const dc = normDeco(S.hall.deco[x.id]); if (dc[k] === v) return;
+    const apply = () => { const d = normDeco(S.hall.deco[x.id]); d[k] = v; S.hall.deco[x.id] = d; touch(); paintCur(); haptic('good', 'ok'); };
+    const key = `${k}:${v}`, row = k === 'wall' ? WALL_PAINTS.find(w => w[0] === v) : (k === 'fin' ? FINISHES : FLOORS).find(f => f[0] === v);
+    if (!row) return;
+    const cost = !v ? 0 : k === 'wall' ? WALL_COST : row[2];
+    if (!cost || ownsStyle(S.hall, key)) { apply(); return; }
+    const title = k === 'wall' ? `Paint the walls ${row[1]}?` : k === 'fin' ? `${row[1]} walls?` : `${row[1]} floor?`;
+    confirmBuy({ title, sub: 'Yours to use in any room.', cost, swatch: k === 'wall' ? v : undefined, run: () => { if (!pay(cost)) return; S.hall.own[key] = 1; apply(); } });
   },
   curspot: el => {
     if (!cur) return; const ids = curWings().map(w => w.id), x = cur.x, i = ids.indexOf(x.id), j = +el.dataset.v;
@@ -1366,6 +1449,12 @@ const ACT = {
     if (!exhibitOpen(x, S.pt.done)) { buyX = x.id; haptic('tap'); render(); return; }
     S.pt.room = x.id; haptic('tap'); go('exhibit');
   },
+  freepick: el => {
+    const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || !FREE_PICK.includes(x.id)) return;
+    S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id; touch(); haptic('perfect'); go('exhibit');
+  },
+  freelater: () => { freeLater = true; haptic('tap'); render(); },
+  freeopen: () => { freeLater = false; haptic('tap'); render(); },
   exinfo: () => { if (S.screen !== 'exhibit') return; card = true; haptic('tap'); render(); },
   exgo: () => {
     const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return;
