@@ -11,10 +11,10 @@ import { OM_NIGHTWATCH } from './real-om-nightwatch.js';
 
 export const OLDMASTERS = {
   id: 'oldmasters', name: "Old Masters", long: "The Old Masters", when: '1512 to 1662', who: "Michelangelo to Vermeer", noun: 'painting',
-  cover: 'om-adam', keys: ["V", "L", "o", "R", "k", "w"], after: null,
+  cover: 'om-adam', keys: ["V", "Y", "o", "R", "k", "w"], after: null,
   card: {
-    say: "Before paint came in tubes. Blue ground from lapis, yellow from lead and tin, red from cinnabar. New on the shelf: <b>ultramarine</b>, <b>lead-tin yellow</b> and real <b>vermilion</b>.",
-    pots: {"V": "Ultramarine", "L": "Lead-tin yellow", "o": "Ochre", "R": "Vermilion", "k": "Bone black", "w": "Lead white"},
+    say: "Before paint came in tubes. Blue ground from lapis, green from malachite, red from cinnabar. New on the shelf: <b>ultramarine</b>, <b>malachite</b> and real <b>vermilion</b>.",
+    pots: {"V": "Ultramarine", "Y": "Malachite", "o": "Ochre", "R": "Vermilion", "k": "Bone black", "w": "Lead white"},
     foot: "Ultramarine cost more than gold. Use it well.",
   },
   // Fewest colours first.

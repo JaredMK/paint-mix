@@ -1,7 +1,7 @@
 // Paint Mix: the Impressionists room. Eight paintings from the 1870s to 1906, each the painting itself: the Art Institute
 // of Chicago's photograph (released as public domain, CC0) split into the colours to mix by tools/segment.py and
 // tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js). Each keeps its own shape: none is cropped
-// (the Grande Jatte loses only its painted border). Seven pots of their own: no black, no ochre (src/mix.js).
+// (the Grande Jatte loses only its painted border). Seven pots of their own: no black, no ochre; midnight blue is the dark (src/mix.js).
 import { IM_WHEAT } from './real-im-wheat.js';
 import { IM_LILIES } from './real-im-lilies.js';
 import { IM_PARIS } from './real-im-paris.js';
@@ -13,10 +13,10 @@ import { IM_DANCE } from './real-im-dance.js';
 
 export const IMPRESS = {
   id: 'impress', name: 'Impressionists', long: 'The Impressionists', when: '1872 to 1906', who: 'Monet, Degas, Renoir and others', noun: 'painting',
-  cover: 'im-lilies', keys: ['w', 'H', 'R', 'M', 'V', 'E', 'Z'], after: null,
+  cover: 'im-lilies', keys: ['w', 'H', 'R', 'N', 'V', 'E', 'Z'], after: null,
   card: {
-    say: 'They painted outdoors, fast, and threw out black and brown. Shadows are blue and violet here. New on the shelf: <b>chrome yellow</b>, <b>cerulean</b> and <b>viridian</b>.',
-    pots: { w: 'Lead white', H: 'Chrome yellow', R: 'Vermilion', M: 'Carmine', V: 'Ultramarine', E: 'Cerulean', Z: 'Viridian' },
+    say: 'They painted outdoors, fast, and threw out black and brown. Shadows are deep blue here. New on the shelf: <b>chrome yellow</b>, <b>cerulean</b> and <b>viridian</b>.',
+    pots: { w: 'Lead white', H: 'Chrome yellow', R: 'Vermilion', N: 'Midnight blue', V: 'Ultramarine', E: 'Cerulean', Z: 'Viridian' },
     foot: 'Their greys are never just black and white.',
   },
   // Fewest colours first.

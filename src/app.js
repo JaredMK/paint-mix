@@ -72,6 +72,10 @@ const PT_REAL = [
   // Silver Screen's black) and got one they cannot. Their paintings' colours were chosen again: the same rule.
   { key: 'shelf3', ids: ['ms-wanderer', 'ms-whistler', 'ms-starry', 'ms-scream', 'ms-pearl', 'ms-mona', 'ms-arnolfini', 'ms-poker', 'ms-temeraire', 'vg-sunflowers', 'vg-roses', 'vg-irises', 'vg-straw', 'vg-plane', 'vg-cypress', 'vg-cafe', 'vg-poplars', 'kl-mada', 'kl-knight', 'kl-adele', 'kl-poppy', 'kl-fritza', 'kl-kiss', 'kl-sunflowers', 'kl-kammer', 'nt-capers', 'nt-poppy', 'nt-rose', 'nt-warbler', 'nt-falcons', 'nt-lily', 'nt-flamingo', 'nt-anemones', 'sv-jekyll', 'sv-thief', 'sv-phantom', 'sv-sheik', 'sv-lostworld', 'sv-parade', 'sv-pirate', 'sv-hunchback'],
     rooms: ['masters', 'vangogh', 'klimt', 'nature', 'silver'] },
+  // shelf4 (Dec 2026): two rooms each swapped a paint their paintings barely needed for one they use (Old Masters'
+  // lead-tin yellow for malachite, the Impressionists' carmine for midnight blue). The same rule.
+  { key: 'shelf4', ids: ['im-wheat', 'im-lilies', 'im-paris', 'im-sunrise', 'im-jatte', 'im-bedroom', 'im-dance', 'im-sisters', 'om-aristotle', 'om-nightwatch', 'om-toledo', 'om-harvest', 'om-milkmaid', 'om-adam', 'om-babel', 'om-pitcher'],
+    rooms: ['oldmasters', 'impress'] },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {
