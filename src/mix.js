@@ -65,7 +65,7 @@ export const PM_PAINT = {
   F: { name: 'Cadmium red', c: [222, 16, 40], s: 6.8 },
   G: { name: 'Cadmium yellow', c: [255, 206, 0], s: 16 },
   B: { name: 'Cobalt blue', c: [0, 72, 176], s: 5.3 },
-  N: { name: 'Midnight blue', c: [12, 16, 44], s: 5.2 },     // the 1920s film poster's deep night-blue ink; Van Gogh's dark too
+  N: { name: 'Midnight blue', c: [12, 16, 44], s: 5.2 },     // the 1920s film poster's deep night-blue ink; Van Gogh's and the Impressionists' dark too
   // Ancient Egypt: the painters' own shelf. Egyptian blue, the first man-made pigment (copper, sand and lime fired
   // together), malachite ground from copper ore, and red ochre, the iron earth of men's skin and of the borders.
   I: { name: 'Egyptian blue', c: [20, 140, 200], s: 11 },
