@@ -639,7 +639,7 @@ function mixerParts(r, anim, o = {}) {
     const live = anim || res.fx, t0 = anim ? T.say : -LAND_MS;
     if (live && res.exact) burst += `<div class="burst ace" style="--t:${t0}ms"><i class="bray"></i><div class="bdrops">${Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36 + 8}deg;--d:${(i % 5) * 40}ms;background:${rgb(res.c)}"></b>`).join('')}</div><span>${band.word}<small>100%</small></span></div>`;
     else if (live && res.band === 0) burst += `<div class="burst" style="--t:${t0}ms"><span>${band.word}</span></div>`;
-  } else if (preOf(r) && r.seq.length === preOf(r)) line = `<p class="pmline note">${r.seq.length < r.cap ? 'Add more, or finish the mix' : 'Bowl full: finish the mix'}</p>`;
+  } else if (preOf(r) && r.seq.length === preOf(r)) line = `<p class="pmline note">${r.seq.length < r.cap ? 'Add more, then Mix and Finish' : 'Bowl full: Mix and Finish'}</p>`;
   else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
   const pk = res ? null : mixerPeek(r, seqOf(r.target.m, o.order), counts(r.seq));   // debug mode: the recipe, the match so far
   if (pk) { recipe = pk.recipe || recipe; line = pk.line || line; }
@@ -655,7 +655,7 @@ function mixerParts(r, anim, o = {}) {
   const handAt = o.first && !r.seq.length && !res ? Math.max(0, keys.findIndex(k => r.target.m[k])) : -1;
   const cue = res || !can ? '' : !r.seq.length ? (o.first ? ' cue first' : ' cue') : '';
   const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}${cue}${dealt ? ' deal' : ''}">${keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt)).join('')}${o.ghost || ''}</div>`;
-  const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre ? 'Finish' : 'Try mix';
+  const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre ? 'Mix and Finish' : 'Try mix';
   const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && r.seq.length > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && r.seq.length > pre ? '' : ' disabled'}>Clear</button>${go}</div>`;
   const vars = T ? `--tm:${T.mixAt}ms;--tw:${PMT.swirl}ms;--tc:${T.col}ms;--tl:${PMT.slide}ms;--ts:${T.side}ms` : '';
@@ -1344,6 +1344,8 @@ function autoKick() {
 function tryMix() {
   const r = round();
   if (!twoOn() || !r || r.res || !r.seq.length || preOf(r)) return false;
+  // a first mix that is already perfect is the real mix: scored 100% at once, no second press (Jared, 2026-12-14)
+  if (paintScore(paintMix(counts(r.seq)), r.target.c).pct >= EXACT.at) return false;
   if (S.screen === 'paint' && peek) peek = false;
   r.pre = r.seq.length; touch(); save();
   const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
