@@ -12,7 +12,7 @@
 // The app's side is small (src/app.js): the save's key comes from saveKey(), anything locked asks unlockAll(), the
 // mixer asks mixerPeek() and has the `dbgfill` action, and initDebug() is handed the state and the rooms of paintings.
 // Everything else, the panel's look included, lives in this file.
-import { BANDS, PM_PAINT, paintMatch, paintMix } from './mix.js';
+import { BANDS, PM_PAINT, SPECTRAL, paintMatch, paintMix, paintMixClassic, paintMixSpectral } from './mix.js';
 import { LEVELS, levelAt, needAt, paintsAt, unlockAt } from './endless.js';
 
 const PREFS = 'paintmix.debug';                    // the switches below
@@ -23,7 +23,8 @@ const ARM_MS = 4000;                               // how long a two-tap button 
 // on: debug mode (the app plays on the test copy). recipe: the recipe shows while mixing. live: the bowl's match shows
 // as it fills. all: every painting and exhibit is open. auto: every mix is made by itself (the bowl filled with the
 // recipe, then Mix pressed), so the game plays on while it is watched. The last four only count while debug mode is on.
-export const DBG = { on: false, recipe: true, live: false, all: false, auto: false };
+// spectral: mix with spectral.js instead of the game's own mixing (src/mix.js SPECTRAL; read as the page loads).
+export const DBG = { on: false, recipe: true, live: false, all: false, auto: false, spectral: false };
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 try { const p = JSON.parse(get(PREFS)); if (p && typeof p === 'object') for (const k of Object.keys(DBG)) if (typeof p[k] === 'boolean') DBG[k] = p[k]; } catch (e) { /* the defaults */ }
@@ -94,10 +95,17 @@ html.dbg #app { padding-top: calc(var(--sat) + 30px); }
 .dbglv button.at { background: var(--ink); color: #fff; }
 .dbglv button u { position: absolute; left: 50%; bottom: 3px; width: 9px; height: 9px; margin-left: -4.5px; border: 1.5px solid var(--ink); border-radius: 50%; }
 .dbglv button.at u { border-color: #fff; }
+.dbgmx { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0; }
+.dbgmx span { display: flex; align-items: center; gap: 3px; font-size: 13px; }
+.dbgmx i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.dbgmx i + i:last-child { margin-left: -6px; }
 .dbgrow { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 7px; }
 .dbgrow .dbga { justify-content: center; text-align: center; padding: 6px 4px; }
 `;
 
+// A few mixes to compare the two models by (each: today's mixing, then spectral.js).
+const MIXES = [{ r: 1, y: 1 }, { y: 1, b: 1 }, { r: 1, b: 1 }, { c: 1, r: 1 }, { r: 1, y: 1, b: 1 }, { F: 1, G: 1 }, { b: 1, w: 2 }, { k: 1, w: 1 }];
+const sq = c => `<i style="background:rgb(${c.join(',')})"></i>`;
 function html() {
   const s = S(), bak = backupAt();
   const sw = (k, label, cls = '') => `<button class="dbgsw${DBG[k] ? ' on' : ''} ${cls}" data-dbg="sw" data-v="${k}" role="switch" aria-checked="${DBG[k]}"><span>${label}</span><i>${DBG[k] ? 'On' : 'Off'}</i></button>`;
@@ -119,6 +127,10 @@ function html() {
       ${sw('auto', 'Auto-mix: fill the bowl and mix by itself')}
       ${sw('recipe', 'Show the recipe (tap it to fill the bowl)')}
       ${sw('live', 'Show the bowl’s match as it fills')}
+      <h4>Mixing</h4>
+      ${sw('spectral', 'Mix with spectral.js (test)')}
+      <div class="dbgmx">${MIXES.map(m => `<span>${Object.keys(m).map(k => sq(PM_PAINT[k].c)).join('+')}=${sq(paintMixClassic(m))}${sq(paintMixSpectral(m))}</span>`).join('')}</div>
+      <p>Each pair: today's mix, then spectral.js. Paintings keep the same colours to mix; their targets follow the switch.</p>
       <h4>Gallery</h4>
       ${api.locks ? sw('all', 'Unlock every painting and exhibit') : ''}
       ${p && !(r && r.cols.length >= p.colors.length - 1 && !r.res) ? act('last', `Skip ${esc(p.name)} to its last colour`) : ''}
@@ -134,7 +146,7 @@ function html() {
 function draw() {
   document.documentElement.classList.toggle('dbg', DBG.on);
   strip.hidden = !DBG.on;
-  strip.firstChild.textContent = DBG.auto ? 'Debug · auto-mix' : 'Debug · test copy';
+  strip.firstChild.textContent = (DBG.auto ? 'Debug · auto-mix' : 'Debug · test copy') + (SPECTRAL ? ' · spectral' : '');
   root.hidden = !open;
   const was = root.querySelector('.dbgb'), top = was ? was.scrollTop : 0;
   root.innerHTML = open ? html() : '';
@@ -190,7 +202,7 @@ function turn(on) {
 }
 const DO = {
   close,
-  sw: v => { if (v === 'on') turn(!DBG.on); else if (v in DBG) { DBG[v] = !DBG[v]; keep(); if (v === 'auto' && DBG.auto) open = false; api.render(); } },
+  sw: v => { if (v === 'on') turn(!DBG.on); else if (v === 'spectral') { DBG.spectral = !DBG.spectral; keep(); api.save(); try { location.reload(); } catch (e) { /* carry on */ } } else if (v in DBG) { DBG[v] = !DBG[v]; keep(); if (v === 'auto' && DBG.auto) open = false; api.render(); } },
   lv: v => toLevel(+v),
   lvup: () => toLevel(levelAt(S().xp).lv + 1),
   lvdown: () => toLevel(levelAt(S().xp).lv - 1),
