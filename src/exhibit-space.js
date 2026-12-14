@@ -11,10 +11,10 @@ import { SP_MARBLE } from './real-sp-marble.js';
 
 export const SPACE = {
   id: 'space', name: "Space", long: "Space photographs", when: '1968 to 2015', who: "NASA", noun: 'photograph',
-  cover: 'sp-pillars', keys: ["k", "w", "b", "Q", "S", "U"], after: null,
+  cover: 'sp-pillars', keys: ["k", "w", "Q", "S", "U", "C"], after: null,
   card: {
     say: "Photos from space. In Hubble pictures each glowing gas gets its own colour. New on the shelf: <b>oxygen teal</b>, <b>sulphur red</b> and <b>star gold</b>.",
-    pots: {"k": "Black", "w": "White", "b": "Blue", "Q": "Oxygen teal", "S": "Sulphur red", "U": "Star gold"},
+    pots: {"k": "Black", "w": "White", "Q": "Oxygen teal", "S": "Sulphur red", "U": "Star gold", "C": "Cobalt violet"},
     foot: "Space is never quite black.",
   },
   // Fewest colours first.

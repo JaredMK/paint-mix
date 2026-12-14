@@ -2,7 +2,7 @@
 // public-domain photograph of it) split into the colours to mix by tools/segment.py and tools/export.py, as the woodblock
 // prints are (src/exhibit-woodblock.js). Only work that is public domain worldwide: painters who died before 1955,
 // pictures published before 1931. Seven pots, the modern primaries of the time: cadmium red, cadmium yellow, cobalt blue,
-// cobalt violet, viridian, black and white (src/mix.js).
+// cobalt violet, burnt sienna, black and white (src/mix.js).
 import { AB_SQUARE } from './real-ab-square.js';
 import { AB_MONDRIAN } from './real-ab-mondrian.js';
 import { AB_AIRPLANE } from './real-ab-airplane.js';
@@ -14,10 +14,10 @@ import { AB_COMP7 } from './real-ab-comp7.js';
 
 export const ABSTRACT = {
   id: 'abstract', name: 'Abstract Art', long: 'Abstract Art', when: '1913 to 1930', who: 'Kandinsky, Mondrian, Malevich', noun: 'painting',
-  cover: 'ab-mondrian', keys: ['F', 'G', 'B', 'C', 'Z', 'k', 'w'], after: null,
+  cover: 'ab-mondrian', keys: ['F', 'G', 'B', 'C', 'T', 'k', 'w'], after: null,
   card: {
     say: 'No people, no places. Just shape and colour. New on the shelf: <b>cadmium red</b>, <b>cadmium yellow</b> and <b>cobalt blue</b>.',
-    pots: { F: 'Cadmium red', G: 'Cadmium yellow', B: 'Cobalt blue', C: 'Cobalt violet', Z: 'Viridian', k: 'Black', w: 'White' },
+    pots: { F: 'Cadmium red', G: 'Cadmium yellow', B: 'Cobalt blue', C: 'Cobalt violet', T: 'Burnt sienna', k: 'Black', w: 'White' },
     foot: 'Flat, bright and straight from the tube.',
   },
   // Fewest colours first.
