@@ -378,6 +378,9 @@ const peekRow = x => `<div class="buypeek">${x.paintings.slice(0, 4).map(p => pa
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
 const preColour = r => paintMix(counts(r.seq.slice(0, preOf(r))));
 const twoOn = () => !!prefs.two;
+// Two-step mixing: a 100% without using the try mix earns ONE_GO extra level points (Jared, 2026-12-14: an extra notch).
+const ONE_GO = 2;
+const oneGo = (r, exact) => (twoOn() && exact && !preOf(r) ? ONE_GO : 0);
 const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 
 // The table: the target on a paint chip at the left, the bowl at the right with a measure mark for every squirt it holds.
@@ -1259,7 +1262,7 @@ function mix() {
   if (!canMix(S.econ, Date.now())) { render(); return; }
   const s = session(), m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), lvBefore = level();
   const before = { xp: S.xp, streak: S.streak, best: S.best, b: S.econ.b };
-  const good = sc.pct >= GOOD, exact = sc.pct >= EXACT.at, pts = exact ? EXACT.pts : sc.pts;
+  const good = sc.pct >= GOOD, exact = sc.pct >= EXACT.at, pts = (exact ? EXACT.pts : sc.pts) + oneGo(r, exact);
   S.rounds++; S.points += pts; S.xp += pts; if (sc.band === 0) S.perfect++; if (exact) S.exact = (S.exact || 0) + 1;
   if (good) { S.good++; S.streak++; } else S.streak = 0;
   S.best = Math.max(S.best, S.streak);
@@ -1326,7 +1329,7 @@ function ptMix() {
   // A painting's mix also counts toward the level (Jared, 2026-12-09), the points an Endless mix would earn for the same
   // match (100% = 5). The streak stays Endless's own. A level reached here gives its drops at once; a paint it unlocks
   // waits for its moment in Practice (the first one reached, if two are).
-  const xp = sc.pct >= EXACT.at ? EXACT.pts : sc.pts, lvBefore = level();
+  const xp = (sc.pct >= EXACT.at ? EXACT.pts : sc.pts) + oneGo(r, sc.pct >= EXACT.at), lvBefore = level();
   S.xp += xp; r.xp = (r.xp || 0) + xp;
   const lvUp = level() > lvBefore ? level() : 0, lvCoins = lvUp ? earn(S.econ, ECON.level * (level() - lvBefore), 'level') : 0;
   if (lvUp && !S.unlock) S.unlock = unlockAt(lvUp, S.own);
@@ -1419,6 +1422,7 @@ function autoKick() {
 function tryMix() {
   const r = round();
   if (!twoOn() || !r || r.res || !r.seq.length || preOf(r)) return false;
+  if (r.seq.length >= r.cap) return false;           // a full bowl: nothing could be added, so it is the real mix at once (Jared, 2026-12-14)
   // a first mix that is already perfect is the real mix: scored 100% at once, no second press (Jared, 2026-12-14)
   if (paintScore(paintMix(counts(r.seq)), r.target.c).pct >= EXACT.at) return false;
   if (S.screen === 'paint' && peek) peek = false;
