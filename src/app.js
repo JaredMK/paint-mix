@@ -17,6 +17,7 @@ import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
+import { closeViewer, openViewer, viewerOpen } from './viewer.js';
 import { CUR, WALL_PAINTS, curFields, curateHtml, hangHtml, pieceAt, spotOf, swapIn, wingOrder } from './curate.js';
 import { FINISHES, FLOORS, SLOT_NAME, SLOTS, WALL_COST, dayKey, delivery, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, slotKind, spareCount } from './decor.js';
 
@@ -220,7 +221,7 @@ function session() {
 }
 function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
-function go(screen) { session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
+function go(screen) { if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
@@ -839,6 +840,13 @@ function dragEnd(e, drop) {
 let dragClick = 0;                                                         // the click that ends a drag does nothing
 app.addEventListener('pointerup', e => dragEnd(e, true));
 app.addEventListener('pointercancel', e => dragEnd(e, false));
+// A painting full screen (src/viewer.js). cols: the player's colours, or null for the original.
+const ZBADGE = '<span class="zbadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5M10.5 8v5"/></svg></span>';
+function viewPainting(p, cols) {
+  const who = p.by ? `${p.by}${p.year ? `, ${String(p.year).replace(/^c\.\s*/, '')}` : ''}` : '';
+  const sub = cols ? `Painted by you${who ? ` · inspired by ${who}` : ''}` : who ? `The original · ${who}` : 'The original';
+  openViewer(p, cols || p.colors.map(c => c.c), { title: p.name, sub });
+}
 // A finished painting's share card, made ready before the tap (the share sheet needs the tap itself).
 function hallShare(p, d) {
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
@@ -872,6 +880,7 @@ function h3Opts() {
     leave: () => { haptic('tap'); go('gallery'); },
     paint: id => { haptic('tap'); ptOpen(id); },
     repaint: id => { haptic('tap'); ptOpen(id, true); },
+    view: id => { const p = paintingOf(id), d = p && S.pt.done[id]; if (!d || S.screen !== 'hall') return; haptic('tap'); viewPainting(p, d.cols); },
     quick: id => { const p = id && paintingOf(id), d = p && S.pt.done[id]; hallPick = d ? id : null; if (d) hallShare(p, d); },
     share: async id => {
       if (S.screen !== 'hall' || hallPick !== id) return; haptic('tap');
@@ -982,7 +991,7 @@ function doneHtml(anim) {
   // Just finished (and hangable): hanging it is required, so Hang it is the only way on, with Share beside it (Jared).
   const must = !!(L && best && exhibitOf(p.ex));
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}${must ? ' must' : ''}"><div class="top">${must ? '<span class="back nob"></span>' : backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${must ? '' : SHARE_BTN}</div></div>
-    <div class="dpair"><figure class="frame ${FRAMES[st]}">${yours}<figcaption>Yours</figcaption></figure><figure class="frame plain">${orig}<figcaption>Original</figcaption></figure></div>
+    <div class="dpair"><figure class="frame ${FRAMES[st]} zoomable" data-act="view" data-v="yours" role="button" aria-label="See yours full screen">${yours}${ZBADGE}<figcaption>Yours</figcaption></figure><figure class="frame plain zoomable" data-act="view" data-v="orig" role="button" aria-label="See the original full screen">${orig}${ZBADGE}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
     ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id ? hangSheet(p) : !must && S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
 }
@@ -1441,6 +1450,12 @@ const ACT = {
   hallwing: el => { if (S.screen !== 'hall' || !hallWings().some(x => x.id === el.dataset.v)) return; S.hall.wing = el.dataset.v; haptic('tap'); touch(); render(); },
   hallpick: el => { if (S.screen !== 'hall' || !S.pt.done[el.dataset.v]) return; hallPick = el.dataset.v; haptic('tap'); render(); },
   hallback: () => { hallPick = null; haptic('tap'); render(); },
+  // a finished painting full screen, to zoom into: yours (from the finished screen or the hall) or the original
+  view: el => {
+    const p = paintingOf(el.dataset.id || (S.screen === 'hall' ? hallPick : S.pt.open)), d = p && S.pt.done[p.id];
+    if (!p || (!d && el.dataset.v !== 'orig')) return;
+    haptic('tap'); viewPainting(p, el.dataset.v === 'orig' ? null : d.cols);
+  },
   hallagain: () => { const id = hallPick; if (S.screen !== 'hall' || !paintingOf(id)) return; ptOpen(id, true); },
   hallcollect: () => { if (!hallNote) return; const n = earn(S.econ, hallNote.drops, 'hall'); S.hall.at = Date.now(); S.hall.n++; S.hall.got += n; hallNote = null; touch(); haptic('perfect', 'coin'); render(); },
   ptgo: () => ptGift(),

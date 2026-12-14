@@ -34,7 +34,8 @@ const IC = {
   sndOff: ['M4 9.5v5h3.2l4.8 4v-13l-4.8 4H4z', 'M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.8'],
   stepBack: ['M12 5v14M6 13l6 6 6-6'],
   turn: ['M7 19.5v-9a5 5 0 0110 0V17', 'M13.2 13.4L17 17.2l3.8-3.8'],
-  arch: ['M6.5 20V11a5.5 5.5 0 0111 0v9']
+  arch: ['M6.5 20V11a5.5 5.5 0 0111 0v9'],
+  zoom: ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L21 21M8 10.5h5M10.5 8v5']
 };
 function icon(name, cls) {
   const s = svg('svg', { viewBox: '0 0 24 24', class: 'ic' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' });
@@ -231,9 +232,11 @@ export class UI {
         tiers.append(el('span', 'tier' + (it.stars === i + 1 ? ' on' : ''), dot, name + ' ' + score + '%'));
       });
       const again = button('btn', '', 'Repaint'), share = button('btn gold', '', 'Share');
+      const look = button('btn look', 'See it full screen', icon('zoom'), el('span', '', 'Look closer'));
+      look.addEventListener('click', e => { e.stopPropagation(); if (this.app.view) this.app.view(it.src); });
       again.addEventListener('click', e => { e.stopPropagation(); this.app.repaint(it.src); });
       share.addEventListener('click', e => { e.stopPropagation(); this.app.share(it.src); });   // in the tap itself: the share sheet needs it
-      b.append(tiers, el('div', 'row', again, share));
+      b.append(tiers, look, el('div', 'row', again, share));
     } else {
       const paint = button('btn gold', '', 'Paint it');
       paint.addEventListener('click', e => { e.stopPropagation(); this.app.paint(it.src); });

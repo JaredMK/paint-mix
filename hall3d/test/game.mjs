@@ -113,7 +113,17 @@ async function run(gl) {
   await page.screenshot({ path: out + `3-card-${W}.png` });
   const name = await page.textContent('.h3-quick h2');
   check(!!name, 'a picture\'s card: ' + name);
-  const hasRepaint = await page.$('.h3-quick .h3-btn:not(.h3-gold)');
+  // Look closer: the painting full screen over the hall; Escape puts it away and the card stays
+  await page.click('.h3-quick .h3-look');
+  await page.waitForSelector('.pv.on');
+  await page.waitForTimeout(500);
+  check(await page.evaluate(() => !!document.querySelector('.pv .pvsvg') && document.querySelector('.pvcap b').textContent.length > 0), 'Look closer opens the painting full screen');
+  await page.mouse.move(W / 2, H / 2); await page.mouse.wheel(0, -600); await page.waitForTimeout(400);
+  check(await page.evaluate(() => document.querySelector('.pv').classList.contains('zoomed')), 'it zooms in');
+  await page.screenshot({ path: out + `3b-look-${W}.png` });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  check(await page.evaluate(() => !document.querySelector('.pv') && document.querySelector('.h3-quick').classList.contains('h3-on')), 'Escape closes it, the card stays');
+  const hasRepaint = await page.$('.h3-quick .h3-row .h3-btn:not(.h3-gold)');
   if (hasRepaint) {
     await hasRepaint.click();
     await page.waitForTimeout(500);

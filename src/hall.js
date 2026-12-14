@@ -105,10 +105,11 @@ export function wingHtml(x, done, H) {
 
 const fmtDate = at => { try { return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
 // One painting up close: its frame under its lamp, the card beside it, and the three frames with the one it has earned.
+const ZOOM = '<span class="zbadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5M10.5 8v5"/></svg></span>';
 export function closeHtml(p, d, x) {
   const tier = tierOf(d.avg), ar = (p.w || 200) / (p.h || 150), tall = ar < 1;
   const D = { b: tier === 'plain' ? 9 : 16, m: tall ? 10 : 0 };
-  const pic = `<span class="hfr ${tier}" style="--b:${D.b}px;--m:${D.m}px;--pw:min(${tall ? 54 : 74}vw, ${tall ? 230 : 320}px, ${(tall ? 34 : 30) * ar}vh)"><span class="hbev"><span class="hmat"><span class="hpic">${paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` })}<i></i></span></span></span></span>`;
+  const pic = `<span class="hfr ${tier} zoomable" data-act="view" data-v="yours" data-id="${p.id}" role="button" aria-label="See it full screen" style="--b:${D.b}px;--m:${D.m}px;--pw:min(${tall ? 54 : 74}vw, ${tall ? 230 : 320}px, ${(tall ? 34 : 30) * ar}vh)"><span class="hbev"><span class="hmat"><span class="hpic">${paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` })}<i></i></span></span></span>${ZOOM}</span>`;
   const sub = p.by ? `<small>Inspired by ${p.by}${p.year ? `, ${String(p.year).replace(/^c\. /, '')}` : ''}</small>` : '';
   const when = d.at ? ` · ${fmtDate(d.at)}` : '';
   const chips = TIERS.map(([k, at, name]) => `<span class="htier ${k}${k === tier ? ' on' : ''}"><i></i><b>${name}</b><small>${at}%</small></span>`).join('');
