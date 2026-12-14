@@ -225,7 +225,10 @@ export class Sheet {
 }
 
 // the board over an arch: the room's name, the game's own way (parchment, navy letters)
-export const drawPlaque = (name, edge) => (x, w, h) => {
+// a room's own lettering (the player's pick), with the game's own behind it
+const fam = f => (f ? `"${f}", ` : '') + FONT_D;
+export const drawPlaque = (name, edge, font) => (x, w, h) => {
+  const FONT_D = fam(font);
   x.fillStyle = PARCH; x.fillRect(0, 0, w, h);
   x.fillStyle = edge || INK; x.fillRect(0, h - 16, w, 16);
   x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -235,7 +238,8 @@ export const drawPlaque = (name, edge) => (x, w, h) => {
 };
 
 // the card beside a picture
-export const drawLabel = (name, line) => (x, w, h) => {
+export const drawLabel = (name, line, font) => (x, w, h) => {
+  const FONT_D = fam(font);
   x.fillStyle = '#f6eedc'; x.fillRect(0, 0, w, h);
   x.strokeStyle = 'rgba(28,42,74,0.35)'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3);
   x.fillStyle = INK; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
@@ -263,7 +267,8 @@ const wrapText = (x, text, font, size, maxW) => {
     if (s <= 20) return { s, rows: [text] };
   }
 };
-export const drawTitle = (name, lines, colour) => (x, w, h) => {
+export const drawTitle = (name, lines, colour, font) => (x, w, h) => {
+  const FONT_D = fam(font);
   const pad = 10, maxW = w - pad * 2, fontD = `400 %px ${FONT_D}`;
   x.fillStyle = colour; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
   const subs = lines.filter(Boolean);

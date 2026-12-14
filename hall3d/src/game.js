@@ -8,7 +8,8 @@
 // o: { exhibits, open: [exhibit ids, in the order opened], done: { id: { cols, avg, at } }, draw(p, d, px) -> canvas
 //      (or a promise of one), sound: bool, hint: bool, leave(), paint(id), repaint(id), share(id), quick(id or null) }
 import * as THREE from 'three';
-import { makePlan, at } from './plan.js';
+import { makePlan, at, into } from './plan.js';
+import { SLOT_NAME, slotKind } from '../../src/decor.js';
 import { World } from './build.js';
 import { Nav } from './nav.js';
 import { UI } from './ui.js';
@@ -96,13 +97,15 @@ function thumb(it) {
   return c;
 }
 
-const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '');
+const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '') + '#' + (o.decoRoom || '');
 
 function build(o) {
   // built again while it is on show (the player moved something): stay in the same place in the same room
+  const walking = !!(H.shown && H.deco && H.dv && (H.nav.walk || H.nav.tele));      // on the way to a spot: carry on to it after
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
   const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre });
   plan.fx = o.fx || null;               // the piece just put down: built apart, so it can be seen to land
+  plan.deco = o.decoRoom || null;       // the room being done up: each of its pieces built apart, to be picked up
   H.gen++;
   const A = makeAtlas(plan, H.world.maxTex), tex = imageTexture(A.cv, 1);
   H.atlasLong = A.long;
@@ -115,6 +118,22 @@ function build(o) {
   fillAtlas(A, tex);
   if (keep) { H.nav.restore(keep); H.nav.update(0); }
   land(plan);
+  if (H.deco) spotsMake();
+  if (walking) { const v = H.dv; H.dv = null; decoView(v); }
+  letters(plan);
+}
+
+// a room's own lettering: drawn again once its letters have come (the first time a font is used)
+const lettered = new Set();
+function letters(plan) {
+  if (!document.fonts || !document.fonts.load) return;
+  for (const w of plan.wings) {
+    const f = w.font; if (!f || lettered.has(f)) continue;
+    lettered.add(f);
+    const want = '400 40px "' + f + '"';
+    if (document.fonts.check(want)) continue;
+    document.fonts.load(want).then(() => { if (!H || !H.plan) return; H.sig = ''; if (H.shown) { H.o.fx = null; openHall(H.o); if (H.dv) spotsMake(); } }, () => {});
+  }
 }
 
 // ---- a piece just put down is seen to land: lowered the last hand's breadth onto its spot (a rug is rolled out) ----
@@ -122,7 +141,7 @@ const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)')
 const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 function land(plan) {
   H.fx = null;
-  const f = plan.fx, list = f && H.world.byZone.get('fx');
+  const f = plan.fx, list = f && H.world.byZone.get('fx:' + f.slot);
   if (!list || !list.length || calm()) return;
   const w = plan.wings.find(q => q.id === f.room), sp = f.slot === 'centre' ? null : w && w.spots[f.slot];
   if (f.slot !== 'centre' && !sp) return;
@@ -143,24 +162,152 @@ function landStep(now) {
   if (k >= 1) { for (const m of f.list) { m.matrix.identity(); m.updateMatrixWorld(true); } H.fx = null; }
 }
 
-// ---- decorating: the game's sheet takes the foot of the screen and the hall shows the room being done up ----
-// v: null (done), or { room, slot } (slot: one of the room's spots, 'centre' for the middle of the great hall, or none:
-// the whole room from its door). The hall's own controls are put away meanwhile; a drag still looks round.
+// ---- decorating: the game's dock takes the foot of the screen and the hall shows the room being done up ----
+// v: null (done), or { room, slot, look } (slot: one of the room's spots, 'centre' for the middle of the great hall, or
+// none; look: 'title' to face the room's name). The room is seen whole, from its door or from its far end, and the view
+// only moves when the spot picked is out of sight. The hall's own controls are put away; a drag still looks round.
 export function decoView(v) {
   if (!H || !H.plan) return;
-  const on = !!v;
+  const on = !!v, was = H.dv;
   if (on !== !!H.deco) { H.deco = on; H.root.classList.toggle('deco', on); H.ui.reset(); if (!on) H.ui.layout(); }
+  H.dv = v || null;
+  spotsMake();
   if (!on || !H.shown) return;
   const p = H.plan, nav = H.nav, go = (x, z, o) => nav.goTo(x, z, Object.assign({ brisk: true }, o));
-  if (v.slot === 'centre') { const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] }); return; }
+  const fresh = !was || was.room !== v.room || (was.slot === 'centre') !== (v.slot === 'centre') || (was.look || '') !== (v.look || '');
+  if (v.slot === 'centre') { if (fresh) { const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] }); } return; }
   const w = p.wings.find(q => q.id === v.room); if (!w) return;
-  const sp = v.slot && w.spots[v.slot], lo = w.r0 + 0.45, hi = w.r1 - 0.9, cl = d => Math.max(lo, Math.min(hi, d));
-  let lx = 0, d = lo, look = [0, 0.9, w.r0 + w.L * 0.62];
-  if (sp && v.slot === 'rug') look = [0, 0, sp[1]];
-  else if (sp && v.slot[0] === 'w') { lx = -Math.sign(sp[0]) * w.hw * 0.42; d = cl(sp[1] - 2.3); look = [sp[0], 0.55, sp[1]]; }
-  else if (sp) { const far = v.slot === 'c0' || v.slot === 'c1'; lx = -Math.sign(sp[0]) * w.hw * 0.3; d = cl(sp[1] + (far ? -3.3 : 3.3)); look = [sp[0], 0.7, sp[1]]; }
-  const q = at(w.psi, lx, 0, d), pt = at(w.psi, look[0], look[1], look[2]);
-  go(q[0], q[2], { point: pt });
+  const lo = w.r0 + 0.45, hi = w.r1 - 0.9, cl = d => Math.max(lo, Math.min(hi, d));
+  const to = (lx, d, look) => { const q = at(w.psi, lx, 0, d), pt = look.length === 3 && look.world ? look : at(w.psi, look[0], look[1], look[2]); go(q[0], q[2], { point: pt }); };
+  if (v.look === 'title') { if (fresh) { const q = at(w.psi, -w.hw * 0.45, 0, cl(w.r0 + w.title.along + 0.3)); go(q[0], q[2], { point: w.title.pos }); } return; }
+  const sp = v.slot && w.spots[v.slot];
+  if (!fresh && (!sp || inSight(at(w.psi, sp[0], 0, sp[1])))) return;
+  // stood in the room a few steps from the spot: a wall spot from across the room, a pair of corners from the middle
+  // facing their end, the rug from the door's side
+  const th = Math.tan(Math.atan(nav.tans()[0]) * 0.6);
+  let V;
+  if (!sp || v.slot === 'rug') { const c = sp ? sp[1] : w.r0 + w.L / 2; V = [0, cl(c - 4.6), [0, -0.3, c]]; }
+  else if (v.slot[0] === 'w') V = [-Math.sign(sp[0]) * w.hw * 0.5, cl(sp[1] - 3.1), [sp[0] * 0.8, 0.1, sp[1] + 0.2]];
+  else { const back = v.slot === 'c0' || v.slot === 'c1', d = Math.max(3, Math.min(5.2, Math.abs(sp[0]) / th)); V = [0, cl(sp[1] + (back ? -d : d)), [0, 0.35, sp[1]]]; }
+  to(V[0], V[1], V[2]);
+}
+
+// ---- the spots of the room being furnished: a ring on the floor at each, to tap; what stands on one can be dragged
+// to another of its kind (the game moves it: o.spot(slot), o.move(from, to)) ----
+const P4 = new THREE.Vector3();
+// where a point of the hall is on the screen, whether or not it is in view: { x, y, dist, off: -1 | 0 | 1 }
+function seen(x, y, z) {
+  const c = H.world.camera, cv = H.canvas;
+  c.updateMatrixWorld();
+  P4.set(x, y, z).applyMatrix4(c.matrixWorldInverse);
+  const cx = P4.x, dist = -P4.z;
+  if (dist < 0.15) return { off: cx < 0 ? -1 : 1, dist };
+  P4.applyMatrix4(c.projectionMatrix);
+  const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
+  const out = { x: (P4.x + 1) / 2 * w, y: (1 - P4.y) / 2 * h, dist, off: 0, w, h };
+  if (Math.abs(P4.x) > 0.97 || P4.y < -0.97 || P4.y > 0.9) out.off = P4.x < 0 ? -1 : 1;
+  return out;
+}
+function inSight(pos) {
+  const s = seen(pos[0], pos[1], pos[2]);
+  return !s.off && s.dist < 6.2 && s.x > s.w * 0.1 && s.x < s.w * 0.9 && s.y > s.h * 0.14 && s.y < s.h * 0.93;
+}
+function spotsMake() {
+  const box = H.spotBox, v = H.dv, p = H.plan;
+  H.spots = [];
+  if (!box) return;
+  const list = [];
+  if (v && p && v.slot === 'centre') list.push({ slot: 'centre', pos: [0, 0, 0], full: !!p.centre });
+  else if (v && p && v.slot) {
+    const w = p.wings.find(q => q.id === v.room);
+    if (w) for (const s of ['c0', 'c1', 'wl', 'wr', 'c2', 'c3', 'rug']) {
+      const sp = w.spots[s];
+      list.push({ slot: s, wing: w, sp, pos: at(w.psi, sp[0], 0, sp[1]), full: s === 'rug' ? !!w.rug : w.pieces.some(b => b.slot === s) });
+    }
+  }
+  const tr = H.o && H.o.trySlot;
+  const old = new Map([...box.children].map(b => [b.dataset.slot, b]));
+  for (const m of list) {
+    let b = old.get(m.slot);
+    if (b) old.delete(m.slot);
+    else {
+      b = document.createElement('button'); b.type = 'button'; b.dataset.slot = m.slot; b.append(document.createElement('i'));
+      b.addEventListener('click', e => { if (e.detail === 0 && H.o.spot) H.o.spot(b.dataset.slot); });      // from the keyboard
+      box.append(b);
+    }
+    m.kind = slotKind(m.slot); m.el = b; m.key = '';
+    b.className = 'h3spot k-' + m.kind + (m.slot === v.slot ? ' on' : '') + (m.full ? ' full' : '') + (tr === m.slot ? ' try' : '');
+    b.setAttribute('aria-label', SLOT_NAME[m.slot] + (m.full ? '' : ': empty'));
+    H.spots.push(m);
+  }
+  for (const b of old.values()) b.remove();
+  spotsPlace();
+}
+function spotsPlace() {
+  const list = H.spots; if (!list || !list.length) return;
+  const side = { '-1': 0, 1: 0 }, kind = H.dv && H.dv.slot ? slotKind(H.dv.slot) : '';
+  for (const m of list) {
+    const s = seen(m.pos[0], 0.02, m.pos[2]);
+    let key;
+    if (s.off && m.kind !== kind) key = 'gone|';                       // out of view and of another kind: the dock reaches it
+    else if (s.off) { const k = side[s.off]++, w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight; key = `off${s.off}|translate(${s.off < 0 ? 28 : w - 28}px,${140 + k * 52}px)`; }
+    else { const k = Math.max(0.5, Math.min(1.3, 4.2 / s.dist)); key = `on|translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) scale(${k.toFixed(3)})`; m.sx = s.x; m.sy = s.y; }
+    m.off = s.off;
+    if (key === m.key) continue;
+    m.key = key;
+    const [a, t] = key.split('|');
+    m.el.classList.toggle('gone', a === 'gone'); m.el.classList.toggle('off', a !== 'on'); m.el.classList.toggle('offl', a === 'off-1'); m.el.classList.toggle('offr', a === 'off1');
+    m.el.style.transform = t;
+  }
+}
+// the piece under a finger: the nearest one whose shape on the screen the finger is on
+function pieceUnder(px, py) {
+  let best = null, bd = 46;
+  for (const m of H.spots || []) {
+    if (!m.full || m.off || m.kind === 'rug') continue;
+    const a = seen(m.pos[0], 0.05, m.pos[2]), b = seen(m.pos[0], m.kind === 'centre' ? 1.6 : 0.9, m.pos[2]);
+    if (a.off && b.off) continue;
+    const ax = a.x, ay = a.y, bx = b.x, by = b.y, l2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+    const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / l2)), d = Math.hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay));
+    if (d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
+const M3 = new THREE.Matrix4(), M4 = new THREE.Matrix4();
+function grabMove(e) {
+  const g = H.grab; if (!g || e.pointerId !== g.id) return;
+  const m = g.m, r = H.canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  if (!g.on) {
+    if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 8) return;
+    g.list = m.full && (m.kind === 'side' || m.kind === 'corner') ? H.world.byZone.get('fx:' + m.slot) : null;
+    if (!g.list || !g.list.length) { g.dead = true; return; }
+    g.on = true; H.fx = null; H.root.classList.add('grabbing'); m.el.classList.add('lift');
+  }
+  if (g.dead) return;
+  e.preventDefault();
+  const c = H.world.camera.position, d = H.nav.ray(px, py);
+  if (d[1] > -0.03) return;
+  const t = -c.y / d[1], w = m.wing;
+  let [lx, dd] = into(w.psi, c.x + d[0] * t, c.z + d[2] * t);
+  lx = Math.max(-(w.hw - 0.35), Math.min(w.hw - 0.35, lx)); dd = Math.max(w.r0 + 0.35, Math.min(w.r1 - 0.35, dd));
+  // the spot of its kind it is nearest: where it goes if let go now
+  let over = m, bd = Infinity;
+  for (const q of H.spots) { if (q.kind !== m.kind) continue; const k = Math.hypot(q.sp[0] - lx, q.sp[1] - dd); if (k < bd) { bd = k; over = q; } }
+  if (over !== g.over) { if (g.over) g.over.el.classList.remove('over'); g.over = over; if (over !== m) over.el.classList.add('over'); }
+  const q = at(w.psi, lx, 0, dd), turn = m.kind === 'side' && over !== m;
+  const place = lift => { M3.makeTranslation(q[0], lift, q[2]); if (turn) M3.multiply(M4.makeRotationY(Math.PI)); return M3.multiply(M4.makeTranslation(-m.pos[0], 0, -m.pos[2])); };
+  for (const mesh of g.list) { mesh.matrix.copy(place(mesh.userData.bucket === 'shade' ? 0 : 0.14)); mesh.updateMatrixWorld(true); }
+  H.world.dirty = true;
+}
+function grabEnd(e, drop) {
+  const g = H.grab; if (!g || (e && e.pointerId !== g.id)) return;
+  H.grab = null;
+  H.root.classList.remove('grabbing');
+  if (!g.on) { if (drop && !g.dead && H.o.spot) H.o.spot(g.m.slot); return; }
+  g.m.el.classList.remove('lift'); if (g.over) g.over.el.classList.remove('over');
+  const put = () => { for (const mesh of g.list) { mesh.matrix.identity(); mesh.updateMatrixWorld(true); } H.world.dirty = true; };
+  if (drop && g.over && g.over !== g.m && H.o.move) { const sig = H.sig; H.o.move(g.m.slot, g.over.slot); if (H.sig === sig) put(); }
+  else put();
 }
 
 // a point in the hall on the screen, in CSS pixels; null behind the eye or off the screen
@@ -179,11 +326,12 @@ function make(o) {
   root.id = 'hall3d';
   const canvas = document.createElement('canvas'); canvas.className = 'h3view';
   const ui = document.createElement('div'); ui.className = 'h3ui';
-  root.append(canvas, ui);
+  const spotBox = document.createElement('div'); spotBox.className = 'h3spots';
+  root.append(canvas, ui, spotBox);
   const app = document.getElementById('app');
   document.body.insertBefore(root, app || null);
 
-  H = { root, canvas, o, gen: 0, sig: '', mark: null, raf: 0, shown: false, plan: null, atlasLong: SMALL };
+  H = { root, canvas, spotBox, spots: [], dv: null, grab: null, o, gen: 0, sig: '', mark: null, raf: 0, shown: false, plan: null, atlasLong: SMALL };
   const world = H.world = new World(canvas, { hi: it => picture(it, HI) });
   const sound = H.sound = new Sound(!!o.sound);
   let quiet = true;
@@ -192,6 +340,7 @@ function make(o) {
     ctx: c => H.ui && H.ui.setCtx(c),
     toast: t => H.ui && H.ui.toast(t),
     quick: it => H.ui && H.ui.openQuick(it),
+    empty: it => { if (H.o.pick) H.o.pick(it.x.id); },
     chat: who => H.ui && H.ui.chat(who),
     fade: on => H.ui && H.ui.fade(on),
     step: (v, floor) => sound.step(v, floor),
@@ -210,9 +359,22 @@ function make(o) {
     repaint: id => H.o.repaint(id),
     share: id => H.o.share(id),
     view: id => H.o.view && H.o.view(id),
+    pick: id => H.o.pick && H.o.pick(id),
     quick: id => H.o.quick && H.o.quick(id)
   });
   nav.attach(canvas);
+  // decorating: a finger on a spot's ring, or on what stands there, picks it (a drag carries the piece off)
+  root.addEventListener('pointerdown', e => {
+    if (!H.deco || H.grab || !H.spots.length || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const b = e.target.closest && e.target.closest('.h3spot'), r = canvas.getBoundingClientRect();
+    const m = b ? H.spots.find(q => q.el === b) : e.target === canvas ? pieceUnder(e.clientX - r.left, e.clientY - r.top) : null;
+    if (!m) return;
+    e.stopPropagation();
+    H.grab = { m, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false };
+  }, true);
+  window.addEventListener('pointermove', grabMove, { passive: false });
+  window.addEventListener('pointerup', e => grabEnd(e, true));
+  window.addEventListener('pointercancel', e => grabEnd(e, false));
 
   let size = '';
   H.fit = () => {
@@ -251,6 +413,7 @@ function make(o) {
     const live = nav.update(Math.min(real, 0.1));
     if (H.fx) landStep(t);
     if (world.dirty) world.render();
+    if (H.deco) spotsPlace();
     if (H.ui.talker) H.ui.placeBub();
     if (live && step < STEPS.length - 1) {
       if (real < 0.4) times.push(real);
@@ -265,7 +428,7 @@ function make(o) {
   };
   H.loop = () => { if (!H.raf) { H.lastT = 0; H.raf = requestAnimationFrame(frame); } };
 
-  window.__hall = { get world() { return H.world; }, get nav() { return H.nav; }, get ui() { return H.ui; }, get plan() { return H.plan; }, stats: () => H.world.stats() };
+  window.__hall = { get spots() { return H.spots; }, get world() { return H.world; }, get nav() { return H.nav; }, get ui() { return H.ui; }, get plan() { return H.plan; }, stats: () => H.world.stats() };
 }
 
 export function openHall(o) {

@@ -262,6 +262,7 @@ export class Nav {
     switch (pk.kind) {
       case 'item':
         if (this.walk && this.walk.item === pk.item) return;
+        if (!pk.item.d) { this.say('empty', pk.item); break; }          // an empty frame: off to pick a painting for it
         if (this.isAt(pk.item)) this.say('quick', pk.item); else this.toItem(pk.item);
         break;
       case 'floor': this.goTo(pk.x, pk.z, { keep: true, level: true, ring: true }); break;

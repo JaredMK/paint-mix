@@ -86,8 +86,7 @@ export function wingHtml(x, done, H) {
       floor += `<i class="hsheen" style="left:${r(mid - D.ow * .75)}px;top:${WH}px;width:${r(D.ow * 1.5)}px"></i>`;
       spots.push(mid);
     } else {
-      wall += `<button class="hspot wait" data-act="open" data-v="${p.id}" style="left:${cx}px;top:${y}px;width:${D.ow}px;height:${D.oh}px" aria-label="${p.name}: not painted yet"></button>`;
-      wall += label(cx, y + D.oh + 14, Math.min(D.ow, 118), p.name, 'Not painted yet');
+      wall += `<button class="hspot wait" data-act="hallroom" data-v="${x.id}" style="left:${cx}px;top:${y}px;width:${D.ow}px;height:${D.oh}px" aria-label="Empty frame"></button>`;
     }
     cx += Math.max(D.ow, 118) + 56;
   }

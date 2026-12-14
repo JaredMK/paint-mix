@@ -43,7 +43,7 @@ function icon(name, cls) {
   return s;
 }
 const roomLine = x => (x.first ? x.when : x.who || x.when) || '';
-const picLine = it => (it.d ? (it.p.by ? 'Inspired by ' + it.p.by : 'Painted by you') : 'Not painted yet');
+const picLine = it => (it.d ? (it.p.by ? 'Inspired by ' + it.p.by : 'Painted by you') : 'Tap to pick a painting');
 const dateOf = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const coarse = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return true; } };
 
@@ -189,7 +189,7 @@ export class UI {
   }
   caption(c) {
     let mode = 'hall', title = 'Your hall', sub = '';
-    if (c.item) { mode = 'pic'; title = c.item.p.name; sub = picLine(c.item); }
+    if (c.item) { mode = 'pic'; title = c.item.d ? c.item.p.name : 'Empty frame'; sub = picLine(c.item); }
     else if (c.wing) { mode = 'room'; title = c.wing.x.name; sub = roomLine(c.wing.x); }
     else if (c.walking) { this.cap.classList.add(C('moving')); return; }
     else if (c.bay && c.bay.kind === 'wing') { mode = 'arch'; title = c.bay.wing.x.name; sub = roomLine(c.bay.wing.x); }
@@ -222,6 +222,7 @@ export class UI {
   // ---- a picture's card ----
   openQuick(it) {
     if (!it) return;
+    if (!it.d) { if (this.app.pick) this.app.pick(it.x.id); return; }   // an empty frame: the room's paintings, to pick one
     const p = it.p, b = this.qBody, tiers = el('div', 'tiers');
     b.replaceChildren(el('h2', '', p.name));
     if (it.d) {

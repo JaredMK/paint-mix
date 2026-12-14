@@ -62,7 +62,7 @@ export function buildHall(plan, Z, sheets) {
     // the room's name on a board over its arch
     const name = w ? w.x.name : b.kind === 'rope' ? 'Coming soon' : b.kind === 'entry' ? 'Way out' : null;
     if (name) {
-      const [u0, v0, u1, v1] = sheets.plaque.add(drawPlaque(name, w ? w.color : b.kind === 'rope' ? '#6d7486' : INK));
+      const [u0, v0, u1, v1] = sheets.plaque.add(drawPlaque(name, w ? w.color : b.kind === 'rope' ? '#6d7486' : INK, w && w.font));
       const z = -(R - 0.05), o = 0.045, zb = -(R - 0.014);
       hall.geo('plaque', M).quad([-pw / 2, py - ph / 2, z], [pw / 2, py - ph / 2, z], [pw / 2, py + ph / 2, z], [-pw / 2, py + ph / 2, z],
         { uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], c: dim(C.white, 0.97), face: [0, 0, 1] });
