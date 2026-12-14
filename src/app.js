@@ -4,7 +4,7 @@
 // opened by finishing the room before it) and a hidden stats screen for the test week (a long press on the title).
 // The debug tools (src/debug.js, hidden behind the stats screen) play on a test copy of the save.
 // Everything lives in localStorage; nothing goes over the network.
-import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_PAINT, paintMix, paintNudge, paintScore, paintSum } from './mix.js';
+import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_ABOUT, PM_PAINT, paintMix, nudgeOf, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
@@ -250,7 +250,15 @@ const late = (cls, t) => `class="${cls} late" style="--t:${Math.round(t)}ms"`;
 const darkPaint = c => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(c); return !!m && (0.3 * m[1] + 0.59 * m[2] + 0.11 * m[3]) < 70; };
 const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' class="dk"' : ''}><path d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z" fill="${c}"/><rect class="pmband" x="6" y="31" width="44" height="14"/><circle class="pmdot" cx="28" cy="38" r="4" fill="${c}"/><ellipse cx="28" cy="20" rx="22" ry="10" fill="${c}"/><ellipse class="pmlid" cx="28" cy="20" rx="22" ry="10"/><ellipse cx="28" cy="19" rx="17" ry="6.5" fill="${c}"/><path class="pmsh" d="M17 17q5-3 12-3"/></svg>`;
 // A pot. tag 'new': the paint this level unlocked (a NEW flag); 'pop': the same, on its first showing (it pops in).
-const pot = (k, n, on, tag, i = 0, hand = false) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}" aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}">${tin(rgb(PM_PAINT[k].c))}${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
+const pot = (k, n, on, tag, i = 0, hand = false, hint = false) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}${hint ? ' hint' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}" aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${tin(rgb(PM_PAINT[k].c))}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
+// A pot's name under its tin. The longest word may break where marked (a soft hyphen); fitNames shrinks any name still too wide.
+const potName = k => PM_PAINT[k].name.replace('Ultramarine', 'Ultra&shy;marine');
+function fitNames() {
+  for (const el of app.querySelectorAll('.pmnm')) {
+    el.style.fontSize = ''; let f = parseFloat(getComputedStyle(el).fontSize);
+    while (f > 8 && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5)) { f -= 0.5; el.style.fontSize = f + 'px'; }
+  }
+}
 // The first-time pointer: a drawn hand tapping a pot the target is made with.
 const HAND = '<svg class="pmhand" viewBox="0 0 40 50" aria-hidden="true"><path d="M15.5 21V6.5a4.5 4.5 0 0 1 9 0V21"/><path d="M9 26.5a4 4 0 0 1 7-2.7V21h17a4 4 0 0 1 4 4v10a13 13 0 0 1-13 13h-3A14 14 0 0 1 7 34z"/><path class="pmhk" d="M24.5 21v6M30.5 21v6"/></svg>';
 // The place of the next paint to come: a blank tin and the level that unlocks it (`ready`: it has just been reached).
@@ -304,6 +312,29 @@ function closeShop() {
   app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
   if (S.screen === 'paint' && !timers.length && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
   else if (S.screen === 'home' && !timers.length) render();
+}
+// The paint guide: the pots on this screen, each with its name and a line about it (Jared: "hold back on vermilion",
+// but what is vermilion?). Opened from the "i" in a painting's (or Meet the paints') top bar, over the screen in place, as the shop is.
+let guide = false;
+const guideKeys = () => (S.screen === 'paint' ? paintingOf(S.pt.open).keys : S.screen === 'warm' && S.warm ? exhibitOf(S.warm.x).keys : []);
+function guideHtml() {
+  const rows = guideKeys().map(k => `<div class="pgrow"><span class="pgtin">${tin(rgb(PM_PAINT[k].c))}</span><span class="pgtx"><b>${PM_PAINT[k].name}</b><small>${PM_ABOUT[k] || ''}</small></span></div>`).join('');
+  return `<div class="unl pguide" role="dialog" aria-label="Your paints"><div class="unlcard">
+    <button class="shopx" data-act="guidex" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p class="xinw">Your paints</p>
+    <div class="pgrows">${rows}</div>
+  </div></div>`;
+}
+const guideBtn = () => `<button class="back xinfo" data-act="guide" aria-label="Your paints"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
+function openGuide() {
+  if (guide || !guideKeys().length) return; guide = true; haptic('tap');
+  if (autoWait) { clearTimers(); autoWait = false; }
+  app.insertAdjacentHTML('beforeend', guideHtml());
+}
+function closeGuide() {
+  if (!guide) return; guide = false; haptic('tap');
+  const el = app.querySelector('.unl.pguide'); if (el) el.remove();
+  if (S.screen === 'paint' && !timers.length && ptAuto() && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
 }
 // The shop drawn again in place (after a refill), and the wallet chips under it with it.
 function paintShop() {
@@ -629,7 +660,7 @@ function playHtml(anim, justAdded, popKey, trial) {
 const FLAME = '<svg class="flame" viewBox="0 0 12 14" aria-hidden="true"><path d="M6.2.6c.5 2.3-.6 3.3-1.8 4.6C3.2 6.5 1.6 7.7 1.6 9.8a4.4 4.4 0 0 0 8.8 0c0-1.5-.6-2.6-1.3-3.5-.2 1-.7 1.6-1.4 1.9C8.3 5.6 7.9 2.5 6.2.6Z"/></svg>';
 function mixerParts(r, anim, o = {}) {
   const res = r.res, T = res ? times(res.m) : null;
-  let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '';
+  let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '', hintK = null;   // hintK: the paint a nudge names, its pot ringed
   const list = o.bands || BANDS, hit = res && res.band >= 0 ? (o.bands ? (res.exact ? 0 : res.band + 1) : res.band) : -1;
   if (res) {
     const band = hit >= 0 ? list[hit] : null, word = band ? (o.noPts ? band.word : `${band.word} +${res.pts}`) : 'Miss';
@@ -640,7 +671,7 @@ function mixerParts(r, anim, o = {}) {
     // one gentle hint (Jared, the same day: to get a little better without being fed the answer), only under o.nudge %
     // (the three-star line, so a good mix is not nagged).
     if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('')}</div>`;
-    else if (o.nudge && res.pct < o.nudge) recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${paintNudge(r.target.m, res.m, r.target.c)}</div>`;
+    else if (o.nudge && res.pct < o.nudge) { const n = nudgeOf(r.target.m, res.m, r.target.c); hintK = n.k; recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${n.text}</div>`; }
     else recipe = '<div class="recipe"></div>';
     // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
     // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
@@ -662,7 +693,7 @@ function mixerParts(r, anim, o = {}) {
   // round hops at once, with a hand tapping the first pot ('first'), and once paint is in, Mix! pulses (the next step).
   const handAt = o.first && !r.seq.length && !res ? Math.max(0, keys.findIndex(k => r.target.m[k])) : -1;
   const cue = res || !can ? '' : !r.seq.length ? (o.first ? ' cue first' : ' cue') : '';
-  const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}${cue}${dealt ? ' deal' : ''}">${keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt)).join('')}${o.ghost || ''}</div>`;
+  const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}${cue}${dealt ? ' deal' : ''}"${hintK ? ` style="--hs:${anim ? Math.round(T.say) : 0}ms"` : ''}>${keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt, k === hintK)).join('')}${o.ghost || ''}</div>`;
   const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre ? 'Mix and Finish' : 'Try mix';
   const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && r.seq.length > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && r.seq.length > pre ? '' : ' disabled'}>Clear</button>${go}</div>`;
@@ -1031,7 +1062,7 @@ function paintHtml(o = {}) {
   const xpNow = res && o.anim ? S.xp - (res.xp || 0) : S.xp;
   const pips = lvPips(xpNow, res && o.fill && res.xp > 0 ? S.xp - res.xp : null, res && !o.anim ? res.xp || 0 : 0, res && res.lvUp);
   const top = `<div class="top">${backBtn('room')}<div class="lvl">${lvTitle(levelAt(xpNow).lv)}${pips}</div>
-    ${walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0)}</div>`;
+    <div class="tright">${walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0)}${guideBtn()}</div></div>`;
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}${lvB}</div>`
     : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>`;
@@ -1158,7 +1189,7 @@ function warmHtml(o = {}) {
   const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: x.keys, order: x.keys, noPts: true, tag: k => (k === r.k ? 'new' : ''),
     note: 'A practice mix: no brushes used', nextLabel: last ? `To the ${x.noun}s ›` : 'Next ›' });
   const top = `<div class="top"><button class="back" data-act="warmback" aria-label="Back to the exhibit"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="lvl"><b>Meet the paints</b><small>${P.name} · ${W.i + 1} of ${WARM_N} · free</small><div class="ptbar"><i style="width:${Math.round((W.i + (res ? 1 : 0)) / WARM_N * 100)}%"></i></div></div>${walletChip()}</div>`;
+    <div class="lvl"><b>Meet the paints</b><small>${P.name} · ${W.i + 1} of ${WARM_N} · free</small><div class="ptbar"><i style="width:${Math.round((W.i + (res ? 1 : 0)) / WARM_N * 100)}%"></i></div></div><div class="tright">${walletChip()}${guideBtn()}</div></div>`;
   return `<div class="scr play warm" style="${M.vars}">${top}<div class="pmbox">${table(r, !!o.anim, !!o.justAdded, false, !!o.trial)}${M.burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
 }
 function warmMix() {
@@ -1199,6 +1230,7 @@ function render(opts = {}) {
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
   if (S.screen === 'exhibit' && S.pt.room === FIRST_ID && !card && !shop && !ask && freeDue() && !freeLater) app.insertAdjacentHTML('beforeend', freeHtml());
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
+  if (guide) { if (guideKeys().length) app.insertAdjacentHTML('beforeend', guideHtml()); else guide = false; }
   if (ask) app.insertAdjacentHTML('beforeend', askHtml());
   if (cur) cur.shown = true; if (hang) hang.shown = true;
   if (app.querySelector('.pmpots')) dealt = false;
@@ -1211,7 +1243,8 @@ function render(opts = {}) {
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
-  if (S.screen === 'paint' && !shop && !opts.anim && !opts.keepTimers && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
+  if (S.screen === 'paint' && !shop && !guide && !opts.anim && !opts.keepTimers && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
+  fitNames();
   autoKick();                                                      // debug auto-mix: the next mix, by itself
 }
 // A tap on a pot: the tin squashes and jumps, a dollop of its paint arcs up into the bowl and lands where the new blob
@@ -1585,6 +1618,8 @@ const ACT = {
   },
   notifyask: async () => { haptic('tap'); const ok = await askNotify(); setPref('notif', ok); refillAlert(); render(); toast(ok ? 'You’ll get a note when they’re back' : 'Turn on notifications in iPhone Settings', 2600); },
   shopx: () => closeShop(),
+  guide: () => openGuide(),
+  guidex: () => closeGuide(),
   curscope: el => { if (!cur) return; cur.scope = el.dataset.v; haptic('tap'); paintCur(); },
   curtune: el => curTune(el.dataset.v),
   songpv: el => songPv(el.dataset.v),
@@ -1595,6 +1630,7 @@ const ACT = {
   copy: () => copyText(statsText()),
 };
 app.addEventListener('click', e => {
+  if (guide && e.target.classList.contains('pguide')) { closeGuide(); return; }
   if (shop && e.target.classList.contains('shop') && e.target.classList.contains('unl')) { closeShop(); return; }
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
   if (Date.now() - dragClick < 400 && el.closest('.cuplan')) return;
@@ -1628,7 +1664,7 @@ document.addEventListener('visibilitychange', () => {
   touch(); refillAlert();
   if (hallNote && !had && !shop && !timers.length && NOTE_ON.includes(S.screen)) render();
 });
-window.addEventListener('resize', () => fitHall(app));
+window.addEventListener('resize', () => { fitHall(app); fitNames(); });
 
 try { for (const t of FRAMES) document.documentElement.style.setProperty(`--frame-${t}`, `url(${frameUrl(80, t)})`); } catch (e) { /* plain frames */ }
 // ── Start ──────────────────────────────────────────────────────────────────────────────────────────────────────────────

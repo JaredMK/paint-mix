@@ -72,6 +72,47 @@ export const PM_PAINT = {
   Y: { name: 'Malachite', c: [70, 176, 120], s: 11 },
   P: { name: 'Red ochre', c: [176, 70, 46], s: 11 },
 };
+// A line about each paint for the paint guide on the mixing screens (the "i" in a painting's top bar): what it is, plainly.
+export const PM_ABOUT = {
+  r: 'A clean, warm red. Orange with yellow, purple with blue.',
+  y: 'A sunny yellow. Green with blue, orange with red.',
+  b: 'A true blue. Green with yellow, purple with red.',
+  k: 'Darkens and dulls any colour.',
+  w: 'Lightens any colour into a softer tint.',
+  m: 'A pink-purple. Rich pinks and violets.',
+  c: 'A bright sky blue. Fresh, clean greens.',
+  p: 'A deep, inky blue from 1700s Berlin. The Great Wave is full of it.',
+  i: 'A dark, dusky blue from a plant. The printers’ dark.',
+  v: 'An iron-rust red. The red of Red Fuji.',
+  n: 'A rose pink pressed from safflower petals.',
+  e: 'The warm colour of old paper. Your white here.',
+  o: 'Yellow clay from the ground. Skin, straw and stone.',
+  g: 'A bright green, greener than yellow and blue can mix.',
+  D: 'Real gold, beaten thin and laid on the canvas.',
+  V: 'A deep blue ground from lapis stone. Once dearer than gold.',
+  L: 'A pale, warm yellow for light on cloth and sky.',
+  Q: 'How Hubble pictures show glowing oxygen.',
+  S: 'How Hubble pictures show glowing sulphur.',
+  U: 'The glow of stars and dust.',
+  C: 'The first true violet paint, from 1859.',
+  R: 'A hot orange-red, made from mercury.',
+  H: 'A deep, bold yellow. Van Gogh’s sunflowers.',
+  M: 'A deep crimson made from tiny insects.',
+  E: 'A soft sky blue.',
+  Z: 'A cool, deep green.',
+  A: 'Real silver, beaten thin.',
+  O: 'A grey-green ink from Paris posters.',
+  X: 'A bright yellow resin from a tree.',
+  J: 'A glowing golden yellow.',
+  T: 'Earth roasted to a warm brown.',
+  F: 'A strong, pure red from the 1910s.',
+  G: 'A strong, pure yellow from the 1910s.',
+  B: 'A clean, steady blue.',
+  N: 'An almost-black blue. A night sky.',
+  I: 'The first paint people ever made, about 5,000 years ago.',
+  Y: 'A green ground from copper stone.',
+  P: 'Red earth. Egypt’s painters used it for skin.',
+};
 // A channel as the mixer sees it: the log of its reflectance, no channel darker than 16 of 255 (a paint with none of a
 // primary would otherwise black out every mix it is in).
 const fOf = v => Math.log(Math.max(16, v) / 255);
@@ -118,9 +159,11 @@ const NUDGE = {
   less: ['Maybe a little less {p}', 'Go easy on the {p}', 'A bit less {p}, perhaps', 'Try holding back the {p}'],
   more: ['Maybe a little more {p}', 'A bit more {p} might help', 'Try another dab of {p}', 'More {p} could bring it in'],
 };
-export function paintNudge(target, mix, tc) {
+export const paintNudge = (target, mix, tc) => nudgeOf(target, mix, tc).text;
+// The same, with the paint it names (k), so its pot can be pointed out.
+export function nudgeOf(target, mix, tc) {
   const keys = [...new Set([...Object.keys(target), ...Object.keys(mix)])].filter(k => PM_PAINT[k] && (target[k] || mix[k]));
-  if (!keys.length) return '';
+  if (!keys.length) return { text: '', k: null };
   // Try one squirt more or less of each paint in play and name the change that brings the colour nearest.
   const dist = m => paintDist(paintMix(m), tc);
   let best = null;
@@ -131,5 +174,5 @@ export function paintNudge(target, mix, tc) {
   }
   const k = best.k, kind = best.d > 0 ? (mix[k] ? 'more' : 'add') : ((mix[k] || 0) <= 1 && !target[k] ? 'skip' : 'less');
   const list = NUDGE[kind], seed = keys.reduce((h, x) => h * 31 + x.charCodeAt(0) * 7 + (mix[x] || 0) * 13 + (target[x] || 0), 7);
-  return list[Math.abs(seed) % list.length].replace('{p}', PM_PAINT[k].name);
+  return { text: list[Math.abs(seed) % list.length].replace('{p}', PM_PAINT[k].name), k };
 }

@@ -648,3 +648,20 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .zoomable { position: relative; cursor: zoom-in; }
 .zoomable .zbadge { position: absolute; right: 6px; bottom: 6px; z-index: 2; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: rgba(242, 230, 204, .92); box-shadow: 2px 2px 0 var(--ink); pointer-events: none; }
 .zoomable .zbadge svg { width: 17px; height: 17px; }
+
+/* Paint names under the pots, and the paint guide (the "i" on a painting's top bar). */
+.pmpot { grid-template-rows: minmax(0, 1fr) auto; row-gap: 1px; }
+.pmpot .pmtn { display: block; height: 100%; min-height: 0; width: 100%; }
+.pmpot .pmtn svg { margin: 0 auto; }
+.pmnm { display: flex; align-items: center; justify-content: center; width: calc(100% + 4px); margin: 0 -2px; height: 22px; padding: 0 1px; overflow: hidden; border-radius: 6px; color: var(--ink); font: 700 10px/1.1 var(--font-text); letter-spacing: -.15px; text-align: center; word-break: keep-all; overflow-wrap: normal; hyphens: manual; -webkit-hyphens: manual; pointer-events: none; }
+.pmpot:disabled .pmnm { opacity: .55; }
+.pmpot.hint .pmtn svg, .pmpot.hint .pmnm { opacity: 1; }
+.pmpot.hint .pmnm { background: var(--gold); animation: pghint .5s var(--hs, 0ms) cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes pghint { from { background: transparent; scale: 1; } 60% { scale: 1.12; } to { background: var(--gold); scale: 1; } }
+.unl.pguide .unlcard { position: relative; gap: 10px; max-height: 100%; overflow-y: auto; }
+.pgrows { width: 100%; display: grid; gap: 10px; margin: 4px 0 2px; text-align: left; }
+.pgrow { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; }
+.pgtin svg { width: 40px; height: 43px; display: block; overflow: visible; filter: drop-shadow(2px 2px 0 var(--ink)); }
+.pgtx { display: grid; gap: 2px; min-width: 0; }
+.pgtx b { font: 400 19px/1 var(--font-display); color: var(--ink); }
+.pgtx small { font: 600 14px/1.25 var(--font-text); color: var(--ink); opacity: .8; }
