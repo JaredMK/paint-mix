@@ -141,7 +141,7 @@ export const emptyRecipe = () => ({ r: 0, y: 0, b: 0, k: 0, w: 0 });
 // was fitted as the strengths above were (equal squirts land halfway between two paints in OKLab, over every pair on a
 // shelf; Red is 1). spectral.js weighs a paint by factor squared, so a squirt count goes in as its square root.
 const SPEC = { r: 1, y: 1.03, b: 1.33, k: 1.35, w: 1.71, m: 1.51, c: 1.14, p: 1.18, i: 1.22, v: 1.09, n: 1.55, e: 1.55, o: 1.39, g: 0.98, D: 1.25, V: 1.31, L: 1.33, Q: 1.05, S: 1.22, U: 1.21, C: 1.63, R: 1.14, H: 1.1, M: 1.1, E: 1.17, Z: 0.93, A: 1.47, O: 1.2, X: 1.02, J: 1.11, T: 1.09, F: 1.03, G: 1.07, B: 1.15, N: 1.59, I: 1.27, Y: 1.01, P: 1.25 };
-export const SPECTRAL = (() => { try { const p = JSON.parse(localStorage.getItem('paintmix.debug')); return !!(p && p.on && p.spectral && localStorage.getItem('paintmix.debug.save') != null); } catch (e) { return false; } })();
+export const SPECTRAL = (() => { try { const p = JSON.parse(localStorage.getItem('paintmix.debug')); return !!(p && p.on && p.spectral); } catch (e) { return false; } })();
 let SP = null; const spMemo = new Map();
 export function paintMixSpectral(m) {
   if (!PM_ALL.some(k => m[k])) return paintMixClassic(m);
