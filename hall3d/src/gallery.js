@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { K, MOULD, rightOf } from './plan.js';
 import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
-import { dim, gain, stain, C, AH, TILE, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip, patch } from './kit.js';
+import { dim, gain, stain, C, AH, TILE, SLAB, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip, patch } from './kit.js';
 import { drawLabel, drawTitle } from './tex.js';
+import { addPiece, addRug, placeAt, rugSize } from './decor3d.js';
 
 const OAK = 1.8;                                   // metres of floor to one repeat of the oak
 const COVE = 0.8, LIP = 0.05;                      // how far the ceiling's curve reaches in from a wall; the little rail under it
@@ -95,6 +96,26 @@ export function buildWing(plan, w, zone, ctx) {
   for (const k of ['L', 'R', 'E']) sk(WALL[k][0], WALL[k][1], WALL[k][2], WALL[k][3]);
   sk([-hw, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
   sk([AH + 0.2, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
+  // the wall's finish: panelling to hip height with a rail over it, or broad stripes a shade darker
+  if (w.fin === 'panel') {
+    const PAN = lin('#e6d8b8'), top = 0.86;
+    for (const k of ['L', 'R', 'E']) {
+      const [o, U, len, Nn] = WALL[k], g = zone.geo('flat', M);
+      strip(g, o, U, len, Nn, 0.14, top, 0.012, dim(PAN, 0.72), dim(PAN, 0.86));
+      strip(g, o, U, len, Nn, top, top + 0.05, 0.03, dim(PAN, 0.8), dim(PAN, 0.98));
+      const n = Math.max(1, Math.round(len / 0.95)), pw = len / n;
+      for (let i = 0; i < n; i++) strip(g, [o[0] + U[0] * (i * pw + 0.09), 0, o[2] + U[2] * (i * pw + 0.09)], U, pw - 0.18, Nn, 0.25, top - 0.1, 0.024, dim(PAN, 0.8), dim(PAN, 0.95));
+    }
+  } else if (w.fin === 'stripe') {
+    const c = [0.74, 0.74, 0.74], SW = 0.16;
+    for (const k of ['L', 'R', 'E']) {
+      const [o, U, len, Nn] = WALL[k], g = zone.geo('shade', M), n = Math.max(1, Math.round(len / (SW * 2))), pw = len / n;
+      for (let i = 0; i < n; i++) {
+        const u0 = i * pw + pw * 0.25, u1 = u0 + pw * 0.5, P = (u, y) => [o[0] + U[0] * u + Nn[0] * 0.003, y, o[2] + U[2] * u + Nn[2] * 0.003];
+        g.quad(P(u0, 0.14), P(u1, 0.14), P(u1, K.rail), P(u0, K.rail), { c, face: Nn });
+      }
+    }
+  }
 
   // over the walls: a little rail, then the ceiling curves in
   const prof = [[0, K.rail, 0.55], [LIP, K.rail, 0.55], [LIP, K.rail, 0.93], [LIP, K.rail + 0.1, 0.96]];
@@ -126,7 +147,20 @@ export function buildWing(plan, w, zone, ctx) {
   const fl = x => ramp([[0, 1], [1.4, 0.97], [1.9, 0.9], [hw, 0.74]], Math.abs(x));
   const fe = d => 1 - 0.2 * smooth(1 - Math.min(d - r0, r1 - d) / 1.0);
   const xs = [-hw, -1.9, -AH, 0, AH, 1.9, hw];
-  zone.geo('oak', M).net(span(r0, r1, 1.2).map(d => xs.map(x => ({ p: [x, 0, -d], uv: [(x + d) * 0.7071 / OAK, (d - x) * 0.7071 / OAK], c: dim(C.white, fl(x) * fe(d)) }))), { face: UP });
+  const FT = { walnut: [0.5, 0.36, 0.3], bleach: [1.3, 1.24, 1.12] }[w.floor];
+  if (w.floor === 'stone') {
+    zone.geo('stone', M).net(span(r0, r1, 1.2).map(d => xs.map(x => ({ p: [x, 0, -d], uv: [x / SLAB, d / SLAB], c: dim(C.white, fl(x) * fe(d) * 0.98) }))), { face: UP });
+  } else if (w.floor === 'check') {
+    // squares of pale and dark stone, set on the diagonal's own grid across the room
+    const n = 6, q = 2 * hw / n, g = zone.geo('stone', M), m = Math.max(1, Math.round(L / q)), ql = L / m;
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      const x0 = -hw + i * q, d0 = r0 + j * ql, k = (i + j) % 2 ? 0.42 : 1.04;
+      const P = (x, d) => ({ p: [x, 0, -d], uv: [x / SLAB * 0.5, d / SLAB * 0.5], c: dim(C.white, fl(x) * fe(d) * k) });
+      g.net([[P(x0, d0), P(x0 + q, d0)], [P(x0, d0 + ql), P(x0 + q, d0 + ql)]], { face: UP });
+    }
+  } else {
+    zone.geo('oak', M).net(span(r0, r1, 1.2).map(d => xs.map(x => ({ p: [x, 0, -d], uv: [(x + d) * 0.7071 / OAK, (d - x) * 0.7071 / OAK], c: FT ? FT.map(v => v * Math.pow(fl(x) * fe(d), 2.2)) : dim(C.white, fl(x) * fe(d)) }))), { face: UP });
+  }
   // a dark sill where the stone of the passage meets the oak
   {
     const g = zone.geo('shade', M), c = stain('#3b2a1c', 0.7), y = 0.002;
@@ -134,8 +168,9 @@ export function buildWing(plan, w, zone, ctx) {
   }
 
   for (const it of w.items) addPicture(zone, it, ink, ctx);
-  for (const b of w.benches || []) addBench(zone, M, b);
-  for (const pl of w.plants || []) addPlant(zone, M, pl);
+  // what the player has furnished the room with
+  for (const b of w.pieces || []) addPiece(zone, placeAt(M, b.lx, -b.d, b.ry), b.p, b.seed);
+  if (w.rug) { const [rw, rl] = rugSize(w.rug, L); addRug(zone, M, w.rug, 0, -(r0 + L / 2), rw, rl); }
 
   // the room's name, lettered straight onto the wall by the door
   {
@@ -148,39 +183,6 @@ export function buildWing(plan, w, zone, ctx) {
     const P = (a, b) => [t.pos[0] + Rt[0] * a + Nt[0] * 0.004, t.pos[1] + b, t.pos[2] + Rt[2] * a + Nt[2] * 0.004];
     zone.geo('title').quad(P(-tw / 2, -th / 2), P(tw / 2, -th / 2), P(tw / 2, th / 2), P(-tw / 2, th / 2), { uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], c: tc, face: Nt });
   }
-}
-
-// A gallery bench against the wall: an oak frame on four square legs, a buttoned navy cushion, and its shadow on the oak.
-const BENCH_OAK = lin('#6b4426'), BENCH_TOP = lin('#1c2a4a');
-function addBench(zone, M, b) {
-  const L = K.benchL / 2, D = K.benchD / 2, x = b.lx, d = b.d, z = -d;
-  const g = zone.geo('clay', M), oak = f => mul(BENCH_OAK, CLAY * (f[1] > 0 ? 1.05 : f[1] < 0 ? 0.4 : 0.75));
-  // shadow first, flat on the floor
-  patch(zone.geo('shade', M), x, z, 0.003, [[0, stain('#3b2a1c', 0.55)], [1, [1, 1, 1]]], 14, D + 0.16, L + 0.14);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const lx = x + sx * (D - 0.06), lz = z + sz * (L - 0.07);
-    g.box([lx - 0.035, 0, lz - 0.035], [lx + 0.035, 0.36, lz + 0.035], oak);
-  }
-  g.box([x - D, 0.33, z - L], [x + D, 0.39, z + L], oak);
-  g.box([x - D + 0.02, 0.39, z - L + 0.02], [x + D - 0.02, 0.47, z + L - 0.02], f => mul(BENCH_TOP, CLAY * (f[1] > 0 ? 1.25 : 0.7)));
-  // the buttons along the cushion
-  const bt = mul(BENCH_TOP, CLAY * 0.55);
-  for (let k = -2; k <= 2; k++) g.ball([x, 0.472, z + k * (L - 0.1) / 2], 0.018, 0.006, 0.018, 6, 2, bt);
-}
-// A potted plant in a corner: a terracotta pot, earth, and a round bush of leaves (a few balls of green, seeded per plant).
-const POT = lin('#b5532a'), LEAF = [lin('#2f6b3a'), lin('#3f8f5a'), lin('#5f8a2f')];
-function addPlant(zone, M, pl) {
-  const x = pl.lx, z = -pl.d, g = zone.geo('clay', M);
-  patch(zone.geo('shade', M), x, z, 0.003, [[0, stain('#3b2a1c', 0.5)], [1, [1, 1, 1]]], 14, 0.42, 0.42);
-  g.lathe([[0, 0], [0.17, 0], [0.2, 0.05], [0.24, 0.5], [0.27, 0.52], [0.27, 0.58], [0.22, 0.58]], 14, { x, z, c: (k, p) => mul(POT, CLAY * (p[1] > 0.5 ? 1.15 : 0.55 + 0.6 * p[1])) });
-  g.lathe([[0.22, 0.56], [0, 0.56]], 14, { x, z, c: mul(lin('#3b2a1c'), CLAY) });
-  let s = pl.seed >>> 0;
-  const r = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
-  const blobs = [[0, 1.0, 0, 0.36], [0.14, 0.82, 0.1, 0.28], [-0.13, 0.86, -0.08, 0.27], [0.05, 1.24, -0.06, 0.24], [-0.08, 0.7, 0.14, 0.22], [0.1, 0.72, -0.15, 0.22]];
-  blobs.forEach(([bx, by, bz, br], i) => {
-    const c = mul(LEAF[(i + (pl.seed & 3)) % 3], CLAY * (0.55 + 0.25 * (by - 0.6) + 0.15 * r()));
-    g.ball([x + bx + (r() - 0.5) * 0.05, by, z + bz + (r() - 0.5) * 0.05], br, br * 0.92, br, 10, 6, c);
-  });
 }
 
 // the picture's own frame of reference: x to the viewer's right, y up, z out of the wall

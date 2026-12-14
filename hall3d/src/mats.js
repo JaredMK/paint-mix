@@ -48,6 +48,8 @@ export function makeMats(renderer, atlas) {
     oak: floorMat(T.oak, 0.04, 0.27),
     // lettering painted on a wall: the sheet says how solid it is (alphaMap), the quad's own colour is the paint
     title: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    // a rug lies on the floor: solid, so the floor's polish does not show through it
+    rug: basic({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     shade: decal(THREE.DstColorFactor, THREE.ZeroFactor),
     light: decal(THREE.DstColorFactor, THREE.OneFactor)
   };
@@ -60,5 +62,5 @@ export function makeMats(renderer, atlas) {
 export const BUCKETS = {
   wall: { twin: true }, flat: { twin: true }, dome: { twin: true }, glow: { twin: true }, paint: { twin: true },
   plaque: { twin: true }, gloss: { twin: true }, clay: { twin: true }, label: {},
-  stone: { order: 0 }, oak: { order: 0 }, shade: { order: 1 }, light: { order: 2 }, title: { order: 3 }
+  stone: { order: 0 }, oak: { order: 0 }, rug: { order: 0 }, shade: { order: 1 }, light: { order: 2 }, title: { order: 3 }
 };

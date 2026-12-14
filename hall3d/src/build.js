@@ -9,6 +9,7 @@ import { Sheet, imageTexture } from './tex.js';
 import { buildHall } from './hall.js';
 import { buildWing, itemMatrix } from './gallery.js';
 import { addPerson } from './people.js';
+import { addPiece } from './decor3d.js';
 
 const DEG = Math.PI / 180;
 // the upright angle of view: wide enough across on a broad screen, never a fish-eye on a tall phone
@@ -112,6 +113,7 @@ export class World {
       for (const who of w.people) addPerson(Z(w.id), who);
     }
     for (const who of plan.hallPeople) addPerson(Z('hall'), who);
+    if (plan.centre) addPiece(Z('hall'), new THREE.Matrix4(), plan.centre.p, 7);
 
     let tris = 0;
     for (const [name, zone] of zones) {

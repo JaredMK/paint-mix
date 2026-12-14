@@ -610,3 +610,16 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .sbuy:active { translate: 2px 2px; box-shadow: none; }
 .sown { background: none; color: var(--green); }
 .setrow .chev { flex: none; font: 400 28px/1 var(--font-display); font-style: normal; color: var(--muted); }
+
+/* The first real exhibit is free: pick one of three (app.js freeHtml), and a few of a room's pictures on its buy card */
+.unl.free .unlcard { gap: 6px; }
+.frlist { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 6px 0 4px; }
+.frpick { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px 8px 8px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); text-align: left; cursor: pointer; }
+.frpick:active { translate: 3px 3px; box-shadow: none; }
+.frart { width: 84px; flex: none; } .frart svg { display: block; width: 100%; height: auto; border-radius: 4px; }
+.frtxt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.frtxt b { font: 400 19px/1.05 var(--font-display); } .frtxt small { font: 700 13px/1.2 var(--font-text); color: var(--muted); }
+.frban { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; margin: 0 0 10px; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); text-align: left; cursor: pointer; grid-column: 1 / -1; }
+.frban b { font: 400 19px/1 var(--font-display); } .frban small { font: 700 13px/1.2 var(--font-text); }
+.buypeek { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; max-width: 280px; margin: 0 0 8px; }
+.buypeek svg { display: block; width: 100%; height: auto; border-radius: 3px; }
