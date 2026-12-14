@@ -11,10 +11,10 @@ import { VG_POPLARS } from './real-vg-poplars.js';
 
 export const VANGOGH = {
   id: 'vangogh', name: "Van Gogh", long: "Vincent van Gogh", when: '1887 to 1890', who: "Vincent van Gogh", noun: 'painting',
-  cover: 'vg-sunflowers', keys: ["H", "N", "M", "g", "p", "w"], after: null,
+  cover: 'vg-sunflowers', keys: ["H", "N", "M", "g", "T", "B", "w"], after: null,
   card: {
     say: "Paris, Arles and Saint-Rémy. Fresh tubes of chrome yellow, and no black at all. New on the shelf: <b>midnight blue</b>, for his night skies.",
-    pots: {"H": "Chrome yellow", "N": "Midnight blue", "M": "Carmine", "g": "Emerald", "p": "Prussian blue", "w": "Zinc white"},
+    pots: {"H": "Chrome yellow", "N": "Midnight blue", "M": "Carmine", "g": "Emerald", "T": "Burnt sienna", "B": "Cobalt blue", "w": "Zinc white"},
     foot: "His darks are deep blues, never black.",
   },
   // Fewest colours first.

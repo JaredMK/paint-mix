@@ -2,7 +2,7 @@
 // outlines on a 200 by 150 canvas, in drawing order (back to front). Every shape belongs to one of the painting's colours,
 // and every colour is a recipe the bowl can really make (never more squirts than the painting's bowl holds), so a
 // perfect match is always possible. A painting starts as line art and each colour mixed fills its shapes.
-import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintMixClassic, paintMatch, SPECTRAL, paintSum } from './mix.js';
+import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintMatch, paintSum } from './mix.js';
 import { n1, blob, stroke, dab, oval, poly, box } from './artkit.js';
 export { n1 };
 
@@ -59,7 +59,7 @@ const sh = (k, d, t) => D(P(k, d), t);
 const RAW = [
   {
     id: 'boat', name: 'Sailboat', cap: 6,                                     // the sun is on the right
-    colors: [['sky', 'Sky', 'b3w2'], ['sea', 'Sea', 'b1'], ['sun', 'Sun', 'y1'], ['isle', 'Island', 'y1b1k1'], ['sail', 'Big sail', 'w1'], ['jib', 'Small sail', 'r1'], ['hull', 'Hull', 'r1k2'], ['flag', 'Flag', 'r3y2']],
+    colors: [['sky', 'Sky', 'b3w2'], ['sea', 'Sea', 'b1'], ['sun', 'Sun', 'y1'], ['isle', 'Island', 'y1b1k2'], ['sail', 'Big sail', 'w1'], ['jib', 'Small sail', 'r1'], ['hull', 'Hull', 'r1k2'], ['flag', 'Flag', 'r3y1']],
     shapes: [
       R('sky', -2, -2, 204, 100), sh('sky', box(-2, 58, 204, 40), .16), sh('sky', box(-2, 80, 204, 18), .32),
       C('sun', 160, 32, 15), sh('sun', oval(163, 29, 9, 9), .3),
@@ -77,7 +77,7 @@ const RAW = [
   },
   {
     id: 'fruit', name: 'Fruit bowl', cap: 6,                                  // the light falls from the upper left
-    colors: [['wall', 'Wall', 'b1w1'], ['table', 'Table', 'r1y1k2'], ['bowl', 'Bowl', 'w1'], ['band', 'Bowl stripe', 'b1'], ['apple', 'Apple', 'r1'], ['orange', 'Orange', 'r3y2'], ['banana', 'Banana', 'y1'], ['pear', 'Pear', 'y1b1'], ['grapes', 'Grapes', 'r1b2k2w1'], ['leaf', 'Leaves', 'y1b1k2']],
+    colors: [['wall', 'Wall', 'b1w1'], ['table', 'Table', 'r2y1k3'], ['bowl', 'Bowl', 'w1'], ['band', 'Bowl stripe', 'b1'], ['apple', 'Apple', 'r1'], ['orange', 'Orange', 'r3y1'], ['banana', 'Banana', 'y1'], ['pear', 'Pear', 'y2b1k1'], ['grapes', 'Grapes', 'r1b2'], ['leaf', 'Leaves', 'y1b2k3']],
     shapes: [
       R('wall', -2, -2, 204, 104), sh('wall', poly([[150, -2], [202, -2], [202, 102], [112, 102]]), -.07), sh('wall', box(-2, 92, 204, 10), -.08),
       R('table', -2, 102, 204, 50), sh('table', box(-2, 102, 204, 3), .2), sh('table', box(-2, 136, 204, 16), -.16),
@@ -98,7 +98,7 @@ const RAW = [
   },
   {
     id: 'cat', name: 'Window cat', cap: 6,                                    // lamplight from the left, inside the room
-    colors: [['wall', 'Wall', 'y2b3w1'], ['night', 'Night sky', 'b1k1'], ['moon', 'Moon and stars', 'y3w1'], ['frame', 'Window frame', 'w1'], ['sill', 'Windowsill', 'r1y2k3'], ['curt', 'Curtains', 'r5w1'], ['fur', 'Cat', 'r1y1'], ['stripe', 'Stripes', 'r1y1k4'], ['chest', 'Chest and paws', 'y1w1'], ['collar', 'Collar', 'b1'], ['pot', 'Plant pot', 'r3w2'], ['plant', 'Plant', 'y1b1k2']],
+    colors: [['wall', 'Wall', 'y2b2k1w1'], ['night', 'Night sky', 'b2k1'], ['moon', 'Moon and stars', 'y2w1'], ['frame', 'Window frame', 'w1'], ['sill', 'Windowsill', 'r2y1k2'], ['curt', 'Curtains', 'r1'], ['fur', 'Cat', 'r1y1'], ['stripe', 'Stripes', 'r2k1'], ['chest', 'Chest and paws', 'y2w3'], ['collar', 'Collar', 'b1'], ['pot', 'Plant pot', 'r2w1'], ['plant', 'Plant', 'y1b2k3']],
     shapes: [
       R('wall', -2, -2, 204, 154), sh('wall', box(36, 128, 128, 3), -.16), sh('wall', box(38, 116, 124, 3.4), -.22),
       sh('wall', 'M40 -2Q44 34 34 70Q28 96 36 128H42.5Q35 96 41 70Q50.5 34 46 -2Z', -.16), sh('wall', 'M160 -2Q156 34 166 70Q172 96 164 128H157.5Q165 96 159 70Q149.5 34 154 -2Z', -.16),
@@ -131,7 +131,7 @@ const RAW = [
   },
   {
     id: 'lake', name: 'Mountain lake', cap: 6,                                // the sun is on the left
-    colors: [['sky', 'Sky', 'b1w1'], ['peaks', 'Mountains', 'r1b2w1'], ['snow', 'Snow and cloud', 'w1'], ['sun', 'Sun', 'r1y1'], ['hills', 'Hills', 'y2b3'], ['lake', 'Lake', 'b5w1'], ['meadow', 'Meadow', 'y3b2'], ['path', 'Path', 'y1k2w1'], ['pines', 'Pine trees', 'y1b2k2'], ['wood', 'Trunks and door', 'y1k4'], ['cabin', 'Cabin', 'r1'], ['roof', 'Roof', 'b1k4w1'], ['lamp', 'Windows', 'y1']],
+    colors: [['sky', 'Sky', 'b1w1'], ['peaks', 'Mountains', 'r2b2k1w1'], ['snow', 'Snow and cloud', 'w1'], ['sun', 'Sun', 'r2y1'], ['hills', 'Hills', 'y1b1'], ['lake', 'Lake', 'b5w1'], ['meadow', 'Meadow', 'y2b1'], ['path', 'Path', 'y1k2w1'], ['pines', 'Pine trees', 'y1b2k2'], ['wood', 'Trunks and door', 'y1k5'], ['cabin', 'Cabin', 'r1'], ['roof', 'Roof', 'r1b2'], ['lamp', 'Windows', 'y1']],
     shapes: [
       R('sky', -2, -2, 204, 90), sh('sky', box(-2, 40, 204, 50), .2), sh('sky', box(-2, 58, 204, 32), .36),
       C('sun', 20, 21, 11), sh('sun', oval(18, 19, 6.4, 6.4), .3),
@@ -157,7 +157,7 @@ const RAW = [
   },
   {
     id: 'light', name: 'Lighthouse', cap: 6,                                  // the sun sets on the left
-    colors: [['skyu', 'Evening sky', 'b2w1'], ['skyl', 'Sunset glow', 'r2y1w1'], ['halo', 'Sun glow', 'r3y2'], ['sun', 'Setting sun', 'y2w1'], ['cloud', 'Clouds', 'r1w1'], ['sea', 'Sea', 'b2k1'], ['glit', 'Sun on the water', 'r2y3'], ['rock', 'Cliff', 'k2w1'], ['grass', 'Grass', 'y2b2k1'], ['beam', 'Lamp and beams', 'y1'], ['tower', 'Tower and cottage', 'w1'], ['band', 'Red stripes', 'r1'], ['top', 'Lantern roof and doors', 'k1'], ['roof', 'Cottage roof', 'r1y1k2'], ['reef', 'Rocks', 'b1k2']],
+    colors: [['skyu', 'Evening sky', 'b2w1'], ['skyl', 'Sunset glow', 'r2y1w1'], ['halo', 'Sun glow', 'r2y1'], ['sun', 'Setting sun', 'y4w1'], ['cloud', 'Clouds', 'r2w1'], ['sea', 'Sea', 'r1b3'], ['glit', 'Sun on the water', 'r2y3'], ['rock', 'Cliff', 'k4w1'], ['grass', 'Grass', 'y2b2k1'], ['beam', 'Lamp and beams', 'y1'], ['tower', 'Tower and cottage', 'w1'], ['band', 'Red stripes', 'r1'], ['top', 'Lantern roof and doors', 'k1'], ['roof', 'Cottage roof', 'r3y1k2'], ['reef', 'Rocks', 'b1k2']],
     shapes: [
       R('skyu', -2, -2, 204, 60), sh('skyu', box(-2, -2, 204, 20), -.16), sh('skyu', box(-2, 36, 204, 24), .16),
       P('skyl', 'M-2 50Q50 40 100 50Q150 60 202 46V94H-2Z'), T(P('halo', oval(56, 90, 66, 22)), .4), sh('halo', oval(56, 90, 38, 12), .62),
@@ -186,7 +186,7 @@ const RAW = [
   },
   {
     id: 'flowers', name: 'Sunflowers', cap: 7,                                // the light falls from the upper left
-    colors: [['wall', 'Wall', 'b3w2'], ['table', 'Tablecloth', 'r4y2w1'], ['vase', 'Vase', 'b1'], ['band', 'Vase stripe', 'w1'], ['stem', 'Stems', 'y2b2k1'], ['dark', 'Dark leaves', 'y1b2k2'], ['lite', 'Light leaves', 'y3b2'], ['pa', 'Yellow petals', 'y1'], ['pb', 'Pale petals', 'y2w1'], ['pc', 'Orange petals', 'r2y3'], ['seed', 'Flower hearts', 'y1k4'], ['cup', 'Cup', 'r3w2'], ['tea', 'Tea', 'r1y2k3'], ['dish', 'Saucer', 'k1w1'], ['plum', 'Plums', 'r2b2k1w1']],
+    colors: [['wall', 'Wall', 'b3w2'], ['table', 'Tablecloth', 'r4y2w1'], ['vase', 'Vase', 'b1'], ['band', 'Vase stripe', 'w1'], ['stem', 'Stems', 'y2b2k1'], ['dark', 'Dark leaves', 'y1b2k2'], ['lite', 'Light leaves', 'y2b1'], ['pa', 'Yellow petals', 'y1'], ['pb', 'Pale petals', 'y2w1'], ['pc', 'Orange petals', 'r1y1'], ['seed', 'Flower hearts', 'y1k6'], ['cup', 'Cup', 'r2w1'], ['tea', 'Tea', 'r2y1k2'], ['dish', 'Saucer', 'k3w2'], ['plum', 'Plums', 'r2b1k3w1']],
     shapes: [
       R('wall', -2, -2, 204, 116), sh('wall', poly([[156, -2], [202, -2], [202, 112], [124, 112]]), -.07), sh('wall', box(-2, 102, 204, 10), -.08),
       R('table', -2, 112, 204, 40), sh('table', box(-2, 112, 204, 2.6), .25), sh('table', box(-2, 139, 204, 13), -.13),
@@ -211,7 +211,7 @@ const RAW = [
   },
   {
     id: 'village', name: 'Village street', cap: 7,                            // the sun is on the right
-    colors: [['sky', 'Sky', 'b1w1'], ['cloud', 'Clouds and clock', 'w1'], ['sun', 'Sun', 'y1'], ['far', 'Far hills', 'y2b2w1'], ['lawn', 'Lawn', 'y1b1'], ['road', 'Road', 'y1k2w1'], ['wa', 'Pink house', 'r2w1'], ['wb', 'Yellow house', 'y2w1'], ['wc', 'Blue house', 'b2w1'], ['wd', 'Peach house', 'r2y1w1'], ['church', 'Church', 'k1w1'], ['tile', 'Tiled roofs', 'r3y1k3'], ['slate', 'Slate roofs', 'b2k4w1'], ['door', 'Doors', 'r1y1k4'], ['glass', 'Windows', 'b1k1'], ['tree', 'Trees and bushes', 'y1b1k2'], ['trunk', 'Tree trunks', 'r1y2k3']],
+    colors: [['sky', 'Sky', 'b1w1'], ['cloud', 'Clouds and clock', 'w1'], ['sun', 'Sun', 'y1'], ['far', 'Far hills', 'y2b2k1w2'], ['lawn', 'Lawn', 'y3b1k1'], ['road', 'Road', 'y1k2w1'], ['wa', 'Pink house', 'r4w1'], ['wb', 'Yellow house', 'y2w1'], ['wc', 'Blue house', 'b2w1'], ['wd', 'Peach house', 'r4y2w1'], ['church', 'Church', 'k3w2'], ['tile', 'Tiled roofs', 'r3y1k3'], ['slate', 'Slate roofs', 'r1b2'], ['door', 'Doors', 'r2k1'], ['glass', 'Windows', 'b1k1'], ['tree', 'Trees and bushes', 'y1b2k3'], ['trunk', 'Tree trunks', 'r2y1k2']],
     shapes: [
       R('sky', -2, -2, 204, 80), sh('sky', box(-2, 34, 204, 46), .22),
       C('sun', 178, 20, 11), sh('sun', oval(180, 18, 6.4, 6.4), .3),
@@ -239,7 +239,7 @@ const RAW = [
   },
   {
     id: 'reef', name: 'Coral reef', cap: 8,                                   // the light comes down from the surface
-    colors: [['top', 'Shallow water', 'b3w2'], ['mid', 'Open water', 'b6w1'], ['deep', 'Deep water', 'b2k1'], ['sand', 'Sand', 'r1y2k3w1'], ['rock', 'Rocks', 'k2w1'], ['pink', 'Pink coral', 'r2w1'], ['red', 'Red coral', 'r5w1'], ['anem', 'Anemone', 'r3b3k1w1'], ['weed', 'Dark seaweed', 'y1b2k1'], ['kelp', 'Light seaweed', 'y1b1'], ['clown', 'Clownfish', 'r1y1'], ['white', 'White stripes', 'w1'], ['fish', 'Yellow fish', 'y1'], ['fin', 'Blue fins', 'b1'], ['shell', 'Turtle shell', 'y1k3'], ['skin', 'Turtle', 'y2b2w1'], ['star', 'Starfish', 'r3y1'], ['jelly', 'Jellyfish', 'r2b3w2'], ['chest', 'Treasure chest', 'r1y1k2'], ['iron', 'Iron bands', 'k6w1']],
+    colors: [['top', 'Shallow water', 'b3w2'], ['mid', 'Open water', 'b7w1'], ['deep', 'Deep water', 'r1b3'], ['sand', 'Sand', 'r2y3k2'], ['rock', 'Rocks', 'k4w1'], ['pink', 'Pink coral', 'r4w1'], ['red', 'Red coral', 'r7w1'], ['anem', 'Anemone', 'r3b1k3w1'], ['weed', 'Dark seaweed', 'y1b2k3'], ['kelp', 'Light seaweed', 'y3b1k1'], ['clown', 'Clownfish', 'r1y1'], ['white', 'White stripes', 'w1'], ['fish', 'Yellow fish', 'y1'], ['fin', 'Blue fins', 'b1'], ['shell', 'Turtle shell', 'r1y1k4'], ['skin', 'Turtle', 'y2b2k1w2'], ['star', 'Starfish', 'r5y1'], ['jelly', 'Jellyfish', 'r1b1k1w1'], ['chest', 'Treasure chest', 'r3y1k2'], ['iron', 'Iron bands', 'r3y1b4']],
     shapes: [
       R('top', -2, -2, 204, 46), sh('top', poly([[62, -2], [78, -2], [68, 42], [56, 42]]) + poly([[100, -2], [110, -2], [104, 44], [96, 44]]) + poly([[184, -2], [196, -2], [192, 42], [184, 42]]) + poly([[-2, -2], [8, -2], [4, 42], [-2, 42]]), .22),
       P('mid', 'M-2 40Q50 32 100 40Q150 48 202 38V96H-2Z'), sh('mid', 'M-2 40Q50 32 100 40Q150 48 202 38V47Q150 57 100 49Q50 41 -2 49Z', .16), sh('mid', 'M-2 76Q50 84 100 76Q150 68 202 78V96H-2Z', -.1),
@@ -290,7 +290,7 @@ const recipe = s => { const m = emptyRecipe(); s.replace(RECIPE, (_, k, n) => { 
 // pictures and the drawing order stay as they were. kept: each colour's place in the play order before the merge (saves).
 export const MERGE_AT = 93;
 function mergeColours(b) {
-  const cc = b.colors.map(c => (SPECTRAL ? paintMixClassic(c.m) : c.c));   // the shipped mixing's colours, whatever the test switch
+  const cc = b.colors.map(c => c.c);
   const kept = [], to = b.colors.map((c, i) => { const j = kept.findIndex(k => paintMatch(cc[k], cc[i]) >= MERGE_AT); if (j >= 0) return j; kept.push(i); return kept.length - 1; });
   return Object.assign(b, { colors: kept.map(i => b.colors[i]), shapes: b.shapes.map(([i, ...rest]) => [to[i], ...rest]), kept });
 }
