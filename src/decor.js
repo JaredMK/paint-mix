@@ -14,7 +14,7 @@
 const P = (id, kind, name, cost, charm, m, o = {}) => ({ id, kind, name, cost, charm, m, ...o });
 export const DECOR = [
   P('bench_oak', 'side', 'Oak bench', 50, 1, 'bench', { w: 1.4 }),
-  P('bench_leather', 'side', 'Leather bench', 90, 1, 'bench', { w: 1.4, t: { wood: '#3a2a22', top: '#8a5a34', plain: 1 } }),
+  P('bench_leather', 'side', 'Leather bench', 70, 1, 'bench', { w: 1.4, t: { wood: '#3a2a22', top: '#8a5a34', plain: 1 } }),
   P('bench_stone', 'side', 'Marble bench', 120, 2, 'slab', { w: 1.4 }),
   P('settee', 'side', 'Velvet settee', 140, 2, 'settee', { w: 1.5, out: 0.36 }),
   P('console', 'side', 'Console and vase', 160, 2, 'console', { w: 1.3, out: 0.25 }),
@@ -26,18 +26,18 @@ export const DECOR = [
   P('flowers', 'corner', 'Flowers', 60, 1, 'flowers'),
   P('topiary', 'corner', 'Topiary', 70, 1, 'topiary'),
   P('orange', 'corner', 'Orange tree', 80, 2, 'tree'),
-  P('lamp', 'corner', 'Floor lamp', 90, 1, 'lamp'),
+  P('lamp', 'corner', 'Floor lamp', 70, 1, 'lamp'),
   P('urn', 'corner', 'Stone urn', 100, 2, 'urn'),
   P('amphora', 'corner', 'Amphora', 110, 2, 'amphora'),
   P('stones', 'corner', 'Balanced stones', 120, 2, 'stones'),
   P('globe', 'corner', 'Globe', 130, 2, 'globe'),
-  P('bust', 'corner', 'Marble bust', 160, 2, 'bust'),
+  P('bust', 'corner', 'Marble bust', 160, 3, 'bust'),
   P('ring', 'corner', 'Bronze ring', 190, 3, 'ring'),
 
   P('rug_red', 'rug', 'Vermilion runner', 90, 1, 'runner', { t: { a: '#b23a24', b: '#e6d8b8', c: '#26386a' } }),
   P('rug_navy', 'rug', 'Navy runner', 90, 1, 'runner', { t: { a: '#26386a', b: '#e6d8b8', c: '#c9781c' } }),
   P('rug_kilim', 'rug', 'Kilim', 150, 2, 'kilim', { t: { a: '#b5532a', b: '#e6d8b8', c: '#26386a', d: '#c9781c', e: '#3f6b5a' } }),
-  P('rug_persian', 'rug', 'Persian rug', 180, 2, 'persian', { t: { a: '#8a2a19', b: '#e6d8b8', c: '#1c2a4a', d: '#c9781c' } }),
+  P('rug_persian', 'rug', 'Persian rug', 180, 3, 'persian', { t: { a: '#8a2a19', b: '#e6d8b8', c: '#1c2a4a', d: '#c9781c' } }),
 
   P('great_palm', 'centre', 'Great palm', 250, 1, 'bigpalm', { r: 0.62 }),
   P('armillary', 'centre', 'Armillary sphere', 350, 1, 'armillary', { r: 0.6 }),

@@ -109,11 +109,11 @@ export class World {
     const Z = name => { let z = zones.get(name); if (!z) zones.set(name, z = new Zone(name)); return z; };
     buildHall(plan, Z, this.sheets);
     for (const w of plan.wings) {
-      buildWing(plan, w, Z(w.id), { sheets: this.sheets, atlas: this.atlasInfo });
+      buildWing(plan, w, Z(w.id), { sheets: this.sheets, atlas: this.atlasInfo, fx: () => Z('fx') });
       for (const who of w.people) addPerson(Z(w.id), who);
     }
     for (const who of plan.hallPeople) addPerson(Z('hall'), who);
-    if (plan.centre) addPiece(Z('hall'), new THREE.Matrix4(), plan.centre.p, 7);
+    if (plan.centre) addPiece(Z(plan.fx && plan.fx.slot === 'centre' ? 'fx' : 'hall'), new THREE.Matrix4(), plan.centre.p, 7);
 
     let tris = 0;
     for (const [name, zone] of zones) {

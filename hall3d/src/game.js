@@ -102,6 +102,7 @@ function build(o) {
   // built again while it is on show (the player moved something): stay in the same place in the same room
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
   const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre });
+  plan.fx = o.fx || null;               // the piece just put down: built apart, so it can be seen to land
   H.gen++;
   const A = makeAtlas(plan, H.world.maxTex), tex = imageTexture(A.cv, 1);
   H.atlasLong = A.long;
@@ -113,6 +114,53 @@ function build(o) {
   H.ui.setPlan(plan);
   fillAtlas(A, tex);
   if (keep) { H.nav.restore(keep); H.nav.update(0); }
+  land(plan);
+}
+
+// ---- a piece just put down is seen to land: lowered the last hand's breadth onto its spot (a rug is rolled out) ----
+const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
+function land(plan) {
+  H.fx = null;
+  const f = plan.fx, list = f && H.world.byZone.get('fx');
+  if (!list || !list.length || calm()) return;
+  const w = plan.wings.find(q => q.id === f.room), sp = f.slot === 'centre' ? null : w && w.spots[f.slot];
+  if (f.slot !== 'centre' && !sp) return;
+  const pos = sp ? at(w.psi, sp[0], 0, sp[1]) : [0, 0, 0];
+  H.fx = { list, x: pos[0], z: pos[2], rug: f.slot === 'rug', t0: 0, T: f.slot === 'rug' ? 420 : 460 };
+  landStep(performance.now());
+}
+function landStep(now) {
+  const f = H.fx; if (!f) return;
+  if (!f.t0) f.t0 = now;
+  const k = Math.min(1, (now - f.t0) / f.T), e = 1 - Math.pow(1 - k, 3);
+  // down from a little above, a touch small, and a slight give as it meets the floor
+  const give = k > 0.7 ? Math.sin((k - 0.7) / 0.3 * Math.PI) * 0.035 : 0;
+  const s = f.rug ? 0.55 + 0.45 * e : 0.9 + 0.1 * e, sy = f.rug ? 1 : s - give, lift = f.rug ? 0 : 0.42 * (1 - e) * (1 - e);
+  M1.makeTranslation(f.x, lift, f.z).multiply(M2.makeScale(s + (f.rug ? 0 : give), sy, s + (f.rug ? 0 : give))).multiply(M2.makeTranslation(-f.x, 0, -f.z));
+  for (const m of f.list) { if (m.userData.bucket === 'shade') continue; m.matrix.copy(M1); m.updateMatrixWorld(true); }
+  H.world.dirty = true;
+  if (k >= 1) { for (const m of f.list) { m.matrix.identity(); m.updateMatrixWorld(true); } H.fx = null; }
+}
+
+// ---- decorating: the game's sheet takes the foot of the screen and the hall shows the room being done up ----
+// v: null (done), or { room, slot } (slot: one of the room's spots, 'centre' for the middle of the great hall, or none:
+// the whole room from its door). The hall's own controls are put away meanwhile; a drag still looks round.
+export function decoView(v) {
+  if (!H || !H.plan) return;
+  const on = !!v;
+  if (on !== !!H.deco) { H.deco = on; H.root.classList.toggle('deco', on); H.ui.reset(); if (!on) H.ui.layout(); }
+  if (!on || !H.shown) return;
+  const p = H.plan, nav = H.nav, go = (x, z, o) => nav.goTo(x, z, Object.assign({ brisk: true }, o));
+  if (v.slot === 'centre') { const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] }); return; }
+  const w = p.wings.find(q => q.id === v.room); if (!w) return;
+  const sp = v.slot && w.spots[v.slot], lo = w.r0 + 0.45, hi = w.r1 - 0.9, cl = d => Math.max(lo, Math.min(hi, d));
+  let lx = 0, d = lo, look = [0, 0.9, w.r0 + w.L * 0.62];
+  if (sp && v.slot === 'rug') look = [0, 0, sp[1]];
+  else if (sp && v.slot[0] === 'w') { lx = -Math.sign(sp[0]) * w.hw * 0.42; d = cl(sp[1] - 2.3); look = [sp[0], 0.55, sp[1]]; }
+  else if (sp) { const far = v.slot === 'c0' || v.slot === 'c1'; lx = -Math.sign(sp[0]) * w.hw * 0.3; d = cl(sp[1] + (far ? -3.3 : 3.3)); look = [sp[0], 0.7, sp[1]]; }
+  const q = at(w.psi, lx, 0, d), pt = at(w.psi, look[0], look[1], look[2]);
+  go(q[0], q[2], { point: pt });
 }
 
 // a point in the hall on the screen, in CSS pixels; null behind the eye or off the screen
@@ -149,7 +197,7 @@ function make(o) {
     step: (v, floor) => sound.step(v, floor),
     enter: (where, wing, was) => { sound.setSpace(wing ? 'room' : 'hall'); if (wing && was !== '' && !quiet) sound.chime(); if (H.o.room) H.o.room(wing ? wing.id : null); },
     used: what => H.ui && H.ui.used(what),
-    tap: () => !!H.ui && H.ui.tapped(),
+    tap: () => !!H.deco || (!!H.ui && H.ui.tapped()),
     leave: () => H.o.leave()
   });
   H.ui = new UI(ui, {
@@ -182,6 +230,7 @@ function make(o) {
     if (!H.shown) return;
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (H.deco) return;
     if (H.ui.key(e) || nav.key(e)) e.preventDefault();
   });
   root.addEventListener('pointerup', () => { if (sound.on) { sound.start(); } }, true);
@@ -200,6 +249,7 @@ function make(o) {
     const real = H.lastT ? (t - H.lastT) / 1000 : 0.016;
     H.lastT = t;
     const live = nav.update(Math.min(real, 0.1));
+    if (H.fx) landStep(t);
     if (world.dirty) world.render();
     if (H.ui.talker) H.ui.placeBub();
     if (live && step < STEPS.length - 1) {

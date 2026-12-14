@@ -239,3 +239,71 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cupiece em { position: absolute; top: -7px; left: 50%; translate: -50% 0; padding: 2px 7px; border-radius: 999px; background: var(--red); color: #fff; font: 400 11px/1.1 var(--font-display); font-style: normal; letter-spacing: .03em; }
 .cudeliv { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 35%, var(--panel)); }
 .cudeliv .cush { margin: 0; }
+
+/* ---- Furnish: the room's plan beside what can go in the spot picked; trying before buying (the buy bar) ---- */
+.cufurn { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; width: 100%; align-items: start; }
+.culeft, .curight { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cufloor { grid-template-areas: "k0 . k1" "kl kr kw" "k2 . k3" "d d d"; grid-template-columns: 1fr 1.1fr 1fr; gap: 5px; padding: 6px 6px 0; border-width: 5px; max-width: none; }
+.cufloor .cudoor { height: 16px; width: 46%; border-top-width: 3px; font-size: 10px; }
+.cufloor .cuslot { min-height: 36px; padding: 1px; border-radius: 9px; }
+.cufloor .cuslot .dthumb { width: 32px; height: 32px; }
+.cufloor .cuslot.kr { min-height: 36px; border-radius: 40%; } .cufloor .cuslot.kr .dthumb { width: 34px; height: 34px; }
+.cufloor .cuslot > b { font-size: 20px; }
+.cufloor .cuslot.full:not(.kr) { touch-action: none; }
+.cuslot.try { outline: 3px dashed var(--ink); outline-offset: 1px; }
+.cuslot.over { outline: 4px solid #3f8f5a !important; outline-offset: 2px; }
+.cuslot.lift { opacity: .35; }
+.cughost.slot { display: grid; place-items: center; padding: 1px; border-radius: 10px; background: var(--panel); rotate: -6deg; scale: 1.25; }
+.cuslot.hallc { gap: 8px; max-width: none; min-height: 40px; padding: 3px 8px; border-radius: 12px; }
+.cuslot.hallc .dthumb { width: 32px; height: 32px; }
+.cuslot.hallc > b { font-size: 20px; width: 32px; text-align: center; }
+.cuslot.hallc span { font: 400 15px/1 var(--font-display); }
+.cudeliv { gap: 9px; padding: 9px 8px 8px; }
+.cudeliv .cush { font-size: 15px; line-height: 1.1; }
+.cudrow { gap: 6px; }
+.cudeal { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 2px 5px; border: 0; border-radius: 10px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); cursor: pointer; }
+.cudeal:active { translate: 2px 2px; box-shadow: none; }
+.cudeal .dthumb { width: 40px; height: 40px; }
+.cudeal span { font: 800 12px/1 var(--font-text); display: flex; align-items: center; gap: 2px; }
+.cudeal .pds b { font-size: 13px; color: var(--ink); } .cudeal .pdi { width: 13px; height: 13px; }
+.cudeal em { position: absolute; top: -6px; left: 50%; translate: -50% 0; padding: 1px 6px; border-radius: 999px; background: var(--red); color: #fff; font: 400 10px/1.1 var(--font-display); font-style: normal; letter-spacing: .03em; }
+.cutray { padding: 8px 0 6px 8px; gap: 2px; }
+.cutrh { align-items: center; min-height: 30px; padding-right: 8px; }
+.cutrh b { font-size: 17px; }
+.cutake { height: 30px; padding: 0 10px; }
+.cupieces { display: flex; grid-template-columns: none; gap: 8px; overflow-x: auto; padding: 9px 8px 5px 1px; scrollbar-width: none; }
+.cupiece { flex: 0 0 84px; }
+.cupiece .dthumb { width: 46px; height: 46px; }
+:is(.cupiece, .cudeal, .cuwall, .cusw).try { outline: 3px dashed var(--ink); outline-offset: -1px; background: color-mix(in srgb, var(--gold) 50%, var(--panel)); }
+.cubuy { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--ink); color: var(--panel); text-align: left; animation: cubuy .2s cubic-bezier(.3, 1.3, .5, 1) both; }
+.cubuy > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cubuy > span b { font: 400 17px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cubuy > span small { font: 700 12px/1.1 var(--font-text); opacity: .8; }
+.cubno { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; cursor: pointer; }
+.cubno svg { width: 18px; height: 18px; }
+.cubyes { flex: none; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--gold); color: var(--ink); font: 400 18px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; cursor: pointer; }
+.cubyes .pds b { font: inherit; color: var(--ink); } .cubyes .pdi { width: 16px; height: 16px; }
+.cubyes:active, .cubno:active { translate: 0 2px; }
+@keyframes cubuy { from { translate: 0 14px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cubuy { animation: none; } }
+
+/* ---- Decorating in the 3D room: the sheet is the foot of the screen, the room shows above it (body.h3deco) ---- */
+:root { --cuhh: min(58svh, 470px); }
+.unl.cu.half { inset: auto 0 0 0; height: var(--cuhh); display: block; padding: 0; background: none; animation: none; }
+.unl.cu.half .unlcard { box-sizing: border-box; width: 100%; max-width: 560px; height: 100%; max-height: none; margin: 0 auto; padding: 10px 12px calc(var(--sab) + 10px); border-radius: 22px 22px 0 0; box-shadow: 0 -4px 0 var(--ink); animation: cuup .24s ease-out both; }
+.unl.cu.half.stay .unlcard { animation: none; }
+.unl.cu.half :is(.cuh, .cuhave) { display: none; }
+.unl.cu.half .cubody { min-height: 0; flex: 1 0 auto; justify-content: flex-start; }
+.unl.cu.half .curooms { box-sizing: border-box; width: calc(100% - 46px); align-self: flex-start; }
+.unl.cu.half .unlcard:not(:has(.curooms)) .cutabs { width: calc(100% - 48px); align-self: flex-start; }
+.unl.cu.half .shopx { top: 8px; right: 8px; z-index: 3; }
+.unl.cu.half .cubuy { margin-top: auto; }
+.unl.cu.half :is(.cuwalls, .cuswatch) { display: flex; gap: 8px; overflow-x: auto; padding: 3px 3px 6px; scrollbar-width: none; }
+.unl.cu.half .cuwall { flex: 0 0 70px; } .unl.cu.half .cusw { flex: 0 0 88px; }
+.unl.cu.half .cush { margin: 0 0 -6px; font-size: 15px; }
+@keyframes cuup { from { translate: 0 40%; opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .unl.cu.half .unlcard { animation: none; } }
+.unl.cu.half .cuwall i { height: 26px; } .unl.cu.half .cusw i { height: 28px; }
+.unl.cu.half.t-style .cubody { gap: 8px; }
+.cuslot.hallc span { font-size: 14px; white-space: nowrap; } .cuslot.hallc > b { width: 22px; }
+@media (max-height: 720px) { .unl.cu.half .cufurn:has(+ .cubuy) .cudeliv { display: none; } }
