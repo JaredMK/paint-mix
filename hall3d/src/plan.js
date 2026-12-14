@@ -6,7 +6,7 @@
 //
 // Axes: y is up, the hall's middle is the origin. A direction is a yaw `psi`: 0 looks along -z, a positive yaw turns left.
 // Each bay has its own frame: `lx` to the right of its axis, `dist` out from the hall's middle.
-import { normDeco, pieceOf, charmOf } from '../../src/decor.js';
+import { normDeco, pieceOf, charmOf, fontFamily } from '../../src/decor.js';
 
 export const K = {
   eye: 1.56,            // the visitor's eye height
@@ -132,7 +132,7 @@ export function makePlan(exhibits, save) {
       for (const it of seq) { it.along = c + span(it) / 2; c += span(it) + sp; }
     };
     place(lseq); place(rseq);
-    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, k), fin: dc.fin, floor: dc.floor, rug: pieceOf(dc.rug), beauty: charmOf(dc, x.id, save.centre), items: [], title: null, people: [], pieces: [] };
+    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, k), fin: dc.fin, floor: dc.floor, font: fontFamily(dc.font), rug: pieceOf(dc.rug), beauty: charmOf(dc, x.id, save.centre), items: [], title: null, people: [], pieces: [] };
     // each piece: its middle on the floor, which way its front faces (ry, in the room's own frame: into the room)
     const piece = (p, slot, lx, d, sd, ry) => wing.pieces.push({ id: p.id, p, kind: p.kind, slot, lx, d, side: sd, ry, pos: at(psi, lx, 0, d), seed: seedOf('pc:' + x.id + slot + p.id) });
     if (sideL) piece(sideL, 'wl', -(hw - (sideL.out || K.benchOut)), r0 + benchL.along, -1, Math.PI / 2);

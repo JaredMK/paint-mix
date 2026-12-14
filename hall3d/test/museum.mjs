@@ -46,6 +46,55 @@ async function setup(page) {
   await page.reload();
 }
 
+// Furnishing inside the 3D room: glowing spots on the floor, a strip of pieces, try then buy
+async function furn3d(page, check, save, price, buy, sw, out, W) {
+  await page.waitForTimeout(2500);
+  const spots = () => page.$$eval('.h3spot', b => b.map(x => ({ slot: x.dataset.slot, cls: x.className, r: (r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width }))(x.getBoundingClientRect()) })));
+  const tap = async slot => { const m = (await spots()).find(m => m.slot === slot); await page.mouse.click(m.r.x, m.r.y); await page.waitForTimeout(1800); };
+  let sp = await spots();
+  check(sp.length >= 7 && sp.some(m => / on/.test(m.cls)), `3d: the room shows its spots (${sp.map(m => m.slot).join(' ')})`);
+  check(!(await page.$('.cufloor')) && await page.$('.cukind.on') !== null && await page.$('.cupiece[data-v="bench_oak"]') !== null, '3d: the dock is a strip of pieces, opening on a free wall');
+  await page.screenshot({ path: out + `3d-3-furnish-${W}.png` });
+  const dockTop = await page.$eval('.unl.cu.half .unlcard', e => e.getBoundingClientRect().top);
+  check(dockTop > innerH(page) * 0.5, `3d: the dock leaves the room in view (top ${Math.round(dockTop)})`);
+  const pb = await price('bench_oak'), pp = await price('plant_bush');
+  await page.click('.cupiece[data-v="bench_oak"]'); await page.waitForSelector('.cubuy'); await page.waitForTimeout(1500);
+  await page.screenshot({ path: out + `3d-3b-try-${W}.png` });
+  const t0 = await save(page);
+  check(t0.econ.coins === sw.econ.coins && await page.evaluate(() => window.__hall.plan.wings.find(w => w.id === 'ukiyoe').pieces.some(p => p.id === 'bench_oak')), '3d: a bench being tried stands in the room, nothing spent');
+  const sel0 = (await spots()).find(m => / try/.test(m.cls)).slot, other = sel0 === 'wl' ? 'wr' : 'wl';
+  await tap(other);
+  check(((await spots()).find(m => / try/.test(m.cls)) || {}).slot === other && await page.$('.cubuy') !== null && (await save(page)).econ.coins === sw.econ.coins, '3d: tapping another wall spot moves the tried bench there');
+  await page.screenshot({ path: out + `3d-3c-moved-${W}.png` });
+  await page.click('[data-act="curbuy"]'); await page.waitForTimeout(1200);
+  const t1 = await save(page);
+  check(sw.econ.coins - t1.econ.coins === pb && t1.hall.deco.ukiyoe.at[other] === 'bench_oak', `3d: bought where it stood (${pb})`);
+  await page.click('.cukind[data-v="corner"]'); await page.waitForTimeout(1500);
+  await buy('.cupiece[data-v="plant_bush"]'); await page.waitForTimeout(1500);
+  // an owned piece dragged in the room from its spot to the empty one beside it
+  sp = await spots();
+  const c1st = ['c0', 'c1', 'c2', 'c3'].find(c => (await0 => await0)((sp.find(m => m.slot === c) || {}).cls || '').includes(' full'));
+  const a = sp.find(m => m.slot === c1st), free = sp.find(m => /k-corner/.test(m.cls) && m.slot !== c1st && !/ off/.test(m.cls));
+  await page.mouse.move(a.r.x, a.r.y - 30); await page.mouse.down(); await page.mouse.move(a.r.x + 8, a.r.y - 44, { steps: 3 }); await page.mouse.move(free.r.x, free.r.y - 10, { steps: 8 });
+  await page.screenshot({ path: out + `3d-3e-drag-${W}.png` });
+  await page.mouse.up(); await page.waitForTimeout(1500);
+  const t3 = await save(page), at3 = t3.hall.deco.ukiyoe.at;
+  check(at3[free.slot] === 'plant_bush' && !at3[c1st] && t3.econ.coins === t1.econ.coins - pp, `3d: a plant dragged across to the other corner, free (${c1st} to ${free.slot})`);
+  await page.click('.cukind[data-v="corner"]'); await page.waitForTimeout(1500);
+  if (await page.$('.cupiece.on[data-v="plant_bush"]')) { await page.click('.cukind[data-v="corner"]'); await page.waitForTimeout(1500); }
+  await buy('.cupiece[data-v="plant_bush"]'); await page.waitForTimeout(1500);
+  const t2 = await save(page), at = t2.hall.deco.ukiyoe.at, corners = ['c0', 'c1', 'c2', 'c3'].filter(c => at[c]);
+  check(corners.length === 2 && t1.econ.coins - t2.econ.coins === 2 * pp, `3d: two plants in two corners (${corners.join(' ')})`);
+  await page.screenshot({ path: out + `3d-3d-furnished-${W}.png` });
+  // take the bench away and put it back free on the other wall
+  await page.click('.cukind[data-v="side"]'); await page.waitForTimeout(1500); if (!(await page.$('[data-act="curtake"]'))) { await page.click('.cukind[data-v="side"]'); await page.waitForTimeout(1500); }
+  await page.click('[data-act="curtake"]'); await page.waitForTimeout(400);
+  await page.click('.cukind[data-v="side"]'); await page.waitForTimeout(1500); await page.click('.cupiece[data-v="bench_oak"]'); await page.waitForTimeout(1200);
+  const t4 = await save(page), at4 = t4.hall.deco.ukiyoe.at;
+  check(at4[sel0] === 'bench_oak' && !at4[other] && t4.econ.coins === t2.econ.coins && !(await page.$('.cubuy')), '3d: an owned bench goes back on the other wall with one tap, free');
+}
+const innerH = page => page.viewportSize().height;
+
 async function run(gl) {
   const browser = await chromium.launch({ args: gl ? flags : ['--disable-gpu', '--disable-webgl', '--disable-3d-apis'] });
   const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
@@ -101,11 +150,20 @@ async function run(gl) {
   if (gl) check(await page.evaluate(() => window.__hall.plan.wings.find(w => w.id === 'ukiyoe').color !== '#7a3f8c'), '3d: put back, the walls are as they were');
   const buy = async sel => { await page.click(sel); await page.waitForSelector('.cubuy'); await page.click('[data-act="curbuy"]'); await page.waitForTimeout(80); };
   await buy('.cuwall[data-v="#7a3f8c"]');
+  if (gl) await page.click('.cukind[data-v="floor"]');
   await buy('.cusw[data-k="floor"][data-v="walnut"]');
+  if (gl) {      // lettering: tried on the room's title, then bought
+    await page.click('.cukind[data-v="font"]'); await page.click('.cufont[data-v="lobster"]'); await page.waitForSelector('.cubuy');
+    await page.waitForTimeout(3000); await page.screenshot({ path: out + `3d-2c-lettering-${W}.png` });
+    check(await page.evaluate(() => { const n = window.__hall.nav, b = n.bookmark(); return b.room === 'ukiyoe' && Math.abs(b.d - (window.__hall.plan.wings.find(w => w.id === 'ukiyoe').title.along + 0.3)) < 0.6; }), '3d: the view goes to the room\'s name even when a style is tapped on the way');
+    check(await page.evaluate(() => window.__hall.plan.wings.find(w => w.id === 'ukiyoe').font === 'Lobster'), '3d: the lettering being tried shows on the room');
+    await page.click('[data-act="curtryno"]');
+  }
   const sw = await save(page);
   check(sc.econ.coins - sw.econ.coins === 60 + 150 && sw.hall.own['wall:#7a3f8c'] && sw.hall.own['floor:walnut'], `${tag}: a wall paint and a floor bought (${sc.econ.coins - sw.econ.coins})`);
   await page.click('[data-act="curtab"][data-v="furn"]');
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-3-furnish-${W}.png` });
+  if (gl) { await furn3d(page, check, save, price, buy, sw, out, W); } else {
   check(await page.$('.cuslot.on[data-v="wl"]') !== null && await page.$('.cutray .cupiece[data-v="bench_oak"]') !== null, `${tag}: Furnish opens on a free wall, which offers benches`);
   await page.waitForTimeout(300); await page.screenshot({ path: out + `${tag}-3b-tray-${W}.png` });
   const pb = await price('bench_oak'), pp = await price('plant_bush');
@@ -129,9 +187,11 @@ async function run(gl) {
   // moving a piece: take the bench away, it is kept, and put back free on the other wall
   await page.click('.cuslot[data-v="wl"]'); await page.click('[data-act="curtake"]');
   await page.click('.cuslot[data-v="wr"]'); await page.click('.cutray .cupiece[data-v="bench_oak"]'); await page.waitForTimeout(80);
-  const s2 = await save(page), dc = s2.hall.deco.ukiyoe || {};
-  check(dc.wall === '#7a3f8c' && dc.at && dc.at.wr === 'bench_oak' && !dc.at.wl && dc.at.c0 === 'plant_bush' && dc.at.c1 === 'plant_bush' && sw.econ.coins - s2a.econ.coins === pb + 2 * pp && s2.econ.coins === s2a.econ.coins, `${tag}: a bench and two plants paid, the bench moved free (${sw.econ.coins - s2a.econ.coins})`);
+  const s2b = await save(page), dc = s2b.hall.deco.ukiyoe || {};
+  check(dc.wall === '#7a3f8c' && dc.at && dc.at.wr === 'bench_oak' && !dc.at.wl && dc.at.c0 === 'plant_bush' && dc.at.c1 === 'plant_bush' && sw.econ.coins - s2a.econ.coins === pb + 2 * pp && s2b.econ.coins === s2a.econ.coins, `${tag}: a bench and two plants paid, the bench moved free (${sw.econ.coins - s2a.econ.coins})`);
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-3c-furnished-${W}.png` });
+  }
+  const s2 = await save(page);
   await page.click('[data-act="curtab"][data-v="spot"]');
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-4-spot-${W}.png` });
   await page.click('.cuspot[data-v="0"]'); await page.waitForSelector('.unl.ask'); await page.click('[data-act="askyes"]');
@@ -166,7 +226,7 @@ async function run(gl) {
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-6-done-${W}.png` });
   const hb = await page.evaluate(() => { const b = document.querySelector('.hangbtn').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
   check(hb, `${tag}: Hang it is on screen`);
-  const only = await page.evaluate(() => [...document.querySelectorAll('.scr.done button')].filter(b => getComputedStyle(b).visibility !== 'hidden' && b.offsetWidth && !b.closest('.wchip') && !b.classList.contains('wchip')).map(b => b.dataset.act));
+  const only = await page.evaluate(() => [...document.querySelectorAll('.scr.done button')].filter(b => getComputedStyle(b).visibility !== 'hidden' && b.offsetWidth && !b.closest('.wchip') && !b.classList.contains('wchip') && b.dataset.act !== 'settings').map(b => b.dataset.act));
   check(only.length === 2 && only.includes('hang') && only.includes('share'), `${tag}: only Hang it and Share (${only.join(', ')})`);
   const row = await page.evaluate(() => { const a = document.querySelector('.hangbtn').getBoundingClientRect(), b = document.querySelector('.hangrow .share').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.right <= innerWidth && a.width > 150; });
   check(row, `${tag}: Share sits beside Hang it, on screen`);
@@ -195,6 +255,23 @@ async function run(gl) {
   } else {
     await page.waitForTimeout(500);
     check(await page.$('.hstrip') !== null, 'flat: the hall opens');
+  }
+  // an empty frame: no name on it, a tap goes to the room's paintings
+  if (gl) {
+    await page.click('[data-act="hall"]');
+    await page.waitForFunction(() => document.body.classList.contains('h3on')); await page.waitForTimeout(2500);
+    const where = await page.evaluate(() => { const h = window.__hall, it = h.plan.items.find(i => !i.d && i.x && i.x.id === 'masters'); if (!it) return null; h.nav.toItem(it); return it.id; });
+    await page.waitForTimeout(4500); await page.screenshot({ path: out + `3d-9-empty-${W}.png` });
+    const vp = page.viewportSize(); await page.mouse.click(vp.width / 2, vp.height * 0.42); await page.waitForTimeout(900);
+    if (!(await page.$('.galgrid[data-scr="exhibitmasters"]'))) { await page.screenshot({ path: out + `3d-9b-empty-${W}.png` }); await page.mouse.click(vp.width / 2, vp.height * 0.42); await page.waitForTimeout(900); }
+    check(await page.$('.galgrid[data-scr="exhibitmasters"]') !== null, `3d: a tap on an empty frame opens the room's paintings (${where})`);
+  } else {
+    await page.waitForTimeout(500); await page.click('[data-act="hallwing"][data-v="masters"]'); await page.waitForTimeout(300);
+    const e = await page.$('[data-act="hallroom"]');
+    check(!!e && !(await e.textContent()).trim(), 'flat: an empty frame has no name on it');
+    await page.screenshot({ path: out + `flat-9-empty-${W}.png` });
+    await e.click(); await page.waitForTimeout(400);
+    check(await page.$('.galgrid[data-scr="exhibitmasters"]') !== null, 'flat: a tap on it opens the room\'s paintings');
   }
   const after = await save(page);
   check(!after.pt.last, `${tag}: hanging clears the just-finished mark (no second ask)`);

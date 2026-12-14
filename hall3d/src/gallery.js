@@ -170,16 +170,17 @@ export function buildWing(plan, w, zone, ctx) {
   for (const it of w.items) addPicture(zone, it, ink, ctx);
   // what the player has furnished the room with
   // (the one just put down goes into a zone of its own, so it can be seen to land: ctx.fx)
-  const fx = plan.fx && plan.fx.room === w.id && ctx.fx ? plan.fx.slot : null;
-  for (const b of w.pieces || []) addPiece(fx === b.slot ? ctx.fx() : zone, placeAt(M, b.lx, -b.d, b.ry), b.p, b.seed);
-  if (w.rug) { const [rw, rl] = rugSize(w.rug, L); addRug(fx === 'rug' ? ctx.fx() : zone, M, w.rug, 0, -(r0 + L / 2), rw, rl); }
+  // (in the room being done up every piece is in a zone of its own, so each can be picked up and moved about)
+  const fx = plan.fx && plan.fx.room === w.id && ctx.fx ? plan.fx.slot : null, apart = s => (ctx.fx && (plan.deco === w.id || fx === s) ? ctx.fx(s) : zone);
+  for (const b of w.pieces || []) addPiece(apart(b.slot), placeAt(M, b.lx, -b.d, b.ry), b.p, b.seed);
+  if (w.rug) { const [rw, rl] = rugSize(w.rug, L); addRug(apart('rug'), M, w.rug, 0, -(r0 + L / 2), rw, rl); }
 
   // the room's name, lettered straight onto the wall by the door
   {
     const x = w.x, t = w.title, Rt = rightOf(t.yaw), Nt = [Math.sin(t.yaw), 0, Math.cos(t.yaw)];
     const lum = 0.2126 * ink[0] + 0.7152 * ink[1] + 0.0722 * ink[2];
     const lines = x.first ? ['Every great artist started somewhere'] : [x.who && x.who !== (x.long || x.name) ? x.who : null, x.when];
-    const [u0, v0, u1, v1] = ctx.sheets.title.add(drawTitle(x.long || x.name, lines, '#ffffff'));
+    const [u0, v0, u1, v1] = ctx.sheets.title.add(drawTitle(x.long || x.name, lines, '#ffffff', w.font));
     const tc = lum > 0.24 ? C.navy : C.parch;
     const tw = t.w, th = TITLE_H;
     const P = (a, b) => [t.pos[0] + Rt[0] * a + Nt[0] * 0.004, t.pos[1] + b, t.pos[2] + Rt[2] * a + Nt[2] * 0.004];
@@ -222,9 +223,10 @@ function addPicture(zone, it, ink, ctx) {
   // the frame's shadow on the wall under it
   spread(zone.geo('shade', Mi), 0.003, [-ow, -oh, ow, oh], [0.035, 0.12, 0.035, 0], [[0, 1], [0.45, 0.5], [1, 0]], k => gain(1 - 0.42 * k));
 
-  // the card beside it
-  const p = it.p, line = lit ? (p.by ? 'Inspired by ' + p.by : 'Painted by you') : 'Not painted yet';
-  const [u0, v0, u1, v1] = ctx.sheets.label.add(drawLabel(p.name, line));
+  // the card beside it (an empty frame has none: nothing says what will hang there)
+  if (!lit) { it.label = null; return; }
+  const p = it.p, line = p.by ? 'Inspired by ' + p.by : 'Painted by you';
+  const [u0, v0, u1, v1] = ctx.sheets.label.add(drawLabel(p.name, line, it.wing && it.wing.font));
   const room = it.wall === 'E' ? K.galW / 2 - 0.3 : Infinity;
   const lx = Math.min(ow + LABEL.gap + LABEL.w / 2, room - LABEL.w / 2), ly = LABEL.y - it.cy, lw = LABEL.w / 2, lh = LABEL.h / 2;
   it.label = { x: lx, y: ly };

@@ -204,3 +204,29 @@ body.h3on #app > .h3 { max-width: none; }
 body.h3deco .h3view { height: calc(100% - var(--cuhh) + 16px); }
 body.h3deco .h3chip .decobtn { display: none; }
 #hall3d.deco .h3ui > :not(.h3-veil) { visibility: hidden; }
+
+/* The spots of the room being furnished, marked in the room itself (hall3d/src/game.js spotsMake): a ring on the floor
+   where each piece can stand. A tap picks one; a piece is dragged from one to another of its kind. */
+.h3spots { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; display: none; }
+#hall3d.deco .h3spots { display: block; }
+.h3spot { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; pointer-events: auto; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.h3spot::before { content: ''; position: absolute; left: -34px; top: -30px; width: 68px; height: 60px; }                 /* the finger's target */
+.h3spot i { position: absolute; left: -30px; top: -13px; width: 60px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 3px dashed rgba(255, 250, 240, .9); background: rgba(255, 250, 240, .16); box-shadow: 0 0 0 1.5px rgba(28, 42, 74, .55); transition: border-color .15s ease, background-color .15s ease, scale .15s ease, opacity .15s ease; }
+.h3spot i::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #fffaf0; font: 400 20px/1 var(--font-display); text-shadow: 0 1px 0 rgba(28, 42, 74, .8); }
+.h3spot.k-side i { left: -38px; width: 76px; } .h3spot.k-rug i { left: -44px; top: -17px; width: 88px; height: 34px; } .h3spot.k-centre i { left: -50px; top: -20px; width: 100px; height: 40px; }
+.h3spot.full i { border-style: solid; border-color: rgba(255, 250, 240, .5); background: none; box-shadow: none; opacity: .55; }
+.h3spot.full i::after { content: none; }
+.h3spot.on i { opacity: 1; border-style: solid; border-color: var(--gold); background: rgba(240, 180, 40, .22); box-shadow: 0 0 0 2px rgba(28, 42, 74, .7), 0 0 18px 4px rgba(240, 180, 40, .55); animation: h3spot 1.1s ease-in-out infinite alternate; }
+.h3spot.try i { border-style: dashed; }
+.h3spot.over i { opacity: 1; border-style: solid; border-color: #6fd08f; background: rgba(63, 143, 90, .35); scale: 1.18; }
+.h3spot.lift i { opacity: .25; }
+@keyframes h3spot { to { scale: 1.1; } }
+/* a spot out of sight: a chip at the edge of the screen it lies beyond */
+.h3spot.off i { left: -20px; top: -20px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); opacity: 1; animation: none; scale: 1; }
+.h3spot.off.on i { background: var(--gold); }
+.h3spot.off i::after { content: '‹'; color: var(--ink); text-shadow: none; font-size: 26px; padding-bottom: 3px; }
+.h3spot.off.offr i::after { content: '›'; }
+#hall3d.grabbing, #hall3d.grabbing .h3spot { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .h3spot.on i { animation: none; } }
+
+.h3spot.gone { display: none; }

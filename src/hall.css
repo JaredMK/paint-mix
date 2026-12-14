@@ -307,3 +307,24 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.cu.half.t-style .cubody { gap: 8px; }
 .cuslot.hallc span { font-size: 14px; white-space: nowrap; } .cuslot.hallc > b { width: 22px; }
 @media (max-height: 720px) { .unl.cu.half .cufurn:has(+ .cubuy) .cudeliv { display: none; } }
+
+/* ---- The dock (decorating in the 3D room, 2026-12-14): the room shows its own spots, so the sheet is slim: what kind
+   of spot or style, one row of things to try, and the Buy bar floating over the room ---- */
+:root { --cuhh: calc(292px + var(--sab, 0px)); }
+.unl.cu.half { overflow: visible; }
+.unl.cu.half .unlcard { gap: 8px; overflow: hidden; }
+.unl.cu.half .cubody { gap: 8px; align-items: stretch; }
+.cukrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; }
+.cukinds { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding: 1px 2px 3px; scrollbar-width: none; }
+.cukind { position: relative; flex: none; height: 32px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 10px; background: none; color: var(--ink); font: 800 13px/1 var(--font-text); white-space: nowrap; cursor: pointer; }
+.cukind.on { background: var(--ink); color: var(--panel); }
+.cukind.new::after { content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); border: 2px solid var(--panel); }
+.cukrow .cutake { flex: none; height: 32px; align-self: center; }
+.unl.cu.half .cupieces { padding: 9px 4px 5px 3px; }
+.unl.cu.half .cupiece { background: var(--panel-2); box-shadow: none; }
+.unl.cu.half .cupiece:active { translate: 0 2px; }
+.unl.cu.half :is(.cuwalls, .cuswatch) { padding: 6px 3px 6px; }
+.unl.cu.half .cuwall { flex: 0 0 76px; padding: 10px 2px 9px; gap: 6px; } .unl.cu.half .cuwall i { width: 48px; height: 44px; }
+.unl.cu.half .cusw { flex: 0 0 92px; padding: 10px 4px 9px; gap: 6px; } .unl.cu.half .cusw i { width: 60px; height: 44px; }
+.unl.cu.half > .cubuy { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 10px); width: auto; max-width: 540px; margin: 0 auto; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+.cusw.cufont i { display: grid; place-items: center; background: var(--panel); color: var(--ink); font: 400 24px/1 var(--font-display); font-style: normal; }

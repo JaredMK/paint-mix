@@ -82,14 +82,19 @@ export const SLOT_NAME = { c0: 'Far left corner', c1: 'Far right corner', c2: 'L
 export const FINISHES = [['', 'Plain', 0], ['panel', 'Panelled', 120], ['stripe', 'Striped', 140]];
 export const FLOORS = [['', 'Oak', 0, '#a5763f'], ['walnut', 'Walnut', 150, '#5a3a22'], ['bleach', 'Pale oak', 150, '#d9c39a'], ['stone', 'Stone', 180, '#b9b2a4'], ['check', 'Chequered', 220, '#b9b2a4']];
 export const WALL_COST = 60;
+// The lettering over a room's door and on its cards: [key, name, cost, the font's family ('' = the game's own)].
+// Bought once, then free in any room (S.hall.own['font:<key>']). The faces are in src/fonts.css.
+export const FONTS = [['', 'Poster', 0, ''], ['abril', 'Gallery', 100, 'Abril Fatface'], ['marker', 'Marker', 100, 'Permanent Marker'], ['bungee', 'Marquee', 100, 'Bungee'], ['lobster', 'Script', 100, 'Lobster'], ['elite', 'Typewriter', 100, 'Special Elite']];
+export const fontFamily = k => (FONTS.find(f => f[0] === k) || [])[3] || '';
 
 // A room's decoration as kept (any older shape mended: { wall, bench: n, plant: n } from before the pieces).
 export function normDeco(dc) {
-  const out = { wall: '', fin: '', floor: '', rug: '', at: {} };
+  const out = { wall: '', fin: '', floor: '', font: '', rug: '', at: {} };
   if (!dc || typeof dc !== 'object') return out;
   if (typeof dc.wall === 'string') out.wall = dc.wall;
   if (FINISHES.some(f => f[0] === dc.fin)) out.fin = dc.fin;
   if (FLOORS.some(f => f[0] === dc.floor)) out.floor = dc.floor;
+  if (FONTS.some(f => f[0] === dc.font)) out.font = dc.font;
   if (BY[dc.rug] && BY[dc.rug].kind === 'rug') out.rug = dc.rug;
   if (dc.at && typeof dc.at === 'object') for (const s of SLOTS) { const p = BY[dc.at[s]]; if (p && p.kind === slotKind(s)) out.at[s] = p.id; }
   const nb = Math.min(2, dc.bench | 0), np = Math.min(4, dc.plant | 0);
