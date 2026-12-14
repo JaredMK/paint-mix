@@ -3,6 +3,7 @@
 // The painting is vector: while a finger moves it is moved by a CSS transform (cheap), and once it rests the SVG's
 // viewBox is set to what is on screen, so the browser draws it again sharp at the new size.
 import { paintingSvg } from './paintings.js';
+import { HD } from './hd.js';
 
 const MAX = 6, DOUBLE = 3, REST_MS = 90, HINT_KEY = 'pm-viewhint';
 let V = null;                                                           // the open viewer, or null
@@ -40,7 +41,22 @@ export function openViewer(p, cols, o = {}) {
   window.addEventListener('resize', fit);
   document.addEventListener('gesturestart', noGesture);   // iOS: never zoom the page itself
   fit();
+  sharpen(p.art, svg);
   requestAnimationFrame(() => root.classList.add('on'));
+}
+
+// A real painting's brushwork comes in twice the size or more (art/hd/, tools/hd.py) for this view alone: loaded as it
+// opens, and swapped in once both pictures are in, so the painting never shows half its brushwork.
+function sharpen(id, svg) {
+  if (!id || !HD.has(id)) return;
+  const imgs = ['p', 'm'].map(s => [svg.querySelector(`image[href="art/${id}-${s}.jpg"]`), `art/hd/${id}-${s}.webp`]);
+  if (imgs.some(([el]) => !el)) return;
+  let left = imgs.length;
+  for (const [el, url] of imgs) {
+    const im = new Image();
+    im.onload = () => { if (--left === 0 && svg.isConnected) { for (const [e, u] of imgs) e.setAttribute('href', u); svg.classList.add('hd'); } };
+    im.src = url;
+  }
 }
 
 export function closeViewer() {

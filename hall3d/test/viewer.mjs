@@ -55,6 +55,9 @@ await page.click('.dpair [data-v="yours"]');
 await page.waitForSelector('.pv.on'); await page.waitForTimeout(400);
 check(await page.evaluate(() => document.querySelector('.pvcap b').textContent.length > 0 && /by you/.test(document.querySelector('.pvcap small').textContent)), 'yours opens full screen, named');
 const full = await vb();
+await page.waitForFunction(() => document.querySelector('.pv svg').classList.contains('hd'), null, { timeout: 5000 }).catch(() => {});
+check(await page.evaluate(id => { const s = document.querySelector('.pv svg'), h = [...s.querySelectorAll('image')].map(i => i.getAttribute('href'));
+  return s.classList.contains('hd') && h.includes(`art/hd/${id}-p.webp`) && h.includes(`art/hd/${id}-m.webp`) && !h.some(x => x.startsWith(`art/${id}-`)); }, ID), 'the sharp brushwork (art/hd) swaps in');
 await page.screenshot({ path: out + `2-full-${W}.png` });
 // double tap: zoom in about the tap
 await touch('touchStart', [[W / 2, H / 2]]); await touch('touchEnd', []);
