@@ -665,3 +665,19 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pgtx { display: grid; gap: 2px; min-width: 0; }
 .pgtx b { font: 400 19px/1 var(--font-display); color: var(--ink); }
 .pgtx small { font: 600 14px/1.25 var(--font-text); color: var(--ink); opacity: .8; }
+
+/* Settings from every screen (Jared, 2026-12-14): the gear at the right end of each top bar, a little smaller than home's. */
+.top .tgear { flex: none; width: 44px; height: 44px; }
+.top .tgear svg { width: 24px; height: 24px; }
+.h3chip .tgear { width: 46px; height: 46px; }
+.setgo { flex: none; font: 400 30px/1 var(--font-display); color: var(--ink); padding-top: 3px; }
+@media (max-width: 379px) {
+  .top .tgear, .top .xinfo { width: 40px; }
+  .top:has(.tgear) { gap: 8px; }
+  .play .top .streak { gap: 5px; } .play .top .streak .st { min-width: 38px; padding-left: 4px; padding-right: 4px; }
+}
+/* With the gear there, a long room or painting name takes two lines rather than an ellipsis (narrow phones). */
+@media (max-width: 429px) {
+  .play .lvw { display: none; } .play .lvs { display: inline; }
+  :is(.room, .done) .top .lvl b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1; }
+}

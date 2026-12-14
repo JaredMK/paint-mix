@@ -1,9 +1,9 @@
-// Paint Mix: the debug tools, for testing. Hidden: on the stats screen (a long press on the title) tap the "Test stats"
-// heading five times, or open the page with #debug.
+// Paint Mix: the debug tools, for testing. Open from Settings ("Debug tools", on every screen's gear), the stats
+// screen's heading tapped five times, or the page opened with #debug.
 //
-// Debug mode plays on a TEST COPY of the save, kept under its own key: while it is on, the app loads and saves that
-// copy and the real save is never written. Turning it off goes back to the real save as it was. The one way anything
-// here changes the real save is "Replace the real save", two taps, which keeps a backup of what it replaces.
+// Debug mode works on the REAL save, in place, from whatever screen it is opened on (Jared, 2026-12-14: no more test
+// copy that reloaded the game as another player). Turning it on keeps a backup of the save first (the last few, under
+// the save's key + '.bak'), and "Put back the real save from <time>" restores one.
 //
 // What it has: jump to any Endless level (the paints follow the level), one point from the next level, the target's
 // recipe on show while mixing (a tap on it fills the bowl), the bowl's match as it stands, every painting and exhibit
@@ -16,11 +16,11 @@ import { BANDS, PM_PAINT, SPECTRAL, paintMatch, paintMix, paintMixClassic, paint
 import { LEVELS, levelAt, needAt, paintsAt, unlockAt } from './endless.js';
 
 const PREFS = 'paintmix.debug';                    // the switches below
-const COPY = 'paintmix.debug.save';                // the test copy of the save
+const COPY = 'paintmix.debug.save';                // the old test copy of the save (no longer used: removed)
 const TAPS = 5, TAP_MS = 2500;                     // the taps on the stats heading that open the panel
 const ARM_MS = 4000;                               // how long a two-tap button stays armed
 
-// on: debug mode (the app plays on the test copy). recipe: the recipe shows while mixing. live: the bowl's match shows
+// on: debug mode (the tools change the real save). recipe: the recipe shows while mixing. live: the bowl's match shows
 // as it fills. all: every painting and exhibit is open. auto: every mix is made by itself (the bowl filled with the
 // recipe, then Mix pressed), so the game plays on while it is watched. The last four only count while debug mode is on.
 // spectral: mix with spectral.js instead of the game's own mixing (src/mix.js SPECTRAL; read as the page loads).
@@ -28,12 +28,12 @@ export const DBG = { on: false, recipe: true, live: false, all: false, auto: fal
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 try { const p = JSON.parse(get(PREFS)); if (p && typeof p === 'object') for (const k of Object.keys(DBG)) if (typeof p[k] === 'boolean') DBG[k] = p[k]; } catch (e) { /* the defaults */ }
-if (DBG.on && get(COPY) == null) DBG.on = false;   // no test copy to play on: off, so the real save is what loads
+set(COPY, null);                                   // the test copy from before: gone, the real save is the one played
 const keep = () => set(PREFS, JSON.stringify(DBG));
 
 // ── What the app asks ────────────────────────────────────────────────────────────────────────────────────────────────
 // The key the save is read from and written to.
-export const saveKey = real => (DBG.on ? COPY : real);
+export const saveKey = real => real;
 // Every painting and exhibit open?
 export const unlockAll = () => DBG.on && DBG.all;
 // The recipe's tap fills the bowl?
@@ -112,11 +112,11 @@ function html() {
   const act = (k, label, cls = '', v = '') => `<button class="dbga ${cls}${armed === k + v ? ' armed' : ''}" data-dbg="${k}" data-v="${esc(v)}">${armed === k + v ? 'Tap again to do it' : label}</button>`;
   const restore = bak ? act('restore', `Put back the real save from ${new Date(bak.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`, 'warn') : '';
   let body = sw('on', 'Debug mode', 'main');
-  if (!DBG.on) body += `<p>Plays on a test copy of the save. The real save is not touched, and comes back as it was when this is turned off.</p>${restore}`;
+  if (!DBG.on) body += `<p>Changes your real game. A backup of it is kept when this is turned on.</p>${restore}`;
   else {
     const at = levelAt(s.xp), keys = paintsAt(at.lv, s.own), p = api.painting(s.pt.open), r = p && s.pt.cur[p.id];
     const lvs = Array.from({ length: Math.max(LEVELS.length, 12) }, (_, i) => { const lv = i + 1, k = LEVELS[i] && LEVELS[i].add; return `<button class="${lv === at.lv ? 'at' : ''}" data-dbg="lv" data-v="${lv}" aria-label="Level ${lv}${k ? `: unlocks ${PM_PAINT[k].name}` : ''}">${lv}${k ? `<u style="background:rgb(${PM_PAINT[k].c.join(',')})"></u>` : ''}</button>`; }).join('');
-    body += `<p>On a test copy. The real save is not touched.</p>
+    body += `<p>Changing your real game. A backup was kept when this was turned on.</p>
       <h4>Endless: level ${at.lv} · ${at.into} of ${at.need} points · ${keys.length} paints</h4>
       <div class="dbglv">${lvs}</div>
       <div class="dbgrow">${act('lvdown', '−1')}${act('lvup', '+1')}${act('almost', '1 point from level up')}</div>
@@ -136,9 +136,7 @@ function html() {
       ${p && !(r && r.cols.length >= p.colors.length - 1 && !r.res) ? act('last', `Skip ${esc(p.name)} to its last colour`) : ''}
       ${api.rooms().map(x => act('room', `Finish ${esc(x.name)} but 1 colour`, '', x.id)).join('')}
       <h4>Saves</h4>
-      ${act('fresh', 'Test copy: start as a new player', 'warn')}
-      ${act('recopy', 'Test copy: copy the real save again', 'warn')}
-      ${act('replace', 'Replace the real save with this test copy', 'warn')}
+      ${act('backup', 'Keep a backup of the save now')}
       ${restore}`;
   }
   return `<div class="dbgp" role="dialog" aria-label="Debug tools"><div class="dbgh"><b>Debug</b><button class="dbgx" data-dbg="close" aria-label="Close">×</button></div><div class="dbgb scroll">${body}${say ? `<p class="ok" role="status">${esc(say)}</p>` : ''}</div></div>`;
@@ -146,7 +144,7 @@ function html() {
 function draw() {
   document.documentElement.classList.toggle('dbg', DBG.on);
   strip.hidden = !DBG.on;
-  strip.firstChild.textContent = (DBG.auto ? 'Debug · auto-mix' : 'Debug · test copy') + (SPECTRAL ? ' · spectral' : '');
+  strip.firstChild.textContent = (DBG.auto ? 'Debug · auto-mix' : 'Debug') + (SPECTRAL ? ' · spectral' : '');
   root.hidden = !open;
   const was = root.querySelector('.dbgb'), top = was ? was.scrollTop : 0;
   root.innerHTML = open ? html() : '';
@@ -160,7 +158,7 @@ function twice(k) {
   armed = k; say = ''; clearTimeout(armT); armT = setTimeout(() => { armed = ''; if (open) draw(); }, ARM_MS); draw();
   return false;
 }
-// The state changed under the app: save it (to the test copy; these all need debug mode on), draw the app again.
+// The state changed under the app: save it, draw the app again.
 function commit(screen) { const s = S(); if (screen) s.screen = screen; api.save(); api.render(); }
 
 // ── What the buttons do ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -191,14 +189,18 @@ function almostRoom(x) {
   toLast(last);
   if (x.id && s.pt.seen) s.pt.seen[x.id] = true;   // an exhibit's opening card would be in the way
 }
+// A backup of the save as it stands (the last few kept, the newest last).
+function backup() {
+  api.save();
+  const real = get(api.key); if (real == null) return true;
+  return set(api.key + '.bak', JSON.stringify(backups().concat({ at: Date.now(), save: real }).slice(-BAK_MAX)));
+}
+// On or off in place: the screen stays as it is, the save is the same one.
 function turn(on) {
-  api.save();                                      // what is on screen, to the save it belongs to
-  if (on && get(COPY) == null && !set(COPY, get(api.key) || JSON.stringify(S()))) { say = 'This browser will not keep a test copy'; return; }
+  if (on && !backup()) { say = 'Could not keep a backup, so debug mode stayed off'; return; }
   DBG.on = on; keep();
-  // The rooms are listed once, as the page loads (the test room only while debug is on), so start the page again.
-  try { location.reload(); return; } catch (e) { /* no page to reload: carry on */ }
-  api.reload();
-  say = on ? '' : 'Back on the real save';
+  api.render();
+  say = on ? 'Backup kept. Changes go to your real game' : '';
 }
 const DO = {
   close,
@@ -216,23 +218,13 @@ const DO = {
   almost: () => { const s = S(), at = levelAt(s.xp); s.xp += at.need - at.into - 1; close(); commit('play'); },
   last: () => { const p = api.painting(S().pt.open); if (!p) return; toLast(p); close(); commit('paint'); },
   room: v => { const x = api.rooms().find(o => o.id === v); if (!x) return; if (!DBG.all && api.locked(x)) { DBG.all = true; keep(); } almostRoom(x); close(); commit('paint'); },
-  fresh: () => { if (!twice('fresh')) return; set(COPY, JSON.stringify({ v: 1 })); api.reload(); say = 'The test copy is a new player'; },
-  recopy: () => { if (!twice('recopy')) return; const real = get(api.key); set(COPY, real || JSON.stringify({ v: 1 })); api.reload(); say = 'The test copy is the real save again'; },
-  // The one button that writes the real save. What it replaces is kept (the last few backups).
-  replace: () => {
-    if (!twice('replace')) return;
-    api.save();
-    const real = get(api.key), copy = get(COPY);
-    if (copy == null) { say = 'There is no test copy to put there'; return; }
-    if (real != null && !set(api.key + '.bak', JSON.stringify(backups().concat({ at: Date.now(), save: real }).slice(-BAK_MAX)))) { say = 'Could not keep a backup, so nothing was changed'; return; }
-    say = set(api.key, copy) ? 'The real save is now this test copy (the old one is kept as a backup)' : 'Could not write the real save';
-  },
+  backup: () => { say = backup() ? 'Backup kept' : 'Could not keep a backup'; },
   restore: () => {
     if (!twice('restore')) return;
     const all = backups(), b = all.pop(); if (!b) return;
     if (!set(api.key, b.save)) { say = 'Could not write the real save'; return; }
     set(api.key + '.bak', all.length ? JSON.stringify(all) : null);
-    if (!DBG.on) api.reload();                     // the real save is the one on screen: load what was put back
+    api.reload();                                  // load what was put back
     say = 'The real save is back as it was';
   },
 };
@@ -243,7 +235,7 @@ const DO = {
 export function initDebug(a) {
   api = a;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-  strip = document.createElement('button'); strip.id = 'dbgstrip'; strip.innerHTML = '<span>Debug · test copy</span>'; strip.setAttribute('aria-label', 'Debug mode is on: open the debug tools');
+  strip = document.createElement('button'); strip.id = 'dbgstrip'; strip.innerHTML = '<span>Debug</span>'; strip.setAttribute('aria-label', 'Debug mode is on: open the debug tools');
   strip.addEventListener('click', openDebug);
   root = document.createElement('div'); root.id = 'dbg';
   root.addEventListener('click', e => {
