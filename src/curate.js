@@ -97,65 +97,72 @@ export const pieceAt = (H, room, slot) => {
 const FLOOR_HEX = Object.fromEntries(FLOORS.map(f => [f[0], f[3]]));
 
 // The room seen from above for furnishing: a corner in each corner, a place on each long wall, the floor between.
-function floorPlan(x, H, sel) {
+// tr: what is being tried there before buying ({ slot }): that spot is marked.
+function floorPlan(x, H, sel, tr) {
   const dc = normDeco(H.deco[x.id]);
   const slot = (s, cls) => {
     const p = pieceAt(H, x.id, s);
-    return `<button class="cuslot ${cls}${sel === s ? ' on' : ''}${p ? ' full' : ''}" data-act="curslot" data-v="${s}" aria-label="${SLOT_NAME[s]}${p ? `: ${p.name}` : ''}">${p ? thumb(p) : '<b>+</b>'}</button>`;
+    return `<button class="cuslot ${cls}${sel === s ? ' on' : ''}${p ? ' full' : ''}${tr && tr.slot === s ? ' try' : ''}" data-act="curslot" data-v="${s}" aria-label="${SLOT_NAME[s]}${p ? `: ${p.name}` : ''}">${p ? thumb(p) : '<b>+</b>'}</button>`;
   };
   return `<div class="cufloor fl-${dc.floor || 'oak'}" style="--wall:${dc.wall || 'var(--panel-2)'};--floor:${FLOOR_HEX[dc.floor] || FLOOR_HEX['']}">
-    <span class="cutitle">${x.name} exhibit</span>
     ${slot('c0', 'k0')}${slot('c1', 'k1')}${slot('wl', 'kl')}${slot('rug', 'kr')}${slot('wr', 'kw')}${slot('c2', 'k2')}${slot('c3', 'k3')}
     <span class="cudoor">Way in</span></div>`;
 }
 
 // What can go in the slot picked: the player's own spare pieces first (free), then the shop's, then the gifts still to earn.
-// o.earned(room): that exhibit's gift is theirs; o.roomName(room).
+// o.earned(room): that exhibit's gift is theirs; o.roomName(room). A piece of the shop's is tried in the room first
+// (o.try: { id }): the app's buy bar buys it.
 function tray(x, H, slot, o) {
-  const kind = slotKind(slot), here = pieceAt(H, x.id, slot), day = o.day, cards = [];
+  const kind = slotKind(slot), here = pieceAt(H, x.id, slot), day = o.day, cards = [], tr = o.try && o.try.k === 'piece' ? o.try.id : '';
   for (const p of DECOR) {
     if (p.kind !== kind) continue;
     const spare = spareCount(H, p.id, o.earned), own = ownCount(H, p.id, o.earned), cost = priceOf(p.id, day);
-    const deal = delivery(day).find(d => d.id === p.id);
+    const deal = delivery(day).find(d => d.id === p.id), trying = tr === p.id;
     if (here && here.id === p.id && spare <= 0 && cost == null) continue;
     let tag, rank, off = false;
-    if (spare > 0) { tag = '<b class="free">Yours</b>'; rank = 0; }
-    else if (cost != null) { tag = `${deal && deal.was ? `<s>${deal.was}</s> ` : ''}${o.coins(cost)}`; rank = 1 + cost / 1000; }
+    if (spare > 0 && !trying) { tag = '<b class="free">Yours</b>'; rank = 0; }
+    else if (cost != null) { tag = `${deal && deal.was ? `<s>${deal.was}</s> ` : ''}${o.coins(cost)}`; rank = (deal ? 0.8 : 1) + cost / 1000; }
     else if (own > 0) { tag = '<b class="free">Move here</b>'; rank = 0.5; }
     else if (p.room) { tag = `<small>Paint half of ${o.roomName(p.room)}</small>`; rank = 3; off = true; }
     else continue;                                                       // a rare piece that did not come today
-    cards.push([rank, `<button class="cupiece${off ? ' lock' : ''}${here && here.id === p.id ? ' here' : ''}" data-act="curput" data-v="${p.id}"${off ? ' disabled' : ''}>${thumb(p)}<b>${p.name}</b><span>${tag}</span></button>`]);
+    cards.push([rank, `<button class="cupiece${off ? ' lock' : ''}${trying ? ' try' : here && here.id === p.id ? ' here' : ''}" data-act="curput" data-v="${p.id}"${off ? ' disabled' : ''}>${deal && rank >= 0.8 && rank < 3 ? `<em>${p.rare ? 'Rare' : 'Today'}</em>` : ''}${thumb(p)}<b>${p.name}</b><span>${tag}</span></button>`]);
   }
   cards.sort((a, b) => a[0] - b[0]);
-  return `<div class="cutray"><p class="cutrh"><b>${SLOT_NAME[slot]}</b>${here ? `<span>${here.name}</span>` : ''}</p>
-    ${here ? `<button class="cutake" data-act="curtake">Take away</button>` : ''}
-    <div class="cupieces">${cards.map(c => c[1]).join('')}</div></div>`;
+  return `<div class="cutray"><p class="cutrh"><b>${SLOT_NAME[slot]}</b>${here && !tr ? `<button class="cutake" data-act="curtake">Take away</button>` : ''}</p>
+    <div class="cupieces scroll">${cards.map(c => c[1]).join('')}</div></div>`;
 }
 
-// Today's delivery: three pieces, the same all day, one of them never sold in the shop.
+// Today's delivery: three pieces, the same all day, one of them never sold in the shop. A tap tries one in the room.
 function deliveryRow(o) {
   return `<div class="cudeliv"><p class="cush">Today's delivery</p><div class="cudrow">${delivery(o.day).map(d => {
     const p = pieceOf(d.id);
-    return `<button class="cupiece deal" data-act="curdeliv" data-v="${p.id}">${p.rare ? '<em>Rare</em>' : ''}${thumb(p)}<b>${p.name}</b><span>${d.was ? `<s>${d.was}</s> ` : ''}${o.coins(d.cost)}</span></button>`;
+    return `<button class="cudeal${o.try && o.try.id === p.id ? ' try' : ''}" data-act="curdeliv" data-v="${p.id}" aria-label="${p.name}">${p.rare ? '<em>Rare</em>' : ''}${thumb(p)}<span>${o.coins(d.cost)}</span></button>`;
   }).join('')}</div></div>`;
 }
 
-// Walls, finish and floor: each bought once, then free in every room.
+// Walls, finish and floor: each bought once, then free in every room. One not owned yet is tried on the room first
+// (o.try: { k, v }).
 function styleTab(x, H, o) {
-  const dc = normDeco(H.deco[x.id]);
+  const dc = normDeco(H.deco[x.id]), tr = o.try && o.try.k !== 'piece' ? o.try : null;
   const tag = (key, cost) => (!cost || ownsStyle(H, key) ? '<b class="free">Yours</b>' : o.coins(cost));
-  const walls = WALL_PAINTS.map(([c, n]) => `<button class="cuwall${dc.wall === c ? ' on' : ''}" data-act="curstyle" data-k="wall" data-v="${c}" style="--c:${c}"${dc.wall === c ? ' disabled' : ''}><i></i><span>${n}</span><small>${tag('wall:' + c, WALL_COST)}</small></button>`).join('')
-    + `<button class="cuwall orig${dc.wall ? '' : ' on'}" data-act="curstyle" data-k="wall" data-v=""${dc.wall ? '' : ' disabled'}><i></i><span>As built</span><small><b class="free">Free</b></small></button>`;
-  const fins = FINISHES.map(([k, n, c]) => `<button class="cusw fin-${k || 'plain'}${dc.fin === k ? ' on' : ''}" data-act="curstyle" data-k="fin" data-v="${k}" style="--c:${dc.wall || '#8a7a62'}"${dc.fin === k ? ' disabled' : ''}><i></i><span>${n}</span><small>${tag('fin:' + k, c)}</small></button>`).join('');
-  const floors = FLOORS.map(([k, n, c, hex]) => `<button class="cusw flr-${k || 'oak'}${dc.floor === k ? ' on' : ''}" data-act="curstyle" data-k="floor" data-v="${k}" style="--c:${hex}"${dc.floor === k ? ' disabled' : ''}><i></i><span>${n}</span><small>${tag('floor:' + k, c)}</small></button>`).join('');
-  return `<p class="cush">Walls</p><div class="cuwalls">${walls}</div><p class="cush">Wall finish</p><div class="cuswatch">${fins}</div><p class="cush">Floor</p><div class="cuswatch">${floors}</div>`;
+  const st = (k, v) => (tr && tr.k === k && tr.v === v ? ' try' : dc[k] === v ? ' on' : ''), dis = (k, v) => (dc[k] === v && !(tr && tr.k === k) ? ' disabled' : '');
+  const walls = `<button class="cuwall orig${st('wall', '')}" data-act="curstyle" data-k="wall" data-v=""${dis('wall', '')}><i></i><span>As built</span><small><b class="free">Free</b></small></button>`
+    + WALL_PAINTS.map(([c, n]) => `<button class="cuwall${st('wall', c)}" data-act="curstyle" data-k="wall" data-v="${c}" style="--c:${c}"${dis('wall', c)}><i></i><span>${n}</span><small>${tag('wall:' + c, WALL_COST)}</small></button>`).join('');
+  const fins = FINISHES.map(([k, n, c]) => `<button class="cusw fin-${k || 'plain'}${st('fin', k)}" data-act="curstyle" data-k="fin" data-v="${k}" style="--c:${dc.wall || '#8a7a62'}"${dis('fin', k)}><i></i><span>${n}</span><small>${tag('fin:' + k, c)}</small></button>`).join('');
+  const floors = FLOORS.map(([k, n, c, hex]) => `<button class="cusw flr-${k || 'oak'}${st('floor', k)}" data-act="curstyle" data-k="floor" data-v="${k}" style="--c:${hex}"${dis('floor', k)}><i></i><span>${n}</span><small>${tag('floor:' + k, c)}</small></button>`).join('');
+  return `<p class="cush">Walls</p><div class="cuwalls scroll">${walls}</div><p class="cush">Wall finish</p><div class="cuswatch scroll">${fins}</div><p class="cush">Floor</p><div class="cuswatch scroll">${floors}</div>`;
 }
+
+// Trying something before buying it: what it is and its price, Buy or put it back. Nothing is spent until Buy.
+const buyBar = (t, coins) => (t ? `<div class="cubuy"><span><b>${t.name}</b><small>${t.sub}</small></span><button class="cubno" data-act="curtryno" aria-label="Put it back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="cubyes" data-act="curbuy">Buy · ${coins(t.cost)}</button></div>` : '');
 
 // What a tap on a cost does is ask first (the app's confirm card); the sheet only shows the price.
 // The museum sheet for one room: its rooms to pick from, then what can be done to it, one tab at a time.
 // o: { x (the room), wings ([exhibits] in spot order), tab, sel, slot, done, coins (the wallet's drawing), have (drops),
 //      day (today, src/decor.js dayKey), earned (room -> its gift is theirs), roomName (room -> its name),
-//      music (the Music tab's body: the song store, drawn by app.js, which owns the songs) }
+//      music (the Music tab's body: the song store, drawn by app.js, which owns the songs),
+//      try (what is being tried before buying: { k: 'piece' | 'wall' | 'fin' | 'floor', id or v, slot, name, sub, cost };
+//      H then already has it in place), half (the sheet takes the foot of the screen, the 3D room shows above it) }
 export function curateHtml(H, o) {
   const { x, wings, tab, sel, done, coins } = o;
   const rooms = wings.length > 1 ? `<div class="curooms scroll">${wings.map(w => `<button class="cuchip${w === x ? ' on' : ''}" data-act="curroom" data-v="${w.id}">${w.name}</button>`).join('')}</div>` : '';
@@ -165,12 +172,12 @@ export function curateHtml(H, o) {
   if (tab === 'art') {
     body = `<p class="cusay">${sel ? 'Now tap where it goes, or drag it there.' : 'Drag a painting to a new spot, or tap two to swap.'}</p>${roomPlan(x, H, done, sel, null, 'curpic')}`;
   } else if (tab === 'furn') {
-    const c = pieceOf(H.centre);
-    body = `${deliveryRow(o)}<p class="cusay">${o.slot ? 'Pick what goes there.' : 'Tap a spot to put something there.'}</p>${floorPlan(x, H, o.slot)}
-      <button class="cuslot hallc${o.slot === 'centre' ? ' on' : ''}${c ? ' full' : ''}" data-act="curslot" data-v="centre">${c ? thumb(c) : '<b>+</b>'}<span><b>Great hall</b><small>${c ? c.name : 'The middle of the round hall'}</small></span></button>
-      ${o.slot ? tray(x, H, o.slot, o) : ''}`;
+    const c = pieceOf(H.centre), tr = o.try && o.try.k === 'piece' ? o.try : null;
+    body = `<div class="cufurn"><div class="culeft">${floorPlan(x, H, o.slot, tr)}
+      <button class="cuslot hallc${o.slot === 'centre' ? ' on' : ''}${c ? ' full' : ''}${tr && tr.slot === 'centre' ? ' try' : ''}" data-act="curslot" data-v="centre">${c ? thumb(c) : '<b>+</b>'}<span>Great hall</span></button></div>
+      <div class="curight">${deliveryRow(o)}${o.slot ? tray(x, H, o.slot, o) : '<p class="cusay">Tap a spot to put something there.</p>'}</div></div>${buyBar(tr, coins)}`;
   } else if (tab === 'style') {
-    body = styleTab(x, H, o);
+    body = styleTab(x, H, o) + buyBar(o.try && o.try.k !== 'piece' ? o.try : null, coins);
   } else if (tab === 'music') {
     body = o.music || '';
   } else {
@@ -180,7 +187,7 @@ export function curateHtml(H, o) {
       return `<button class="cuspot${i === k ? ' on' : ''}" data-act="curspot" data-v="${i}"${i === k ? ' disabled' : ''}>${ARROW(s.yaw)}<span><b>${s.name}</b><small>${w.name}</small></span></button>`;
     }).join('')}</div>`;
   }
-  return `<div class="unl cu" role="dialog" aria-label="Arrange your museum"><div class="unlcard">
+  return `<div class="unl cu${o.half ? ' half' : ''} t-${tab}" role="dialog" aria-label="Arrange your museum"><div class="unlcard">
     <button class="shopx" data-act="curclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <p class="cuh">Your museum</p>${rooms}<div class="cutabs">${tabs}</div><div class="cubody">${body}</div>
     <p class="cuhave">You have ${coins(o.have)}</p>

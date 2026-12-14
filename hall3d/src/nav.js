@@ -341,7 +341,7 @@ export class Nav {
     const w = this.walk = {
       path, prof: profile(L, far ? 0 : v0), t: 0, s: 0, n: 0, far, hopped: !far, jump: far ? path.len - L : 0,
       item: o.item || null, point: o.point || null, keep: !!o.keep && pts.length === 2, end, user: false, done: o.done || null,
-      seen: false, lastYaw: this.yaw, straight: pts.length === 2
+      seen: false, lastYaw: this.yaw, straight: pts.length === 2, rate: o.brisk ? 2.2 : 1
     };
     if (o.keep && !w.keep) { end.yaw = null; }           // a floor tap that has to go round something: look where it is going
     this.hold = null;
@@ -480,7 +480,7 @@ export class Nav {
     const w = this.walk;
     if (w) {
       live = true;
-      w.t += dt;
+      w.t += dt * (w.rate || 1);
       if (w.t > 0) {
         if (!w.hopped && w.t >= HOP) {
           // the long middle of a far walk is not shown: come back to light a few metres short of the end

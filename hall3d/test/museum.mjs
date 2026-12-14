@@ -88,26 +88,44 @@ async function run(gl) {
   await page.click('[data-act="curtab"][data-v="style"]');
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-2-style-${W}.png` });
   await page.click('.cuwall[data-v="#7a3f8c"]');
-  await page.waitForSelector('.unl.ask');
-  await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-2b-ask-${W}.png` });
-  await page.click('[data-act="askno"]');
+  await page.waitForSelector('.cubuy');
+  await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-2b-try-${W}.png` });
+  const st = await save(page);
+  check(st.econ.coins === s1.econ.coins && !(st.hall.deco.ukiyoe || {}).wall && await page.$('.cuwall.try[data-v="#7a3f8c"]') !== null, `${tag}: trying a wall paint spends and saves nothing`);
+  if (gl) {
+    check(await page.evaluate(() => document.body.classList.contains('h3deco') && !!document.querySelector('.unl.cu.half') && window.__hall.plan.wings.find(w => w.id === 'ukiyoe').color === '#7a3f8c'), '3d: the paint being tried shows on the room, above the sheet');
+  }
+  await page.click('[data-act="curtryno"]');
   const sc = await save(page);
-  check(!(await page.$('.unl.ask')) && sc.econ.coins === s1.econ.coins && !(sc.hall.deco.ukiyoe || {}).wall, `${tag}: Cancel buys nothing`);
-  const buy = async sel => { await page.click(sel); await page.waitForSelector('.unl.ask'); await page.click('[data-act="askyes"]'); await page.waitForTimeout(80); };
+  check(!(await page.$('.cubuy')) && sc.econ.coins === s1.econ.coins && !(sc.hall.deco.ukiyoe || {}).wall, `${tag}: putting it back buys nothing`);
+  if (gl) check(await page.evaluate(() => window.__hall.plan.wings.find(w => w.id === 'ukiyoe').color !== '#7a3f8c'), '3d: put back, the walls are as they were');
+  const buy = async sel => { await page.click(sel); await page.waitForSelector('.cubuy'); await page.click('[data-act="curbuy"]'); await page.waitForTimeout(80); };
   await buy('.cuwall[data-v="#7a3f8c"]');
   await buy('.cusw[data-k="floor"][data-v="walnut"]');
   const sw = await save(page);
   check(sc.econ.coins - sw.econ.coins === 60 + 150 && sw.hall.own['wall:#7a3f8c'] && sw.hall.own['floor:walnut'], `${tag}: a wall paint and a floor bought (${sc.econ.coins - sw.econ.coins})`);
   await page.click('[data-act="curtab"][data-v="furn"]');
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-3-furnish-${W}.png` });
-  await page.click('.cuslot[data-v="wl"]');
-  check(await page.$('.cutray .cupiece[data-v="bench_oak"]') !== null, `${tag}: a side wall offers benches`);
+  check(await page.$('.cuslot.on[data-v="wl"]') !== null && await page.$('.cutray .cupiece[data-v="bench_oak"]') !== null, `${tag}: Furnish opens on a free wall, which offers benches`);
   await page.waitForTimeout(300); await page.screenshot({ path: out + `${tag}-3b-tray-${W}.png` });
   const pb = await price('bench_oak'), pp = await price('plant_bush');
   await buy('.cutray .cupiece[data-v="bench_oak"]');
   await page.click('.cuslot[data-v="c0"]'); await buy('.cutray .cupiece[data-v="plant_bush"]');
   await page.click('.cuslot[data-v="c1"]'); await buy('.cutray .cupiece[data-v="plant_bush"]');
   const s2a = await save(page);
+  if (gl) check(await page.evaluate(() => { const w = window.__hall.plan.wings.find(w => w.id === 'ukiyoe'); return w.pieces.filter(p => p.kind === 'corner').length === 2 && w.pieces.filter(p => p.kind === 'side').length === 1; }), '3d: each piece stands in the room as it is bought');
+  // a piece dragged on the floor plan to another spot of its kind: free
+  {
+    const a = await page.locator('.cufloor .cuslot[data-v="c1"]').boundingBox(), b2 = await page.locator('.cufloor .cuslot[data-v="c3"]').boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2 + 6, a.y + a.height / 2 + 12, { steps: 3 }); await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2, { steps: 5 });
+    await page.mouse.up(); await page.waitForTimeout(120);
+    const sd = await save(page), at = (sd.hall.deco.ukiyoe || {}).at || {};
+    check(at.c3 === 'plant_bush' && !at.c1 && sd.econ.coins === s2a.econ.coins && !(await page.$('.cughost')), `${tag}: a plant dragged to another corner, free`);
+    await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2); await page.mouse.down();
+    await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2 - 14, { steps: 3 }); await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2, { steps: 5 });
+    await page.mouse.up(); await page.waitForTimeout(120);
+  }
   // moving a piece: take the bench away, it is kept, and put back free on the other wall
   await page.click('.cuslot[data-v="wl"]'); await page.click('[data-act="curtake"]');
   await page.click('.cuslot[data-v="wr"]'); await page.click('.cutray .cupiece[data-v="bench_oak"]'); await page.waitForTimeout(80);

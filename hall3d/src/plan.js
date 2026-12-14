@@ -144,6 +144,9 @@ export function makePlan(exhibits, save) {
       const [sd, d] = PL[j], lx = sd * (hw - K.plantOut);
       piece(p, 'c' + j, lx, d, sd, Math.atan2(-lx, d - (r0 + L / 2)));
     }
+    // where each spot is, filled or not (the Decorate view looks at the one being furnished): [across, in from the hall's middle]
+    wing.spots = { rug: [0, r0 + L / 2], wl: [-(hw - K.benchOut), r0 + (sideL ? benchL.along : L / 2)], wr: [hw - K.benchOut, r0 + (sideR ? benchR.along : L / 2)] };
+    PL.forEach(([sd, d], j) => { wing.spots['c' + j] = [sd * (hw - K.plantOut), d]; });
     bay.kind = 'wing'; bay.wing = wing;
     const yc = it => Math.max(K.hang, K.low + K.FA + it.h / 2);
     const fin = (it, lx, dist, yaw, maxBack) => {

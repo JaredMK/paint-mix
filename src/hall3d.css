@@ -198,3 +198,9 @@ body.h3on #app > .h3 { max-width: none; }
   content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -9px; width: 16px; height: 16px; translate: -50% 0; rotate: 45deg;
   background: #fffaf0; box-shadow: 3px 3px 0 var(--ink); clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
+
+/* Decorating (the game's sheet takes the foot of the screen): the view keeps to the room above it, the hall's own
+   controls are put away, and only the wallet stays of the corner buttons. */
+body.h3deco .h3view { height: calc(100% - var(--cuhh) + 16px); }
+body.h3deco .h3chip .decobtn { display: none; }
+#hall3d.deco .h3ui > :not(.h3-veil) { visibility: hidden; }

@@ -169,8 +169,10 @@ export function buildWing(plan, w, zone, ctx) {
 
   for (const it of w.items) addPicture(zone, it, ink, ctx);
   // what the player has furnished the room with
-  for (const b of w.pieces || []) addPiece(zone, placeAt(M, b.lx, -b.d, b.ry), b.p, b.seed);
-  if (w.rug) { const [rw, rl] = rugSize(w.rug, L); addRug(zone, M, w.rug, 0, -(r0 + L / 2), rw, rl); }
+  // (the one just put down goes into a zone of its own, so it can be seen to land: ctx.fx)
+  const fx = plan.fx && plan.fx.room === w.id && ctx.fx ? plan.fx.slot : null;
+  for (const b of w.pieces || []) addPiece(fx === b.slot ? ctx.fx() : zone, placeAt(M, b.lx, -b.d, b.ry), b.p, b.seed);
+  if (w.rug) { const [rw, rl] = rugSize(w.rug, L); addRug(fx === 'rug' ? ctx.fx() : zone, M, w.rug, 0, -(r0 + L / 2), rw, rl); }
 
   // the room's name, lettered straight onto the wall by the door
   {
