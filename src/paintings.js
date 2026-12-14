@@ -2,7 +2,7 @@
 // outlines on a 200 by 150 canvas, in drawing order (back to front). Every shape belongs to one of the painting's colours,
 // and every colour is a recipe the bowl can really make (never more squirts than the painting's bowl holds), so a
 // perfect match is always possible. A painting starts as line art and each colour mixed fills its shapes.
-import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintMatch, paintSum } from './mix.js';
+import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintMixClassic, paintMatch, SPECTRAL, paintSum } from './mix.js';
 import { n1, blob, stroke, dab, oval, poly, box } from './artkit.js';
 export { n1 };
 
@@ -290,7 +290,8 @@ const recipe = s => { const m = emptyRecipe(); s.replace(RECIPE, (_, k, n) => { 
 // pictures and the drawing order stay as they were. kept: each colour's place in the play order before the merge (saves).
 export const MERGE_AT = 93;
 function mergeColours(b) {
-  const kept = [], to = b.colors.map((c, i) => { const j = kept.findIndex(k => paintMatch(b.colors[k].c, c.c) >= MERGE_AT); if (j >= 0) return j; kept.push(i); return kept.length - 1; });
+  const cc = b.colors.map(c => (SPECTRAL ? paintMixClassic(c.m) : c.c));   // the shipped mixing's colours, whatever the test switch
+  const kept = [], to = b.colors.map((c, i) => { const j = kept.findIndex(k => paintMatch(cc[k], cc[i]) >= MERGE_AT); if (j >= 0) return j; kept.push(i); return kept.length - 1; });
   return Object.assign(b, { colors: kept.map(i => b.colors[i]), shapes: b.shapes.map(([i, ...rest]) => [to[i], ...rest]), kept });
 }
 export function buildPainting(p, more = {}) {

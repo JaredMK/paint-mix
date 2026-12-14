@@ -6,6 +6,7 @@
 // tints, black shades), without the Kubelka-Munk sum it replaced, where a dark paint swamped a light one. Each paint's
 // strength was then fitted over every pair of paints that share a shelf (173 pairs), so that equal squirts of two paints
 // land halfway between them to the eye (the same distance from each in OKLab), and each further squirt shows.
+import { Color, mix as spMix } from './spectral.js';
 export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 // The paints Endless mode unlocks on top of those five (src/endless.js): they mix by the same sum. PM_ALL is every paint
 // the mixer knows; a recipe may hold any of them.
@@ -133,8 +134,35 @@ export const GOOD = 85;                          // a match this good keeps the 
 export const paintSum = m => PM_ALL.reduce((s, k) => s + (m[k] || 0), 0);
 export const emptyRecipe = () => ({ r: 0, y: 0, b: 0, k: 0, w: 0 });
 
+// A test of another mixing model (Dec 2026, Jared): spectral.js (src/spectral.js, MIT), single-constant Kubelka-Munk over
+// a reflectance curve built from each paint's colour. Switched on from the debug panel alone (src/debug.js `spectral`),
+// so it only ever plays on debug mode's test copy of the save, and read once as the page loads (the panel reloads it).
+// Both the targets and the bowl mix by it, so a recipe still lands on its target. Each paint's tinting strength (SPEC)
+// was fitted as the strengths above were (equal squirts land halfway between two paints in OKLab, over every pair on a
+// shelf; Red is 1). spectral.js weighs a paint by factor squared, so a squirt count goes in as its square root.
+const SPEC = { r: 1, y: 1.03, b: 1.33, k: 1.35, w: 1.71, m: 1.51, c: 1.14, p: 1.18, i: 1.22, v: 1.09, n: 1.55, e: 1.55, o: 1.39, g: 0.98, D: 1.25, V: 1.31, L: 1.33, Q: 1.05, S: 1.22, U: 1.21, C: 1.63, R: 1.14, H: 1.1, M: 1.1, E: 1.17, Z: 0.93, A: 1.47, O: 1.2, X: 1.02, J: 1.11, T: 1.09, F: 1.03, G: 1.07, B: 1.15, N: 1.59, I: 1.27, Y: 1.01, P: 1.25 };
+export const SPECTRAL = (() => { try { const p = JSON.parse(localStorage.getItem('paintmix.debug')); return !!(p && p.on && p.spectral && localStorage.getItem('paintmix.debug.save') != null); } catch (e) { return false; } })();
+let SP = null; const spMemo = new Map();
+export function paintMixSpectral(m) {
+  if (!PM_ALL.some(k => m[k])) return paintMixClassic(m);
+  if (!SP) { SP = {}; for (const k of PM_ALL) { const c = new Color(PM_PAINT[k].c); c.tintingStrength = SPEC[k] || 1; SP[k] = c; } }
+  const parts = [], key = PM_ALL.map(k => m[k] || 0).join('');
+  if (spMemo.has(key)) return spMemo.get(key);
+  for (const k of PM_ALL) if (m[k]) parts.push([SP[k], Math.sqrt(m[k])]);
+  const hex = (parts.length === 1 ? parts[0][0] : spMix(...parts)).toString();
+  const out = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  if (spMemo.size > 5000) spMemo.clear();
+  spMemo.set(key, out); return out;
+}
+
 // The colour a recipe mixes to: [r, g, b], whole numbers 0..255 (an empty bowl: its white enamel).
 export function paintMix(m) {
+  if (SPECTRAL && PM_ALL.some(k => m[k])) return paintMixSpectral(m);
+  return paintMixClassic(m);
+}
+// The mixing the game ships with, whatever the test switch says (paintings.js merges a painting's colours by it, so a
+// painting keeps the same colours to mix under either model and saves fit both).
+export function paintMixClassic(m) {
   let tot = 0; const acc = [0, 0, 0];
   for (const k of PM_ALL) { const n = m[k] || 0; if (!n) continue; const w = n * PM_PAINT[k].s; tot += w; for (let i = 0; i < 3; i++) acc[i] += w * F[k][i]; }
   if (!tot) return [244, 241, 232];
