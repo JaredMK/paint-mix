@@ -161,6 +161,7 @@ function make(o) {
     paint: id => H.o.paint(id),
     repaint: id => H.o.repaint(id),
     share: id => H.o.share(id),
+    view: id => H.o.view && H.o.view(id),
     quick: id => H.o.quick && H.o.quick(id)
   });
   nav.attach(canvas);
