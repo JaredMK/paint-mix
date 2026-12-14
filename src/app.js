@@ -76,6 +76,9 @@ const PT_REAL = [
   // lead-tin yellow for malachite, the Impressionists' carmine for midnight blue). The same rule.
   { key: 'shelf4', ids: ['im-wheat', 'im-lilies', 'im-paris', 'im-sunrise', 'im-jatte', 'im-bedroom', 'im-dance', 'im-sisters', 'om-aristotle', 'om-nightwatch', 'om-toledo', 'om-harvest', 'om-milkmaid', 'om-adam', 'om-babel', 'om-pitcher'],
     rooms: ['oldmasters', 'impress'] },
+  // spec1 (Dec 2026): the paints mix through spectral.js (mix.js), so every painting's colours were chosen again, and eight
+  // rooms changed a paint or two (one their paintings barely used, or one the others could remake). The same rule.
+  { key: 'spec1', all: true, rooms: ['impress', 'posters', 'vangogh', 'space', 'ink', 'oldmasters', 'abstract', 'silver', 'egypt'] },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {

@@ -11,10 +11,10 @@ import { PS_SAXO } from './real-ps-saxo.js';
 
 export const POSTERS = {
   id: 'posters', name: "Poster Art", long: "Paris posters", when: '1891 to 1896', who: "Lautrec, Chéret and Mucha", noun: 'poster',
-  cover: 'ps-goulue', keys: ["e", "k", "R", "H", "O"], after: null,
+  cover: 'ps-goulue', keys: ["e", "k", "R", "H", "E"], after: null,
   card: {
-    say: "Printed from stone in a few flat inks on cream paper, then pasted all over Paris. New on the shelf: <b>olive tint</b>.",
-    pots: {"e": "Paper cream", "k": "Litho black", "R": "Vermilion", "H": "Chrome yellow", "O": "Olive tint"},
+    say: "Printed from stone in a few flat inks on cream paper, then pasted all over Paris. New on the shelf: <b>cerulean</b>, a soft sky blue.",
+    pots: {"e": "Paper cream", "k": "Litho black", "R": "Vermilion", "H": "Chrome yellow", "E": "Cerulean"},
     foot: "Flat colour, bold shapes. Few mixes, done well.",
   },
   // Fewest colours first.

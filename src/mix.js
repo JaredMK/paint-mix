@@ -1,11 +1,6 @@
 // Paint Mix: the colour maths. It began as a copy of the Paint Mix mini-game in Tic Tac Chaos (src/games/paintmix/rules.js):
-// the same five paints (and more of this app's own, below), the same match and the same scoring bands. The mixing is this
-// app's own since December 2026 (Jared: cadmium red with cadmium yellow looked far more red than yellow).
-// A mix is a weighted geometric mean of its paints, channel by channel (the mean of the logs of their reflectance): each
-// paint filters the light in turn, as paint does (yellow and blue make green, red and blue purple, all three brown; white
-// tints, black shades), without the Kubelka-Munk sum it replaced, where a dark paint swamped a light one. Each paint's
-// strength was then fitted over every pair of paints that share a shelf (173 pairs), so that equal squirts of two paints
-// land halfway between them to the eye (the same distance from each in OKLab), and each further squirt shows.
+// the same five paints (and more of this app's own, below), the same match and the same scoring bands. The mixing is
+// spectral.js (src/spectral.js, MIT) since December 2026: see paintMix below.
 import { Color, mix as spMix } from './spectral.js';
 export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 // The paints Endless mode unlocks on top of those five (src/endless.js): they mix by the same sum. PM_ALL is every paint
@@ -15,63 +10,63 @@ export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
 export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B', 'N', 'I', 'Y', 'P'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
-// Each paint's own colour and its strength in a mix (fitted, see above; Red is 10).
+// Each paint's own colour. Its strength in a mix is in SPEC, below.
 export const PM_PAINT = {
-  r: { name: 'Red', c: [226, 40, 70], s: 10 },
-  y: { name: 'Yellow', c: [252, 214, 28], s: 17 },
-  b: { name: 'Blue', c: [44, 84, 208], s: 9.2 },
-  k: { name: 'Black', c: [46, 42, 44], s: 6.7 },
-  w: { name: 'White', c: [250, 248, 242], s: 24 },
-  m: { name: 'Magenta', c: [216, 46, 168], s: 16 },
-  c: { name: 'Cyan', c: [20, 170, 214], s: 12 },
+  r: { name: 'Red', c: [226, 40, 70] },
+  y: { name: 'Yellow', c: [252, 214, 28] },
+  b: { name: 'Blue', c: [44, 84, 208] },
+  k: { name: 'Black', c: [46, 42, 44] },
+  w: { name: 'White', c: [250, 248, 242] },
+  m: { name: 'Magenta', c: [216, 46, 168] },
+  c: { name: 'Cyan', c: [20, 170, 214] },
   // Japanese woodblock prints: Prussian blue (the deep, clean blue of the 1830s), indigo (older, darker, greyer, and the
   // prints' dark: there is no black pot), bengara (the iron-oxide red of Red Fuji; the key stays `v`, it was first called
   // vermilion, which the printers rarely used), beni (the safflower rose, their usual red and pink) and the cream of the
   // paper, which is the prints' white.
-  p: { name: 'Prussian blue', c: [28, 66, 142], s: 6.9 },
-  i: { name: 'Indigo', c: [46, 54, 80], s: 7.9 },
-  v: { name: 'Bengara red', c: [222, 70, 42], s: 11 },
-  n: { name: 'Beni rose', c: [214, 66, 112], s: 17 },
-  e: { name: 'Cream', c: [240, 227, 196], s: 26 },
+  p: { name: 'Prussian blue', c: [28, 66, 142] },
+  i: { name: 'Indigo', c: [46, 54, 80] },
+  v: { name: 'Bengara red', c: [222, 70, 42] },
+  n: { name: 'Beni rose', c: [214, 66, 112] },
+  e: { name: 'Cream', c: [240, 227, 196] },
   // The old masters' earth: yellow ochre, the warm clay that makes skin, stone, straw and old gold.
-  o: { name: 'Ochre', c: [206, 150, 66], s: 20 },
+  o: { name: 'Ochre', c: [206, 150, 66] },
   // Storybook printers' green: emerald, brighter than any blue and yellow will mix.
-  g: { name: 'Emerald', c: [24, 150, 98], s: 7.8 },
+  g: { name: 'Emerald', c: [24, 150, 98] },
   // Klimt's gold: real gold leaf, laid on the canvas. Its warm metal is not a mix of any of the base five.
-  D: { name: 'Gold leaf', c: [212, 170, 72], s: 18 },
+  D: { name: 'Gold leaf', c: [212, 170, 72] },
   // The old masters' blue: ultramarine, ground from lapis lazuli and dearer than gold; deeper and purer than any mixed blue.
-  V: { name: 'Ultramarine', c: [40, 52, 170], s: 6.9 },
+  V: { name: 'Ultramarine', c: [40, 52, 170] },
   // Their bright yellow before the 1700s: lead-tin yellow, pale and warm, for light on cloth and sky.
-  L: { name: 'Lead-tin yellow', c: [236, 208, 118], s: 18 },
+  L: { name: 'Lead-tin yellow', c: [236, 208, 118] },
   // Space: NASA gives each gas its own colour in a Hubble picture: oxygen glows teal, sulphur red, and the stars and dust
   // light up gold. Keys are capitals from here on: the small letters are nearly all taken.
-  Q: { name: 'Oxygen teal', c: [34, 156, 170], s: 10 },
-  S: { name: 'Sulphur red', c: [200, 74, 44], s: 12 },
-  U: { name: 'Star gold', c: [226, 176, 84], s: 18 },
+  Q: { name: 'Oxygen teal', c: [34, 156, 170] },
+  S: { name: 'Sulphur red', c: [200, 74, 44] },
+  U: { name: 'Star gold', c: [226, 176, 84] },
   // Modern Art: cobalt violet, the first true violet paint (1859), a favourite of the Fauves and Kandinsky.
-  C: { name: 'Cobalt violet', c: [142, 62, 160], s: 13 },
+  C: { name: 'Cobalt violet', c: [142, 62, 160] },
   // Each room's own period paints (Dec 2026).
-  R: { name: 'Vermilion', c: [240, 58, 28], s: 10 },       // mercury red: Old Masters, Impressionists, Klimt, posters
-  H: { name: 'Chrome yellow', c: [252, 196, 20], s: 16 },  // the 1800s' new deep yellow: Monet's and Van Gogh's
-  M: { name: 'Carmine', c: [190, 30, 70], s: 8.8 },         // the cochineal crimson lake of watercolourists and Renoir
-  E: { name: 'Cerulean', c: [40, 130, 190], s: 10 },       // the Impressionists' sky blue (1860s)
-  Z: { name: 'Viridian', c: [20, 110, 96], s: 6.6 },         // cool chromium green, 1860s on
-  A: { name: 'Silver leaf', c: [196, 200, 206], s: 20 },   // Klimt's silver; on no shelf since Dec 2026 (white and black remade it)
-  O: { name: 'Olive tint', c: [150, 150, 96], s: 15 },     // the grey-green tint ink of Paris posters
-  X: { name: 'Gamboge', c: [240, 184, 24], s: 15 },        // the watercolour box's yellow resin
-  J: { name: 'Indian yellow', c: [236, 162, 26], s: 17 },  // the hand-colourists' glowing yellow
-  T: { name: 'Burnt sienna', c: [164, 74, 30], s: 12 },    // roasted earth; on no shelf since Dec 2026 (carmine, yellow and black remade it)
+  R: { name: 'Vermilion', c: [240, 58, 28] },       // mercury red: Old Masters, Impressionists, Klimt, posters
+  H: { name: 'Chrome yellow', c: [252, 196, 20] },  // the 1800s' new deep yellow: Monet's and Van Gogh's
+  M: { name: 'Carmine', c: [190, 30, 70] },         // the cochineal crimson lake of watercolourists and Renoir
+  E: { name: 'Cerulean', c: [40, 130, 190] },       // the Impressionists' sky blue (1860s)
+  Z: { name: 'Viridian', c: [20, 110, 96] },         // cool chromium green, 1860s on
+  A: { name: 'Silver leaf', c: [196, 200, 206] },   // Klimt's silver; on no shelf since Dec 2026 (white and black remade it)
+  O: { name: 'Olive tint', c: [150, 150, 96] },     // the grey-green tint ink of Paris posters
+  X: { name: 'Gamboge', c: [240, 184, 24] },        // the watercolour box's yellow resin
+  J: { name: 'Indian yellow', c: [236, 162, 26] },  // the hand-colourists' glowing yellow
+  T: { name: 'Burnt sienna', c: [164, 74, 30] },    // roasted earth; on no shelf since Dec 2026 (carmine, yellow and black remade it)
   // Abstract Art: the modern primaries. Cadmium red and cadmium yellow (sold widely from about 1910) and cobalt blue were
   // the clean, strong colours of Mondrian, Kandinsky and Malevich.
-  F: { name: 'Cadmium red', c: [222, 16, 40], s: 6.8 },
-  G: { name: 'Cadmium yellow', c: [255, 206, 0], s: 16 },
-  B: { name: 'Cobalt blue', c: [0, 72, 176], s: 5.3 },
-  N: { name: 'Midnight blue', c: [12, 16, 44], s: 5.2 },     // the 1920s film poster's deep night-blue ink; Van Gogh's and the Impressionists' dark too
+  F: { name: 'Cadmium red', c: [222, 16, 40] },
+  G: { name: 'Cadmium yellow', c: [255, 206, 0] },
+  B: { name: 'Cobalt blue', c: [0, 72, 176] },
+  N: { name: 'Midnight blue', c: [12, 16, 44] },     // the 1920s film poster's deep night-blue ink; Van Gogh's and the Impressionists' dark too
   // Ancient Egypt: the painters' own shelf. Egyptian blue, the first man-made pigment (copper, sand and lime fired
   // together), malachite ground from copper ore, and red ochre, the iron earth of men's skin and of the borders.
-  I: { name: 'Egyptian blue', c: [20, 140, 200], s: 11 },
-  Y: { name: 'Malachite', c: [70, 176, 120], s: 11 },
-  P: { name: 'Red ochre', c: [176, 70, 46], s: 11 },
+  I: { name: 'Egyptian blue', c: [20, 140, 200] },
+  Y: { name: 'Malachite', c: [70, 176, 120] },
+  P: { name: 'Red ochre', c: [176, 70, 46] },
 };
 // A line about each paint for the paint guide on the mixing screens (the "i" in a painting's top bar): what it is, plainly.
 export const PM_ABOUT = {
@@ -114,11 +109,6 @@ export const PM_ABOUT = {
   Y: 'A green ground from copper stone.',
   P: 'Red earth. Egypt’s painters used it for skin.',
 };
-// A channel as the mixer sees it: the log of its reflectance, no channel darker than 16 of 255 (a paint with none of a
-// primary would otherwise black out every mix it is in).
-const fOf = v => Math.log(Math.max(16, v) / 255);
-const F = {}; for (const k of PM_ALL) F[k] = PM_PAINT[k].c.map(fOf);
-
 // ms: a squirt going in (each), the pause before the swirl, the swirl, the bowl's slide to the target, the match counting up.
 export const PMT = { drop: 95, pre: 160, swirl: 760, slide: 380, count: 520 };
 const PER = 3;                                   // distance units a point of match
@@ -134,39 +124,27 @@ export const GOOD = 85;                          // a match this good keeps the 
 export const paintSum = m => PM_ALL.reduce((s, k) => s + (m[k] || 0), 0);
 export const emptyRecipe = () => ({ r: 0, y: 0, b: 0, k: 0, w: 0 });
 
-// A test of another mixing model (Dec 2026, Jared): spectral.js (src/spectral.js, MIT), single-constant Kubelka-Munk over
-// a reflectance curve built from each paint's colour. Switched on from the debug panel alone (src/debug.js `spectral`),
-// so it only ever plays on debug mode's test copy of the save, and read once as the page loads (the panel reloads it).
-// Both the targets and the bowl mix by it, so a recipe still lands on its target. Each paint's tinting strength (SPEC)
-// was fitted as the strengths above were (equal squirts land halfway between two paints in OKLab, over every pair on a
-// shelf; Red is 1). spectral.js weighs a paint by factor squared, so a squirt count goes in as its square root.
-const SPEC = { r: 1, y: 1.03, b: 1.33, k: 1.35, w: 1.71, m: 1.51, c: 1.14, p: 1.18, i: 1.22, v: 1.09, n: 1.55, e: 1.55, o: 1.39, g: 0.98, D: 1.25, V: 1.31, L: 1.33, Q: 1.05, S: 1.22, U: 1.21, C: 1.63, R: 1.14, H: 1.1, M: 1.1, E: 1.17, Z: 0.93, A: 1.47, O: 1.2, X: 1.02, J: 1.11, T: 1.09, F: 1.03, G: 1.07, B: 1.15, N: 1.59, I: 1.27, Y: 1.01, P: 1.25 };
-export const SPECTRAL = (() => { try { const p = JSON.parse(localStorage.getItem('paintmix.debug')); return !!(p && p.on && p.spectral); } catch (e) { return false; } })();
+// The mixing (Dec 2026, Jared: adopted after a trial beside the game's own geometric mean): spectral.js, Kubelka-Munk over
+// a reflectance curve built from each paint's colour, so paints mix as paint does (yellow and blue make a true green,
+// white tints without greying). spectral.js weighs a paint by its factor squared, so a squirt count goes in as its square
+// root. SPEC is each paint's tinting strength (Red is 1), fitted over every pair of paints that share a shelf (177 pairs)
+// so that equal squirts of two paints land about halfway between them to the eye (the same distance from each in
+// OKLab). No one strength a paint satisfies every pair, so a red with a yellow counts ten times in the fit: red and
+// yellow must read orange, not red (Jared's first complaint about the old mixing). A new paint needs its strength
+// fitted the same way, not guessed.
+const SPEC = { r: 1, y: 1.49, b: 1.6, k: 1.63, w: 2.05, m: 1.78, c: 1.37, p: 1.4, i: 1.39, v: 1.14, n: 1.45, e: 1.81, o: 1.72, g: 1.2, D: 1.73, V: 1.61, L: 1.82, Q: 1.26, S: 1.37, U: 1.56, C: 1.97, R: 1.07, H: 1.51, M: 1.08, E: 1.41, Z: 1.15, A: 1.74, O: 1.42, X: 1.46, J: 1.44, T: 1.31, F: 0.87, G: 1.72, B: 1.42, N: 1.87, I: 1.55, Y: 1.22, P: 1.57 };
 let SP = null; const spMemo = new Map();
-export function paintMixSpectral(m) {
-  if (!PM_ALL.some(k => m[k])) return paintMixClassic(m);
-  if (!SP) { SP = {}; for (const k of PM_ALL) { const c = new Color(PM_PAINT[k].c); c.tintingStrength = SPEC[k] || 1; SP[k] = c; } }
-  const parts = [], key = PM_ALL.map(k => m[k] || 0).join('');
-  if (spMemo.has(key)) return spMemo.get(key);
-  for (const k of PM_ALL) if (m[k]) parts.push([SP[k], Math.sqrt(m[k])]);
-  const hex = (parts.length === 1 ? parts[0][0] : spMix(...parts)).toString();
-  const out = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  if (spMemo.size > 5000) spMemo.clear();
-  spMemo.set(key, out); return out;
-}
-
 // The colour a recipe mixes to: [r, g, b], whole numbers 0..255 (an empty bowl: its white enamel).
 export function paintMix(m) {
-  if (SPECTRAL && PM_ALL.some(k => m[k])) return paintMixSpectral(m);
-  return paintMixClassic(m);
-}
-// The mixing the game ships with, whatever the test switch says (paintings.js merges a painting's colours by it, so a
-// painting keeps the same colours to mix under either model and saves fit both).
-export function paintMixClassic(m) {
-  let tot = 0; const acc = [0, 0, 0];
-  for (const k of PM_ALL) { const n = m[k] || 0; if (!n) continue; const w = n * PM_PAINT[k].s; tot += w; for (let i = 0; i < 3; i++) acc[i] += w * F[k][i]; }
-  if (!tot) return [244, 241, 232];
-  return acc.map(a => Math.max(0, Math.min(255, Math.round(255 * Math.exp(a / tot)))));
+  if (!SP) { SP = {}; for (const k of PM_ALL) { const c = new Color(PM_PAINT[k].c); c.tintingStrength = SPEC[k] || 1; SP[k] = c; } }
+  const parts = [], key = PM_ALL.map(k => m[k] || 0).join('');
+  if (spMemo.has(key)) return spMemo.get(key).slice();
+  for (const k of PM_ALL) if (m[k]) parts.push([SP[k], Math.sqrt(m[k])]);
+  if (!parts.length) return [244, 241, 232];
+  const hex = (parts.length === 1 ? parts[0][0] : spMix(...parts)).toString();
+  const out = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  if (spMemo.size > 20000) spMemo.clear();
+  spMemo.set(key, out); return out.slice();
 }
 // How far apart two colours look (red, green and blue weighted as the eye weighs them), and that as a match, 0..100.
 export function paintDist(a, b) { const rm = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2]; return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db); }

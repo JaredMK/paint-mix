@@ -13,11 +13,11 @@ import { IN_RECLUSION } from './real-in-reclusion.js';
 
 export const INK = {
   id: 'ink', name: "Ink & Silver", long: "Ink and silver", when: 'about 1370 to 1942', who: "Leonardo, Dürer and others", noun: 'picture',
-  cover: 'in-tetons', keys: ["k", "w", "e"], after: null,
+  cover: 'in-tetons', keys: ["k", "e", "v", "O", "A"], after: null,
   card: {
-    say: "Old prints, drawings and early photographs. Black, white and the paper between.",
-    pots: {"k": "Black ink", "w": "White", "e": "Paper"},
-    foot: "Every grey here is black and white in a different mix.",
+    say: "Old prints, drawings and early photographs. Black ink on paper, with a little red, green and silver.",
+    pots: {"k": "Black ink", "e": "Paper", "v": "Red ink", "O": "Olive tint", "A": "Silver"},
+    foot: "Every grey here is ink and paper in a different mix.",
   },
   // Fewest colours first.
   paintings: [
