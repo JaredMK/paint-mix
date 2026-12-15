@@ -56,7 +56,7 @@ export function buildHall(plan, Z, sheets) {
       const de = R + K.vest, t = d => (d - R) / K.vest;
       tunnel(hall.geo('wall', M), { d0, d1: de, col: (d, x, y) => dim(C.trim, (0.74 + 0.22 * t(d) * t(d)) * (0.84 + 0.16 * smooth(y / 2.2))) });
       floorStrip(hall, b, R, de, d => EDGE - 0.08 * Math.sin(Math.PI * t(d)) + 0.1 * t(d) * t(d));
-      doors(hall, M, de);
+      doors(hall, Z, M, de);
     }
 
     // the room's name on a board over its arch
@@ -154,19 +154,23 @@ function patchUnder(zone, p, r, k) {
 }
 
 // the doors at the end of the way in: glass full of daylight behind dark blue woodwork
-function doors(zone, M, de) {
+// the two doors are built apart from the wall (zones door:L and door:R), so they can be swung open on the way out
+function doors(zone, Z, M, de) {
   archFill(zone.geo('glow', M), { d: de, face: 1, col: () => C.white, uv: (x, y) => [x / 0.66 + 0.5, y / 0.66] });
   const g = zone.geo('flat', M), z = -(de - 0.035), navy = dim(C.navy, 1), lite = dim(C.navy, 1.25);
   const rect = (x0, y0, x1, y1, c = navy) => g.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], { c, face: [0, 0, 1] });
   rect(-AH, 0, -AH + 0.1, SP); rect(AH - 0.1, 0, AH, SP);              // the frame
   rect(-AH + 0.1, 2.56, AH - 0.1, 2.7);                                // the bar over the doors
-  rect(-0.07, 0, 0.07, 2.56);                                          // where the two doors meet
   for (const s of [-1, 1]) {
+    const leaf = Z('door:' + (s < 0 ? 'L' : 'R')), lg = leaf.geo('flat', M);
+    const rect = (x0, y0, x1, y1, c = navy) => lg.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], { c, face: [0, 0, 1] });
     const xa = s < 0 ? -AH + 0.1 : 0.07, xb = s < 0 ? -0.07 : AH - 0.1;
+    rect(s < 0 ? -0.07 : 0, 0, s < 0 ? 0 : 0.07, 2.56);                // where the two doors meet: half on each
     rect(xa, 0, xb, 0.98);                                             // each door's solid lower half
     rect(xa + 0.1, 0.14, xb - 0.1, 0.84, lite);
     rect(xa, 0.98, xa + 0.09, 2.56); rect(xb - 0.09, 0.98, xb, 2.56); rect(xa, 2.44, xb, 2.56);
     rect((xa + xb) / 2 - 0.016, 0.98, (xa + xb) / 2 + 0.016, 2.44); rect(xa, 1.7, xb, 1.732);
+    leaf.geo('gloss', M).tube([[s * 0.13, 1.02, z + 0.02], [s * 0.13, 1.04, z + 0.06], [s * 0.13, 1.3, z + 0.06], [s * 0.13, 1.32, z + 0.02]], 0.014, 6, mul(C.brass, GLOSS));
   }
   // the fanlight: a rim round the arch and three spokes
   const outer = outline(0).filter(p => p[1] >= SP), inner = outer.map(([x, y]) => { const l = Math.hypot(x, y - SP) || 1; return [x - x / l * 0.09, y - (y - SP) / l * 0.09]; });
@@ -176,5 +180,4 @@ function doors(zone, M, de) {
     g.quad([nx, 2.7 + ny, z], [dx * r + nx, 2.7 + dy * r + ny * 0 + ny, z], [dx * r - nx, 2.7 + dy * r - ny, z], [-nx, 2.7 - ny, z], { c: navy, face: [0, 0, 1] });
   }
   rect(-AH + 0.1, 2.7, AH - 0.1, 2.73);
-  for (const s of [-1, 1]) zone.geo('gloss', M).tube([[s * 0.13, 1.02, z + 0.02], [s * 0.13, 1.04, z + 0.06], [s * 0.13, 1.3, z + 0.06], [s * 0.13, 1.32, z + 0.02]], 0.014, 6, mul(C.brass, GLOSS));
 }
