@@ -439,10 +439,10 @@ const freeBanner = () => `<button class="frban" data-act="freeopen"><b>Pick a fr
 const peekRow = x => `<div class="buypeek">${x.paintings.slice(0, 4).map(p => paintingSvg(p, [], { cls: 'thumb', label: p.name })).join('')}</div>`;
 
 // The out card shows over a round waiting for its mix (none over a result, a new paint's moment or the Gallery's).
-// Two-step mixing (Settings, a test): the squirts already given their first mix (r.pre; 0 none yet), and their colour.
+// Two-step mixing (the default; one step only from the debug tools): the squirts already given their first mix (r.pre; 0 none yet), and their colour.
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
 const preColour = r => paintMix(counts(r.seq.slice(0, preOf(r))));
-const twoOn = () => !!prefs.two;
+const twoOn = () => !prefs.one;   // two-step mixing is the default; the debug tools can switch back to one step
 // Two-step mixing: a 100% without using the try mix earns ONE_GO extra level points (Jared, 2026-12-14: an extra notch).
 const ONE_GO = 2;
 const oneGo = (r, exact) => (twoOn() && exact && !preOf(r) ? ONE_GO : 0);
@@ -452,7 +452,7 @@ const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 // After a mix: the squirts drop in, swirl into one colour, the bowl slides to the chip and dabs the mix beside the target.
 // secret: a painting's table, where the recipe is never shown (Jared: the % alone, so a painting can't be learnt and replayed to 100%).
 function table(r, anim, justAdded, secret = false, trial = false) {
-  // Two-step mixing (a setting): the squirts already mixed lie in the bowl as one colour (base), the ones added after it on top.
+  // Two-step mixing: the squirts already mixed lie in the bowl as one colour (base), the ones added after it on top.
   const res = r.res, pre = res ? res.pre || 0 : preOf(r), base = pre ? (res ? res.preC : preColour(r)) : null;
   const all = res ? (pre ? res.add : seqOf(res.m)) : r.seq, n = res ? paintSum(res.m) : r.seq.length, cap = r.cap;
   const seq = res ? all : trial ? r.seq.slice(0, pre) : r.seq.slice(pre), sn = seq.length, off = res || trial ? 0 : pre;
@@ -539,7 +539,6 @@ function settingsHtml() {
       ${row('sfx', 'Sound', prefs.sfx)}
       ${row('music', 'Music', prefs.music)}
       ${row('vib', 'Vibration', prefs.vib)}
-      ${row('two', 'Two-step mix', !!prefs.two, 'Test: mix once to see the colour, add more, then finish')}
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
     <button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>
     </div>
@@ -1575,7 +1574,7 @@ function autoKick() {
     if (r.seq.join() !== want.join()) dbgFill(); else ACT.mix();
   }, AUTO_MS);
 }
-// Two-step mixing (Settings, a test; Jared, 2026-12-13): the first Mix only mixes what is in the bowl and shows its colour
+// Two-step mixing (Jared, 2026-12-13; the default for everyone 2026-12-15, one step only from the debug tools): the first Mix only mixes what is in the bowl and shows its colour
 // (in the bowl and beside the target, no score, no brush). Those squirts stay mixed (Undo and Clear stop at them); more
 // paint may go in up to the bowl's cap, and the second press (Finish) is the real mix, scored as ever.
 function tryMix() {

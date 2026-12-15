@@ -4,9 +4,10 @@
 //   music  the background music                    on by default (Jared, 2026-12-10)
 //   vib    vibration (the Taptic Engine in the app) on by default
 //   notif  the "brushes are back" alert (the app only): null not asked yet, true, false
-//   two    two-step mixing, a test (Jared, 2026-12-13): a first mix shows its colour, more paint may go in, then the final mix  off by default
+//   one    one-step mixing, debug tools only (Jared, 2026-12-15: two-step mixing is the game's mixing for everyone;
+//          the old `two` key, a test switch off by default, is no longer read)                                      off by default
 const KEY = 'paintmix.prefs';
-const DEF = { sfx: true, music: true, vib: true, notif: null, two: false };
+const DEF = { sfx: true, music: true, vib: true, notif: null, one: false };
 export const prefs = (() => {
   try { const p = JSON.parse(localStorage.getItem(KEY)); return Object.assign({}, DEF, p && typeof p === 'object' ? p : null); } catch (e) { return Object.assign({}, DEF); }
 })();
