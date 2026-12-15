@@ -616,8 +616,9 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .setrow .chev { flex: none; font: 400 28px/1 var(--font-display); font-style: normal; color: var(--muted); }
 
 /* The first real exhibit is free: pick one of three (app.js freeHtml), and a few of a room's pictures on its buy card */
-.unl.free .unlcard { gap: 6px; }
-.frlist { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 6px 0 4px; }
+.unl.free .unlcard { gap: 6px; max-height: 100%; }
+.frlist { display: flex; flex-direction: column; gap: 8px; width: calc(100% + 12px); margin: 6px -6px 4px; padding: 2px 9px 6px 6px; min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.frpick { flex: none; }
 .frpick { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px 8px 8px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); text-align: left; cursor: pointer; }
 .frpick:active { translate: 3px 3px; box-shadow: none; }
 .frart { width: 84px; flex: none; } .frart svg { display: block; width: 100%; height: auto; border-radius: 4px; }

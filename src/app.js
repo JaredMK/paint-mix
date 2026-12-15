@@ -393,10 +393,10 @@ function buyHtml(x) {
     <button class="unlnot" data-act="buyno">Not now</button>
   </div></div>`;
 }
-// The first real exhibit is free: after a few starter paintings the player picks one of three (Jared's ask: how and when rooms come in).
-const FREE_PICK = ['masters', 'ukiyoe', 'space'], FREE_AFTER = 3;
+// The first real exhibit is free: after a few starter paintings the player picks any one of them from a scrolling list (Jared's ask).
+const FREE_AFTER = 3;
 let freeLater = false;                                 // "Later" for this visit; a banner in the gallery brings it back
-const freeChoices = () => FREE_PICK.map(id => exhibitOf(id)).filter(Boolean);
+const freeChoices = () => EXHIBITS.filter(x => !x.first);
 function freeDue() {
   if (!S || S.pt.freeRoom || unlockAll() || !freeChoices().length) return false;
   if (EXHIBITS.some(x => !x.first && S.econ.open[x.id])) return false;           // already has a room of their own
@@ -1664,7 +1664,7 @@ const ACT = {
     S.pt.room = x.id; haptic('tap'); go('exhibit');
   },
   freepick: el => {
-    const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || !FREE_PICK.includes(x.id)) return;
+    const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || x.first) return;
     S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id; touch(); haptic('perfect'); go('exhibit');
   },
   freelater: () => { freeLater = true; haptic('tap'); render(); },
