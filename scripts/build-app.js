@@ -7,12 +7,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, '_app');
 const KEEP = ['index.html', 'manifest.webmanifest', 'src', 'art', 'icons', 'assets/music', 'assets/decor.webp'];
+// The build id Settings shows (src/build.js) must be the service worker's VERSION, so a tester reads one id everywhere.
+const swV = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/const VERSION = '([^']+)'/) || [])[1];
+const bV = (fs.readFileSync(path.join(ROOT, 'src/build.js'), 'utf8').match(/BUILD = '([^']+)'/) || [])[1];
+if (!swV || swV !== bV) { console.error(`build-app: src/build.js BUILD (${bV}) must equal sw.js VERSION (${swV})`); process.exit(1); }
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
 for (const f of KEEP) fs.cpSync(path.join(ROOT, f), path.join(OUT, f), { recursive: true });
-// Nothing may reach the network: no http(s) URL in what the page loads (the SVG namespace and the App Store link in the share message aside).
+// Nothing may reach the network: no http(s) URL in what the page loads (the SVG namespace, the App Store link in the share message and spectral.js's @see links in its comments aside).
 const bad = [];
-const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(html|js|css|webmanifest)$/.test(e.name)) { const hits = fs.readFileSync(p, 'utf8').match(/https?:\/\/[^\s"'`)]+/g) || []; for (const h of hits) if (!h.startsWith('http://www.w3.org/') && !h.startsWith('https://apps.apple.com/')) bad.push(`${path.relative(OUT, p)}: ${h}`); } } };
+const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(html|js|css|webmanifest)$/.test(e.name)) { const hits = fs.readFileSync(p, 'utf8').replace(/@see \{@link https?:\/\/[^}]+\}/g, '').match(/https?:\/\/[^\s"'`)]+/g) || []; for (const h of hits) if (!h.startsWith('http://www.w3.org/') && !h.startsWith('https://apps.apple.com/')) bad.push(`${path.relative(OUT, p)}: ${h}`); } } };
 walk(OUT);
 if (bad.length) { console.error('build-app: the app would reach the network:\n  ' + bad.join('\n  ')); process.exit(1); }
 console.log(`build-app: ${KEEP.join(', ')} → _app/ (offline: no outside URL)`);
