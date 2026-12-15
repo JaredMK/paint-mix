@@ -1,0 +1,46 @@
+rules_version = '2';
+// Perfect Palette's admin data. Deploy with: firebase deploy --only firestore:rules (see docs/admin.md).
+// - config/live: the game's switches. Anyone may read (the game fetches them with no sign-in); only admins write.
+// - ev: the anonymous play log. The game may only add a batch of the expected shape; nobody can change or delete one;
+//   only admins read.
+// - admins/{uid}: who is an admin. Made by hand in the console; a signed-in user may only check their own.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /config/live {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['twoStep', 'debugRow', 'offEx', 'offPt', 'at'])
+        && request.resource.data.twoStep is bool
+        && request.resource.data.debugRow is bool
+        && request.resource.data.offEx is list && request.resource.data.offEx.size() <= 200
+        && request.resource.data.offPt is list && request.resource.data.offPt.size() <= 2000;
+    }
+
+    match /ev/{id} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['d', 'c', 'v', 'p', 'x', 'n', 'e'])
+        && request.resource.data.keys().hasAll(['d', 'c', 'v', 'p', 'x', 'n', 'e'])
+        && request.resource.data.d is string && request.resource.data.d.matches('^[0-9a-f]{16}$')
+        && request.resource.data.c is int
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.p in ['web', 'ios']
+        && request.resource.data.x is bool
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 400
+        && request.resource.data.e is string && request.resource.data.e.size() <= 60000;
+      allow update, delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /{other=**} {
+      allow read, write: if false;
+    }
+  }
+}
