@@ -21,6 +21,11 @@ import { ABSTRACT } from './exhibit-abstract.js';
 import { SILVER } from './exhibit-silver.js';
 import { EGYPT } from './exhibit-egypt.js';
 import { RENAISSANCE } from './exhibit-renaissance.js';
+import { DINOS } from './exhibit-dinos.js';
+import { PIRATES } from './exhibit-pirates.js';
+import { ANIMALS } from './exhibit-animals.js';
+import { FAIRYTALES } from './exhibit-fairytales.js';
+import { WINTER } from './exhibit-winter.js';
 import { OFF_EX, OFF_PT } from './remote.js';
 // Holidays (exhibit-holidays.js) waits to be redone from real pictures.
 
@@ -36,7 +41,7 @@ const FIRST = {
   },
 };
 PAINTINGS.forEach(p => { p.ex = FIRST_ID; });
-const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN, ABSTRACT, SILVER, EGYPT, RENAISSANCE];
+const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN, ABSTRACT, SILVER, EGYPT, RENAISSANCE, DINOS, PIRATES, ANIMALS, FAIRYTALES, WINTER];
 
 // Every exhibit and painting there is (the admin site lists these; lookups use them, so a painting finished before it
 // was switched off still shows in the hall and its done screen).
