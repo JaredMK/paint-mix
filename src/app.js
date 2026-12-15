@@ -85,6 +85,9 @@ const PT_REAL = [
   // starry-vg (Dec 2026, Jared): The Starry Night moved from Masterpieces to the Van Gogh room, its colours mixed from
   // Van Gogh's paints. The same rule; a player who finished it gets the Van Gogh room (below), so it stays in their hall.
   { key: 'starry-vg', ids: ['ms-starry'] },
+  // shape1 (Dec 2026, Jared): six paintings were cropped to the wrong shape (Mona Lisa landscape); made again from the whole
+  // picture at its real proportions, so their colours and regions changed.
+  { key: 'shape1', ids: ['ms-mona', 'ms-pearl', 'ms-whistler', 'ms-starry', 'ps-saxo', 'ps-goulue'] },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {
