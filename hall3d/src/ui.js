@@ -64,7 +64,7 @@ export class UI {
     this.backBtn = on(button('ib', 'Back', icon('back')), () => this.goBack());
     this.placeDot = el('i', 'dot'); this.placeName = el('b', '', 'Your hall');
     this.place = on(button('place', 'Rooms', this.placeDot, this.placeName), () => this.show('rooms'));
-    this.top = el('div', 'top', this.backBtn, this.place, el('span', 'grow'));
+    this.top = el('div', 'top', this.backBtn, el('span', 'grow'), this.place);   // the way out on the top bar; the rooms chip on the row under it, with the game's Decorate
 
     this.toastEl = el('div', 'toast'); this.toastEl.setAttribute('role', 'status');
     this.hint = el('div', 'hint', 'Drag to look around. ' + (coarse() ? 'Tap' : 'Click') + ' where you want to go.');
@@ -161,11 +161,10 @@ export class UI {
     this.toastEl.classList.remove(C('on'));
     this.app.nav.locked = false;
   }
+  // the way back always leaves the hall for the list of exhibits (a painting's card open: that is closed first)
   goBack() {
-    const c = this.ctx;
     if (this.quick) { this.closeQuick(); return; }
-    if (c && c.wing) this.app.nav.toHall();
-    else this.app.leave();
+    this.app.leave();
   }
   // how much of the screen the bars cover, so a picture is framed in what is left
   layout() {

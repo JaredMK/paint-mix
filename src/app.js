@@ -778,10 +778,8 @@ const NOTE_ON = ['home', 'gallery', 'exhibit', 'hall'];        // never over a p
 const hallWings = () => { const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)); return wingOrder(S.hall, open.map(x => x.id)).map(id => open.find(x => x.id === id)); };
 // Arranging the museum: the sheet over the hall (cur: { x, tab, sel }) and, on a painting just finished, where to hang it
 // (hang: { id }). Every change costs drops (CUR), but a painting's first hanging.
-let cur = null, hang = null, curRoom = null, h3Focus = null;
+let cur = null, hang = null, curRoom = null, h3Focus = null, h3Enter = false;
 const DECO_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1"/></svg>`;
-// Out of the 3D hall, straight back to the Gallery from anywhere in it (the hall's own Back steps out of a room first).
-const leaveBtn = `<button class="decobtn leavebtn" data-act="gallery" aria-label="Back to the Gallery"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M11 12h10M17 8l4 4-4 4"/></svg><span>Gallery</span></button>`;
 const decoBtn = () => `<button class="decobtn" data-act="cur" aria-label="Decorate your museum">${DECO_IC}<span>Decorate</span></button>`;
 // Every purchase asks first: a small card over everything with what it is and its price, Buy or Cancel (ask: { title,
 // sub, cost, swatch, run }). Not enough drops: straight to the shop instead, nothing asked.
@@ -966,7 +964,7 @@ function hallShare(p, d) {
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
 }
 function hallHtml() {
-  if (h3On()) return `<div class="scr hall h3"><div class="h3chip"><div class="h3top">${lvBadge()}${walletChip()}${GEAR_TOP}</div>${decoBtn()}${leaveBtn}</div>${curHtml()}</div>`;
+  if (h3On()) return `<div class="scr hall h3"><div class="h3chip"><div class="h3top">${lvBadge()}${walletChip()}${GEAR_TOP}</div>${decoBtn()}</div>${curHtml()}</div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
@@ -990,7 +988,7 @@ function h3Opts() {
   const pv = pvHall();
   return {
     exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: (S.hall.v3 || 0) <= 3,
-    order: S.hall.order, deco: pv.deco, centre: pv.centre, focus: h3Focus,
+    order: S.hall.order, deco: pv.deco, centre: pv.centre, focus: h3Focus, enter: h3Enter,
     // decorating in the room: its spots show there; a tap picks one, a drag takes a piece to another of its kind
     decoRoom: curHalf() ? cur.x.id : null, trySlot: cur && cur.try && cur.try.k === 'piece' ? cur.try.slot : null,
     spot: slot => {
@@ -1030,7 +1028,8 @@ function h3Sync() {
     return;
   }
   if (!h3Shown) { S.hall.v3 = (S.hall.v3 || 0) + 1; save(); }
-  try { h3.openHall(h3Opts()); h3Shown = true; h3Focus = null; decoSync(); }
+  if (h3Shown) h3Enter = false;
+  try { h3.openHall(h3Opts()); h3Shown = true; h3Focus = null; h3Enter = false; decoSync(); }
   catch (e) { try { h3.closeHall(); } catch (e2) { /* no matter */ } h3Shown = false; h3Gl = false; document.body.classList.remove('h3on'); render(); }
 }
 // Decorating in the room: the hall's view makes way for the sheet and looks at the room, or the spot, being done up.
@@ -1519,7 +1518,7 @@ const ACT = {
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
   room: toRoom,
-  hall: () => { if (!hallAny(S.pt.done)) return; haptic('tap'); go('hall'); },
+  hall: () => { if (!hallAny(S.pt.done)) return; haptic('tap'); h3Enter = true; go('hall'); },   // in from the exhibits: seen walking in at the door
   hallgo: () => { if (!S.hallGift) return; S.hallGift = false; if (!hallAny(S.pt.done)) { save(); render(); return; } haptic('good'); hallFocus(S.pt.open); go('hall'); },
   // the museum: arranging it (src/curate.js)
   cur: () => {
