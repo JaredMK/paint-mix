@@ -15,7 +15,8 @@ export const FAIRYTALES = {
   cover: 'ft-firebird', keys: ["w", "k", "D", "T", "V", "C"], after: null,
   card: {
     say: "Painted for fairy-tale books in London and St Petersburg. Gold for the crowns, violet for the magic.",
-    pots: {"w": "White", "k": "Black", "D": "Gold leaf", "T": "Burnt sienna", "V": "Ultramarine", "C": "Cobalt violet"},
+    pots: {"w": "Chinese white", "k": "Indian ink", "D": "Shell gold", "T": "Burnt sienna", "V": "Ultramarine", "C": "Cobalt violet"},
+    about: { w: "A watercolour white, made from zinc.", k: "Black ink for the pen lines.", D: "Real gold ground fine, painted on like watercolour." },
     foot: "Six pots. One of them is gold.",
   },
   // Fewest colours first.

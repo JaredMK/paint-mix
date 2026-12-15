@@ -44,7 +44,8 @@ export const WOODBLOCK = {
   // The card that opens the exhibit: what to say, and a word under each pot.
   card: {
     say: 'Every colour in these prints had its own carved block. In the 1830s a new blue arrived from Europe, <b>Prussian blue</b>, and Hokusai’s Great Wave made it famous. The reds are older: <b>bengara</b>, an iron red, and <b>beni</b>, pressed from safflowers.',
-    pots: { v: 'Bengara red', n: 'Beni rose', y: 'Yellow', p: 'Prussian blue', i: 'Indigo', e: 'Cream paper' },
+    pots: { v: 'Bengara red', n: 'Beni rose', y: "Orpiment", p: 'Prussian blue', i: 'Indigo', e: 'Cream paper' },
+    about: { y: "A yellow mineral the printers called sekiō." },
     foot: 'No white or black here. The paper is your white and indigo is your dark.',
   },
   paintings: PRINTS,

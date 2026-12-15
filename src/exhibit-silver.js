@@ -16,6 +16,7 @@ export const SILVER = {
   card: {
     say: "Printed in a few bold inks to sell the silent pictures. New on the shelf: <b>midnight blue</b>, the posters' black.",
     pots: {"e": "Paper cream", "T": "Burnt sienna", "N": "Midnight blue", "p": "Milori blue", "H": "Chrome yellow", "R": "Vermilion"},
+    about: { p: "Prussian blue as the printers sold it. Near black thick, blue thin." },
     foot: "Dark nights, bright faces, big type.",
   },
   // Fewest colours first.

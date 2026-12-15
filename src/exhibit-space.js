@@ -14,7 +14,8 @@ export const SPACE = {
   cover: 'sp-pillars', keys: ["k", "w", "Q", "S", "U", "C"], after: null,
   card: {
     say: "Photos from space. In Hubble pictures each glowing gas gets its own colour. New on the shelf: <b>oxygen teal</b>, <b>sulphur red</b> and <b>star gold</b>.",
-    pots: {"k": "Black", "w": "White", "Q": "Oxygen teal", "S": "Sulphur red", "U": "Star gold", "C": "Cobalt violet"},
+    pots: {"k": "Deep space", "w": "Starlight", "Q": "Oxygen teal", "S": "Sulphur red", "U": "Star gold", "C": "Ultraviolet"},
+    about: { k: "The dark between the stars.", w: "The brightest stars, burning white.", C: "Light our eyes can’t see, shown as violet." },
     foot: "Space is never quite black.",
   },
   // Fewest colours first.

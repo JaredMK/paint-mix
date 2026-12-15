@@ -90,6 +90,9 @@ const PT_REAL = [
   // shape1 (Dec 2026, Jared): six paintings were cropped to the wrong shape (Mona Lisa landscape); made again from the whole
   // picture at its real proportions, so their colours and regions changed.
   { key: 'shape1', ids: ['ms-mona', 'ms-pearl', 'ms-whistler', 'ms-starry', 'ps-saxo', 'ps-goulue'] },
+  // palette1 (Dec 2026, Jared: each room the paints its artists really used): Van Gogh's midnight blue became French
+  // ultramarine, Posters' cerulean the printers' Milori blue, Modern's red and yellow cadmiums. The same rule.
+  { key: 'palette1', ids: [...['vangogh', 'posters', 'modern'].flatMap(x => exhibitOf(x).paintings.map(p => p.id))], rooms: ['vangogh', 'posters', 'modern'] },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {
@@ -289,9 +292,14 @@ const late = (cls, t) => `class="${cls} late" style="--t:${Math.round(t)}ms"`;
 const darkPaint = c => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(c); return !!m && (0.3 * m[1] + 0.59 * m[2] + 0.11 * m[3]) < 70; };
 const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' class="dk"' : ''}><path d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z" fill="${c}"/><rect class="pmband" x="6" y="31" width="44" height="14"/><circle class="pmdot" cx="28" cy="38" r="4" fill="${c}"/><ellipse cx="28" cy="20" rx="22" ry="10" fill="${c}"/><ellipse class="pmlid" cx="28" cy="20" rx="22" ry="10"/><ellipse cx="28" cy="19" rx="17" ry="6.5" fill="${c}"/><path class="pmsh" d="M17 17q5-3 12-3"/></svg>`;
 // A pot. tag 'new': the paint this level unlocked (a NEW flag); 'pop': the same, on its first showing (it pops in).
-const pot = (k, n, on, tag, i = 0, hand = false) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}" aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${tin(rgb(PM_PAINT[k].c))}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
+const pot = (k, n, on, tag, i = 0, hand = false) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}" aria-label="${pname(k)}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${tin(rgb(PM_PAINT[k].c))}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
 // A pot's name under its tin. The longest word may break where marked (a soft hyphen); fitNames shrinks any name still too wide.
-const potName = k => PM_PAINT[k].name.replace('Ultramarine', 'Ultra&shy;marine');
+const potName = k => pname(k).replace(/(ultra)(marine)/i, '$1&shy;$2');
+// The room on screen (a painting's, or Meet the paints'), whose own names and lines its pots take: Woodblock's yellow is
+// orpiment, Posters' blue is the printers' Milori blue. Endless and the home screen: none, so the paints' plain names.
+const roomNow = () => (S.screen === 'paint' && S.pt.open && paintingOf(S.pt.open) ? exhibitOf(paintingOf(S.pt.open).ex) : S.screen === 'warm' && S.warm ? exhibitOf(S.warm.x) : null);
+const pname = k => { const x = roomNow(); return (x && x.card && x.card.pots && x.card.pots[k]) || PM_PAINT[k].name; };
+const pabout = k => { const x = roomNow(); return (x && x.card && x.card.about && x.card.about[k]) || PM_ABOUT[k] || ''; };
 function fitNames() {
   for (const el of app.querySelectorAll('.pmnm')) {
     el.style.fontSize = ''; let f = parseFloat(getComputedStyle(el).fontSize);
@@ -357,7 +365,7 @@ function closeShop() {
 let guide = false;
 const guideKeys = () => (S.screen === 'paint' ? paintingOf(S.pt.open).keys : S.screen === 'warm' && S.warm ? exhibitOf(S.warm.x).keys : []);
 function guideHtml() {
-  const rows = guideKeys().map(k => `<div class="pgrow"><span class="pgtin">${tin(rgb(PM_PAINT[k].c))}</span><span class="pgtx"><b>${PM_PAINT[k].name}</b><small>${PM_ABOUT[k] || ''}</small></span></div>`).join('');
+  const rows = guideKeys().map(k => `<div class="pgrow"><span class="pgtin">${tin(rgb(PM_PAINT[k].c))}</span><span class="pgtx"><b>${pname(k)}</b><small>${pabout(k)}</small></span></div>`).join('');
   return `<div class="unl pguide" role="dialog" aria-label="Your paints"><div class="unlcard">
     <button class="shopx" data-act="guidex" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <p class="xinw">Your paints</p>
@@ -728,8 +736,8 @@ function mixerParts(r, anim, o = {}) {
     // the % alone, so a painting played again can't be copied to 100%). o.recipeRow: a row of dots too. o.nudge: in its place
     // one gentle hint (Jared, the same day: to get a little better without being fed the answer), only under o.nudge %
     // (the three-star line, so a good mix is not nagged).
-    if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('')}</div>`;
-    else if (o.nudge && res.pct < o.nudge) { const n = nudgeOf(r.target.m, res.m, r.target.c); recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${n.text}</div>`; }
+    if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${pname(k)}"></i>`).join('')}</div>`;
+    else if (o.nudge && res.pct < o.nudge) { const n = nudgeOf(r.target.m, res.m, r.target.c, pname); recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${n.text}</div>`; }
     else recipe = '<div class="recipe"></div>';
     // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
     // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
@@ -1309,7 +1317,7 @@ function warmHtml(o = {}) {
   const W = S.warm, x = exhibitOf(W.x), r = W.round, res = r.res, last = W.i + 1 >= WARM_N, P = PM_PAINT[r.k];
   const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: x.keys, order: x.keys, noPts: true, tag: k => (k === r.k ? 'new' : ''),
     note: 'A practice mix: no brushes used', nextLabel: last ? `To the ${x.noun}s ›` : 'Next ›' });
-  const top = topBar({ back: backBtn('warmback'), title: 'Meet the paints', sub: `${P.name} · ${W.i + 1} of ${WARM_N} · free`, extra: guideBtn() });
+  const top = topBar({ back: backBtn('warmback'), title: 'Meet the paints', sub: `${pname(r.k)} · ${W.i + 1} of ${WARM_N} · free`, extra: guideBtn() });
   return `<div class="scr play warm" style="${M.vars}">${top}<div class="pmbox">${table(r, !!o.anim, !!o.justAdded, false, !!o.trial)}${M.burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
 }
 function warmMix() {

@@ -12,10 +12,11 @@ import { MS_STARRY } from './real-ms-starry.js';   // moved here from Masterpiec
 
 export const VANGOGH = {
   id: 'vangogh', name: "Van Gogh", long: "Vincent van Gogh", when: '1887 to 1890', who: "Vincent van Gogh", noun: 'painting',
-  cover: 'ms-starry', keys: ["H", "N", "M", "g", "T", "B", "w"], after: null,
+  cover: 'ms-starry', keys: ["H", "V", "M", "g", "T", "B", "w"], after: null,
   card: {
-    say: "Paris, Arles and Saint-Rémy. Fresh tubes of chrome yellow, and no black at all. New on the shelf: <b>midnight blue</b>, for his night skies.",
-    pots: {"H": "Chrome yellow", "N": "Midnight blue", "M": "Carmine", "g": "Emerald", "T": "Burnt sienna", "B": "Cobalt blue", "w": "Zinc white"},
+    say: "Paris, Arles and Saint-Rémy. Fresh tubes of chrome yellow, and no black at all. New on the shelf: <b>French ultramarine</b>, for his night skies.",
+    pots: {"H": "Chrome yellow", "V": "French ultramarine", "M": "Carmine", "g": "Emerald", "T": "Burnt sienna", "B": "Cobalt blue", "w": "Zinc white"},
+    about: { V: "Lapis blue made in a factory from 1828, cheap enough for his night skies." },
     foot: "His darks are deep blues, never black.",
   },
   // Fewest colours first.

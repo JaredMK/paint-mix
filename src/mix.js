@@ -171,7 +171,7 @@ const NUDGE = {
 };
 export const paintNudge = (target, mix, tc) => nudgeOf(target, mix, tc).text;
 // The same, with the paint it names (k), so its pot can be pointed out.
-export function nudgeOf(target, mix, tc) {
+export function nudgeOf(target, mix, tc, name = k => PM_PAINT[k].name) {
   const keys = [...new Set([...Object.keys(target), ...Object.keys(mix)])].filter(k => PM_PAINT[k] && (target[k] || mix[k]));
   if (!keys.length) return { text: '', k: null };
   // Try one squirt more or less of each paint in play and name the change that brings the colour nearest.
@@ -184,5 +184,5 @@ export function nudgeOf(target, mix, tc) {
   }
   const k = best.k, kind = best.d > 0 ? (mix[k] ? 'more' : 'add') : ((mix[k] || 0) <= 1 && !target[k] ? 'skip' : 'less');
   const list = NUDGE[kind], seed = keys.reduce((h, x) => h * 31 + x.charCodeAt(0) * 7 + (mix[x] || 0) * 13 + (target[x] || 0), 7);
-  return { text: list[Math.abs(seed) % list.length].replace('{p}', PM_PAINT[k].name), k };
+  return { text: list[Math.abs(seed) % list.length].replace('{p}', name(k)), k };
 }
