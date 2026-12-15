@@ -253,6 +253,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .ptbar { height: 7px; margin-top: 4px; max-width: 150px; border: 0; border-radius: 4px; background: var(--panel); overflow: hidden; }
 .ptbar i { display: block; height: 100%; background: var(--green); }
 .paint .top { height: 52px; }
+.paint .ptname { flex: none; margin: 2px 0 0; font: 400 19px/1.1 var(--font-display); letter-spacing: .03em; text-align: center; color: var(--ink); padding: 0 8px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .pmbox.art { cursor: pointer; }
 /* while mixing: the painting over the table, sharing the box (the table 43% of its height at most) */
 .pmbox.split { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }

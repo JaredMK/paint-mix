@@ -1146,12 +1146,14 @@ function paintHtml(o = {}) {
   // The top bar: the level and its bar, as in Endless (Jared: no "4 of 8" counter). While the mix plays it keeps the old
   // figure; as the paint goes on (the fill) the bar fills by the points with "+N"; at rest it stands at the new figure.
   const xpNow = res && o.anim ? S.xp - (res.xp || 0) : S.xp;
-  const top = topBar({ back: backBtn('room'), title: p.name, lv: [xpNow, res && o.fill && res.xp > 0 ? S.xp - res.xp : null, res && !o.anim ? res.xp || 0 : 0, res && res.lvUp],
+  const top = topBar({ back: backBtn('room'), lv: [xpNow, res && o.fill && res.xp > 0 ? S.xp - res.xp : null, res && !o.anim ? res.xp || 0 : 0, res && res.lvUp],
     wallet: walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0), extra: guideBtn() });
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}${lvB}</div>`
     : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>`;
-  return `<div class="scr play paint" style="${M.vars};--pa:${PT_AUTO}ms">${top}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${outNow(r) ? outHtml() : ''}</div>`;
+  // The painting's name sits over the picture, not in the top bar (Jared, 2026-12-15).
+  const name = `<h2 class="ptname">${p.name}</h2>`;
+  return `<div class="scr play paint" style="${M.vars};--pa:${PT_AUTO}ms">${top}${name}${box}${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${outNow(r) ? outHtml() : ''}</div>`;
 }
 
 // The finished screen's Share button (top right): the iPhone share icon, a box with an arrow out of it, and the word.
