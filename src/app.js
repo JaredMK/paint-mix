@@ -1241,7 +1241,7 @@ function statsHtml() {
 
 // The first brush ever broken says what happened (once).
 let firstBreak = false;
-function brokeSay() { if (!firstBreak) return; firstBreak = false; toast(`A miss breaks a brush. It comes back in ${Math.round(ECON.regenMs / 60000)} min.`, 3200); }
+function brokeSay() { if (!firstBreak) return; firstBreak = false; toast(`A miss breaks a brush. It comes back in ${Math.round(ECON.regenMs / 60000)} min.`, 3200, true); }   // at the top, clear of the pots and Mix (Jared)
 // The countdowns on screen tick each second; a brush coming back redraws a screen that waits on it (home, the out card).
 let clockT = 0, clockB = -1;
 function clocks() {
@@ -1359,7 +1359,7 @@ function countUp() {
     requestAnimationFrame(step);
   });
 }
-function toast(text, ms = 1600) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function toast(text, ms = 1600, top = false) { const t = document.createElement('div'); t.className = top ? 'toast up' : 'toast'; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 
 // ── Play ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 let dealt = false;                                 // a new round's first drawing: its pots hop in one after another
