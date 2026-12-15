@@ -17,6 +17,7 @@ export const INK = {
   card: {
     say: "Old prints, drawings and early photographs. Black ink on paper, with a little red, green and silver.",
     pots: {"k": "Black ink", "e": "Paper", "v": "Red ink", "O": "Olive tint", "A": "Silver"},
+    about: { v: "A little red, for a stamp, a title or a sunset.", O: "A grey-green tint, for a hint of colour.", A: "The silver shine of an old photograph." },
     foot: "Every grey here is ink and paper in a different mix.",
   },
   // Fewest colours first.

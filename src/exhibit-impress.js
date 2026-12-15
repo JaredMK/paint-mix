@@ -15,8 +15,9 @@ export const IMPRESS = {
   id: 'impress', name: 'Impressionists', long: 'The Impressionists', when: '1872 to 1906', who: 'Monet, Degas, Renoir and others', noun: 'painting',
   cover: 'im-lilies', keys: ['w', 'H', 'R', 'N', 'C', 'E', 'Z'], after: null,
   card: {
-    say: 'They painted outdoors, fast, and threw out black and brown. Shadows are deep blue here. New on the shelf: <b>chrome yellow</b>, <b>cerulean</b> and <b>viridian</b>.',
-    pots: { w: 'Lead white', H: 'Chrome yellow', R: 'Vermilion', N: 'Midnight blue', C: 'Cobalt violet', E: 'Cerulean', Z: 'Viridian' },
+    say: 'They painted outdoors, fast, in clean bright colour. Shadows are blue here, never brown. New on the shelf: <b>chrome yellow</b>, <b>cerulean</b> and <b>viridian</b>.',
+    pots: { w: 'Lead white', H: 'Chrome yellow', R: 'Vermilion', N: "Blue black", C: 'Cobalt violet', E: 'Cerulean', Z: 'Viridian' },
+    about: { N: "A black with blue in it, from burnt vine twigs. The darkest they kept." },
     foot: 'Their greys are never just black and white.',
   },
   // Fewest colours first.
