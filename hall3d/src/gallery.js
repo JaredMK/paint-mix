@@ -98,7 +98,7 @@ export function buildWing(plan, w, zone, ctx) {
   sk([AH + 0.2, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
   // the wall's finish: panelling to hip height with a rail over it, or broad stripes a shade darker
   if (w.fin === 'panel') {
-    const PAN = lin('#e6d8b8'), top = 0.86;
+    const PAN = lin('#e6d8b8'), top = K.dado;
     for (const k of ['L', 'R', 'E']) {
       const [o, U, len, Nn] = WALL[k], g = zone.geo('flat', M);
       strip(g, o, U, len, Nn, 0.14, top, 0.012, dim(PAN, 0.72), dim(PAN, 0.86));
