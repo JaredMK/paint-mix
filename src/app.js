@@ -966,7 +966,7 @@ function hallShare(p, d) {
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
 }
 function hallHtml() {
-  if (h3On()) return `<div class="scr hall h3"><div class="h3chip">${lvBadge()}${walletChip()}${GEAR_TOP}${decoBtn()}${leaveBtn}</div>${curHtml()}</div>`;
+  if (h3On()) return `<div class="scr hall h3"><div class="h3chip"><div class="h3top">${lvBadge()}${walletChip()}${GEAR_TOP}</div>${decoBtn()}${leaveBtn}</div>${curHtml()}</div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
