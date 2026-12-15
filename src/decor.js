@@ -147,3 +147,12 @@ export function priceOf(id, day) {
   const d = delivery(day).find(x => x.id === id);
   return d ? d.cost : p.rare ? null : p.cost;
 }
+
+// Each room's wall as built is one of the game's own paints. An exhibit may name its own (`wall`); one not listed takes
+// a spare by its spot. (The 3D hall's plan and the museum map both draw from here.)
+export const ROOM_WALLS = {
+  first: '#2a52b8', ukiyoe: '#b23a24', masters: '#26386a', impress: '#3f8f5a', posters: '#b03a5b', vangogh: '#c9781c',
+  klimt: '#7a3f8c', storybook: '#5f8a2f', space: '#1a1f4d', ink: '#33363f', nature: '#2f6b3a', oldmasters: '#7a2233', modern: '#d99a12'
+};
+const ROOM_SPARE = ['#2f7a86', '#b5532a', '#4a4f9c', '#8a6a1f', '#9c3a6a', '#3d6b4f'];
+export const roomWall = (x, i = 0) => x.wall || ROOM_WALLS[x.id] || ROOM_SPARE[i % ROOM_SPARE.length];

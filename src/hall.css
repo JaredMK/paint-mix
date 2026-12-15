@@ -111,7 +111,7 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .curooms { display: flex; gap: 6px; width: 100%; overflow-x: auto; padding: 2px 4px 6px; scrollbar-width: none; }
 .cuchip { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--ink); font: 800 13px/1 var(--font-text); cursor: pointer; }
 .cuchip.on { background: var(--ink); color: var(--panel); }
-.cutabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 100%; padding: 4px; border-radius: 14px; background: var(--panel-2); }
+.cutabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; width: 100%; padding: 4px; border-radius: 14px; background: var(--panel-2); }
 .cutab { height: 36px; padding: 0 1px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 800 11.5px/1.05 var(--font-text); cursor: pointer; }
 .cutab.on { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); }
 .cubody { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-height: 240px; }
@@ -150,15 +150,23 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cuwall.on { outline: 3px solid var(--ink); cursor: default; }
 .cuwall:disabled { opacity: 1; }
 
-.cuspots { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.cuspot { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); text-align: left; cursor: pointer; }
-.cuspot span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cuspot b { font: 400 16px/1.05 var(--font-display); } .cuspot small { font: 700 12.5px/1.2 var(--font-text); color: var(--muted); }
-.cuspot.on { outline: 3px solid var(--ink); cursor: default; } .cuspot:disabled { opacity: 1; }
-.cuarr { width: 36px; height: 36px; flex: none; }
-.cuarr .cuo { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; }
-.cuarr .cua { fill: none; stroke: #b23a24; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
-.cuarr .cud { fill: var(--ink); }
+/* the museum from above: the round hall, the way in at its foot, a room at each arch; rooms are dragged onto each other */
+.cumap { position: relative; width: min(100%, 340px, 46dvh); aspect-ratio: 1; margin: 2px auto 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cumaphall { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 1; border-radius: 50%; background: #fffaf0; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 9px var(--panel-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 12%; text-align: center; color: var(--ink); }
+.cumaphall b { font: 400 16px/1.08 var(--font-display); } .cumaphall small { font: 700 12.5px/1.2 var(--font-text); color: var(--muted); }
+.cumapdoor { position: absolute; left: 50%; bottom: 3%; translate: -50% 0; padding: 4px 10px; border-radius: 8px; background: var(--ink); color: #fffaf0; font: 800 12px/1 var(--font-text); white-space: nowrap; }
+.cumaproom { position: absolute; translate: -50% -50%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 9px; background: var(--wall); box-shadow: 2px 2px 0 var(--ink); display: grid; place-items: center; cursor: grab; color: #fffaf0; touch-action: none; }
+.cumaproom svg { display: block; max-width: 74%; max-height: 74%; width: auto; height: auto; border-radius: 2px; box-shadow: 0 0 0 2px #fffaf0; pointer-events: none; }
+.cumaproom b { font: 400 18px/1 var(--font-display); pointer-events: none; }
+.cumaproom.here { outline: 3px solid var(--gold); outline-offset: 2px; }
+.cumaproom.on { outline: 3px solid var(--ink); outline-offset: 2px; scale: 1.12; z-index: 2; }
+.cumaproom.over { outline: 3px dashed #b23a24; outline-offset: 2px; scale: 1.12; }
+.cumaproom.lift { opacity: .35; }
+.cumap.picking .cumaproom:not(.on) { animation: cumapwait 1s ease-in-out infinite alternate; }
+@keyframes cumapwait { to { box-shadow: 2px 2px 0 var(--ink), 0 0 0 3px rgba(246, 191, 28, .9); } }
+.cughost.room { display: grid; place-items: center; padding: 5px; border-radius: 9px; background: var(--wall); color: #fffaf0; translate: none; aspect-ratio: auto; rotate: -5deg; scale: 1.2; }
+.cughost.room svg { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+@media (prefers-reduced-motion: reduce) { .cumap.picking .cumaproom:not(.on) { animation: none; } }
 
 .unl.hang .cuplan { max-width: 280px; }
 .unl.hang .pmgo { width: 100%; margin-top: 4px; }
@@ -177,9 +185,6 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .hangrow .back.share { height: 56px; flex: none; }
 
 /* The Music tab: the song store for the hall (Jared 2026-12-13: songs belong in the gallery's store, not Settings). */
-.cumscope { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; padding: 4px; border-radius: 12px; background: var(--panel-2); }
-.cumscope button { min-height: 36px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: 800 13px/1.05 var(--font-text); cursor: pointer; }
-.cumscope button.on { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); }
 .cubody .ssongs { margin-top: 2px; }
 .cuplay { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); font-size: 15px; }
 .cuplay:active { translate: 2px 2px; box-shadow: none; }
@@ -328,3 +333,20 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.cu.half .cusw { flex: 0 0 92px; padding: 10px 4px 9px; gap: 6px; } .unl.cu.half .cusw i { width: 60px; height: 44px; }
 .unl.cu.half > .cubuy { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 10px); width: auto; max-width: 540px; margin: 0 auto; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
 .cusw.cufont i { display: grid; place-items: center; background: var(--panel); color: var(--ink); font: 400 24px/1 var(--font-display); font-style: normal; }
+
+/* ---- One dock for every tab (Jared 2026-12-15): paintings in a row, the map in a taller dock, the song list scrolls ---- */
+.cuchip.hall { box-shadow: inset 0 0 0 2px var(--ink); } .cuchip.hall.on { box-shadow: none; }
+.custrip { display: flex; align-items: center; gap: 9px; width: 100%; overflow-x: auto; padding: 8px 4px 10px; scrollbar-width: none; box-sizing: border-box; }
+.custrip .cucell { flex: none; height: 96px; width: auto; max-width: none; aspect-ratio: var(--ar, 1.333); }
+.custrip .cucell svg, .custrip .cucell svg.thumb { display: block; width: 100%; height: 100%; max-width: none; max-height: none; pointer-events: none; }
+.custrip .cuempty { display: block; width: 100%; height: 100%; }
+.custrip.picking .cucell:not(.on) { outline: 2px dashed rgba(28, 42, 74, .45); outline-offset: 2px; }
+.cuwallname { flex: none; writing-mode: vertical-rl; rotate: 180deg; padding: 6px 3px; border-radius: 7px; background: var(--panel-2); color: var(--ink); font: 800 11.5px/1 var(--font-text); white-space: nowrap; }
+.cuwallname:not(:first-child) { margin-left: 8px; }
+.cunow { flex: 1; min-width: 0; margin: 0; color: var(--ink); font: 700 13.5px/1.25 var(--font-text); text-align: left; }
+.cunow b { font-weight: 800; }
+.unl.cu.half .cusay { margin: 0; }
+.unl.cu.half.t-music .cubody { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.unl.cu.half.t-art .cubody, .unl.cu.half.t-spot .cubody { align-items: center; }
+body.cutall { --cuhh: min(calc(74svh + var(--sab, 0px)), calc(520px + var(--sab, 0px))); }
+.unl.cu.half .cumap { width: min(100%, 330px, calc(var(--cuhh) - var(--sab, 0px) - 172px)); }
