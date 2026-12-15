@@ -619,7 +619,7 @@ function unlockHtml(k) {
   const P = PM_PAINT[k], U = UNLOCK[k], c = rgb(P.c), sw = x => `<i style="background:${x}"></i>`;
   const m = {}; U.demo.forEach(d => { m[d] = (m[d] || 0) + 1; });
   const drops = Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36 + 12}deg;--d:${i % 3 * 60}ms;background:${i % 2 ? c : rgb(paintMix(m))}"></b>`).join('');
-  return `<div class="unl" role="dialog" aria-label="New paint: ${P.name}"><div class="unlcard">
+  return `<div class="unl newp" role="dialog" aria-label="New paint: ${P.name}"><div class="unlcard">
     <p class="unlh">New paint!</p>
     <div class="unlart"><div class="unlrays"></div><div class="unldrops">${drops}</div><div class="unltin">${tin(c)}</div></div>
     <p class="unlname">${P.name}</p>
@@ -1755,9 +1755,35 @@ const ACT = {
   copy: () => copyText(statsText()),
 };
 app.addEventListener('change', e => { if (e.target.matches('select[data-set]')) pickSet(e.target.value); });
+// A tap on the dimmed screen round a card closes it, as its safe way out would (Jared: "if I click off the pop up have it
+// close"). Only a tap that both starts and ends on the dim counts, so a scroll or a drag that strays off the card never
+// closes it. Kept: the out-of-brushes card (nothing to go back to: the bowl is under it) and the museum's half sheet in
+// the 3D room (no dim: the room itself takes those taps).
+const OFF_CARD = [
+  ['shop', () => closeShop()],
+  ['pguide', () => closeGuide()],
+  ['ask', () => ACT.askno()],
+  ['hang', () => ACT.hangclose()],
+  ['cu', () => ACT.curclose()],
+  ['xin', () => ACT.exskip()],
+  ['buy', () => ACT.buyno()],
+  ['free', () => ACT.freelater()],
+  ['hnote', () => ACT.hallcollect()],
+  ['hgift', () => { if (!S.hallGift) return; S.hallGift = false; haptic('tap'); touch(); render(); }],
+  ['ptunl', () => { if (!S.ptGift || S.screen !== 'play') return; S.ptGift = false; startRound(); touch(); haptic('tap'); render(); }],
+  ['newp', () => got()],
+];
+let downOn = null;
+app.addEventListener('pointerdown', e => { downOn = e.target; }, true);
+function offCard(e) {
+  const t = e.target;
+  if (!t.classList.contains('unl') || t.classList.contains('half') || (downOn && downOn !== t)) return false;
+  if (+getComputedStyle(t).opacity < .5) return false;           // a card still waiting to fade in (the first painting's)
+  const hit = OFF_CARD.find(([c]) => t.classList.contains(c)); if (!hit) return false;
+  hit[1](); return true;
+}
 app.addEventListener('click', e => {
-  if (guide && e.target.classList.contains('pguide')) { closeGuide(); return; }
-  if (shop && e.target.classList.contains('shop') && e.target.classList.contains('unl')) { closeShop(); return; }
+  if (offCard(e)) return;
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
   if (Date.now() - dragClick < 400 && el.closest('.cuplan')) return;
   const f = ACT[el.dataset.act]; if (f) f(el);
