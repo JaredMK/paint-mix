@@ -496,7 +496,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .burst.lv small { display: flex; justify-content: center; margin-top: 4px; }
 .burst.lv small .pds b { font-size: 30px; color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
 .burst.lv small .pdi { width: 28px; height: 28px; }
-/* once the Gallery is open it is the main button; Endless stays as a smaller Practice button */
+/* once the Gallery is open it is the main button; Endless stays as a smaller Endless button */
 .mode.main { height: 104px; }
 .mode.main b { font-size: 38px; }
 .mode.alt.practice { height: 64px; background: var(--panel); color: var(--ink); }

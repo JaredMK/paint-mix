@@ -513,7 +513,7 @@ const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Sett
 
 // The same gear at the right end of every other screen's top bar (Jared, 2026-12-14: Settings from anywhere).
 const GEAR_TOP = GEAR_BTN.replace('class="back gear"', 'class="back gear tgear"');
-// The player's level, in every top bar (Jared, 2026-12-15: it is the player's level, not Practice's): "Lv N" over its bar.
+// The player's level, in every top bar (Jared, 2026-12-15: it is the player's level, not Endless's): "Lv N" over its bar.
 // xp the points shown; from, plus, up as lvPips takes them, so a result landing fills the bar here.
 function lvBadge(xp = S.xp, from = null, plus = 0, up = false) {
   const lv = levelAt(xp).lv;
@@ -627,7 +627,7 @@ function homeHtml() {
     ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
       <button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
     : `<button class="mode main" data-act="gallery"><b>Gallery</b>${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
-      <button class="mode alt practice" data-act="play"><b>Practice</b></button>`}
+      <button class="mode alt practice" data-act="play"><b>Endless</b></button>`}
     </div>
     <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
@@ -679,7 +679,7 @@ function playHtml(anim, justAdded, popKey, trial) {
   // they reach the next level, and "+N" stands by it while the result shows.
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const bNow = before && before.b != null ? before.b : S.econ.b, bD = !anim && res && res.fx ? res.db || 0 : 0;
-  const top = topBar({ back: backBtn('home'), title: 'Practice', lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
+  const top = topBar({ back: backBtn('home'), title: 'Endless', lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
   const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
