@@ -8,7 +8,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B', 'N', 'I', 'Y', 'P'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B', 'N', 'I', 'Y', 'P', 'q'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour. Its strength in a mix is in SPEC, below.
 export const PM_PAINT = {
@@ -67,6 +67,9 @@ export const PM_PAINT = {
   I: { name: 'Egyptian blue', c: [20, 140, 200] },
   Y: { name: 'Malachite', c: [70, 176, 120] },
   P: { name: 'Red ochre', c: [176, 70, 46] },
+  // The Renaissance: verdigris, the copper green scraped off copper plates left over vinegar, glazed for cloth, leaves and
+  // the Ambassadors' and Giuliano's green drapes. Bluer and deeper than yellow and blue mix.
+  q: { name: 'Verdigris', c: [44, 132, 110] },
 };
 // A line about each paint for the paint guide on the mixing screens (the "i" in a painting's top bar): what it is, plainly.
 export const PM_ABOUT = {
@@ -108,6 +111,7 @@ export const PM_ABOUT = {
   I: 'The first paint people ever made, about 5,000 years ago.',
   Y: 'A green ground from copper stone.',
   P: 'Red earth. Egypt’s painters used it for skin.',
+  q: 'A blue-green scraped off copper left over vinegar.',
 };
 // ms: a squirt going in (each), the pause before the swirl, the swirl, the bowl's slide to the target, the match counting up.
 export const PMT = { drop: 95, pre: 160, swirl: 760, slide: 380, count: 520 };
@@ -132,7 +136,7 @@ export const emptyRecipe = () => ({ r: 0, y: 0, b: 0, k: 0, w: 0 });
 // OKLab). No one strength a paint satisfies every pair, so a red with a yellow counts ten times in the fit: red and
 // yellow must read orange, not red (Jared's first complaint about the old mixing). A new paint needs its strength
 // fitted the same way, not guessed.
-const SPEC = { r: 1, y: 1.49, b: 1.6, k: 1.63, w: 2.05, m: 1.78, c: 1.37, p: 1.4, i: 1.39, v: 1.14, n: 1.45, e: 1.81, o: 1.72, g: 1.2, D: 1.73, V: 1.61, L: 1.82, Q: 1.26, S: 1.37, U: 1.56, C: 1.97, R: 1.07, H: 1.51, M: 1.08, E: 1.41, Z: 1.15, A: 1.74, O: 1.42, X: 1.46, J: 1.44, T: 1.31, F: 0.87, G: 1.72, B: 1.42, N: 1.87, I: 1.55, Y: 1.22, P: 1.57 };
+const SPEC = { r: 1, y: 1.49, b: 1.6, k: 1.63, w: 2.05, m: 1.78, c: 1.37, p: 1.4, i: 1.39, v: 1.14, n: 1.45, e: 1.81, o: 1.72, g: 1.2, D: 1.73, V: 1.61, L: 1.82, Q: 1.26, S: 1.37, U: 1.56, C: 1.97, R: 1.07, H: 1.51, M: 1.08, E: 1.41, Z: 1.15, A: 1.74, O: 1.42, X: 1.46, J: 1.44, T: 1.31, F: 0.87, G: 1.72, B: 1.42, N: 1.87, I: 1.55, Y: 1.22, P: 1.57, q: 1.28 };
 let SP = null; const spMemo = new Map();
 // The colour a recipe mixes to: [r, g, b], whole numbers 0..255 (an empty bowl: its white enamel).
 export function paintMix(m) {
