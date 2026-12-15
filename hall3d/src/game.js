@@ -123,16 +123,22 @@ function build(o) {
   letters(plan);
 }
 
-// a room's own lettering: drawn again once its letters have come (the first time a font is used)
-const lettered = new Set();
+// A room's own lettering: drawn again once its letters have really come. Whether they have is measured on a canvas
+// (document.fonts.check says yes too soon in Safari, and a face can be "loaded" a moment before a canvas will draw with it).
+const fontCv = document.createElement('canvas').getContext('2d'), FONT_PROBE = 'Hamburgefonstiv 1913 QWR';
+const fontWide = fam => { fontCv.font = '400 40px ' + fam; return fontCv.measureText(FONT_PROBE).width; };
+export const fontReady = f => { try { return fontWide(`"${f}", monospace`) !== fontWide('monospace') || fontWide(`"${f}", serif`) !== fontWide('serif'); } catch (e) { return true; } };
+const lettered = new Set(), lettering = new Set();
+function relabel() { if (!H || !H.plan) return; H.sig = ''; if (H.shown) { const o = Object.assign({}, H.o, { fx: null, enter: false, focus: null }); openHall(o); if (H.dv) spotsMake(); } }
 function letters(plan) {
-  if (!document.fonts || !document.fonts.load) return;
   for (const w of plan.wings) {
-    const f = w.font; if (!f || lettered.has(f)) continue;
-    lettered.add(f);
-    const want = '400 40px "' + f + '"';
-    if (document.fonts.check(want)) continue;
-    document.fonts.load(want).then(() => { if (!H || !H.plan) return; H.sig = ''; if (H.shown) { H.o.fx = null; openHall(H.o); if (H.dv) spotsMake(); } }, () => {});
+    const f = w.font; if (!f || lettered.has(f) || lettering.has(f)) continue;
+    if (fontReady(f)) { lettered.add(f); continue; }
+    lettering.add(f);
+    let n = 0;
+    const done = ok => { lettering.delete(f); if (ok) { lettered.add(f); relabel(); } };
+    const poll = () => { if (fontReady(f)) done(true); else if (++n > 40) done(false); else setTimeout(poll, 150); };   // given up after 6 s: tried again at the next build
+    try { document.fonts.load('400 40px "' + f + '"', FONT_PROBE).then(poll, poll); } catch (e) { poll(); }
   }
 }
 
@@ -428,7 +434,7 @@ function make(o) {
   };
   H.loop = () => { if (!H.raf) { H.lastT = 0; H.raf = requestAnimationFrame(frame); } };
 
-  window.__hall = { get spots() { return H.spots; }, get world() { return H.world; }, get nav() { return H.nav; }, get ui() { return H.ui; }, get plan() { return H.plan; }, stats: () => H.world.stats() };
+  window.__hall = { get spots() { return H.spots; }, get world() { return H.world; }, get nav() { return H.nav; }, get ui() { return H.ui; }, get plan() { return H.plan; }, fontReady, stats: () => H.world.stats() };
 }
 
 export function openHall(o) {
@@ -445,7 +451,8 @@ export function openHall(o) {
   document.body.classList.add('h3on');
   H.quiet(true);
   H.fit();
-  const mark = H.mark && Date.now() - H.mark.at < KEEP_MS ? H.mark.b : null;
+  // come in from the list of exhibits (o.enter): always in at the door; back from a painting or Settings: where you stood
+  const mark = !o.enter && H.mark && Date.now() - H.mark.at < KEEP_MS ? H.mark.b : null;
   if (mark) { H.nav.restore(mark); H.ui.reset(); if (focus) H.nav.toItem(focus); }
   else if (focus) {
     // come to see a painting just hung: in at the door and straight to it
@@ -454,11 +461,11 @@ export function openHall(o) {
     H.nav.jump(p.start.x, p.start.z, p.start.yaw, 0);
     H.nav.toItem(focus);
   } else {
-    // in at the door, then a few steps in to where the whole hall is in view
+    // in at the door, then on into the middle of the hall
     const p = H.plan;
     H.ui.reset();
     H.nav.jump(p.start.x, p.start.z, p.start.yaw, 0);
-    const v = H.nav.viewSpot();
+    const v = H.nav.midSpot();
     H.nav.goTo(v.x, v.z, { yaw: v.yaw, done: () => { if (H.o.hint) H.ui.hintStart(); } });
   }
   H.nav.update(0); H.world.render();

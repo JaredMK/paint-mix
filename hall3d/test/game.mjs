@@ -139,9 +139,31 @@ async function run(gl) {
   await page.click('[data-act="hall"]');
   await page.waitForFunction(() => document.body.classList.contains('h3on'));
   await page.waitForTimeout(2500);
-  await page.click('.h3-top .h3-ib');           // Back: from a room to the hall, from the hall to the Gallery
-  await page.waitForTimeout(1500);
-  if (await page.evaluate(() => document.body.classList.contains('h3on'))) { await page.click('.h3-top .h3-ib'); await page.waitForTimeout(800); }
+  // the top: Back on the bar with the level, drops and Settings; the rooms chip and Decorate in gold on the row under it
+  const lay = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }, bg = q => getComputedStyle(document.querySelector(q)).backgroundColor;
+    return { back: r('.h3-top .h3-ib'), place: r('.h3-place'), deco: r('.h3chip .decobtn'), gear: r('.h3chip .tgear'), wal: r('.h3chip .h3top'), pbg: bg('.h3-place'), dbg: bg('.h3chip .decobtn'), leave: !!document.querySelector('.h3chip [data-act="gallery"]') }; });
+  check(lay.gear && Math.abs(lay.gear.top - lay.back.top) < 6 && lay.place.top >= lay.back.bottom + 4 && Math.abs(lay.place.top - lay.deco.top) < 6 && lay.place.right < lay.deco.left - 4, `Settings on the top bar; rooms chip and Decorate on the row under it (${Math.round(lay.place.top)} ${Math.round(lay.deco.top)})`);
+  check(lay.pbg === lay.dbg && !lay.leave, `the rooms chip and Decorate are the same gold (${lay.pbg}); no second way out`);
+  // coming in from the exhibits: in at the door, then walked to the middle of the hall, every time
+  const mid = () => page.evaluate(() => { const n = window.__hall.nav, m = n.midSpot(), p = window.__hall.plan; return { d: Math.hypot(n.x - m.x, n.z - m.z), s: Math.hypot(n.x - p.start.x, n.z - p.start.z), far: Math.hypot(m.x - p.start.x, m.z - p.start.z) }; });
+  await page.waitForTimeout(3500);
+  let m1 = await mid();
+  check(m1.d < 0.4, `walked in to the middle of the hall (${m1.d.toFixed(2)} off)`);
+  await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe')); await page.waitForTimeout(3500);
+  await page.click('.h3-top .h3-ib');           // Back: straight out to the exhibits, also from inside a room
+  await page.waitForTimeout(900);
+  check(await page.evaluate(() => !document.body.classList.contains('h3on') && !!document.querySelector('.galgrid')), 'Back leaves for the Gallery from inside a room');
+  await page.click('[data-act="hall"]');
+  await page.waitForFunction(() => document.body.classList.contains('h3on'));
+  await page.waitForTimeout(350);
+  m1 = await mid();
+  check(m1.s < m1.far * 0.6, `back in: at the door again, not where you left (${m1.s.toFixed(2)} from the door)`);
+  await page.screenshot({ path: out + `game-enter-${W}.png` });
+  await page.waitForTimeout(4500);
+  m1 = await mid();
+  check(m1.d < 0.4, `and walked in to the middle again (${m1.d.toFixed(2)} off)`);
+  await page.screenshot({ path: out + `game-top-${W}.png` });
+  await page.click('.h3-top .h3-ib'); await page.waitForTimeout(900);
   check(await page.evaluate(() => !document.body.classList.contains('h3on') && !!document.querySelector('.galgrid')), 'Back leaves for the Gallery');
   check(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();

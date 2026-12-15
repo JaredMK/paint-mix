@@ -262,7 +262,7 @@ export class Nav {
     switch (pk.kind) {
       case 'item':
         if (this.walk && this.walk.item === pk.item) return;
-        if (!pk.item.d) { this.say('empty', pk.item); break; }          // an empty frame: off to pick a painting for it
+        if (!pk.item.d) { if (this.isAt(pk.item)) this.say('empty', pk.item); else this.toItem(pk.item); break; }   // an empty frame: walked up to first, opened by a tap once there
         if (this.isAt(pk.item)) this.say('quick', pk.item); else this.toItem(pk.item);
         break;
       case 'floor': this.goTo(pk.x, pk.z, { keep: true, level: true, ring: true }); break;
@@ -294,6 +294,8 @@ export class Nav {
   }
   // the place the hall is best seen from: a little way in from the door, looking across at the arches
   viewSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, p.R * 0.6); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
+  // the middle of the hall, a step this side of anything standing there: where you walk to on the way in
+  midSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, Math.max(p.R * 0.22, (p.block || 0) + 1.1)); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
   toView() { const v = this.viewSpot(); this.goTo(v.x, v.z, { yaw: v.yaw }); }
   // to the picture before or after this one, on the round of the whole hall
   tourStep(dir) {

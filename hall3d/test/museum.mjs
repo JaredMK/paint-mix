@@ -157,6 +157,7 @@ async function run(gl) {
     await page.waitForTimeout(3000); await page.screenshot({ path: out + `3d-2c-lettering-${W}.png` });
     check(await page.evaluate(() => { const n = window.__hall.nav, b = n.bookmark(); return b.room === 'ukiyoe' && Math.abs(b.d - (window.__hall.plan.wings.find(w => w.id === 'ukiyoe').title.along + 0.3)) < 0.6; }), '3d: the view goes to the room\'s name even when a style is tapped on the way');
     check(await page.evaluate(() => window.__hall.plan.wings.find(w => w.id === 'ukiyoe').font === 'Lobster'), '3d: the lettering being tried shows on the room');
+    check(await page.evaluate(() => window.__hall.fontReady('Lobster') && !window.__hall.fontReady('No Such Face 9')), '3d: its letters have come (measured), and a face that is not there is told apart');
     await page.click('[data-act="curtryno"]');
   }
   const sw = await save(page);
@@ -249,9 +250,9 @@ async function run(gl) {
     await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-8-hung-${W}.png` });
     const at = await page.evaluate(() => { const u = document.querySelector('.h3-cap .h3-txt b'); return u && u.textContent; });
     check(!!at, `3d: the hall opens on it (${at})`);
-    await page.click('.h3chip [data-act="gallery"]');
+    await page.click('.h3-top .h3-ib');
     await page.waitForTimeout(400);
-    check(await page.$('.scr.gal') !== null && !(await page.evaluate(() => document.body.classList.contains('h3on'))), '3d: the Gallery button leaves the hall');
+    check(await page.$('.scr.gal') !== null && !(await page.evaluate(() => document.body.classList.contains('h3on'))), '3d: Back leaves the hall');
   } else {
     await page.waitForTimeout(500);
     check(await page.$('.hstrip') !== null, 'flat: the hall opens');
@@ -260,11 +261,17 @@ async function run(gl) {
   if (gl) {
     await page.click('[data-act="hall"]');
     await page.waitForFunction(() => document.body.classList.contains('h3on')); await page.waitForTimeout(2500);
-    const where = await page.evaluate(() => { const h = window.__hall, it = h.plan.items.find(i => !i.d && i.x && i.x.id === 'masters'); if (!it) return null; h.nav.toItem(it); return it.id; });
-    await page.waitForTimeout(4500); await page.screenshot({ path: out + `3d-9-empty-${W}.png` });
+    await page.waitForTimeout(2500);
+    // tapped from across the hall: walked up to, nothing opened; tapped again there: the room's paintings
+    const tapIt = () => page.evaluate(() => { const h = window.__hall, it = h.plan.items.find(i => !i.d && i.x && i.x.id === 'masters'); if (!it) return null; h.nav.act({ kind: 'item', item: it }); return it.id; });
+    const where = await tapIt();
+    await page.waitForTimeout(600);
+    check(!(await page.$('.galgrid[data-scr="exhibitmasters"]')) && await page.evaluate(() => document.body.classList.contains('h3on')), '3d: an empty frame tapped from afar opens nothing yet');
+    await page.waitForTimeout(5000); await page.screenshot({ path: out + `3d-9-empty-${W}.png` });
+    check(await page.evaluate(() => { const h = window.__hall, it = h.plan.items.find(i => !i.d && i.x && i.x.id === 'masters'); return h.nav.isAt(it) && document.body.classList.contains('h3on'); }), '3d: you are walked up to it instead');
     const vp = page.viewportSize(); await page.mouse.click(vp.width / 2, vp.height * 0.42); await page.waitForTimeout(900);
-    if (!(await page.$('.galgrid[data-scr="exhibitmasters"]'))) { await page.screenshot({ path: out + `3d-9b-empty-${W}.png` }); await page.mouse.click(vp.width / 2, vp.height * 0.42); await page.waitForTimeout(900); }
-    check(await page.$('.galgrid[data-scr="exhibitmasters"]') !== null, `3d: a tap on an empty frame opens the room's paintings (${where})`);
+    if (!(await page.$('.galgrid[data-scr="exhibitmasters"]'))) { await tapIt(); await page.waitForTimeout(900); }
+    check(await page.$('.galgrid[data-scr="exhibitmasters"]') !== null, `3d: a tap on it once there opens the room's paintings (${where})`);
   } else {
     await page.waitForTimeout(500); await page.click('[data-act="hallwing"][data-v="masters"]'); await page.waitForTimeout(300);
     const e = await page.$('[data-act="hallroom"]');
