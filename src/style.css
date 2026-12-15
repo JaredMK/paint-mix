@@ -575,7 +575,8 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .tog::after { content: ''; position: absolute; top: 5px; left: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); transition: left .15s; }
 .tog.on { background: var(--green); }
 .tog.on::after { left: 27px; background: var(--panel); box-shadow: 0 0 0 2.5px var(--ink); }
-.settings .credits { margin: auto 0 4px; text-align: center; font: 700 13px/1.4 var(--font-text); color: var(--muted); }
+.settings .build { margin: 0 0 4px; text-align: center; font: 700 13px/1 var(--font-text); color: var(--muted); letter-spacing: .04em; user-select: text; -webkit-user-select: text; }
+.settings .credits { margin: auto 0 0; text-align: center; font: 700 13px/1.4 var(--font-text); color: var(--muted); }
 .unl .pingme { width: 100%; margin-top: 2px; }
 
 /* The first painting's card: "Wow! Nice painting!", into the gallery. Just finished, it waits for the score to land. */

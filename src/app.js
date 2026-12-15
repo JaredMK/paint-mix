@@ -6,6 +6,7 @@
 // Everything lives in localStorage; nothing goes over the network.
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_ABOUT, PM_PAINT, paintMix, nudgeOf, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
+import { BUILD } from './build.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf } from './exhibits.js';
@@ -508,6 +509,7 @@ function settingsHtml() {
     <button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>
     </div>
     <p class="credits">Music: ${credit}. From OpenGameArt${mine.some(cc) ? ' and incompetech.com' : ''}; CC0 unless marked.</p>
+    <p class="build">Build ${BUILD}</p>
   </div>`;
 }
 // ── Songs: which plays where ─────────────────────────────────────────────────────────────────────────────────────────
