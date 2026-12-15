@@ -9,6 +9,9 @@
 #hall3d[hidden] { display: none; }
 body.h3on { background: #14110f; }
 body.h3on #app { z-index: 1; pointer-events: none; background: transparent; }
+/* Off the hall, the game's page lies over it, opaque (the page's own background), so nothing of the hall can show
+   through: iPhone's WebKit sometimes kept a ghost of the hall's three foot pads at the bottom of home. */
+body:not(.h3on) #app { z-index: 1; background: inherit; }
 body.h3on #app > .h3 { position: absolute; inset: 0; pointer-events: none; }
 body.h3on #app :is(.h3chip, .unl) { pointer-events: auto; }
 .h3chip { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
