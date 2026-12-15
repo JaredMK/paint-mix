@@ -157,11 +157,11 @@ function deliveryRow(o, kinds) {
   }).join('')}</div></div>`;
 }
 
-// Wall paint, finish, lettering and flooring: each bought once, then free in every room. One not owned yet is tried on
+// Wall paint, finish, lettering and flooring: each bought for the room it goes in. One not owned yet is tried on
 // the room first (o.try: { k, v }).
 function swatches(x, H, o) {
   const dc = normDeco(H.deco[x.id]), tr = o.try && o.try.k !== 'piece' ? o.try : null;
-  const tag = (key, cost) => (!cost || ownsStyle(H, key) ? '<b class="free">Yours</b>' : o.coins(cost));
+  const tag = (key, cost) => (!cost || ownsStyle(H, key, x.id) ? '<b class="free">Yours</b>' : o.coins(cost));
   const st = (k, v) => (tr && tr.k === k && tr.v === v ? ' try' : dc[k] === v ? ' on' : ''), dis = (k, v) => (dc[k] === v && !(tr && tr.k === k) ? ' disabled' : '');
   const wall = `<button class="cuwall orig${st('wall', '')}" data-act="curstyle" data-k="wall" data-v=""${dis('wall', '')}><i></i><span>As built</span><small><b class="free">Free</b></small></button>`
     + WALL_PAINTS.map(([c, n]) => `<button class="cuwall${st('wall', c)}" data-act="curstyle" data-k="wall" data-v="${c}" style="--c:${c}"${dis('wall', c)}><i></i><span>${n}</span><small>${tag('wall:' + c, WALL_COST)}</small></button>`).join('');
