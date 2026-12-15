@@ -13,6 +13,7 @@
 // mixer asks mixerPeek() and has the `dbgfill` action, and initDebug() is handed the state and the rooms of paintings.
 // Everything else, the panel's look included, lives in this file.
 import { BANDS, PM_PAINT, paintMatch, paintMix } from './mix.js';
+import { prefs, setPref } from './prefs.js';
 import { LEVELS, levelAt, needAt, paintsAt, unlockAt } from './endless.js';
 
 const PREFS = 'paintmix.debug';                    // the switches below
@@ -116,6 +117,7 @@ function html() {
       <div class="dbgrow">${act('brush0', 'None')}${act('brush1', '1 left')}${act('brushes', 'Full set')}</div>
       <div class="dbgrow">${act('coins0', '0 drops')}${act('coins', '+100')}${act('unlim', s.econ && s.econ.unlimited ? 'Unlimited: on' : 'Unlimited: off')}</div>
       <h4>While mixing</h4>
+      <button class="dbgsw${prefs.one ? '' : ' on'}" data-dbg="two" role="switch" aria-checked="${!prefs.one}"><span>Two-step mix (off: one Mix scores at once)</span><i>${prefs.one ? 'Off' : 'On'}</i></button>
       ${sw('auto', 'Auto-mix: fill the bowl and mix by itself')}
       ${sw('recipe', 'Show the recipe (tap it to fill the bowl)')}
       ${sw('live', 'Show the bowl’s match as it fills')}
@@ -192,6 +194,7 @@ function turn(on) {
   say = on ? 'Backup kept. Changes go to your real game' : '';
 }
 const DO = {
+  two: () => { setPref('one', !prefs.one); api.render(); },   // a player's pref, not a DBG switch: kept when debug is turned off
   close,
   sw: v => { if (v === 'on') turn(!DBG.on); else if (v in DBG) { DBG[v] = !DBG[v]; keep(); if (v === 'auto' && DBG.auto) open = false; api.render(); } },
   lv: v => toLevel(+v),
