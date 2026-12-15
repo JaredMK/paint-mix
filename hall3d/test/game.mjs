@@ -163,6 +163,27 @@ async function run(gl) {
   m1 = await mid();
   check(m1.d < 0.4, `and walked in to the middle again (${m1.d.toFixed(2)} off)`);
   await page.screenshot({ path: out + `game-top-${W}.png` });
+  // a far room is walked to the whole way, never jumped: from the end of one room to the last picture of another
+  const far = await page.evaluate(() => {
+    const n = window.__hall.nav, p = window.__hall.plan, ws = p.wings.filter(w => w.items.length);
+    let a = ws[0], b = ws[1], best = 0;
+    for (const u of ws) for (const v of ws) { const d = Math.hypot(u.enter.x - v.enter.x, u.enter.z - v.enter.z); if (d > best) { best = d; a = u; b = v; } }
+    const ia = a.items[a.items.length - 1], ib = b.items[b.items.length - 1];
+    n.toItem(ia); for (let i = 0; i < 900 && n.walk; i++) n.update(1 / 60);
+    const x0 = n.x, z0 = n.z;
+    let fades = 0; const say = n.say; n.say = function (k, v) { if (k === 'fade' && v) fades++; return say.apply(this, arguments); };
+    n.toItem(ib);
+    const len = n.walk ? n.walk.path.len : 0;
+    let big = 0, t = 0, turn = 0, px = n.x, pz = n.z, py = n.yaw;
+    for (; t < 1200 && n.walk; t++) {
+      n.update(1 / 60);
+      big = Math.max(big, Math.hypot(n.x - px, n.z - pz)); turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(n.yaw - py), Math.cos(n.yaw - py))));
+      px = n.x; pz = n.z; py = n.yaw;
+    }
+    n.say = say;
+    return { len, secs: t / 60, big, turn, fades, gone: Math.hypot(n.x - x0, n.z - z0) };
+  });
+  check(far.len > 25 && far.fades === 0 && far.big < 0.45 && far.turn < 0.06 && far.secs < 6.5 && far.gone > 5, `a far room is walked to, not jumped (${far.len.toFixed(0)} m in ${far.secs.toFixed(1)} s, ${far.big.toFixed(2)} m and ${(far.turn * 57.3).toFixed(1)}° a frame at most, ${far.fades} fades)`);
   await page.click('.h3-top .h3-ib'); await page.waitForTimeout(900);
   check(await page.evaluate(() => !document.body.classList.contains('h3on') && !!document.querySelector('.galgrid')), 'Back leaves for the Gallery');
   check(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

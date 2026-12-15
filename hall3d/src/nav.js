@@ -8,14 +8,15 @@ const DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const AH = K.archW / 2, SP = K.spring;
 const LOOK = { lo: -52 * DEG, hi: 72 * DEG, zoom: 3.4, turn: 2.7 };
-const FAR = 14, LAST = 6, HOP = 0.2;   // a walk longer than FAR dips to dark and shows only its last LAST metres
+const LONG = 4.2;                      // the longest a walk takes, in seconds: a far one is walked the whole way, only quicker
+const PACE = 3.6;                      // footsteps never fall faster than a walk at this speed
 const STRIDE = 0.64;                   // a footstep this often
 const ROPE_DEEP = 3.4;                 // how far the roped-off passage runs back (hall.js)
 
 // ---- a glide: speed up, keep going, slow down ----
 function profile(len, v0) {
-  const k = clamp(len / 2.5, 0.55, 1), ta = 0.42 * k, td = 0.62 * k;
-  let vc = clamp(2.6 + 0.26 * len, 3.0, 6.0);
+  let vc = Math.max(clamp(2.6 + 0.26 * len, 3.0, 6.0), len / LONG);
+  const k = clamp(len / 2.5, 0.55, 1) * clamp(vc / 6, 1, 2), ta = 0.42 * k, td = 0.62 * k;
   v0 = clamp(v0, 0, Math.min(vc, 1.25 * len / (ta + td)));
   let da = ta * (v0 + vc) / 2, dd = td * vc / 2;
   if (da + dd > len) { vc = (2 * len - ta * v0) / (ta + td); da = ta * (v0 + vc) / 2; dd = td * vc / 2; }
@@ -335,21 +336,19 @@ export class Nav {
     // carry on at the pace of a walk that this one takes over from
     let v0 = 0;
     const was = this.walk;
-    if (was && was.t > 0 && !was.far) {
+    if (was && was.t > 0) {
       const v = speedAt(was.prof, was.t), a = along(was.path, was.s), b = along(was.path, Math.min(was.path.len, was.s + 0.3));
       const c = along(path, Math.min(path.len, 0.3)), l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - this.x, c[1] - this.z) || 1;
       v0 = Math.max(0, v * ((b[0] - a[0]) * (c[0] - this.x) + (b[1] - a[1]) * (c[1] - this.z)) / (l1 * l2));
     }
-    const far = path.len > FAR, L = far ? LAST + 0.35 : path.len;
     const w = this.walk = {
-      path, prof: profile(L, far ? 0 : v0), t: 0, s: 0, n: 0, far, hopped: !far, jump: far ? path.len - L : 0,
+      path, prof: profile(path.len, v0), t: 0, s: 0, n: 0, foot: 0,
       item: o.item || null, point: o.point || null, keep: !!o.keep && pts.length === 2, end, user: false, done: o.done || null,
       seen: false, lastYaw: this.yaw, straight: pts.length === 2, rate: o.brisk ? 2.2 : 1
     };
     if (o.keep && !w.keep) { end.yaw = null; }           // a floor tap that has to go round something: look where it is going
     this.hold = null;
-    if (far) this.say('fade', true);
-    else if (!w.keep) {
+    if (!w.keep) {
       // turn towards the way first when it lies far round
       const aim = this.aimNow();
       if (aim && aim.yaw != null) w.t = -clamp((Math.abs(wrap(aim.yaw - this.yaw)) - 0.6) * 0.2, 0, 0.5);
@@ -428,7 +427,7 @@ export class Nav {
   aimNow() {
     if (this.hold) return this.hold;
     const w = this.walk;
-    if (!w || w.user || !w.hopped) return null;
+    if (!w || w.user) return null;
     const A = this._aim, rem = w.path.len - w.s;
     A.cap = LOOK.turn;
     if (w.item) {
@@ -439,6 +438,7 @@ export class Nav {
       return A;
     }
     if (w.keep) { A.yaw = null; A.pitch = w.end.pitch; A.tau = 0.35; return A; }
+    if (w.point && rem > 6) { A.yaw = this.ahead(w); A.pitch = 0; A.tau = 0.28; return A; }   // a long way off: watch the way first
     if (w.point) {
       A.yaw = yawTo(this.x, this.z, w.point[0], w.point[2]);
       A.pitch = clamp(Math.atan2(w.point[1] - K.eye, Math.hypot(w.point[0] - this.x, w.point[2] - this.z)), -0.5, 0.6); A.tau = 0.3;
@@ -451,7 +451,7 @@ export class Nav {
   // the way the walk runs a little ahead of the feet
   ahead(w) {
     if (w.path.len - w.s > 0.35) {
-      const a = along(w.path, Math.min(w.path.len, w.s + 1.4));
+      const a = along(w.path, Math.min(w.path.len, w.s + 1.4 + 0.22 * Math.max(0, speedAt(w.prof, w.t) - 6)));   // look further on when going quickly
       w.lastYaw = yawTo(this.x, this.z, a[0], a[1]);
     }
     return w.lastYaw;
@@ -485,19 +485,11 @@ export class Nav {
       live = true;
       w.t += dt * (w.rate || 1);
       if (w.t > 0) {
-        if (!w.hopped && w.t >= HOP) {
-          // the long middle of a far walk is not shown: come back to light a few metres short of the end
-          w.hopped = true;
-          const q = along(w.path, travelled(w.prof, w.t) + w.jump);
-          this.x = q[0]; this.z = q[1]; w.s = travelled(w.prof, w.t) + w.jump;
-          const aim = this.aimNow();
-          if (aim && !w.user) { if (aim.yaw != null) this.yaw = aim.yaw; if (aim.pitch != null) this.pitch = aim.pitch; this.vy = this.vp = 0; }
-          this.say('fade', false);
-        }
-        const s = Math.min(w.path.len, travelled(w.prof, w.t) + (w.far && w.hopped ? w.jump : 0)), q = along(w.path, s);
+        const s = Math.min(w.path.len, travelled(w.prof, w.t)), q = along(w.path, s), v = speedAt(w.prof, w.t);
         this.x = q[0]; this.z = q[1]; w.s = s;
-        const n = Math.floor(s / STRIDE);
-        if (n !== w.n) { w.n = n; if (w.hopped) this.say('step', speedAt(w.prof, w.t), this.floorAt(q[0], q[1])); }
+        w.foot += Math.min(v, PACE) * dt * (w.rate || 1);
+        const n = Math.floor(w.foot / STRIDE);
+        if (n !== w.n) { w.n = n; this.say('step', Math.min(v, PACE), this.floorAt(q[0], q[1])); }
         if (w.t >= w.prof.T) this.arrive();
       }
     }
