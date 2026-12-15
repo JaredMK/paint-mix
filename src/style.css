@@ -501,7 +501,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .mode.alt.practice b { font-size: 22px; }
 .mode.alt.practice small { color: var(--muted); font-size: 13px; }
 /* Meet the paints: an exhibit's warm-up */
-.unlcard .big.warmbtn { margin-top: 10px; height: 52px; font-size: 20px; background: var(--panel-2); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.unlcard .big.warmbtn { margin-top: 10px; height: 52px; font-size: 17px; white-space: nowrap; background: var(--panel-2); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
 .unlcard .big.warmbtn .pds b { font-size: 19px; }
 
 /* a narrow phone: the top bars make room for the wallet (Lv for Level, Share as its icon, slimmer counters) */
