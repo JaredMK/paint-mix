@@ -101,7 +101,7 @@ html.dbg #app { padding-top: calc(var(--sat) + 30px); }
 function html() {
   const s = S(), bak = backupAt();
   const sw = (k, label, cls = '') => `<button class="dbgsw${DBG[k] ? ' on' : ''} ${cls}" data-dbg="sw" data-v="${k}" role="switch" aria-checked="${DBG[k]}"><span>${label}</span><i>${DBG[k] ? 'On' : 'Off'}</i></button>`;
-  const act = (k, label, cls = '', v = '') => `<button class="dbga ${cls}${armed === k + v ? ' armed' : ''}" data-dbg="${k}" data-v="${esc(v)}">${armed === k + v ? 'Tap again to do it' : label}</button>`;
+  const act = (k, label, cls = '', v = '', sure = 'Tap again to do it') => `<button class="dbga ${cls}${armed === k + v ? ' armed' : ''}" data-dbg="${k}" data-v="${esc(v)}">${armed === k + v ? sure : label}</button>`;
   const restore = bak ? act('restore', `Put back the real save from ${new Date(bak.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`, 'warn') : '';
   let body = sw('on', 'Debug mode', 'main');
   if (!DBG.on) body += `<p>Changes your real game. A backup of it is kept when this is turned on.</p>${restore}`;
@@ -125,7 +125,8 @@ function html() {
       ${api.rooms().map(x => act('room', `Finish ${esc(x.name)} but 1 colour`, '', x.id)).join('')}
       <h4>Saves</h4>
       ${act('backup', 'Keep a backup of the save now')}
-      ${restore}`;
+      ${restore}
+      ${act('reset', 'Reset the whole game: start as a new player', 'warn', '', 'Wipe everything? Tap again (a backup is kept)')}`;
   }
   return `<div class="dbgp" role="dialog" aria-label="Debug tools"><div class="dbgh"><b>Debug</b><button class="dbgx" data-dbg="close" aria-label="Close">×</button></div><div class="dbgb scroll">${body}${say ? `<p class="ok" role="status">${esc(say)}</p>` : ''}</div></div>`;
 }
@@ -207,6 +208,16 @@ const DO = {
   last: () => { const p = api.painting(S().pt.open); if (!p) return; toLast(p); close(); commit('paint'); },
   room: v => { const x = api.rooms().find(o => o.id === v); if (!x) return; if (!DBG.all && api.locked(x)) { DBG.all = true; keep(); } almostRoom(x); close(); commit('paint'); },
   backup: () => { say = backup() ? 'Backup kept' : 'Could not keep a backup'; },
+  // The whole game from the very start, as a new player (Jared, 2026-12-15): a backup first, then the save wiped, debug
+  // mode turned off and the page loaded again. Settings stay. "Put back the real save" (shown with debug off too) brings
+  // it all back.
+  reset: () => {
+    if (!twice('reset')) return;
+    if (!backup()) { say = 'Could not keep a backup, so nothing was wiped'; return; }
+    set(api.key, null); set('pm-viewhint', null);
+    DBG.on = false; DBG.auto = false; DBG.all = false; keep();
+    location.reload();                             // a fresh page, as a new player first sees it
+  },
   restore: () => {
     if (!twice('restore')) return;
     const all = backups(), b = all.pop(); if (!b) return;

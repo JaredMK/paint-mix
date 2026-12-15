@@ -21,13 +21,13 @@ export const MODERN = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'md-comp8', name: 'Composition VIII', cap: 7, by: 'Wassily Kandinsky', year: '1923', title: 'Composition VIII', real: MD_COMP8 },
-    { id: 'md-cannons', name: "Cannons", cap: 7, by: "Wassily Kandinsky", year: '1913', title: "Improvisation No. 30 (Cannons)", real: MD_CANNONS },
-    { id: 'md-green', name: "Green Center", cap: 7, by: "Wassily Kandinsky", year: '1913', title: "Painting with Green Center", real: MD_GREEN },
-    { id: 'md-troika', name: "Troika", cap: 7, by: "Wassily Kandinsky", year: '1911', title: "Painting with Troika", real: MD_TROIKA },
-    { id: 'md-poplars', name: "Two Poplars", cap: 7, by: "Wassily Kandinsky", year: '1912', title: "Landscape with Two Poplars", real: MD_POPLARS },
-    { id: 'md-horses', name: 'Blue Horses', cap: 7, by: 'Franz Marc', year: '1911', title: 'The Large Blue Horses', real: MD_HORSES },
-    { id: 'md-mill', name: "Bewitched Mill", cap: 7, by: "Franz Marc", year: '1913', title: "The Bewitched Mill", real: MD_MILL },
-    { id: 'md-murnau', name: "Murnau", cap: 7, by: "Wassily Kandinsky", year: '1909', title: "Houses at Murnau", real: MD_MURNAU },
+    { id: 'md-comp8', name: 'Composition VIII', cap: 8, by: 'Wassily Kandinsky', year: '1923', title: 'Composition VIII', real: MD_COMP8 },
+    { id: 'md-cannons', name: "Cannons", cap: 8, by: "Wassily Kandinsky", year: '1913', title: "Improvisation No. 30 (Cannons)", real: MD_CANNONS },
+    { id: 'md-green', name: "Green Center", cap: 8, by: "Wassily Kandinsky", year: '1913', title: "Painting with Green Center", real: MD_GREEN },
+    { id: 'md-troika', name: "Troika", cap: 8, by: "Wassily Kandinsky", year: '1911', title: "Painting with Troika", real: MD_TROIKA },
+    { id: 'md-poplars', name: "Two Poplars", cap: 8, by: "Wassily Kandinsky", year: '1912', title: "Landscape with Two Poplars", real: MD_POPLARS },
+    { id: 'md-horses', name: 'Blue Horses', cap: 8, by: 'Franz Marc', year: '1911', title: 'The Large Blue Horses', real: MD_HORSES },
+    { id: 'md-mill', name: "Bewitched Mill", cap: 8, by: "Franz Marc", year: '1913', title: "The Bewitched Mill", real: MD_MILL },
+    { id: 'md-murnau', name: "Murnau", cap: 8, by: "Wassily Kandinsky", year: '1909', title: "Houses at Murnau", real: MD_MURNAU },
   ],
 };

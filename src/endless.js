@@ -1,25 +1,25 @@
 // Paint Mix: Endless mode's ladder. A player starts with red, yellow and blue; white, black, magenta and cyan are
-// unlocked on the way up, one at a time, and between unlocks the targets get more involved (more paints, uneven amounts,
-// a bigger bowl). A target is always a recipe of the paints the player has, no bigger than the bowl, so it can always
+// unlocked on the way up, one at a time, and between unlocks the targets get more involved (more paints, uneven amounts).
+// The bowl holds 8 squirts at every level, as in the Gallery (Jared, 2026-12-15). A target is always a recipe of the paints the player has, no bigger than the bowl, so it can always
 // be mixed exactly.
 import { PM_ALL, PM_PAINT, paintMatch, paintMix } from './mix.js';
 
 export const START = ['r', 'y', 'b'];
 
-// Each level: how many squirts the bowl holds, the shapes a target's recipe is drawn from (the amounts of each paint,
+// Each level: how many squirts the bowl holds (8 everywhere now), the shapes a target's recipe is drawn from (the amounts of each paint,
 // largest first; which paints is drawn at random) and, on some, the paint it unlocks (`add`). A level that unlocks a
 // paint is a gentle one: the new paint is the lesson.
 export const LEVELS = [
-  { cap: 6, shapes: [[1], [1, 1], [2, 1]] },
-  { cap: 6, shapes: [[1, 1], [2, 1], [3, 1], [1, 1, 1]] },
-  { cap: 6, add: 'w', shapes: [[1, 1], [2, 1], [3, 1], [1, 1, 1]] },
-  { cap: 6, shapes: [[2, 1], [3, 2], [1, 1, 1], [2, 1, 1]] },
-  { cap: 6, add: 'k', shapes: [[2, 1], [3, 1], [1, 1, 1], [2, 1, 1]] },
-  { cap: 6, shapes: [[3, 2], [2, 1, 1], [2, 2, 1], [3, 1, 1], [1, 1, 1, 1]] },
-  { cap: 6, add: 'm', shapes: [[2, 1], [3, 1], [2, 1, 1], [2, 2, 1]] },
-  { cap: 7, shapes: [[3, 2], [2, 2, 1], [3, 2, 1], [1, 1, 1, 1], [2, 1, 1, 1]] },
-  { cap: 7, add: 'c', shapes: [[2, 1], [3, 2], [2, 1, 1], [2, 2, 1], [1, 1, 1, 1]] },
-  { cap: 7, shapes: [[3, 2, 1], [2, 1, 1, 1], [2, 2, 1, 1], [4, 2, 1]] },
+  { cap: 8, shapes: [[1], [1, 1], [2, 1]] },
+  { cap: 8, shapes: [[1, 1], [2, 1], [3, 1], [1, 1, 1]] },
+  { cap: 8, add: 'w', shapes: [[1, 1], [2, 1], [3, 1], [1, 1, 1]] },
+  { cap: 8, shapes: [[2, 1], [3, 2], [1, 1, 1], [2, 1, 1]] },
+  { cap: 8, add: 'k', shapes: [[2, 1], [3, 1], [1, 1, 1], [2, 1, 1]] },
+  { cap: 8, shapes: [[3, 2], [2, 1, 1], [2, 2, 1], [3, 1, 1], [1, 1, 1, 1]] },
+  { cap: 8, add: 'm', shapes: [[2, 1], [3, 1], [2, 1, 1], [2, 2, 1]] },
+  { cap: 8, shapes: [[3, 2], [2, 2, 1], [3, 2, 1], [1, 1, 1, 1], [2, 1, 1, 1]] },
+  { cap: 8, add: 'c', shapes: [[2, 1], [3, 2], [2, 1, 1], [2, 2, 1], [1, 1, 1, 1]] },
+  { cap: 8, shapes: [[3, 2, 1], [2, 1, 1, 1], [2, 2, 1, 1], [4, 2, 1]] },
   { cap: 8, shapes: [[2, 2, 1, 1], [3, 2, 1, 1], [1, 1, 1, 1, 1], [4, 2, 1, 1]] },
   { cap: 8, shapes: [[3, 2, 1, 1], [2, 1, 1, 1, 1], [3, 2, 2, 1], [2, 2, 2, 1, 1], [3, 3, 1, 1]] },
 ];

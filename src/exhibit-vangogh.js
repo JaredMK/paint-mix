@@ -19,13 +19,13 @@ export const VANGOGH = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'vg-sunflowers', name: "Sunflowers", cap: 7, by: "Vincent van Gogh", year: '1888', title: "Sunflowers", real: VG_SUNFLOWERS },
-    { id: 'vg-roses', name: "Roses", cap: 7, by: "Vincent van Gogh", year: '1890', title: "Roses", real: VG_ROSES },
-    { id: 'vg-irises', name: "Irises", cap: 7, by: "Vincent van Gogh", year: '1890', title: "Irises", real: VG_IRISES },
-    { id: 'vg-straw', name: "Straw Hat", cap: 7, by: "Vincent van Gogh", year: '1887', title: "Self-Portrait with a Straw Hat", real: VG_STRAW },
-    { id: 'vg-plane', name: "Plane Trees", cap: 7, by: "Vincent van Gogh", year: '1889', title: "The Large Plane Trees", real: VG_PLANE },
-    { id: 'vg-cypress', name: "Cypresses", cap: 7, by: "Vincent van Gogh", year: '1889', title: "Wheat Field with Cypresses", real: VG_CYPRESS },
-    { id: 'vg-cafe', name: "Café Terrace", cap: 7, by: "Vincent van Gogh", year: '1888', title: "Café Terrace at Night", real: VG_CAFE },
-    { id: 'vg-poplars', name: "Two Poplars", cap: 7, by: "Vincent van Gogh", year: '1889', title: "Two Poplars in the Alpilles", real: VG_POPLARS },
+    { id: 'vg-sunflowers', name: "Sunflowers", cap: 8, by: "Vincent van Gogh", year: '1888', title: "Sunflowers", real: VG_SUNFLOWERS },
+    { id: 'vg-roses', name: "Roses", cap: 8, by: "Vincent van Gogh", year: '1890', title: "Roses", real: VG_ROSES },
+    { id: 'vg-irises', name: "Irises", cap: 8, by: "Vincent van Gogh", year: '1890', title: "Irises", real: VG_IRISES },
+    { id: 'vg-straw', name: "Straw Hat", cap: 8, by: "Vincent van Gogh", year: '1887', title: "Self-Portrait with a Straw Hat", real: VG_STRAW },
+    { id: 'vg-plane', name: "Plane Trees", cap: 8, by: "Vincent van Gogh", year: '1889', title: "The Large Plane Trees", real: VG_PLANE },
+    { id: 'vg-cypress', name: "Cypresses", cap: 8, by: "Vincent van Gogh", year: '1889', title: "Wheat Field with Cypresses", real: VG_CYPRESS },
+    { id: 'vg-cafe', name: "Café Terrace", cap: 8, by: "Vincent van Gogh", year: '1888', title: "Café Terrace at Night", real: VG_CAFE },
+    { id: 'vg-poplars', name: "Two Poplars", cap: 8, by: "Vincent van Gogh", year: '1889', title: "Two Poplars in the Alpilles", real: VG_POPLARS },
   ],
 };
