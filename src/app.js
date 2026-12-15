@@ -254,7 +254,7 @@ const late = (cls, t) => `class="${cls} late" style="--t:${Math.round(t)}ms"`;
 const darkPaint = c => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(c); return !!m && (0.3 * m[1] + 0.59 * m[2] + 0.11 * m[3]) < 70; };
 const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' class="dk"' : ''}><path d="M6 20h44v28a9 9 0 0 1-9 9h-26a9 9 0 0 1-9-9z" fill="${c}"/><rect class="pmband" x="6" y="31" width="44" height="14"/><circle class="pmdot" cx="28" cy="38" r="4" fill="${c}"/><ellipse cx="28" cy="20" rx="22" ry="10" fill="${c}"/><ellipse class="pmlid" cx="28" cy="20" rx="22" ry="10"/><ellipse cx="28" cy="19" rx="17" ry="6.5" fill="${c}"/><path class="pmsh" d="M17 17q5-3 12-3"/></svg>`;
 // A pot. tag 'new': the paint this level unlocked (a NEW flag); 'pop': the same, on its first showing (it pops in).
-const pot = (k, n, on, tag, i = 0, hand = false, hint = false) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}${hint ? ' hint' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}" aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${tin(rgb(PM_PAINT[k].c))}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
+const pot = (k, n, on, tag, i = 0, hand = false) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}" aria-label="${PM_PAINT[k].name}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${tin(rgb(PM_PAINT[k].c))}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
 // A pot's name under its tin. The longest word may break where marked (a soft hyphen); fitNames shrinks any name still too wide.
 const potName = k => PM_PAINT[k].name.replace('Ultramarine', 'Ultra&shy;marine');
 function fitNames() {
@@ -668,7 +668,7 @@ function playHtml(anim, justAdded, popKey, trial) {
 const FLAME = '<svg class="flame" viewBox="0 0 12 14" aria-hidden="true"><path d="M6.2.6c.5 2.3-.6 3.3-1.8 4.6C3.2 6.5 1.6 7.7 1.6 9.8a4.4 4.4 0 0 0 8.8 0c0-1.5-.6-2.6-1.3-3.5-.2 1-.7 1.6-1.4 1.9C8.3 5.6 7.9 2.5 6.2.6Z"/></svg>';
 function mixerParts(r, anim, o = {}) {
   const res = r.res, T = res ? times(res.m) : null;
-  let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '', hintK = null;   // hintK: the paint a nudge names, its pot ringed
+  let line = '<p class="pmline"></p>', recipe = '<div class="recipe"></div>', burst = '';   // a nudge is words alone: no pot lit (Jared, 2026-12-15)
   const list = o.bands || BANDS, hit = res && res.band >= 0 ? (o.bands ? (res.exact ? 0 : res.band + 1) : res.band) : -1;
   if (res) {
     const band = hit >= 0 ? list[hit] : null, word = band ? (o.noPts ? band.word : `${band.word} +${res.pts}`) : 'Miss';
@@ -679,7 +679,7 @@ function mixerParts(r, anim, o = {}) {
     // one gentle hint (Jared, the same day: to get a little better without being fed the answer), only under o.nudge %
     // (the three-star line, so a good mix is not nagged).
     if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('')}</div>`;
-    else if (o.nudge && res.pct < o.nudge) { const n = nudgeOf(r.target.m, res.m, r.target.c); hintK = n.k; recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${n.text}</div>`; }
+    else if (o.nudge && res.pct < o.nudge) { const n = nudgeOf(r.target.m, res.m, r.target.c); recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${n.text}</div>`; }
     else recipe = '<div class="recipe"></div>';
     // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
     // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
@@ -701,7 +701,7 @@ function mixerParts(r, anim, o = {}) {
   // round hops at once, with a hand tapping the first pot ('first'), and once paint is in, Mix! pulses (the next step).
   const handAt = o.first && !r.seq.length && !res ? Math.max(0, keys.findIndex(k => r.target.m[k])) : -1;
   const cue = res || !can ? '' : !r.seq.length ? (o.first ? ' cue first' : ' cue') : '';
-  const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}${cue}${dealt ? ' deal' : ''}"${hintK ? ` style="--hs:${anim ? Math.round(T.say) : 0}ms"` : ''}>${keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt, k === hintK)).join('')}${o.ghost || ''}</div>`;
+  const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}${cue}${dealt ? ' deal' : ''}">${keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt)).join('')}${o.ghost || ''}</div>`;
   const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre ? 'Mix and Finish' : 'Try mix';
   const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && r.seq.length > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && r.seq.length > pre ? '' : ' disabled'}>Clear</button>${go}</div>`;
