@@ -528,18 +528,18 @@ const tuneSpot = () => (S.screen === 'hall' ? curRoom || 'main' : null);
 function musicTune() { const at = tuneSpot(); musicSong(at ? songOf(songAt(at)).file : null); }
 // The Music tab of the museum sheet (Jared 2026-12-13: songs are sold in the gallery's store, beside the plants and
 // benches, never in Settings or the main shop). cur.scope: 'room' sets the room open in the sheet, 'hall' the hall's
-// song (its lobby and every room without its own). Each song: its 15-second preview, its price or Play here.
+// song (its lobby and every room without its own). Each song: its 15-second preview, its price, Use, or ✓ In use on the one chosen (one pair of words everywhere: Jared 2026-12-15).
 function curMusicHtml(x) {
   const scope = cur.scope || 'room', spot = scope === 'hall' ? 'main' : x.id, set = S.tunes[x.id];
   const roomOwn = ownsSong(S.econ, set), hallName = songOf(songAt('main')).name;
   const now = scope === 'hall' ? songAt('main') : roomOwn ? set : '';
   const sc = (v, t) => `<button class="${scope === v ? 'on' : ''}" data-act="curscope" data-v="${v}">${t}</button>`;
   const say = scope === 'hall' ? `The whole hall plays <b>${hallName}</b>, unless a room has its own.` : `${x.name} plays <b>${roomOwn ? songOf(set).name : hallName}</b>${roomOwn ? '' : ', the hall’s song'}.`;
-  const same = scope === 'room' ? `<div class="ssong"><span></span><span class="ssn"><b>Same as the hall</b><small>${hallName}</small></span>${roomOwn ? `<button class="sown cuplay" data-act="curtune" data-v="">Use</button>` : `<button class="sown cuon" disabled>Playing</button>`}</div>` : '';
+  const same = scope === 'room' ? `<div class="ssong"><span></span><span class="ssn"><b>Same as the hall</b><small>${hallName}</small></span>${roomOwn ? `<button class="sown cuplay" data-act="curtune" data-v="">Use</button>` : `<button class="sown cuon" disabled>✓ In use</button>`}</div>` : '';
   const rows = SONGS.map(g => {
     const own = ownsSong(S.econ, g.id), on = pvId === g.id;
     const btn = !own ? `<button class="sbuy" data-act="songbuy" data-v="${g.id}">${coins(g.price)}</button>`
-      : now === g.id ? `<button class="sown cuon" disabled>Playing</button>` : `<button class="sown cuplay" data-act="curtune" data-v="${g.id}">Play here</button>`;
+      : now === g.id ? `<button class="sown cuon" disabled>✓ In use</button>` : `<button class="sown cuplay" data-act="curtune" data-v="${g.id}">Use</button>`;
     return `<div class="ssong${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
       <span class="ssn"><b>${g.name}</b><small>${g.by}</small></span>${btn}</div>`;
   }).join('');
