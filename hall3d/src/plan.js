@@ -6,7 +6,7 @@
 //
 // Axes: y is up, the hall's middle is the origin. A direction is a yaw `psi`: 0 looks along -z, a positive yaw turns left.
 // Each bay has its own frame: `lx` to the right of its axis, `dist` out from the hall's middle.
-import { normDeco, pieceOf, charmOf, fontFamily } from '../../src/decor.js';
+import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall } from '../../src/decor.js';
 
 export const K = {
   eye: 1.56,            // the visitor's eye height
@@ -43,13 +43,8 @@ export const starsOf = avg => TIERS.filter(([, at]) => avg >= at).length;
 // how much moulding each frame has (its width on the wall)
 export const MOULD = [0.06, 0.092, 0.105, 0.128];
 
-// Each room's wall is one of the game's own paints. An exhibit may name its own (`wall`); one not listed takes a spare.
-export const WALLS = {
-  first: '#2a52b8', ukiyoe: '#b23a24', masters: '#26386a', impress: '#3f8f5a', posters: '#b03a5b', vangogh: '#c9781c',
-  klimt: '#7a3f8c', storybook: '#5f8a2f', space: '#1a1f4d', ink: '#33363f', nature: '#2f6b3a', oldmasters: '#7a2233', modern: '#d99a12'
-};
-const SPARE = ['#2f7a86', '#b5532a', '#4a4f9c', '#8a6a1f', '#9c3a6a', '#3d6b4f'];
-export const wallOf = (x, i = 0) => x.wall || WALLS[x.id] || SPARE[i % SPARE.length];
+// Each room's wall is one of the game's own paints (src/decor.js, shared with the museum map).
+export const WALLS = ROOM_WALLS, wallOf = roomWall;
 
 export const dirOf = psi => [-Math.sin(psi), 0, -Math.cos(psi)];
 export const rightOf = psi => [Math.cos(psi), 0, -Math.sin(psi)];

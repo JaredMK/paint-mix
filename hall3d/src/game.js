@@ -181,7 +181,7 @@ export function decoView(v) {
   if (!on || !H.shown) return;
   const p = H.plan, nav = H.nav, go = (x, z, o) => nav.goTo(x, z, Object.assign({ brisk: true }, o));
   const fresh = !was || was.room !== v.room || (was.slot === 'centre') !== (v.slot === 'centre') || (was.look || '') !== (v.look || '');
-  if (v.slot === 'centre') { if (fresh) { const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] }); } return; }
+  if (v.slot === 'centre' || v.room === 'hall') { if (fresh) { const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] }); } return; }
   const w = p.wings.find(q => q.id === v.room); if (!w) return;
   const lo = w.r0 + 0.45, hi = w.r1 - 0.9, cl = d => Math.max(lo, Math.min(hi, d));
   const to = (lx, d, look) => { const q = at(w.psi, lx, 0, d), pt = look.length === 3 && look.world ? look : at(w.psi, look[0], look[1], look[2]); go(q[0], q[2], { point: pt }); };
@@ -223,10 +223,12 @@ function spotsMake() {
   H.spots = [];
   if (!box) return;
   const list = [];
-  if (v && p && v.slot === 'centre') list.push({ slot: 'centre', pos: [0, 0, 0], full: !!p.centre });
-  else if (v && p && v.slot) {
+  const kinds = (v && v.kinds) || [];                                    // only the spots the piece in hand can go
+  if (v && p && kinds.includes('centre')) list.push({ slot: 'centre', pos: [0, 0, 0], full: !!p.centre });
+  else if (v && p && kinds.length) {
     const w = p.wings.find(q => q.id === v.room);
     if (w) for (const s of ['c0', 'c1', 'wl', 'wr', 'c2', 'c3', 'rug']) {
+      if (!kinds.includes(slotKind(s))) continue;
       const sp = w.spots[s];
       list.push({ slot: s, wing: w, sp, pos: at(w.psi, sp[0], 0, sp[1]), full: s === 'rug' ? !!w.rug : w.pieces.some(b => b.slot === s) });
     }
@@ -251,12 +253,11 @@ function spotsMake() {
 }
 function spotsPlace() {
   const list = H.spots; if (!list || !list.length) return;
-  const side = { '-1': 0, 1: 0 }, kind = H.dv && H.dv.slot ? slotKind(H.dv.slot) : '';
+  const side = { '-1': 0, 1: 0 };
   for (const m of list) {
     const s = seen(m.pos[0], 0.02, m.pos[2]);
     let key;
-    if (s.off && m.kind !== kind) key = 'gone|';                       // out of view and of another kind: the dock reaches it
-    else if (s.off) { const k = side[s.off]++, w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight; key = `off${s.off}|translate(${s.off < 0 ? 28 : w - 28}px,${140 + k * 52}px)`; }
+    if (s.off) { const k = side[s.off]++, w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight; key = `off${s.off}|translate(${s.off < 0 ? 28 : w - 28}px,${140 + k * 52}px)`; }
     else { const k = Math.max(0.5, Math.min(1.3, 4.2 / s.dist)); key = `on|translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) scale(${k.toFixed(3)})`; m.sx = s.x; m.sy = s.y; }
     m.off = s.off;
     if (key === m.key) continue;
