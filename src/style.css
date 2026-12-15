@@ -689,3 +689,31 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pmset svg { flex: none; width: 12px; height: 8px; fill: none; stroke: #1c2a4a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .pmset select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; -webkit-appearance: none; appearance: none; border: 0; }
 .pmset:has(select:disabled) { opacity: .7; }
+
+/* The one top bar on every screen (Jared, 2026-12-15): Back, the name, then the level, the wallet and Settings. */
+.lvb { position: relative; display: grid; align-content: center; justify-items: center; gap: 3px; height: 44px; min-width: 48px; padding: 0 7px; box-sizing: border-box; border-radius: 12px; background: var(--panel-2); color: var(--ink); }
+.lvb > b { display: flex; align-items: baseline; gap: 2px; font: 400 18px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.lvb > b small { font: 700 10px/1 var(--font-text); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.lvb .lvrow { margin: 0; width: 100%; }
+.lvb .lvbar { flex: 1 1 auto; max-width: none; height: 6px; background: var(--panel); }
+.lvb .lvbar.tk::after { display: none; }
+.lvb .lvplus { position: absolute; left: 50%; top: 100%; translate: -50% 2px; min-width: 0; text-shadow: 1.5px 1.5px 0 var(--panel); pointer-events: none; }
+.top .tgap { display: block; width: 44px; }
+.pmrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; }
+.pmrow .pmset { margin: 0; max-width: none; flex: 0 1 auto; min-width: 0; }
+.pmrow .streak { margin-left: auto; }
+.h3chip .lvb { box-shadow: 3px 3px 0 var(--ink); background: var(--panel); }
+.h3chip .lvb .lvbar { background: var(--panel-2); }
+@media (max-width: 429px) {
+  .top .lvl b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1.02; overflow: hidden; padding-top: 2px; }
+  .top .lvl small { font-size: 12px; }
+}
+@media (max-width: 429px) {
+  .top { gap: 6px; } .top .tright { gap: 6px; } .top:has(.tgear) { gap: 6px; }
+  .top .back:not(.tgear):not(.xinfo):not(.share) { width: 42px; }
+  .top .tgap { width: 40px; }
+  .lvb { min-width: 40px; padding: 0 4px; }
+}
+@media (max-width: 369px) { .top .lvl b { font-size: 15px; } }
+.top { grid-template-columns: 52px minmax(0, 1fr) auto; } .top.noback { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 429px) { .top { grid-template-columns: 42px minmax(0, 1fr) auto; } .top.noback { grid-template-columns: minmax(0, 1fr) auto; } }

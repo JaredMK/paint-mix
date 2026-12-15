@@ -354,12 +354,6 @@ function paintShop() {
   const el = app.querySelector('.unl.shop'); if (el) el.outerHTML = shopHtml();
   app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
 }
-// The home screen's wallet: the brushes (and when the next comes back) and the coins.
-function walletHtml(extra = '') {
-  const E = S.econ, now = Date.now(); tick(E, now);
-  const n = nextIn(E, now), when = n == null ? 'Full' : `+1 in <span data-clock="next">${clock(n)}</span>`;
-  return `<div class="wallet"><button class="wpill${!E.unlimited && E.b === 0 ? ' out' : ''}" data-act="shop" aria-label="Brushes: the shop">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : when}</small></button><button class="wpill" data-act="shop" aria-label="${E.coins} paint drops: the shop">${coins(E.coins)}</button>${extra}</div>`;
-}
 // The out card's broken brush: a long brush snapped in two, both pieces (and two splinters) inside its own box.
 const BROKEN_BIG = `<svg class="brbig" viewBox="0 0 80 80" aria-hidden="true"><g transform="translate(20 0) rotate(38 20 40)">
   <path class="brt" d="M14 23C13 13 16.5 6 20 2c3.5 4 7 11 6 21z"/><rect class="brf" x="13" y="22" width="14" height="11" rx="2"/><path class="brl" d="M13 27.5h14"/>
@@ -488,19 +482,24 @@ const PT_LEVEL = 6;
 const ptLocked = () => !unlockAll() && level() < PT_LEVEL;                // debug mode can open it early
 const ptNew = () => !S.pt.colours && !S.pt.finished;
 const LOCKED = '<svg class="mlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
-function ptSub() {
-  const p = paintingOf(S.pt.open), r = p && S.pt.cur[p.id], done = PAINTINGS.filter(q => S.pt.done[q.id]).length;
-  if (r && r.cols.length) return p.name;
-  // the starter paintings all done: the exhibit to go on with (the first one open with something left to paint)
-  const x = done === PAINTINGS.length ? EXHIBITS.find(e => exhibitOpen(e, S.pt.done) && e.paintings.some(q => !S.pt.done[q.id])) : null;
-  if (x) { const n = x.paintings.filter(q => S.pt.done[q.id]).length; return n ? `${x.name} · ${n} of ${x.paintings.length}` : `New exhibit: ${x.name}`; }
-  if (done === PAINTINGS.length) return `${ALL_PAINTINGS.filter(q => S.pt.done[q.id]).length} of ${ALL_PAINTINGS.length} painted`;
-  return done ? `${done} of ${PAINTINGS.length} painted` : '';
-}
 const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.4"/></svg></button>`;
 
 // The same gear at the right end of every other screen's top bar (Jared, 2026-12-14: Settings from anywhere).
 const GEAR_TOP = GEAR_BTN.replace('class="back gear"', 'class="back gear tgear"');
+// The player's level, in every top bar (Jared, 2026-12-15: it is the player's level, not Practice's): "Lv N" over its bar.
+// xp the points shown; from, plus, up as lvPips takes them, so a result landing fills the bar here.
+function lvBadge(xp = S.xp, from = null, plus = 0, up = false) {
+  const lv = levelAt(xp).lv;
+  return `<div class="lvb" aria-label="Level ${lv}"><b><small>Lv</small>${lv}</b>${lvPips(xp, from, plus, up)}</div>`;
+}
+// The one top bar every screen wears (Jared, 2026-12-15): Back (none on home), the screen's name, then the level, the
+// wallet, any buttons of the screen's own (extra) and Settings. o.lv: lvBadge's arguments; o.wallet: the chip as drawn;
+// o.gear false on Settings itself, its room kept so nothing moves.
+function topBar(o = {}) {
+  const lv = o.lv || [], back = o.back === undefined ? '' : o.back;
+  return `<div class="top${back ? '' : ' noback'}">${back}<div class="lvl">${o.title ? `<b>${o.title}</b>` : ''}${o.sub ? `<small>${o.sub}</small>` : ''}</div>`
+    + `<div class="tright">${lvBadge(...lv)}${o.wallet || walletChip()}${o.extra || ''}${o.gear === false ? '<span class="tgear tgap"></span>' : GEAR_TOP}</div></div>`;
+}
 // ── Settings (the gear on the home screen, and at the right of every top bar) ─────────────────────────────────────────────────────────────────────────────
 // Each switch is a row: its name, a toggle. Brush alerts only in the app (the web has no local notifications).
 let notifDenied = false, setFrom = null;          // setFrom: the screen Settings was opened from (its Back goes there)
@@ -508,7 +507,7 @@ function settingsHtml() {
   const row = (k, name, on, note = '') => `<button class="setrow" data-act="pref" data-v="${k}" role="switch" aria-checked="${on}"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span><i class="tog${on ? ' on' : ''}"></i></button>`;
   const mine = CALM.concat(SONGS.filter(g => ownsSong(S.econ, g.id))), cc = g => g.lic && g.lic !== 'CC0';
   const credit = mine.map(g => `${g.name} by ${g.by}${cc(g) ? ' (incompetech.com, CC BY 4.0)' : ''}`).join(', ');
-  return `<div class="scr settings"><div class="top"><button class="back" data-act="setback" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2><span></span></div>
+  return `<div class="scr settings">${topBar({ back: backBtn('setback'), title: 'Settings', gear: false })}
     <div class="setlist">
       ${row('sfx', 'Sound', prefs.sfx)}
       ${row('music', 'Music', prefs.music)}
@@ -592,9 +591,9 @@ function refillAlert() {
 
 function homeHtml() {
   const started = S.rounds > 0;
-  const sub = started ? `Level ${level()} · best streak ${S.best}` : 'Match the colour';
+  const sub = started ? `Best streak ${S.best}` : 'Match the colour';
   egg = { n: 0, a: 'r', b: 'y' };
-  return `<div class="scr home">${walletHtml(GEAR_BTN)}
+  return `<div class="scr home">${topBar()}
     <div class="hero">
       <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
       <div class="shelf"><div class="jars">${INK.map(k => `<button class="jar" data-act="jar" data-v="${k}" aria-label="${INK_NAME[k]} paint">${tin(rgb(PM_PAINT[k].c))}</button>`).join('')}</div><i class="plank"></i></div>
@@ -602,8 +601,8 @@ function homeHtml() {
     <div class="modes">${ptLocked()
     ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
       <button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
-    : `<button class="mode main" data-act="gallery"><b>Gallery</b>${ptSub() ? `<small>${ptSub()}</small>` : ''}${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
-      <button class="mode alt practice" data-act="play"><b>Practice</b><small>Endless · level ${level()}</small></button>`}
+    : `<button class="mode main" data-act="gallery"><b>Gallery</b>${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
+      <button class="mode alt practice" data-act="play"><b>Practice</b></button>`}
     </div>
     <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
@@ -646,28 +645,24 @@ function lvPips(xp, from, plus, up) {
   const em = `<em class="lvplus${grew ? ' in' : ''}">${plus > 0 ? `+${plus}` : ''}</em>`;   // its room is always kept
   return `<div class="lvrow"><div class="lvbar${at.need <= 24 ? ' tk' : ''}${grew ? (up ? ' grow up' : ' grow') : ''}" style="--n:${at.need};--from:${pc(old.into, old.need)};--to:${pc(at.into, at.need)}" role="img" aria-label="${at.into} of ${at.need} points to level ${at.lv + 1}"><i></i></div>${em}</div>`;
 }
-const lvTitle = lv => `<b><span class="lvw">Level</span><span class="lvs">Lv</span> ${lv}</b>`;
 function playHtml(anim, justAdded, popKey, trial) {
   const r = S.round, res = r.res, T = res ? times(res.m) : null;
   const before = res && anim ? res.before : null;               // the top bar keeps its old figures until the result lands
   const xp = before ? before.xp : S.xp, streak = before ? before.streak : S.streak, best = before ? before.best : S.best;
-  const at = levelAt(xp), lv = at.lv;
   // The level's bar, as long as the level's points (a notch a point while they are few enough to tell apart). As a
   // result lands (res.fx) it fills from where it was by the points just earned, through the top and on from empty where
   // they reach the next level, and "+N" stands by it while the result shows.
-  const pips = lvPips(xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp);
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const bNow = before && before.b != null ? before.b : S.econ.b, bD = !anim && res && res.fx ? res.db || 0 : 0;
-  const topBar = `<div class="top"><button class="back" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="lvl">${lvTitle(lv)}${pips}</div>
-    <div class="streak">${walletChip(bNow, bD)}<div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div>${GEAR_TOP}</div></div>`;
+  const top = topBar({ back: backBtn('home'), title: 'Practice', lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
+  const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
   const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>`;
-  return `<div class="scr play" style="${M.vars}">${topBar}${setPicker(r, anim)}<div class="pmbox">${table(r, anim, justAdded, false, trial)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
+  return `<div class="scr play" style="${M.vars}">${top}${stats}<div class="pmbox">${table(r, anim, justAdded, false, trial)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
 }
 
 // The practice set's dropdown under the top bar, shown once a room of the player's own is open: Endless's paints or any
@@ -772,7 +767,7 @@ function galleryHtml() {
   const head = t => `<h3 class="galh">${t}</h3>`;
   const body = (freeDue() && freeLater ? freeBanner() : '') + (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
-  return `<div class="scr gal"><div class="top">${backBtn('home')}<div class="lvl"><b>Gallery</b><small>${done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit'}</small></div><div class="tright">${walletChip()}${GEAR_TOP}</div></div><div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
+  return `<div class="scr gal">${topBar({ back: backBtn('home'), title: 'Gallery', sub: done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit' })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
 }
 
 // The hall: a wing for each open exhibit (chips under the room), or one painting up close (hallPick).
@@ -971,12 +966,12 @@ function hallShare(p, d) {
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
 }
 function hallHtml() {
-  if (h3On()) return `<div class="scr hall h3"><div class="h3chip">${walletChip()}${GEAR_TOP}${decoBtn()}${leaveBtn}</div>${curHtml()}</div>`;
+  if (h3On()) return `<div class="scr hall h3"><div class="h3chip">${lvBadge()}${walletChip()}${GEAR_TOP}${decoBtn()}${leaveBtn}</div>${curHtml()}</div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
   const p = hallPick && paintingOf(hallPick), d = p && S.pt.done[p.id];
-  const top = `<div class="top">${backBtn(d ? 'hallback' : 'gallery')}<div class="lvl"><b>Your hall</b></div><div class="tright">${walletChip()}${GEAR_TOP}</div></div>`;
+  const top = topBar({ back: backBtn(d ? 'hallback' : 'gallery'), title: 'Your hall' });
   if (d) {
     hallShare(p, d);
     return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
@@ -1085,7 +1080,7 @@ function cardBtns(x) {
 function exhibitHtml() {
   const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
   const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
-  return `<div class="scr gal room"><div class="top">${backBtn('gallery')}<div class="lvl"><b>${x.name}</b><small>${done ? `${done} of ${n} painted` : x.when}</small></div><div class="tright">${walletChip()}${info}${GEAR_TOP}</div></div>
+  return `<div class="scr gal room">${topBar({ back: backBtn('gallery'), title: x.name, sub: done ? `${done} of ${n} painted` : x.when, extra: info })}
     <div class="galgrid scroll">${x.paintings.map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
 }
 
@@ -1106,9 +1101,8 @@ function paintHtml(o = {}) {
   // The top bar: the level and its bar, as in Endless (Jared: no "4 of 8" counter). While the mix plays it keeps the old
   // figure; as the paint goes on (the fill) the bar fills by the points with "+N"; at rest it stands at the new figure.
   const xpNow = res && o.anim ? S.xp - (res.xp || 0) : S.xp;
-  const pips = lvPips(xpNow, res && o.fill && res.xp > 0 ? S.xp - res.xp : null, res && !o.anim ? res.xp || 0 : 0, res && res.lvUp);
-  const top = `<div class="top">${backBtn('room')}<div class="lvl">${lvTitle(levelAt(xpNow).lv)}${pips}</div>
-    <div class="tright">${walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0)}${guideBtn()}${GEAR_TOP}</div></div>`;
+  const top = topBar({ back: backBtn('room'), title: p.name, lv: [xpNow, res && o.fill && res.xp > 0 ? S.xp - res.xp : null, res && !o.anim ? res.xp || 0 : 0, res && res.lvUp],
+    wallet: walletChip(res && o.anim && res.b0 != null ? res.b0 : S.econ.b, res && !o.anim && res.bfx ? res.db || 0 : 0), extra: guideBtn() });
   const box = art
     ? `<div class="pmbox art" data-act="peek">${paintingSvg(p, r.cols, { cur: res ? -1 : i, fill: o.fill ? i : -1, cls: 'lg' })}${lvB}</div>`
     : `<div class="pmbox split"><button class="ptview" data-act="peek" aria-label="The painting alone">${paintingSvg(p, shown, { cur: res ? -1 : i, cls: 'lg' })}</button>${table(r, !!o.anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>`;
@@ -1136,7 +1130,7 @@ function doneHtml(anim) {
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, frame: FRAMES[st], avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
   // Just finished (and hangable): hanging it is required, so Hang it is the only way on, with Share beside it (Jared).
   const must = !!(L && best && exhibitOf(p.ex));
-  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}${must ? ' must' : ''}"><div class="top">${must ? '<span class="back nob"></span>' : backBtn('room')}<div class="lvl"><b>${p.name}</b><small>${note}</small></div><div class="tright">${walletChip()}${must ? '' : SHARE_BTN}${GEAR_TOP}</div></div>
+  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}${must ? ' must' : ''}">${topBar({ back: must ? '<span class="back nob"></span>' : backBtn('room'), title: p.name, sub: note, extra: must ? '' : SHARE_BTN })}
     <div class="dpair"><figure class="frame ${FRAMES[st]} zoomable" data-act="view" data-v="yours" role="button" aria-label="See yours full screen">${yours}${ZBADGE}<figcaption>Yours</figcaption></figure><figure class="frame plain zoomable" data-act="view" data-v="orig" role="button" aria-label="See the original full screen">${orig}${ZBADGE}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
     ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id ? hangSheet(p) : !must && S.hallGift && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
@@ -1234,8 +1228,7 @@ function warmHtml(o = {}) {
   const W = S.warm, x = exhibitOf(W.x), r = W.round, res = r.res, last = W.i + 1 >= WARM_N, P = PM_PAINT[r.k];
   const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: x.keys, order: x.keys, noPts: true, tag: k => (k === r.k ? 'new' : ''),
     note: 'A practice mix: no brushes used', nextLabel: last ? `To the ${x.noun}s ›` : 'Next ›' });
-  const top = `<div class="top"><button class="back" data-act="warmback" aria-label="Back to the exhibit"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="lvl"><b>Meet the paints</b><small>${P.name} · ${W.i + 1} of ${WARM_N} · free</small><div class="ptbar"><i style="width:${Math.round((W.i + (res ? 1 : 0)) / WARM_N * 100)}%"></i></div></div><div class="tright">${walletChip()}${guideBtn()}${GEAR_TOP}</div></div>`;
+  const top = topBar({ back: backBtn('warmback'), title: 'Meet the paints', sub: `${P.name} · ${W.i + 1} of ${WARM_N} · free`, extra: guideBtn() });
   return `<div class="scr play warm" style="${M.vars}">${top}<div class="pmbox">${table(r, !!o.anim, !!o.justAdded, false, !!o.trial)}${M.burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}</div>`;
 }
 function warmMix() {
