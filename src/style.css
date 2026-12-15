@@ -680,3 +680,12 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
   .play .lvw { display: none; } .play .lvs { display: inline; }
   :is(.room, .done) .top .lvl b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1; }
 }
+
+/* Endless's practice set (the paints dealt from): a pill under the top bar, a native select laid over it. */
+.pmset { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 34px; margin: 4px 0 0; padding: 0 14px; max-width: calc(100% - 24px);
+  background: var(--panel); border-radius: 17px; box-shadow: 2px 3px 0 var(--ink, #1c2a4a); font: 700 15px/1 var(--font-text); color: #1c2a4a; flex: none; }
+.pmset .pmsetk { color: var(--muted); font-weight: 700; }
+.pmset .pmsetv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pmset svg { flex: none; width: 12px; height: 8px; fill: none; stroke: #1c2a4a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pmset select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; -webkit-appearance: none; appearance: none; border: 0; }
+.pmset:has(select:disabled) { opacity: .7; }

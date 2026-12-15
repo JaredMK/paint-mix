@@ -91,7 +91,8 @@ export function firstTarget(n, keys) {
 // A new target for a level from the paints in `keys`: { m: the recipe, c: its colour }, kept well apart from the recent
 // targets' colours. `must` is a paint the recipe has to hold (the one just unlocked); on the level that unlocks a paint
 // it is in most targets anyway.
-export function newTarget(level, keys, recent, must, rnd = Math.random) {
+// `plain`: no leaning to the level's new paint (a practice set of an exhibit's paints, which the ladder knows nothing of).
+export function newTarget(level, keys, recent, must, rnd = Math.random, plain = false) {
   const L = LEVELS[clampLv(level) - 1];
   const shapes = L.shapes.filter(s => s.length <= keys.length);
   let pick = null;
@@ -99,7 +100,7 @@ export function newTarget(level, keys, recent, must, rnd = Math.random) {
     const shape = shapes[Math.floor(rnd() * shapes.length)], ks = keys.slice(), m = {};
     for (const k of PM_ALL) m[k] = 0;
     for (let i = ks.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = ks[i]; ks[i] = ks[j]; ks[j] = t; }
-    const want = must && keys.includes(must) ? must : L.add && keys.includes(L.add) && rnd() < 0.6 ? L.add : null;
+    const want = must && keys.includes(must) ? must : !plain && L.add && keys.includes(L.add) && rnd() < 0.6 ? L.add : null;
     if (want) { const at = ks.indexOf(want); if (at >= shape.length) { const to = Math.floor(rnd() * shape.length); ks[at] = ks[to]; ks[to] = want; } }
     shape.forEach((n, i) => { m[ks[i]] = n; });
     const c = paintMix(m);

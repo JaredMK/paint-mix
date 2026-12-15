@@ -155,7 +155,7 @@ function ptMend(pt) {
 // wings (rooms in spot order), order (each room's paintings), deco (each room's wall, finish, floor, rug and pieces:
 // src/decor.js), hung (paintings hung once), own (pieces and styles bought), centre (the great hall's centrepiece).
 const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '' });
-const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall(), hallGift: false, tunes: { main: DEFAULT_SONG } });
+const fresh = () => ({ v: 1, e: 3, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, set: null, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall(), hallGift: false, tunes: { main: DEFAULT_SONG } });
 // A save from before the pieces: its benches and plants become pieces the player owns, the wall paint in use is theirs.
 function decoMend(H) {
   for (const room of Object.keys(H.deco)) {
@@ -212,6 +212,11 @@ const level = () => levelOf(S.xp);
 // Endless's scoring key: the bands, with 100% on top of them and the name Perfect kept for it.
 const EBANDS = [EXACT, Object.assign({}, BANDS[0], { word: NEAR_WORD })].concat(BANDS.slice(1));
 const paints = () => paintsAt(level(), S.own);                  // Endless's pots, in their order
+// Practice sets (Jared, 2026-12-15): Endless can deal its colours from the paints of any exhibit the player has opened,
+// to get to know a room's tricky pots. S.set: that exhibit's id, null for Endless's own paints. Levels, streak, points
+// and brushes are as ever; the ladder's unlocks and lessons wait for Endless's own paints.
+const practiceSets = () => EXHIBITS.filter(x => !x.first && exhibitOpen(x, S.pt.done));
+const curSet = () => { const x = S.set ? exhibitOf(S.set) : null; return x && !x.first && exhibitOpen(x, S.pt.done) ? x : null; };
 
 // ── Sessions (the test week's numbers, kept on the phone) ────────────────────────────────────────────────────────────
 // A session also keeps the time spent in each mode (te Endless, tp Paintings: the time between two touches, a minute
@@ -657,12 +662,29 @@ function playHtml(anim, justAdded, popKey, trial) {
     <div class="lvl">${lvTitle(lv)}${pips}</div>
     <div class="streak">${walletChip(bNow, bD)}<div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div>${GEAR_TOP}</div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
-  const newKey = unlockAt(r.lv, S.own), nx = nextUnlock(r.lv, S.own);
+  const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
   const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>`;
-  return `<div class="scr play" style="${M.vars}">${topBar}<div class="pmbox">${table(r, anim, justAdded, false, trial)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
+  return `<div class="scr play" style="${M.vars}">${topBar}${setPicker(r, anim)}<div class="pmbox">${table(r, anim, justAdded, false, trial)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
+}
+
+// The practice set's dropdown under the top bar, shown once a room of the player's own is open: Endless's paints or any
+// open room's. A native select, so a phone gives its own picker.
+function setPicker(r, busy) {
+  const sets = practiceSets(); if (!sets.length) return '';
+  const cur = r.set || '', name = cur ? exhibitOf(cur).name : 'Endless';
+  const opt = (v, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`;
+  return `<label class="pmset"><span class="pmsetk">Paints</span><span class="pmsetv">${name}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>
+    <select data-set${busy ? ' disabled' : ''} aria-label="Paints to practise with">${opt('', 'Endless paints')}${sets.map(x => opt(x.id, x.name)).join('')}</select></label>`;
+}
+function pickSet(id) {
+  const x = id ? exhibitOf(id) : null;
+  S.set = x && !x.first && exhibitOpen(x, S.pt.done) ? x.id : null;
+  const r = S.round;
+  if (r && r.res && (S.unlock || S.ptGift)) { save(); render(); return; }   // a moment waits on Next: the set takes over after it
+  touch(); haptic('tap'); startRound(); render();
 }
 
 // What Endless and Paintings share round the table: the result's line, the bands' key, the target's recipe after a mix,
@@ -1239,7 +1261,7 @@ let peek = false;                                  // Paintings: the box swapped
 function render(opts = {}) {
   if (!opts.keepTimers) { clearTimers(); autoWait = false; }
   if (PT_SCREENS.includes(S.screen) && ptLocked()) S.screen = 'home';      // Paintings: not before its level
-  if (S.screen === 'play' && !S.round) startRound();
+  if (S.screen === 'play' && (!S.round || (S.round.set && !curSet() && !S.round.res))) startRound();
   if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
   if (S.screen === 'done' && !(paintingOf(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
   if (S.screen === 'warm' && !(S.warm && S.warm.round && exhibitOf(S.warm.x) && exhibitOpen(exhibitOf(S.warm.x), S.pt.done))) { S.warm = null; S.screen = 'gallery'; }
@@ -1309,11 +1331,19 @@ function toast(text, ms = 1600) { const t = document.createElement('div'); t.cla
 let dealt = false;                                 // a new round's first drawing: its pots hop in one after another
 function startRound() {
   dealt = true;
-  const lv = level(), keys = paints(), L = S.teach && keys.includes(S.teach.k) && S.teach.i < LESSON.length ? S.teach : null;
+  const lv = level(), set = curSet(), cap = LEVELS[clampLv(lv) - 1].cap;
+  if (!set) S.set = null;
+  if (set) {                                       // a practice set: the level's kind of target, from the room's pots
+    const keys = set.keys.slice(), t = newTarget(lv, keys, S.recent, null, Math.random, true);
+    S.round = { target: { m: t.m, c: t.c }, seq: [], res: null, cap, lv, keys, set: set.id };
+    S.recent = [t.c].concat(S.recent).slice(0, 4);
+    save(); return;
+  }
+  const keys = paints(), L = S.teach && keys.includes(S.teach.k) && S.teach.i < LESSON.length ? S.teach : null;
   // A paint just unlocked: its lesson's next small mix. A brand-new player's first two: orange, then green. Otherwise a
   // target of the level's own.
   const t = L ? lessonTarget(L.k, L.i, keys, L.used, S.recent) : firstTarget(S.rounds, keys) || newTarget(lv, keys, S.recent, null);
-  S.round = { target: { m: t.m, c: t.c }, seq: [], res: null, cap: LEVELS[clampLv(lv) - 1].cap, lv, keys };
+  S.round = { target: { m: t.m, c: t.c }, seq: [], res: null, cap, lv, keys };
   S.recent = [t.c].concat(S.recent).slice(0, 4);
   S.teach = L && L.i + 1 < LESSON.length ? { k: L.k, i: L.i + 1, used: L.used.concat(t.with.filter(x => !L.used.includes(x))) } : null;
   save();
@@ -1350,7 +1380,7 @@ function next() {
 // On from a new paint's moment: the first colour with it, its pot popping into the row.
 function got() {
   const k = S.unlock; if (!k || S.screen !== 'play') return;
-  S.unlock = null; S.teach = { k, i: 0, used: [] };
+  S.unlock = null; S.teach = { k, i: 0, used: [] }; S.set = null;   // the new pot is Endless's: back to its paints
   touch(); startRound(); haptic('good'); render({ pop: k });
 }
 // On from the Gallery's moment, straight into the first painting (Jared: push them in; the Gallery is the game from here).
@@ -1668,6 +1698,7 @@ const ACT = {
   buyno: () => { buyX = null; haptic('tap'); render(); },
   copy: () => copyText(statsText()),
 };
+app.addEventListener('change', e => { if (e.target.matches('select[data-set]')) pickSet(e.target.value); });
 app.addEventListener('click', e => {
   if (guide && e.target.classList.contains('pguide')) { closeGuide(); return; }
   if (shop && e.target.classList.contains('shop') && e.target.classList.contains('unl')) { closeShop(); return; }
