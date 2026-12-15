@@ -15,6 +15,7 @@
 import { BANDS, PM_PAINT, paintMatch, paintMix } from './mix.js';
 import { prefs, setPref } from './prefs.js';
 import { LEVELS, levelAt, needAt, paintsAt, unlockAt } from './endless.js';
+import { deviceId, excluded, setExcluded } from './remote.js';
 
 const PREFS = 'paintmix.debug';                    // the switches below
 const COPY = 'paintmix.debug.save';                // the old test copy of the save (no longer used: removed)
@@ -130,6 +131,9 @@ function html() {
       ${restore}
       ${act('reset', 'Reset the whole game: start as a new player', 'warn', '', 'Wipe everything? Tap again (a backup is kept)')}`;
   }
+  // The admin site's numbers: this phone can be left out of them (its events are marked, still sent).
+  body += `<h4>Admin stats · phone ${deviceId().slice(0, 8)}</h4>
+      <button class="dbgsw${excluded() ? ' on' : ''}" data-dbg="mine" role="switch" aria-checked="${excluded()}"><span>Leave this phone out of the stats</span><i>${excluded() ? 'On' : 'Off'}</i></button>`;
   return `<div class="dbgp" role="dialog" aria-label="Debug tools"><div class="dbgh"><b>Debug</b><button class="dbgx" data-dbg="close" aria-label="Close">×</button></div><div class="dbgb scroll">${body}${say ? `<p class="ok" role="status">${esc(say)}</p>` : ''}</div></div>`;
 }
 function draw() {
@@ -199,6 +203,7 @@ function turn(on) {
   say = on ? 'Backup kept. Changes go to your real game' : '';
 }
 const DO = {
+  mine: () => setExcluded(!excluded()),
   two: () => { setPref('one', !prefs.one); api.render(); },   // a player's pref, not a DBG switch: kept when debug is turned off
   close,
   sw: v => { if (v === 'on') turn(!DBG.on); else if (v in DBG) { DBG[v] = !DBG[v]; keep(); if (v === 'auto' && DBG.auto) open = false; api.render(); } },
@@ -253,11 +258,11 @@ export function initDebug(a) {
     say = '';
     // A plain switch flips in place: the panel is not built again under the finger. iOS (WebKit) sometimes left the
     // rebuilt panel unpainted, so the setting changed but the switch still showed the old state (Jared, 2026-12-15).
-    const inPlace = el.dataset.dbg === 'two' || (el.dataset.dbg === 'sw' && el.dataset.v !== 'on' && el.dataset.v !== 'auto');
+    const inPlace = el.dataset.dbg === 'two' || el.dataset.dbg === 'mine' || (el.dataset.dbg === 'sw' && el.dataset.v !== 'on' && el.dataset.v !== 'auto');
     try { f(el.dataset.v || ''); }
     finally {                                         // drawn even if the app's render throws
       if (!open) draw();
-      else if (inPlace) { flip(el, el.dataset.dbg === 'two' ? !prefs.one : !!DBG[el.dataset.v]); const ok = root.querySelector('p.ok'); if (ok) ok.remove(); }
+      else if (inPlace) { flip(el, el.dataset.dbg === 'two' ? !prefs.one : el.dataset.dbg === 'mine' ? excluded() : !!DBG[el.dataset.v]); const ok = root.querySelector('p.ok'); if (ok) ok.remove(); }
       else draw();
     }
   });

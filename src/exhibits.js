@@ -26,6 +26,7 @@ import { PIRATES } from './exhibit-pirates.js';
 import { ANIMALS } from './exhibit-animals.js';
 import { FAIRYTALES } from './exhibit-fairytales.js';
 import { WINTER } from './exhibit-winter.js';
+import { OFF_EX, OFF_PT } from './remote.js';
 // Holidays (exhibit-holidays.js) waits to be redone from real pictures.
 
 // The first paintings: the eight starters as a room of their own, open from the start.
@@ -42,8 +43,18 @@ const FIRST = {
 PAINTINGS.forEach(p => { p.ex = FIRST_ID; });
 const RAW = [WOODBLOCK, MASTERS, IMPRESS, POSTERS, VANGOGH, KLIMT, STORYBOOK, SPACE, INK, NATURE, OLDMASTERS, MODERN, ABSTRACT, SILVER, EGYPT, RENAISSANCE, DINOS, PIRATES, ANIMALS, FAIRYTALES, WINTER];
 
-export const EXHIBITS = [FIRST].concat(RAW.map(x => Object.assign({}, x, { after: x.after || FIRST_ID, paintings: x.paintings.map(p => buildPainting(p, { keys: x.keys, ex: x.id })) })));
-export const ALL_PAINTINGS = [].concat(...EXHIBITS.map(x => x.paintings));
+// Every exhibit and painting there is (the admin site lists these; lookups use them, so a painting finished before it
+// was switched off still shows in the hall and its done screen).
+export const EXHIBITS_ALL = [FIRST].concat(RAW.map(x => Object.assign({}, x, { after: x.after || FIRST_ID, paintings: x.paintings.map(p => buildPainting(p, { keys: x.keys, ex: x.id })) })));
+export const ALL_PAINTINGS = [].concat(...EXHIBITS_ALL.map(x => x.paintings));
+// The ones released (the admin site's switches, src/remote.js; worked out once as the game loads). The first paintings
+// are always there; an exhibit left with no painting is off; its cover moves to its first painting still on.
+export const ptReleased = id => !OFF_PT.has(id) && !OFF_EX.has((ALL_PAINTINGS.find(p => p.id === id) || {}).ex);
+export const EXHIBITS = EXHIBITS_ALL.filter(x => x.first || !OFF_EX.has(x.id)).map(x => {
+  const ps = x.paintings.filter(p => !OFF_PT.has(p.id) || (x.first && x.paintings.every(q => OFF_PT.has(q.id))));
+  if (ps.length === x.paintings.length) return x;
+  return Object.assign({}, x, { paintings: ps, cover: ps.some(p => p.id === x.cover) ? x.cover : (ps[0] || {}).id });
+}).filter(x => x.first || x.paintings.length);
 export const findPainting = id => ALL_PAINTINGS.find(p => p.id === id) || null;
 export const exhibitOf = id => EXHIBITS.find(x => x.id === id) || null;
 // The room a painting hangs in: its exhibit's paintings.

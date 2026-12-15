@@ -5,6 +5,7 @@
 //   3. every pot on a room's shelf is needed: some painting colour cannot be made 93%+ without it
 //   4. no pot can be mixed 93%+ from the room's other pots, and no two pots on a shelf are 93%+ alike
 globalThis.localStorage = { getItem: () => null, setItem() {} }; globalThis.window = globalThis;
+globalThis.self ??= globalThis;              // src/remote.js reads self (a page or worker) as it loads
 const { paintMix, paintMatch, PM_PAINT, PM_ABOUT } = await import('../src/mix.js');
 const { EXHIBITS } = await import('../src/exhibits.js');
 const ALIKE = 93;
