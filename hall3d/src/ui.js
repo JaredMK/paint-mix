@@ -33,6 +33,7 @@ const IC = {
   sndOn: ['M4 9.5v5h3.2l4.8 4v-13l-4.8 4H4z', 'M15.6 9.2a4 4 0 010 5.6M18.2 6.6a7.6 7.6 0 010 10.8'],
   sndOff: ['M4 9.5v5h3.2l4.8 4v-13l-4.8 4H4z', 'M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.8'],
   arch: ['M6.5 20V11a5.5 5.5 0 0111 0v9'],
+  person: ['M12 4.5a3.2 3.2 0 110 6.4 3.2 3.2 0 010-6.4z', 'M5.5 20v-1.5a6.5 6.5 0 0113 0V20'],
   zoom: ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L21 21M8 10.5h5M10.5 8v5']
 };
 function icon(name, cls) {
@@ -60,6 +61,10 @@ export class UI {
     // the top: the way back (the game's own chip sits at the right)
     this.backBtn = on(button('ib', 'Back', icon('back')), () => this.goBack());
     this.top = el('div', 'top', this.backBtn);
+    // how many people are in the museum right now (the ones you can see walking it)
+    this.visN = el('b', '', '0'); this.visT = el('span', '', 'visitors');
+    this.vis = el('div', 'vis', icon('person'), this.visN, this.visT);
+    this.top.append(this.vis);
 
     this.toastEl = el('div', 'toast'); this.toastEl.setAttribute('role', 'status');
     this.hint = el('div', 'hint', 'Drag to look around. ' + (coarse() ? 'Tap' : 'Click') + ' where you want to go.');
@@ -100,7 +105,12 @@ export class UI {
   }
 
   // ---- small things ----
-  setPlan(plan) { this.plan = plan; this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false); }
+  setPlan(plan) {
+    this.plan = plan; this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false);
+    const n = plan.people.filter(q => !plan.deco || !q.wing || q.wing.id !== plan.deco).length;
+    this.visN.textContent = n.toLocaleString('en-US'); this.visT.textContent = n === 1 ? 'visitor' : 'visitors';
+    this.vis.setAttribute('aria-label', n + (n === 1 ? ' visitor in your museum' : ' visitors in your museum'));
+  }
   toast(text) {
     const t = this.toastEl;
     t.textContent = text; t.classList.add(C('on'));
