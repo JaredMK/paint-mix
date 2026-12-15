@@ -21,7 +21,7 @@ export const DINOS = {
   // Fewest colours first.
   paintings: [
     { id: 'dn-diplo', name: "Diplodocus", cap: 8, by: "Charles R. Knight", year: '1907', title: "Diplodocus", real: DN_DIPLO },
-    { id: 'dn-trex', name: "Tyrannosaurus", cap: 8, by: "Charles R. Knight", year: '1919', title: "Tyrannosaurus", real: DN_TREX },
+    { id: 'dn-trex', name: "T. rex", cap: 8, by: "Charles R. Knight", year: '1919', title: "Tyrannosaurus", real: DN_TREX },
     { id: 'dn-stego', name: "Stegosaurus", cap: 8, by: "Charles R. Knight", year: '1901', title: "Stegosaurus", real: DN_STEGO },
     { id: 'dn-agath', name: "Agathaumas", cap: 8, by: "Charles R. Knight", year: '1897', title: "Agathaumas", real: DN_AGATH },
     { id: 'dn-smilodon', name: "Smilodon", cap: 8, by: "Charles R. Knight", year: '1903', title: "Smilodon", real: DN_SMILODON },
