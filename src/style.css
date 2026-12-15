@@ -559,6 +559,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pmrec.late { animation: appear .3s var(--t) both; }
 .pmlab2.out { animation: appear .2s var(--t) reverse both; }
 .recipe:empty { height: 0; }
+.paint .recipe:empty { height: 22px; }   /* a painting keeps the nudge's row, so the picture never moves when one appears (Jared, 2026-12-15) */
 
 /* ── Settings (the gear on home) ── */
 .wallet .gear { flex: none; width: 46px; height: 46px; }
@@ -656,9 +657,6 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pmpot .pmtn svg { margin: 0 auto; }
 .pmnm { display: flex; align-items: center; justify-content: center; width: calc(100% + 4px); margin: 0 -2px; height: 22px; padding: 0 1px; overflow: hidden; border-radius: 6px; color: var(--ink); font: 700 10px/1.1 var(--font-text); letter-spacing: -.15px; text-align: center; word-break: keep-all; overflow-wrap: normal; hyphens: manual; -webkit-hyphens: manual; pointer-events: none; }
 .pmpot:disabled .pmnm { opacity: .55; }
-.pmpot.hint .pmtn svg, .pmpot.hint .pmnm { opacity: 1; }
-.pmpot.hint .pmnm { background: var(--gold); animation: pghint .5s var(--hs, 0ms) cubic-bezier(.3, 1.5, .5, 1) both; }
-@keyframes pghint { from { background: transparent; scale: 1; } 60% { scale: 1.12; } to { background: var(--gold); scale: 1; } }
 .unl.pguide .unlcard { position: relative; gap: 10px; max-height: 100%; overflow-y: auto; }
 .pgrows { width: 100%; display: grid; gap: 10px; margin: 4px 0 2px; text-align: left; }
 .pgrow { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; }
