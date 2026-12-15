@@ -19,13 +19,13 @@ export const POSTERS = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'ps-bruant', name: "Aristide Bruant", cap: 7, by: "Henri de Toulouse-Lautrec", year: '1892', title: "Ambassadeurs: Aristide Bruant", real: PS_BRUANT },
-    { id: 'ps-glace', name: "Palais de Glace", cap: 7, by: "Jules Chéret", year: '1891', title: "Palais de Glace", real: PS_GLACE },
-    { id: 'ps-bodin', name: "Two Cats", cap: 7, by: "Théophile-Alexandre Steinlen", year: '1894', title: "À la Bodinière", real: PS_BODIN },
-    { id: 'ps-avril', name: "Jane Avril", cap: 7, by: "Henri de Toulouse-Lautrec", year: '1893', title: "Jane Avril", real: PS_AVRIL },
-    { id: 'ps-divan', name: "Divan Japonais", cap: 7, by: "Henri de Toulouse-Lautrec", year: '1892–93', title: "Divan Japonais", real: PS_DIVAN },
-    { id: 'ps-saxo', name: "Saxoléine", cap: 7, by: "Jules Chéret", year: '1893', title: "Saxoléine", real: PS_SAXO },
-    { id: 'ps-goulue', name: "La Goulue", cap: 7, by: "Henri de Toulouse-Lautrec", year: '1891', title: "Moulin Rouge: La Goulue", real: PS_GOULUE },
-    { id: 'ps-zodiac', name: "Zodiac", cap: 7, by: "Alphonse Mucha", year: '1896', title: "Zodiac (La Plume)", real: PS_ZODIAC },
+    { id: 'ps-bruant', name: "Aristide Bruant", cap: 8, by: "Henri de Toulouse-Lautrec", year: '1892', title: "Ambassadeurs: Aristide Bruant", real: PS_BRUANT },
+    { id: 'ps-glace', name: "Palais de Glace", cap: 8, by: "Jules Chéret", year: '1891', title: "Palais de Glace", real: PS_GLACE },
+    { id: 'ps-bodin', name: "Two Cats", cap: 8, by: "Théophile-Alexandre Steinlen", year: '1894', title: "À la Bodinière", real: PS_BODIN },
+    { id: 'ps-avril', name: "Jane Avril", cap: 8, by: "Henri de Toulouse-Lautrec", year: '1893', title: "Jane Avril", real: PS_AVRIL },
+    { id: 'ps-divan', name: "Divan Japonais", cap: 8, by: "Henri de Toulouse-Lautrec", year: '1892–93', title: "Divan Japonais", real: PS_DIVAN },
+    { id: 'ps-saxo', name: "Saxoléine", cap: 8, by: "Jules Chéret", year: '1893', title: "Saxoléine", real: PS_SAXO },
+    { id: 'ps-goulue', name: "La Goulue", cap: 8, by: "Henri de Toulouse-Lautrec", year: '1891', title: "Moulin Rouge: La Goulue", real: PS_GOULUE },
+    { id: 'ps-zodiac', name: "Zodiac", cap: 8, by: "Alphonse Mucha", year: '1896', title: "Zodiac (La Plume)", real: PS_ZODIAC },
   ],
 };

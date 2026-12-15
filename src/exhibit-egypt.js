@@ -21,13 +21,13 @@ export const EGYPT = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'eg-pectoral', name: 'Pectoral', cap: 7, by: 'a royal goldsmith', year: 'c. 1887 BC', title: 'Pectoral of Sithathoryunet', real: EG_PECTORAL },
-    { id: 'eg-nauny', name: 'Book of Dead', cap: 7, by: 'a Theban scribe', year: 'c. 1050 BC', title: 'Book of the Dead of Nauny', real: EG_NAUNY },
-    { id: 'eg-menna', name: "Menna's Hunt", cap: 7, by: 'Nina de Garis Davies', year: '1924', title: 'Tomb of Menna, Hunting in the Marshes (copy)', real: EG_MENNA },
-    { id: 'eg-bearers', name: 'Procession', cap: 7, by: 'a Theban carver', year: 'c. 1980 BC', title: 'Offering Bearers, Tomb of Meketre', real: EG_BEARERS },
-    { id: 'eg-fayum', name: 'Woman in Red', cap: 7, by: 'a Fayum painter', year: 'c. 100 AD', title: 'Portrait of a Young Woman in Red', real: EG_FAYUM },
-    { id: 'eg-henettawy', name: 'Henettawy', cap: 7, by: 'a Theban painter', year: 'c. 1000 BC', title: 'Inner Coffin of Henettawy', real: EG_HENETTAWY },
-    { id: 'eg-hippo', name: 'Blue Hippo', cap: 7, by: 'a faience maker', year: 'c. 1950 BC', title: 'Hippopotamus ("William")', real: EG_HIPPO },
-    { id: 'eg-khonsu', name: "Khonsu's Mask", cap: 7, by: 'a Theban painter', year: 'c. 1250 BC', title: 'Mummy Mask of Khonsu', real: EG_KHONSU },
+    { id: 'eg-pectoral', name: 'Pectoral', cap: 8, by: 'a royal goldsmith', year: 'c. 1887 BC', title: 'Pectoral of Sithathoryunet', real: EG_PECTORAL },
+    { id: 'eg-nauny', name: 'Book of Dead', cap: 8, by: 'a Theban scribe', year: 'c. 1050 BC', title: 'Book of the Dead of Nauny', real: EG_NAUNY },
+    { id: 'eg-menna', name: "Menna's Hunt", cap: 8, by: 'Nina de Garis Davies', year: '1924', title: 'Tomb of Menna, Hunting in the Marshes (copy)', real: EG_MENNA },
+    { id: 'eg-bearers', name: 'Procession', cap: 8, by: 'a Theban carver', year: 'c. 1980 BC', title: 'Offering Bearers, Tomb of Meketre', real: EG_BEARERS },
+    { id: 'eg-fayum', name: 'Woman in Red', cap: 8, by: 'a Fayum painter', year: 'c. 100 AD', title: 'Portrait of a Young Woman in Red', real: EG_FAYUM },
+    { id: 'eg-henettawy', name: 'Henettawy', cap: 8, by: 'a Theban painter', year: 'c. 1000 BC', title: 'Inner Coffin of Henettawy', real: EG_HENETTAWY },
+    { id: 'eg-hippo', name: 'Blue Hippo', cap: 8, by: 'a faience maker', year: 'c. 1950 BC', title: 'Hippopotamus ("William")', real: EG_HIPPO },
+    { id: 'eg-khonsu', name: "Khonsu's Mask", cap: 8, by: 'a Theban painter', year: 'c. 1250 BC', title: 'Mummy Mask of Khonsu', real: EG_KHONSU },
   ],
 };

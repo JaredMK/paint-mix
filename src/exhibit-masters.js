@@ -84,7 +84,7 @@ function starry() {
   tongue([[12, 150], [13, 128], [12, 106]], [2.4, 2.6, 1], 'leaf', -0.2);
   S.push(...cy.shapes());
   return {
-    id: 'ms-starry', name: 'Starry Night', cap: 7, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889',
+    id: 'ms-starry', name: 'Starry Night', cap: 8, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889',
     colors: [
       ['night', 'Night blue', 'b5k2'], ['blue', 'Deep sky', 'r1b6'], ['lite', 'Swirl blue', 'b2w3'], ['pale', 'Starlight', 'w5o1'],
       ['gold', 'Star yellow', 'y1'], ['moon', 'Moon orange', 'r1y4'], ['hill', 'Blue hills', 'b3k1w2'], ['field', 'Night field', 'y2b2k1w1'],
@@ -129,7 +129,7 @@ function scream() {
   S.push(D(P('face', stroke([[87.4, 76], [88.4, 82], [90.6, 88]], 1.2)), -0.22), D(P('face', stroke([[118, 76], [117.6, 83], [115.6, 88.4]], 1.2)), -0.22));
   const ink = l(oval(98.6, 77, 2.2, 2.6)) + l(oval(107, 76.6, 2.2, 2.6)) + o(98.8, 77.4, 0.9) + o(107, 77, 0.9) + o(101.6, 84, 0.5) + o(103.6, 84, 0.5) + `<path class="dot" d="${oval(102.8, 91.6, 2.4, 4.2, 0.05)}"/>`;
   return {
-    id: 'ms-scream', name: 'The Scream', cap: 7, title: 'The Scream', by: 'Edvard Munch', year: '1893',
+    id: 'ms-scream', name: 'The Scream', cap: 8, title: 'The Scream', by: 'Edvard Munch', year: '1893',
     colors: [
       ['fire', 'Sky orange', 'r1y3'], ['blood', 'Sky red', 'r3y1'], ['sun', 'Sky gold', 'y3o1'], ['fjord', 'Fjord blue', 'b2w3'], ['glow', 'Evening light', 'y1w3'],
       ['deep', 'Dark shore', 'b3k2'], ['land', 'Far fields', 'y1b2k1w2'], ['deck', 'Bridge planks', 'r1o4'], ['rail', 'Bridge rail', 'r2y2b1'],
@@ -276,7 +276,7 @@ function lilies() {
   S.push(P('bridge', stroke(deck, 4.4, false)), P('bridge', stroke(deck.map(([x, y]) => [x, y - 13]), 2.4, false)), D(P('bridge', stroke(deck.map(([x, y]) => [x, y - 6.6]), 1.2, false)), -0.12));
   S.push(D(P('bridge', stroke(deck.map(([x, y]) => [x, y - 1.2]), 1.1, false)), 0.35), D(P('bridge', stroke(deck.map(([x, y]) => [x, y - 13.6]), 0.8, false)), 0.35));
   return {
-    id: 'ms-lilies', name: 'Water Lily Pond', cap: 7, title: 'The Water Lily Pond', by: 'Claude Monet', year: '1899',
+    id: 'ms-lilies', name: 'Water Lily Pond', cap: 8, title: 'The Water Lily Pond', by: 'Claude Monet', year: '1899',
     colors: [
       ['bush', 'Deep leaves', 'y1b2k1'], ['leaf', 'Willow green', 'y2b1w1'], ['sun', 'Sunlit leaves', 'y5b1w1'], ['water', 'Pond water', 'y1b5w1'], ['violet', 'Sky in the water', 'r1b3w2'],
       ['pad', 'Lily pads', 'y1b1w5'], ['pink', 'Pink lilies', 'r1w5'], ['bloom', 'White lilies', 'y1w6'], ['bridge', 'Footbridge', 'b1w3o1'],
@@ -294,15 +294,15 @@ export const MASTERS = {
     foot: 'Malachite and a little black make the deep old greens.',
   },
   paintings: [
-    { id: 'ms-wanderer', name: 'Sea of Fog', cap: 7, title: 'Wanderer above the Sea of Fog', by: 'Caspar David Friedrich', year: 'about 1818', real: MS_WANDERER },
-    { id: 'ms-whistler', name: "Whistler's Mother", cap: 7, title: 'Arrangement in Grey and Black No. 1', by: 'James McNeill Whistler', year: '1871', real: MS_WHISTLER },
-    { id: 'ms-starry', name: 'Starry Night', cap: 7, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889', real: MS_STARRY },
-    { id: 'ms-scream', name: 'The Scream', cap: 7, title: 'The Scream', by: 'Edvard Munch', year: '1893', real: MS_SCREAM },
+    { id: 'ms-wanderer', name: 'Sea of Fog', cap: 8, title: 'Wanderer above the Sea of Fog', by: 'Caspar David Friedrich', year: 'about 1818', real: MS_WANDERER },
+    { id: 'ms-whistler', name: "Whistler's Mother", cap: 8, title: 'Arrangement in Grey and Black No. 1', by: 'James McNeill Whistler', year: '1871', real: MS_WHISTLER },
+    { id: 'ms-starry', name: 'Starry Night', cap: 8, title: 'The Starry Night', by: 'Vincent van Gogh', year: '1889', real: MS_STARRY },
+    { id: 'ms-scream', name: 'The Scream', cap: 8, title: 'The Scream', by: 'Edvard Munch', year: '1893', real: MS_SCREAM },
     { id: 'ms-pearl', name: 'Pearl Earring', cap: 8, title: 'Girl with a Pearl Earring', by: 'Johannes Vermeer', year: 'about 1665', real: MS_PEARL },
     { id: 'ms-mona', name: 'Mona Lisa', cap: 8, title: 'Mona Lisa', by: 'Leonardo da Vinci', year: 'about 1503', real: MS_MONA },
-    { id: 'ms-arnolfini', name: 'Arnolfini', cap: 7, title: 'The Arnolfini Portrait', by: 'Jan van Eyck', year: '1434', real: MS_ARNOLFINI },
-    { id: 'ms-poker', name: 'Poker Dogs', cap: 7, title: 'A Friend in Need', by: 'Cassius Marcellus Coolidge', year: '1903', real: MS_POKER },
-    { id: 'ms-temeraire', name: 'Temeraire', cap: 7, title: 'The Fighting Temeraire', by: 'J. M. W. Turner', year: '1839', real: MS_TEMERAIRE },
+    { id: 'ms-arnolfini', name: 'Arnolfini', cap: 8, title: 'The Arnolfini Portrait', by: 'Jan van Eyck', year: '1434', real: MS_ARNOLFINI },
+    { id: 'ms-poker', name: 'Poker Dogs', cap: 8, title: 'A Friend in Need', by: 'Cassius Marcellus Coolidge', year: '1903', real: MS_POKER },
+    { id: 'ms-temeraire', name: 'Temeraire', cap: 8, title: 'The Fighting Temeraire', by: 'J. M. W. Turner', year: '1839', real: MS_TEMERAIRE },
     // lilies() below is the hand-drawn version: held back until it is redone from the painting.
   ],
 };

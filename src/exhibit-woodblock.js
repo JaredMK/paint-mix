@@ -20,19 +20,19 @@ import { UK_GLORIES } from './real-uk-glories.js';
 
 // The first six, fewest colours first, then the six added after them, the same way (a room already painted keeps its order).
 const PRINTS = [
-  { id: 'uk-wave', name: 'Great Wave', cap: 6, by: 'Hokusai', year: 'c. 1831', title: 'Under the Wave off Kanagawa', real: UK_WAVE },
-  { id: 'uk-snow', name: 'Night Snow', cap: 6, by: 'Hiroshige', year: 'c. 1833', title: 'Evening Snow at Kanbara', real: UK_SNOW },
-  { id: 'uk-rain', name: 'Sudden Shower', cap: 6, by: 'Hiroshige', year: '1857', title: 'Sudden Shower over Shin-Ohashi Bridge', real: UK_RAIN },
-  { id: 'uk-plum', name: 'Plum Garden', cap: 6, by: 'Hiroshige', year: '1857', title: 'Plum Garden at Kameido', real: UK_PLUM },
-  { id: 'uk-fire', name: 'Fireworks', cap: 7, by: 'Hiroshige', year: '1858', title: 'Fireworks at Ryogoku', real: UK_FIRE },
-  { id: 'uk-fuji', name: 'Red Fuji', cap: 6, by: 'Hokusai', year: 'c. 1831', title: 'Fine Wind, Clear Morning', real: UK_FUJI },
-  { id: 'uk-kaji', name: 'The Fisherman', cap: 6, by: 'Hokusai', year: 'c. 1831', title: 'Kajikazawa in Kai Province', real: UK_KAJI },
-  { id: 'uk-ejiri', name: 'Gust of Wind', cap: 6, by: 'Hokusai', year: 'c. 1831', title: 'Ejiri in Suruga Province', real: UK_EJIRI },
-  { id: 'uk-amida', name: 'Amida Falls', cap: 6, by: 'Hokusai', year: 'c. 1833', title: 'Amida Falls in the Far Reaches of the Kisokaido', real: UK_AMIDA },
-  { id: 'uk-maple', name: 'Maple Leaves', cap: 6, by: 'Hiroshige', year: '1857', title: 'Maple Trees at Mama', real: UK_MAPLE },
-  { id: 'uk-cat', name: 'Window Cat', cap: 6, by: 'Hiroshige', year: '1857', title: 'Asakusa Rice Fields and Torinomachi Festival', real: UK_CAT },
-  { id: 'uk-storm', name: 'Stormy Fuji', cap: 6, by: 'Hokusai', year: 'c. 1831', title: 'Shower Below the Summit', real: UK_STORM },
-  { id: 'uk-glories', name: 'Morning Glory', cap: 6, by: 'Katsushika Ōi', year: 'c. 1820', title: 'Woman with Morning Glories', real: UK_GLORIES },
+  { id: 'uk-wave', name: 'Great Wave', cap: 8, by: 'Hokusai', year: 'c. 1831', title: 'Under the Wave off Kanagawa', real: UK_WAVE },
+  { id: 'uk-snow', name: 'Night Snow', cap: 8, by: 'Hiroshige', year: 'c. 1833', title: 'Evening Snow at Kanbara', real: UK_SNOW },
+  { id: 'uk-rain', name: 'Sudden Shower', cap: 8, by: 'Hiroshige', year: '1857', title: 'Sudden Shower over Shin-Ohashi Bridge', real: UK_RAIN },
+  { id: 'uk-plum', name: 'Plum Garden', cap: 8, by: 'Hiroshige', year: '1857', title: 'Plum Garden at Kameido', real: UK_PLUM },
+  { id: 'uk-fire', name: 'Fireworks', cap: 8, by: 'Hiroshige', year: '1858', title: 'Fireworks at Ryogoku', real: UK_FIRE },
+  { id: 'uk-fuji', name: 'Red Fuji', cap: 8, by: 'Hokusai', year: 'c. 1831', title: 'Fine Wind, Clear Morning', real: UK_FUJI },
+  { id: 'uk-kaji', name: 'The Fisherman', cap: 8, by: 'Hokusai', year: 'c. 1831', title: 'Kajikazawa in Kai Province', real: UK_KAJI },
+  { id: 'uk-ejiri', name: 'Gust of Wind', cap: 8, by: 'Hokusai', year: 'c. 1831', title: 'Ejiri in Suruga Province', real: UK_EJIRI },
+  { id: 'uk-amida', name: 'Amida Falls', cap: 8, by: 'Hokusai', year: 'c. 1833', title: 'Amida Falls in the Far Reaches of the Kisokaido', real: UK_AMIDA },
+  { id: 'uk-maple', name: 'Maple Leaves', cap: 8, by: 'Hiroshige', year: '1857', title: 'Maple Trees at Mama', real: UK_MAPLE },
+  { id: 'uk-cat', name: 'Window Cat', cap: 8, by: 'Hiroshige', year: '1857', title: 'Asakusa Rice Fields and Torinomachi Festival', real: UK_CAT },
+  { id: 'uk-storm', name: 'Stormy Fuji', cap: 8, by: 'Hokusai', year: 'c. 1831', title: 'Shower Below the Summit', real: UK_STORM },
+  { id: 'uk-glories', name: 'Morning Glory', cap: 8, by: 'Katsushika Ōi', year: 'c. 1820', title: 'Woman with Morning Glories', real: UK_GLORIES },
 ];
 
 export const WOODBLOCK = {

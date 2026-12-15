@@ -22,13 +22,13 @@ export const ABSTRACT = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'ab-square', name: 'Black Square', cap: 7, by: 'Kazimir Malevich', year: '1915', title: 'Black Square', real: AB_SQUARE },
-    { id: 'ab-mondrian', name: 'Composition II', cap: 7, by: 'Piet Mondrian', year: '1930', title: 'Composition II in Red, Blue and Yellow', real: AB_MONDRIAN },
-    { id: 'ab-airplane', name: 'Airplane Flying', cap: 7, by: 'Kazimir Malevich', year: '1915', title: 'Suprematist Composition: Airplane Flying', real: AB_AIRPLANE },
-    { id: 'ab-circles', name: 'Several Circles', cap: 7, by: 'Wassily Kandinsky', year: '1926', title: 'Several Circles', real: AB_CIRCLES },
-    { id: 'ab-popova', name: 'Architectonic', cap: 7, by: 'Lyubov Popova', year: '1918', title: 'Painterly Architectonic', real: AB_POPOVA },
-    { id: 'ab-sunmoon', name: 'Sun and Moon', cap: 7, by: 'Robert Delaunay', year: '1913', title: 'Simultaneous Contrasts: Sun and Moon', real: AB_SUNMOON },
-    { id: 'ab-castle', name: 'Castle and Sun', cap: 7, by: 'Paul Klee', year: '1928', title: 'Castle and Sun', real: AB_CASTLE },
-    { id: 'ab-comp7', name: 'Composition VII', cap: 7, by: 'Wassily Kandinsky', year: '1913', title: 'Composition VII', real: AB_COMP7 },
+    { id: 'ab-square', name: 'Black Square', cap: 8, by: 'Kazimir Malevich', year: '1915', title: 'Black Square', real: AB_SQUARE },
+    { id: 'ab-mondrian', name: 'Composition II', cap: 8, by: 'Piet Mondrian', year: '1930', title: 'Composition II in Red, Blue and Yellow', real: AB_MONDRIAN },
+    { id: 'ab-airplane', name: 'Airplane Flying', cap: 8, by: 'Kazimir Malevich', year: '1915', title: 'Suprematist Composition: Airplane Flying', real: AB_AIRPLANE },
+    { id: 'ab-circles', name: 'Several Circles', cap: 8, by: 'Wassily Kandinsky', year: '1926', title: 'Several Circles', real: AB_CIRCLES },
+    { id: 'ab-popova', name: 'Architectonic', cap: 8, by: 'Lyubov Popova', year: '1918', title: 'Painterly Architectonic', real: AB_POPOVA },
+    { id: 'ab-sunmoon', name: 'Sun and Moon', cap: 8, by: 'Robert Delaunay', year: '1913', title: 'Simultaneous Contrasts: Sun and Moon', real: AB_SUNMOON },
+    { id: 'ab-castle', name: 'Castle and Sun', cap: 8, by: 'Paul Klee', year: '1928', title: 'Castle and Sun', real: AB_CASTLE },
+    { id: 'ab-comp7', name: 'Composition VII', cap: 8, by: 'Wassily Kandinsky', year: '1913', title: 'Composition VII', real: AB_COMP7 },
   ],
 };

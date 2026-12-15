@@ -45,7 +45,7 @@ function fireworks() {
   lie('gold', 62, 10, 16, 0); lie('red', 136, 9, 14, 0); lie('green', 104, 6, 8, 0); lie('pink', 172, 6, 8, 0); lie('blue', 28, 5, 7, 0); lie('lamp', 96, 7, 150, -0.1); lie('white', 62, 3, 6, 0);
   S.push(...glint.shapes());
   return {
-    id: 'ho-fireworks', name: 'Fireworks', cap: 6,
+    id: 'ho-fireworks', name: 'Fireworks', cap: 8,
     colors: [
       ['night', 'Night sky', 'b4k2'], ['water', 'Harbour water', 'b3k1w1'], ['city', 'Skyline', 'r1k4'], ['lamp', 'Lit windows', 'r1y4'], ['gold', 'Gold burst', 'y5w1'],
       ['red', 'Red burst', 'r5'], ['pink', 'Pink sparks', 'r2w3'], ['green', 'Green burst', 'y1w1g3'], ['blue', 'Blue burst', 'b1w3'], ['white', 'White', 'w1'],
@@ -89,7 +89,7 @@ function lanterns() {
   cord([[-2, 8], [50, 22], [100, 26], [150, 21], [202, 6]], 0.9);
   for (const [x, r] of [[24, 12], [72, 14.5], [124, 14], [176, 12]]) lantern(x, sag(x, -2, 8, 202, 6, 19) + r * 1.34, r);
   return {
-    id: 'ho-lanterns', name: 'Lanterns', cap: 6,
+    id: 'ho-lanterns', name: 'Lanterns', cap: 8,
     colors: [
       ['dusk', 'Dusk sky', 'r1b3w2'], ['peach', 'Last light', 'r1y1w4'], ['moon', 'Full moon', 'y1w5'], ['roof', 'Roof tiles', 'b2k3'], ['wall', 'House walls', 'r2b1k2w1'],
       ['lamp', 'Lit windows', 'y2w3'], ['red', 'Lantern red', 'r5y1'], ['glow', 'Lantern glow', 'r2y3'], ['gold', 'Gold trim', 'y5w1'], ['tassel', 'Tassels', 'r3k1'],
@@ -150,7 +150,7 @@ function eggs() {
   S.push(P('beak', poly([[186, 113.6], [191.4, 115.6], [186, 117.6]])), D(P('yellow', stroke([[178, 109], [179, 105.6], [181.4, 104.6]], 0.9, false))), D(P('yellow', stroke([[180, 108.8], [182.4, 106], [184.6, 106]], 0.9, false))));
   for (let i = 0; i < 20; i++) { const x = 6 + i * 10 + (rnd() - 0.5) * 6, y = 112 + rnd() * 38; if (x > 58 && x < 142 && y < 146) continue; S.push(D(P('grass', stroke([[x, y], [x + 1, y - 4], [x + 3, y - 7]], [1.4, 1, 0.3])), i % 2 ? -0.28 : 0.3)); }
   return {
-    id: 'ho-eggs', name: 'Painted Eggs', cap: 6,
+    id: 'ho-eggs', name: 'Painted Eggs', cap: 8,
     colors: [
       ['sky', 'Spring sky', 'b1w5'], ['leaf', 'Leaf green', 'y1k1g3'], ['grass', 'Spring grass', 'y2w2g1'], ['rim', 'Basket rim', 'r2y2b1'], ['wicker', 'Wicker', 'r1y2k1w2'], ['lilac', 'Lilac', 'r1b1w4'], ['mint', 'Mint', 'w4g1'],
       ['blue', 'Egg blue', 'b1w2'], ['yellow', 'Chick yellow', 'y3w2'], ['pink', 'Pink', 'r1w4'], ['tulip', 'Tulip red', 'r4w1'], ['white', 'White', 'w1'], ['beak', 'Beak orange', 'r1y3'],
@@ -196,7 +196,7 @@ function pumpkin() {
   // fallen leaves
   for (const [x, y, a, k] of [[22, 142, 0.4, 'rust'], [132, 146, -0.6, 'orange'], [186, 118, 0.9, 'rust'], [10, 122, -0.3, 'orange'], [122, 124, 0.2, 'flame']]) S.push(D(P(k, dab(x, y, 10, 3, a, 0.12)), k === 'flame' ? -0.1 : 0));
   return {
-    id: 'ho-pumpkin', name: "Jack-o'-lantern", cap: 6,
+    id: 'ho-pumpkin', name: "Jack-o'-lantern", cap: 8,
     colors: [
       ['night', 'Night sky', 'r1b3k1w1'], ['moon', 'Harvest moon', 'y1w5'], ['hill', 'Dark hill', 'r1b3k2'], ['black', 'Black', 'b1k5'], ['wood', 'Porch boards', 'r2y2b1k1'], ['white', 'White', 'w1'],
       ['stem', 'Stem green', 'y1k1g2'], ['rust', 'Rust', 'r3y2k1'], ['orange', 'Pumpkin orange', 'r2y3'], ['flame', 'Candle glow', 'y4w1'],
@@ -250,7 +250,7 @@ function tree() {
   };
   gift(60, 118, 30, 24, 'red', 'gold'); gift(84, 128, 24, 18, 'frost', 'red'); gift(160, 122, 28, 22, 'blue', 'white'); gift(146, 132, 20, 14, 'gold', 'red');
   return {
-    id: 'ho-tree', name: 'The Tree', cap: 6,
+    id: 'ho-tree', name: 'The Tree', cap: 8,
     colors: [
       ['wall', 'Wallpaper', 'b1k1w4'], ['floor', 'Floorboards', 'r2y2b1'], ['white', 'White', 'w1'], ['pane', 'Night outside', 'b3k1w1'], ['rug', 'Rug', 'r2b1w2'], ['pine', 'Pine green', 'b1k1g3'],
       ['red', 'Holly red', 'r5'], ['gold', 'Gold', 'y5w1'], ['blue', 'Bauble blue', 'b2w2'], ['frost', 'Frosted mint', 'w3g1'],
