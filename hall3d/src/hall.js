@@ -153,10 +153,35 @@ function patchUnder(zone, p, r, k) {
   }
 }
 
-// the doors at the end of the way in: glass full of daylight behind dark blue woodwork
+// what the doors look out on: a pale sky, a line of trees, lawns and a stone path running away from the step
+function outside(zone, M, de) {
+  const g = zone.geo('flat', M), top = SP + AH, hz = 1.5;
+  const sky = [lin('#f3f6f4'), lin('#cfe3ee'), lin('#9fc6e2')];
+  archFill(g, { d: de, face: 1, col: (x, y) => { const t = clamp((y - hz) / (top - hz), 0, 1); return t < 0.4 ? mix(sky[0], sky[1], t / 0.4) : mix(sky[1], sky[2], (t - 0.4) / 0.6); } });
+  const lay = (k) => -(de - 0.007 * k);
+  const quad = (k, a, b, c, d, col) => g.quad([a[0], a[1], lay(k)], [b[0], b[1], lay(k)], [c[0], c[1], lay(k)], [d[0], d[1], lay(k)], { c: col, face: [0, 0, 1] });
+  const disc = (k, x, y, rx, ry, col) => {
+    for (let j = 0; j < 14; j++) {
+      const a = j / 14 * Math.PI * 2, b = (j + 1) / 14 * Math.PI * 2;
+      g.tri([x, y, lay(k)], [x + Math.cos(a) * rx, y + Math.sin(a) * ry, lay(k)], [x + Math.cos(b) * rx, y + Math.sin(b) * ry, lay(k)], { c: col, face: [0, 0, 1] });
+    }
+  };
+  const w = AH - 0.02, far = lin('#7f9a7c'), near = lin('#5f8460'), lawnA = lin('#8fb277'), lawnB = lin('#a9c68c'), path = lin('#efe6d2'), edge = lin('#d9cdb4');
+  // far trees, soft and pale, then nearer ones; all kept under the spring of the arch
+  for (const [x, y, rx, ry] of [[-1.05, 1.78, 0.42, 0.34], [-0.45, 1.86, 0.36, 0.4], [0.2, 1.8, 0.4, 0.33], [0.85, 1.9, 0.38, 0.42], [1.25, 1.76, 0.3, 0.3]]) if (Math.abs(x) + rx < w + 0.25) disc(1, clamp(x, -w + rx * 0.7, w - rx * 0.7), y, rx, ry, far);
+  quad(1, [-w, hz], [w, hz], [w, hz + 0.2], [-w, hz + 0.2], far);
+  for (const [x, y, rx, ry] of [[-0.95, 1.92, 0.3, 0.42], [1.0, 1.98, 0.32, 0.46]]) { const cx = clamp(x, -w + rx, w - rx); disc(2, cx, y, rx, ry, near); quad(2, [cx - 0.035, hz - 0.02], [cx + 0.035, hz - 0.02], [cx + 0.035, y - ry + 0.1], [cx - 0.035, y - ry + 0.1], lin('#5a4a3a')); }
+  // the lawns, lighter towards the door, and the path narrowing to the trees
+  quad(1, [-w, 0.7], [w, 0.7], [w, hz], [-w, hz], lawnA);
+  quad(1, [-w, 0], [w, 0], [w, 0.7], [-w, 0.7], lawnB);
+  quad(2, [-0.95, 0], [0.95, 0], [0.16, hz], [-0.16, hz], edge);
+  quad(3, [-0.85, 0], [0.85, 0], [0.13, hz], [-0.13, hz], path);
+}
+
+// the doors at the end of the way in: the garden outside seen through their glass, behind dark blue woodwork
 // the two doors are built apart from the wall (zones door:L and door:R), so they can be swung open on the way out
 function doors(zone, Z, M, de) {
-  archFill(zone.geo('glow', M), { d: de, face: 1, col: () => C.white, uv: (x, y) => [x / 0.66 + 0.5, y / 0.66] });
+  outside(zone, M, de);
   const g = zone.geo('flat', M), z = -(de - 0.035), navy = dim(C.navy, 1), lite = dim(C.navy, 1.25);
   const rect = (x0, y0, x1, y1, c = navy) => g.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], { c, face: [0, 0, 1] });
   rect(-AH, 0, -AH + 0.1, SP); rect(AH - 0.1, 0, AH, SP);              // the frame
