@@ -237,8 +237,9 @@ function session() {
 }
 function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
+let hungRoom = null;   // the hall opened by hanging a painting: leaving it goes back to that painting's room (not the list)
 let fromHall = '';   // left the hall for the list of exhibits ('gallery') or a room's paintings ('exhibit'): Back there returns to the hall
-function go(screen) { if (screen === 'hall' || screen === 'home') fromHall = ''; if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
+function go(screen) { if (screen === 'hall' || screen === 'home') fromHall = ''; if (screen !== 'hall') hungRoom = null; if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
@@ -628,7 +629,7 @@ function unlockHtml(k) {
 }
 
 // The Gallery's moment (over the play screen, after Next on the mix that reached its level): a painting pops out of
-// the sunburst, paint flying, and one big button into the Gallery. "Keep mixing" goes on with Endless.
+// the sunburst, paint flying, and one button into the Gallery: the first paintings' room, its card first (Jared).
 function galleryUnlockHtml() {
   const p = PAINTINGS[0], cols = ['#e2452b', '#f6bf1c', '#2a56c6', '#3f8f5a', '#e2452b', '#f6bf1c'];
   const drops = Array.from({ length: 12 }, (_, i) => `<b style="--a:${i * 30 + 8}deg;--d:${i % 3 * 60}ms;background:${cols[i % cols.length]}"></b>`).join('');
@@ -637,7 +638,7 @@ function galleryUnlockHtml() {
     <div class="unlart"><div class="unlrays"></div><div class="unldrops">${drops}</div><div class="unlpic">${paintingSvg(p, p.colors.map(c => c.c), { cls: 'thumb', label: p.name })}</div></div>
     <p class="unlname">The Gallery</p>
     <p class="unlsay">Mix colors to watch your painting come to life and open exhibits of real art.</p>
-    <button class="big pmgo next" data-act="ptgo">Paint it ›</button>
+    <button class="big pmgo next" data-act="ptgo">Visit the Gallery ›</button>
   </div></div>`;
 }
 
@@ -1011,7 +1012,7 @@ function hallHtml() {
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
   const p = hallPick && paintingOf(hallPick), d = p && S.pt.done[p.id];
-  const top = topBar({ back: backBtn(d ? 'hallback' : 'gallery'), title: 'Your hall' });
+  const top = topBar({ back: backBtn(d ? 'hallback' : 'hallout'), title: 'Your hall' });
   if (d) {
     hallShare(p, d);
     return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
@@ -1047,7 +1048,7 @@ function h3Opts() {
       setSlot(cur.x.id, to, a.id); setSlot(cur.x.id, from, b ? b.id : ''); cur.try = null; cur.slot = to; placed(to);
     },
     pick: id => { if (cur || !EXHIBITS.some(e => e.id === id)) return; haptic('tap'); S.pt.room = id; fromHall = 'exhibit'; go('exhibit'); }, room: id => { curRoom = id; musicTune(); },
-    leave: () => { haptic('tap'); go('gallery'); },
+    leave: () => { haptic('tap'); leaveHall(); },
     soon: () => { if (cur) return; haptic('tap'); fromHall = 'gallery'; go('gallery'); },
     paint: id => { haptic('tap'); ptOpen(id); },
     repaint: id => { haptic('tap'); ptOpen(id, true); },
@@ -1060,6 +1061,8 @@ function h3Opts() {
     }
   };
 }
+// Out of the hall: to the room of the painting just hung, else the list of exhibits.
+function leaveHall() { const x = hungRoom && exhibitOf(hungRoom); if (x && exhibitOpen(x, S.pt.done)) { S.pt.room = x.id; go('exhibit'); } else go('gallery'); }
 // The hall opened on one painting: the 3D hall walks to it; the flat one opens its room.
 function hallFocus(id) { const p = paintingOf(id); if (!p || !S.pt.done[id]) return; h3Focus = id; if (p.ex) S.hall.wing = p.ex; }
 function h3Sync() {
@@ -1414,12 +1417,13 @@ function got() {
   S.unlock = null; S.teach = { k, i: 0, used: [] }; S.set = null;   // the new pot is Endless's: back to its paints
   touch(); startRound(); haptic('good'); render({ pop: k });
 }
-// On from the Gallery's moment, straight into the first painting (Jared: push them in; the Gallery is the game from here).
-// The next Endless colour is dealt for when they come back to practise.
+// On from the Gallery's moment into the first paintings' room, its card on top (not read yet), whose Start goes
+// straight to the first painting (Jared, 2026-12-15: the card before the painting, never after it). The next Endless
+// colour is dealt for when they come back to practise.
 function ptGift() {
   if (!S.ptGift || S.screen !== 'play') return;
   S.ptGift = false; startRound(); touch(); haptic('good');
-  ptOpen(PAINTINGS[0].id);
+  S.pt.room = FIRST_ID; go('exhibit');
 }
 // Endless from the start again (the stats screen, two taps): its progress goes; the paintings and the test week's
 // sessions stay.
@@ -1584,6 +1588,7 @@ const ACT = {
   curfk: el => { if (!cur || cur.fk === el.dataset.v) return; cur.fk = el.dataset.v; cur.try = null; cur.slot = tabSlot(); haptic('tap'); paintCur(); },
   cursk: el => { if (!cur || cur.sk === el.dataset.v) return; cur.sk = el.dataset.v; cur.try = null; haptic('tap'); paintCur(); },
   hallroom: el => { if (!EXHIBITS.some(e => e.id === el.dataset.v)) return; haptic('tap'); S.pt.room = el.dataset.v; fromHall = 'exhibit'; go('exhibit'); },
+  hallout: () => { haptic('tap'); leaveHall(); },
   tohall: () => { haptic('tap'); go('hall'); },   // back to the hall from where it sent you: where you stood, not in at the door
   curtake: () => { if (!cur || !cur.slot || !pieceAt(S.hall, cur.x.id, cur.slot)) return; cur.try = null; setSlot(cur.x.id, cur.slot, ''); haptic('tap'); touch(); paintCur(); },
   // a piece into the slot picked: one of the player's own is free; one in another room moves here; one of the shop's is
@@ -1634,7 +1639,7 @@ const ACT = {
     const p = hang && paintingOf(hang.id), x = p && exhibitOf(p.ex); if (!x || el.dataset.v === p.id) return;
     S.hall.hung[p.id] = true; swapPlan(x, p.id, el.dataset.v);
   },
-  hanggo: () => { const p = hang && paintingOf(hang.id); if (!p) return; S.hall.hung[p.id] = true; hang = null; if (S.pt.last && S.pt.last.id === p.id) S.pt.last = null; S.hallGift = false; haptic('good'); hallFocus(p.id); go('hall'); },
+  hanggo: () => { const p = hang && paintingOf(hang.id); if (!p) return; S.hall.hung[p.id] = true; hang = null; if (S.pt.last && S.pt.last.id === p.id) S.pt.last = null; S.hallGift = false; haptic('good'); hallFocus(p.id); go('hall'); hungRoom = p.ex; },
   askyes: () => { const o = ask; askClose(); if (o) o.run(); },
   askno: () => { askClose(); haptic('tap'); },
   hallwing: el => { if (S.screen !== 'hall' || !hallWings().some(x => x.id === el.dataset.v)) return; S.hall.wing = el.dataset.v; haptic('tap'); touch(); render(); },
