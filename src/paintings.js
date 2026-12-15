@@ -58,7 +58,7 @@ const house = (k, x, y, w, h, rk, ax, ay, x1, x2, ey) => [R(k, x, y, w, h), D(P(
 const sh = (k, d, t) => D(P(k, d), t);
 const RAW = [
   {
-    id: 'boat', name: 'Sailboat', cap: 6,                                     // the sun is on the right
+    id: 'boat', name: 'Sailboat', cap: 8,                                     // the sun is on the right
     colors: [['sky', 'Sky', 'b3w2'], ['sea', 'Sea', 'b1'], ['sun', 'Sun', 'y1'], ['isle', 'Island', 'y1b1k2'], ['sail', 'Big sail', 'w1'], ['jib', 'Small sail', 'r1'], ['hull', 'Hull', 'r1k2'], ['flag', 'Flag', 'r3y1']],
     shapes: [
       R('sky', -2, -2, 204, 100), sh('sky', box(-2, 58, 204, 40), .16), sh('sky', box(-2, 80, 204, 18), .32),
@@ -76,7 +76,7 @@ const RAW = [
     ink: l('M100.5 8V104') + l('M52 22q5-5 9 0q4-5 9 0') + l('M78 36q4-4 7 0q3-4 7 0'),
   },
   {
-    id: 'fruit', name: 'Fruit bowl', cap: 6,                                  // the light falls from the upper left
+    id: 'fruit', name: 'Fruit bowl', cap: 8,                                  // the light falls from the upper left
     colors: [['wall', 'Wall', 'b1w1'], ['table', 'Table', 'r2y1k3'], ['bowl', 'Bowl', 'w1'], ['band', 'Bowl stripe', 'b1'], ['apple', 'Apple', 'r1'], ['orange', 'Orange', 'r3y1'], ['banana', 'Banana', 'y1'], ['pear', 'Pear', 'y2b1k1'], ['grapes', 'Grapes', 'r1b2'], ['leaf', 'Leaves', 'y1b2k3']],
     shapes: [
       R('wall', -2, -2, 204, 104), sh('wall', poly([[150, -2], [202, -2], [202, 102], [112, 102]]), -.07), sh('wall', box(-2, 92, 204, 10), -.08),
@@ -97,7 +97,7 @@ const RAW = [
     ink: l('M79 63Q79 57 82 54') + l('M172 96Q172 90 175 88') + l('M60 88Q62 82 66 80'),
   },
   {
-    id: 'cat', name: 'Window cat', cap: 6,                                    // lamplight from the left, inside the room
+    id: 'cat', name: 'Window cat', cap: 8,                                    // lamplight from the left, inside the room
     colors: [['wall', 'Wall', 'y2b2k1w1'], ['night', 'Night sky', 'b2k1'], ['moon', 'Moon and stars', 'y2w1'], ['frame', 'Window frame', 'w1'], ['sill', 'Windowsill', 'r2y1k2'], ['curt', 'Curtains', 'r1'], ['fur', 'Cat', 'r1y1'], ['stripe', 'Stripes', 'r2k1'], ['chest', 'Chest and paws', 'y2w3'], ['collar', 'Collar', 'b1'], ['pot', 'Plant pot', 'r2w1'], ['plant', 'Plant', 'y1b2k3']],
     shapes: [
       R('wall', -2, -2, 204, 154), sh('wall', box(36, 128, 128, 3), -.16), sh('wall', box(38, 116, 124, 3.4), -.22),
@@ -130,7 +130,7 @@ const RAW = [
       + l('M92 108v-2m16 2v-2') + o(100, 73.5, 2),
   },
   {
-    id: 'lake', name: 'Mountain lake', cap: 6,                                // the sun is on the left
+    id: 'lake', name: 'Mountain lake', cap: 8,                                // the sun is on the left
     colors: [['sky', 'Sky', 'b1w1'], ['peaks', 'Mountains', 'r2b2k1w1'], ['snow', 'Snow and cloud', 'w1'], ['sun', 'Sun', 'r2y1'], ['hills', 'Hills', 'y1b1'], ['lake', 'Lake', 'b5w1'], ['meadow', 'Meadow', 'y2b1'], ['path', 'Path', 'y1k2w1'], ['pines', 'Pine trees', 'y1b2k2'], ['wood', 'Trunks and door', 'y1k5'], ['cabin', 'Cabin', 'r1'], ['roof', 'Roof', 'r1b2'], ['lamp', 'Windows', 'y1']],
     shapes: [
       R('sky', -2, -2, 204, 90), sh('sky', box(-2, 40, 204, 50), .2), sh('sky', box(-2, 58, 204, 32), .36),
@@ -156,7 +156,7 @@ const RAW = [
     ink: l('M132.5 105v9M128 109.5h9M161.5 105v9M157 109.5h9') + o(144.6, 117, 1) + l('M160.5 78q-3-4 0-7.5t0-7'),
   },
   {
-    id: 'light', name: 'Lighthouse', cap: 6,                                  // the sun sets on the left
+    id: 'light', name: 'Lighthouse', cap: 8,                                  // the sun sets on the left
     colors: [['skyu', 'Evening sky', 'b2w1'], ['skyl', 'Sunset glow', 'r2y1w1'], ['halo', 'Sun glow', 'r2y1'], ['sun', 'Setting sun', 'y4w1'], ['cloud', 'Clouds', 'r2w1'], ['sea', 'Sea', 'r1b3'], ['glit', 'Sun on the water', 'r2y3'], ['rock', 'Cliff', 'k4w1'], ['grass', 'Grass', 'y2b2k1'], ['beam', 'Lamp and beams', 'y1'], ['tower', 'Tower and cottage', 'w1'], ['band', 'Red stripes', 'r1'], ['top', 'Lantern roof and doors', 'k1'], ['roof', 'Cottage roof', 'r3y1k2'], ['reef', 'Rocks', 'b1k2']],
     shapes: [
       R('skyu', -2, -2, 204, 60), sh('skyu', box(-2, -2, 204, 20), -.16), sh('skyu', box(-2, 36, 204, 24), .16),
@@ -185,7 +185,7 @@ const RAW = [
     ink: l('M168 18v12') + l('M168 8V4') + l('M122 44q4-4 7 0q3-4 7 0M106 56q3-3 5 0q2-3 5 0') + l('M135 76.5h4.5v4.5h-4.5z'),
   },
   {
-    id: 'flowers', name: 'Sunflowers', cap: 7,                                // the light falls from the upper left
+    id: 'flowers', name: 'Sunflowers', cap: 8,                                // the light falls from the upper left
     colors: [['wall', 'Wall', 'b3w2'], ['table', 'Tablecloth', 'r4y2w1'], ['vase', 'Vase', 'b1'], ['band', 'Vase stripe', 'w1'], ['stem', 'Stems', 'y2b2k1'], ['dark', 'Dark leaves', 'y1b2k2'], ['lite', 'Light leaves', 'y2b1'], ['pa', 'Yellow petals', 'y1'], ['pb', 'Pale petals', 'y2w1'], ['pc', 'Orange petals', 'r1y1'], ['seed', 'Flower hearts', 'y1k6'], ['cup', 'Cup', 'r2w1'], ['tea', 'Tea', 'r2y1k2'], ['dish', 'Saucer', 'k3w2'], ['plum', 'Plums', 'r2b1k3w1']],
     shapes: [
       R('wall', -2, -2, 204, 116), sh('wall', poly([[156, -2], [202, -2], [202, 112], [124, 112]]), -.07), sh('wall', box(-2, 102, 204, 10), -.08),
@@ -210,7 +210,7 @@ const RAW = [
       + l('M41 117q0-5 4-7') + l('M58 123.5q0-4 3-6'),
   },
   {
-    id: 'village', name: 'Village street', cap: 7,                            // the sun is on the right
+    id: 'village', name: 'Village street', cap: 8,                            // the sun is on the right
     colors: [['sky', 'Sky', 'b1w1'], ['cloud', 'Clouds and clock', 'w1'], ['sun', 'Sun', 'y1'], ['far', 'Far hills', 'y2b2k1w2'], ['lawn', 'Lawn', 'y3b1k1'], ['road', 'Road', 'y1k2w1'], ['wa', 'Pink house', 'r4w1'], ['wb', 'Yellow house', 'y2w1'], ['wc', 'Blue house', 'b2w1'], ['wd', 'Peach house', 'r4y2w1'], ['church', 'Church', 'k3w2'], ['tile', 'Tiled roofs', 'r3y1k3'], ['slate', 'Slate roofs', 'r1b2'], ['door', 'Doors', 'r2k1'], ['glass', 'Windows', 'b1k1'], ['tree', 'Trees and bushes', 'y1b2k3'], ['trunk', 'Tree trunks', 'r2y1k2']],
     shapes: [
       R('sky', -2, -2, 204, 80), sh('sky', box(-2, 34, 204, 46), .22),

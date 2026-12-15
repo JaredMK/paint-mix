@@ -19,13 +19,13 @@ export const OLDMASTERS = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'om-aristotle', name: "Aristotle", cap: 7, by: "Rembrandt", year: '1653', title: "Aristotle with a Bust of Homer", real: OM_ARISTOTLE },
-    { id: 'om-nightwatch', name: "Night Watch", cap: 7, by: "Rembrandt", year: '1642', title: "The Night Watch", real: OM_NIGHTWATCH },
-    { id: 'om-toledo', name: "Toledo", cap: 7, by: "El Greco", year: 'c. 1600', title: "View of Toledo", real: OM_TOLEDO },
-    { id: 'om-harvest', name: "Harvesters", cap: 7, by: "Pieter Bruegel the Elder", year: '1565', title: "The Harvesters", real: OM_HARVEST },
-    { id: 'om-milkmaid', name: "The Milkmaid", cap: 7, by: "Johannes Vermeer", year: 'c. 1660', title: "The Milkmaid", real: OM_MILKMAID },
-    { id: 'om-adam', name: "Creation of Adam", cap: 7, by: "Michelangelo", year: '1508–12', title: "The Creation of Adam", real: OM_ADAM },
-    { id: 'om-babel', name: "Tower of Babel", cap: 7, by: "Pieter Bruegel the Elder", year: '1563', title: "The Tower of Babel", real: OM_BABEL },
-    { id: 'om-pitcher', name: "Water Pitcher", cap: 7, by: "Johannes Vermeer", year: 'c. 1662', title: "Young Woman with a Water Pitcher", real: OM_PITCHER },
+    { id: 'om-aristotle', name: "Aristotle", cap: 8, by: "Rembrandt", year: '1653', title: "Aristotle with a Bust of Homer", real: OM_ARISTOTLE },
+    { id: 'om-nightwatch', name: "Night Watch", cap: 8, by: "Rembrandt", year: '1642', title: "The Night Watch", real: OM_NIGHTWATCH },
+    { id: 'om-toledo', name: "Toledo", cap: 8, by: "El Greco", year: 'c. 1600', title: "View of Toledo", real: OM_TOLEDO },
+    { id: 'om-harvest', name: "Harvesters", cap: 8, by: "Pieter Bruegel the Elder", year: '1565', title: "The Harvesters", real: OM_HARVEST },
+    { id: 'om-milkmaid', name: "The Milkmaid", cap: 8, by: "Johannes Vermeer", year: 'c. 1660', title: "The Milkmaid", real: OM_MILKMAID },
+    { id: 'om-adam', name: "Creation of Adam", cap: 8, by: "Michelangelo", year: '1508–12', title: "The Creation of Adam", real: OM_ADAM },
+    { id: 'om-babel', name: "Tower of Babel", cap: 8, by: "Pieter Bruegel the Elder", year: '1563', title: "The Tower of Babel", real: OM_BABEL },
+    { id: 'om-pitcher', name: "Water Pitcher", cap: 8, by: "Johannes Vermeer", year: 'c. 1662', title: "Young Woman with a Water Pitcher", real: OM_PITCHER },
   ],
 };

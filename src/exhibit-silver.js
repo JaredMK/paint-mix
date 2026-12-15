@@ -20,13 +20,13 @@ export const SILVER = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'sv-jekyll', name: "Jekyll & Hyde", cap: 7, by: "Pioneer Film Corp.", year: '1920', title: "Dr. Jekyll and Mr. Hyde", real: SV_JEKYLL },
-    { id: 'sv-thief', name: "Bagdad Thief", cap: 7, by: "H. C. Miner Litho Co.", year: '1924', title: "The Thief of Bagdad", real: SV_THIEF },
-    { id: 'sv-phantom', name: "The Phantom", cap: 7, by: "Universal Pictures", year: '1925', title: "The Phantom of the Opera", real: SV_PHANTOM },
-    { id: 'sv-sheik', name: "The Sheik", cap: 7, by: "United Artists", year: '1926', title: "The Son of the Sheik", real: SV_SHEIK },
-    { id: 'sv-lostworld', name: "Lost World", cap: 7, by: "First National Pictures", year: '1925', title: "The Lost World", real: SV_LOSTWORLD },
-    { id: 'sv-parade', name: "Big Parade", cap: 7, by: "Metro-Goldwyn-Mayer", year: '1925', title: "The Big Parade", real: SV_PARADE },
-    { id: 'sv-pirate', name: "Black Pirate", cap: 7, by: "United Artists", year: '1926', title: "The Black Pirate", real: SV_PIRATE },
-    { id: 'sv-hunchback', name: "The Hunchback", cap: 7, by: "Universal Pictures", year: '1923', title: "The Hunchback of Notre Dame", real: SV_HUNCHBACK },
+    { id: 'sv-jekyll', name: "Jekyll & Hyde", cap: 8, by: "Pioneer Film Corp.", year: '1920', title: "Dr. Jekyll and Mr. Hyde", real: SV_JEKYLL },
+    { id: 'sv-thief', name: "Bagdad Thief", cap: 8, by: "H. C. Miner Litho Co.", year: '1924', title: "The Thief of Bagdad", real: SV_THIEF },
+    { id: 'sv-phantom', name: "The Phantom", cap: 8, by: "Universal Pictures", year: '1925', title: "The Phantom of the Opera", real: SV_PHANTOM },
+    { id: 'sv-sheik', name: "The Sheik", cap: 8, by: "United Artists", year: '1926', title: "The Son of the Sheik", real: SV_SHEIK },
+    { id: 'sv-lostworld', name: "Lost World", cap: 8, by: "First National Pictures", year: '1925', title: "The Lost World", real: SV_LOSTWORLD },
+    { id: 'sv-parade', name: "Big Parade", cap: 8, by: "Metro-Goldwyn-Mayer", year: '1925', title: "The Big Parade", real: SV_PARADE },
+    { id: 'sv-pirate', name: "Black Pirate", cap: 8, by: "United Artists", year: '1926', title: "The Black Pirate", real: SV_PIRATE },
+    { id: 'sv-hunchback', name: "The Hunchback", cap: 8, by: "Universal Pictures", year: '1923', title: "The Hunchback of Notre Dame", real: SV_HUNCHBACK },
   ],
 };

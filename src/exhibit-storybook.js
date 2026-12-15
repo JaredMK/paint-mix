@@ -19,13 +19,13 @@ export const STORYBOOK = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'sb-nutkin', name: "Nutkin", cap: 7, by: "Beatrix Potter", year: '1903', title: "The Tale of Squirrel Nutkin", real: SB_NUTKIN },
-    { id: 'sb-reader', name: "Picture-Books", cap: 7, by: "Jessie Willcox Smith", year: '1905', title: "A Child's Garden of Verses", real: SB_READER },
-    { id: 'sb-benjamin', name: "Benjamin Bunny", cap: 7, by: "Beatrix Potter", year: '1904', title: "The Tale of Benjamin Bunny", real: SB_BENJAMIN },
-    { id: 'sb-scarecrow', name: "The Scarecrow", cap: 7, by: "W. W. Denslow", year: '1900', title: "The Wonderful Wizard of Oz", real: SB_SCARECROW },
-    { id: 'sb-oz', name: "The Cowardly Lion", cap: 7, by: "W. W. Denslow", year: '1900', title: "The Wonderful Wizard of Oz", real: SB_OZ },
-    { id: 'sb-jemima', name: "Jemima", cap: 7, by: "Beatrix Potter", year: '1908', title: "The Tale of Jemima Puddle-Duck", real: SB_JEMIMA },
-    { id: 'sb-peter', name: "Peter Rabbit", cap: 7, by: "Beatrix Potter", year: '1902', title: "The Tale of Peter Rabbit", real: SB_PETER },
-    { id: 'sb-lands', name: "Foreign Lands", cap: 7, by: "Jessie Willcox Smith", year: '1905', title: "A Child's Garden of Verses", real: SB_LANDS },
+    { id: 'sb-nutkin', name: "Nutkin", cap: 8, by: "Beatrix Potter", year: '1903', title: "The Tale of Squirrel Nutkin", real: SB_NUTKIN },
+    { id: 'sb-reader', name: "Picture-Books", cap: 8, by: "Jessie Willcox Smith", year: '1905', title: "A Child's Garden of Verses", real: SB_READER },
+    { id: 'sb-benjamin', name: "Benjamin Bunny", cap: 8, by: "Beatrix Potter", year: '1904', title: "The Tale of Benjamin Bunny", real: SB_BENJAMIN },
+    { id: 'sb-scarecrow', name: "The Scarecrow", cap: 8, by: "W. W. Denslow", year: '1900', title: "The Wonderful Wizard of Oz", real: SB_SCARECROW },
+    { id: 'sb-oz', name: "The Cowardly Lion", cap: 8, by: "W. W. Denslow", year: '1900', title: "The Wonderful Wizard of Oz", real: SB_OZ },
+    { id: 'sb-jemima', name: "Jemima", cap: 8, by: "Beatrix Potter", year: '1908', title: "The Tale of Jemima Puddle-Duck", real: SB_JEMIMA },
+    { id: 'sb-peter', name: "Peter Rabbit", cap: 8, by: "Beatrix Potter", year: '1902', title: "The Tale of Peter Rabbit", real: SB_PETER },
+    { id: 'sb-lands', name: "Foreign Lands", cap: 8, by: "Jessie Willcox Smith", year: '1905', title: "A Child's Garden of Verses", real: SB_LANDS },
   ],
 };

@@ -19,13 +19,13 @@ export const NATURE = {
   },
   // Fewest colours first.
   paintings: [
-    { id: 'nt-capers', name: "Capers", cap: 7, by: "Maria Sibylla Merian", year: '1693', title: "Study of Capers, Gorse and a Beetle", real: NT_CAPERS },
-    { id: 'nt-poppy', name: "Poppy", cap: 7, by: "Johanna Helena Herolt", year: 'c. 1700', title: "A Poppy in Three Stages", real: NT_POPPY },
-    { id: 'nt-rose', name: "Cabbage Rose", cap: 7, by: "Pierre-Joseph Redouté", year: '1817–24', title: "Cabbage Rose", real: NT_ROSE },
-    { id: 'nt-warbler', name: "Warbler", cap: 7, by: "John James Audubon", year: '1829', title: "Bay-breasted Warbler", real: NT_WARBLER },
-    { id: 'nt-falcons', name: "Falcons", cap: 7, by: "John James Audubon", year: 'c. 1827', title: "Peregrine Falcons", real: NT_FALCONS },
-    { id: 'nt-lily', name: "Tiger Lily", cap: 7, by: "Robert Havell", year: '1831–32', title: "Tiger Lily", real: NT_LILY },
-    { id: 'nt-flamingo', name: "Flamingo", cap: 7, by: "John James Audubon", year: '1838', title: "American Flamingo", real: NT_FLAMINGO },
-    { id: 'nt-anemones', name: "Sea Anemones", cap: 7, by: "Ernst Haeckel", year: '1904', title: "Actiniae", real: NT_ANEMONES },
+    { id: 'nt-capers', name: "Capers", cap: 8, by: "Maria Sibylla Merian", year: '1693', title: "Study of Capers, Gorse and a Beetle", real: NT_CAPERS },
+    { id: 'nt-poppy', name: "Poppy", cap: 8, by: "Johanna Helena Herolt", year: 'c. 1700', title: "A Poppy in Three Stages", real: NT_POPPY },
+    { id: 'nt-rose', name: "Cabbage Rose", cap: 8, by: "Pierre-Joseph Redouté", year: '1817–24', title: "Cabbage Rose", real: NT_ROSE },
+    { id: 'nt-warbler', name: "Warbler", cap: 8, by: "John James Audubon", year: '1829', title: "Bay-breasted Warbler", real: NT_WARBLER },
+    { id: 'nt-falcons', name: "Falcons", cap: 8, by: "John James Audubon", year: 'c. 1827', title: "Peregrine Falcons", real: NT_FALCONS },
+    { id: 'nt-lily', name: "Tiger Lily", cap: 8, by: "Robert Havell", year: '1831–32', title: "Tiger Lily", real: NT_LILY },
+    { id: 'nt-flamingo', name: "Flamingo", cap: 8, by: "John James Audubon", year: '1838', title: "American Flamingo", real: NT_FLAMINGO },
+    { id: 'nt-anemones', name: "Sea Anemones", cap: 8, by: "Ernst Haeckel", year: '1904', title: "Actiniae", real: NT_ANEMONES },
   ],
 };
