@@ -50,9 +50,16 @@ body.h3on #app :is(.h3chip, .unl) { pointer-events: auto; }
 }
 .h3-place b { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1; letter-spacing: .02em; }
 .h3-place .h3-ic { width: 22px; height: 22px; }
+.h3-vis {
+  position: absolute; top: 54px; left: 0; height: 32px; padding: 0 12px 0 8px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
+  background: var(--panel); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); pointer-events: none;
+  font-family: var(--font-text, Karla, sans-serif); font-size: 14px; font-weight: 700; line-height: 1;
+}
+.h3-vis b { font-family: var(--font-display); font-weight: 400; font-size: 16px; }
+.h3-vis .h3-ic { width: 18px; height: 18px; }
 /* ---- notes ---- */
 .h3-toast {
-  position: absolute; left: 50%; top: calc(var(--sat) + 68px); translate: -50% 0; max-width: calc(100% - 40px);
+  position: absolute; left: 50%; top: calc(var(--sat) + 104px); translate: -50% 0; max-width: calc(100% - 40px);
   padding: 9px 18px; border-radius: 999px; background: var(--gold); color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
   font-family: var(--font-display); font-size: 17px; line-height: 1.2; text-align: center;
   opacity: 0; transition: opacity .2s ease; pointer-events: none;

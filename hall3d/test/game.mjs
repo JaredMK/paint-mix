@@ -149,6 +149,9 @@ async function run(gl) {
       name: document.querySelector('.h3-place').innerText.trim(), pads: document.querySelectorAll('.h3-pad').length, sub: document.querySelectorAll('.h3-cap small').length }; });
   check(foot.under && foot.low && foot.ends && foot.cbg === lay.pbg, `Exhibits and Decorate sit under the bar at the foot, and the bar is the same gold (${foot.cbg})`);
   check(foot.name === 'Exhibits' && foot.pads === 0 && foot.sub === 0, `the button reads Exhibits; no Step back, Rooms or Turn around; no second line on the bar (${foot.name})`);
+  // the visitor counter under Back: the people walking the museum now
+  const vis = await page.evaluate(() => { const e = document.querySelector('.h3-vis'), r = e.getBoundingClientRect(), b = document.querySelector('.h3-ib').getBoundingClientRect(); return { t: e.textContent, n: window.__hall.plan.people.length, top: r.top, under: b.bottom, right: r.right, w: innerWidth }; });
+  check(vis.n > 0 && vis.t === vis.n + 'visitors' && vis.top >= vis.under && vis.right < vis.w, `the counter shows the visitors in the museum (${vis.n})`);
   // coming in from the exhibits: in at the door, then walked to the middle of the hall, every time
   const mid = () => page.evaluate(() => { const n = window.__hall.nav, m = n.midSpot(), p = window.__hall.plan; return { d: Math.hypot(n.x - m.x, n.z - m.z), s: Math.hypot(n.x - p.start.x, n.z - p.start.z), far: Math.hypot(m.x - p.start.x, m.z - p.start.z) }; });
   await page.waitForTimeout(3500);
