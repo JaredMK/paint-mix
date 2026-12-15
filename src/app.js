@@ -1075,16 +1075,12 @@ function exhibitCardHtml(x) {
     ${cardBtns(x)}
   </div></div>`;
 }
-// The card's buttons. An exhibit with paints of its own (not the five of Endless) offers "Meet the paints": a few small
-// guided mixes with them. The first one is free, as the room is first opened; after that it costs coins (no free
-// practice room to test a painting's colours in for nothing: Jared's call).
+// The card's buttons (Jared, 2026-12-15, in place of the "Meet the paints" warm-up): start a painting, or practise the
+// room's paints in Endless (its Paints set picked). Seen before: back to the paintings, or the same practice.
 function cardBtns(x) {
-  const w = warmKeys(x).length > 0, free = !S.pt.warmed[x.id];
-  if (!S.pt.seen[x.id]) return w
-    ? `<button class="big pmgo next" data-act="exgo">Meet the paints ›</button><button class="unlnot" data-act="exskip">Skip to the ${x.noun}s</button>`
-    : `<button class="big pmgo next" data-act="exgo">See the ${x.noun}s ›</button>`;
-  const can = free || S.econ.coins >= ECON.warm;
-  return `<button class="big pmgo next" data-act="exgo">Back to the ${x.noun}s</button>${w ? `<button class="big warmbtn" data-act="warmgo"${can ? '' : ' disabled'}>Meet the paints${free ? ' · free' : ` · ${coins(ECON.warm)}`}</button>` : ''}`;
+  const prac = x.first ? '' : `<button class="big warmbtn" data-act="expractice">Practice paints in Endless</button>`;
+  if (!S.pt.seen[x.id]) return `<button class="big pmgo next" data-act="expaint">Start a ${x.noun} ›</button>${prac}`;
+  return `<button class="big pmgo next" data-act="exgo">Back to the ${x.noun}s</button>${prac}`;
 }
 function exhibitHtml() {
   const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
@@ -1641,7 +1637,22 @@ const ACT = {
   exgo: () => {
     const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return;
     const first = !S.pt.seen[x.id]; S.pt.seen[x.id] = true; card = false; touch(); haptic('good');
-    if (first && warmKeys(x).length && !S.pt.warmed[x.id]) warmStart(x); else render();
+    render();
+  },
+  // Straight into the room's next painting: one under way, else the first not finished (all done: the room).
+  expaint: () => {
+    const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return;
+    S.pt.seen[x.id] = true; card = false; touch(); haptic('good');
+    const p = x.paintings.find(q => S.pt.cur[q.id]) || x.paintings.find(q => !S.pt.done[q.id]);
+    if (p) ptOpen(p.id); else render();
+  },
+  // Endless with this room's paints (its Paints dropdown set to the room).
+  expractice: () => {
+    const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x || x.first) return;
+    S.pt.seen[x.id] = true; card = false; S.set = x.id; haptic('good');
+    const r = S.round;
+    if (!(r && r.res && (S.unlock || S.ptGift))) startRound();
+    go('play');
   },
   exskip: () => { const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return; S.pt.seen[x.id] = true; card = false; touch(); haptic('tap'); render(); },
   warmgo: () => {
