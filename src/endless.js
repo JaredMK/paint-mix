@@ -24,14 +24,25 @@ export const LEVELS = [
   { cap: 8, shapes: [[3, 2, 1, 1], [2, 1, 1, 1, 1], [3, 2, 2, 1], [2, 2, 2, 1, 1], [3, 3, 1, 1]] },
 ];
 // Levels are earned with points: a mix's points (3, 2 or 1 by its band) fill the level's bar. Each level costs more than
-// the one before, 6 points to leave level 1 and 2 more for every level after, up to NEED_MAX, and the levels never end
+// the one before, 10 points to leave level 1 (6 before 2026-12-15: one perfect mix nearly cleared it) and 2 more for every level after, up to NEED_MAX, and the levels never end
 // (the recipes are as hard as they get from the last entry of LEVELS on).
 // Endless's own scoring on top of the bands: a match of 100% is worth EXACT.pts, and only it is called Perfect here
 // (95% and up without it: NEAR_WORD). Every target is a recipe the bowl can make, so 100% can always be had.
 export const EXACT = { at: 100, pts: 5, word: 'Perfect!' };
 export const NEAR_WORD = 'Excellent!';
-export const NEED_0 = 6, NEED_STEP = 2, NEED_MAX = 60;
-export const needAt = lv => Math.min(NEED_MAX, NEED_0 + NEED_STEP * (Math.max(1, lv) - 1));
+export const NEED_0 = 10, NEED_STEP = 2, NEED_MAX = 60;
+const curve = n0 => lv => Math.min(NEED_MAX, n0 + NEED_STEP * (Math.max(1, lv) - 1));
+export const needAt = curve(NEED_0);
+// A save of format 3 counted its points on the old curve (6 to leave level 1): as points on this one, the same level and as
+// far along it.
+const needOld = curve(6);
+export function xpOfOld(xp) {
+  let lv = 1, left = Math.max(0, Math.floor(xp || 0));
+  while (left >= needOld(lv)) { left -= needOld(lv); lv++; }
+  let out = 0;
+  for (let i = 1; i < lv; i++) out += needAt(i);
+  return out + Math.round(left / needOld(lv) * needAt(lv));
+}
 // Where a total of level points stands: { lv, into: points into that level, need: points the level takes }.
 export function levelAt(xp) {
   let lv = 1, left = Math.max(0, Math.floor(xp || 0));
