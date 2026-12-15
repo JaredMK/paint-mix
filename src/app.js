@@ -3,19 +3,21 @@
 // under way, the finished one beside the original; then the exhibits, rooms of real art with pots of their own, each
 // opened by finishing the room before it) and a hidden stats screen for the test week (a long press on the title).
 // The debug tools (src/debug.js, Settings' "Debug tools") change the real save in place, after keeping a backup.
-// Everything lives in localStorage; nothing goes over the network.
+// Everything lives in localStorage. The admin site's switches and an anonymous play log go over the network
+// (src/remote.js), when there is one.
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_ABOUT, PM_PAINT, paintMix, nudgeOf, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
 import { BUILD } from './build.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, unlockAt, xpOfGood, xpOfOld } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
-import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf } from './exhibits.js';
+import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { autoMix, canFill, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
+import { remote, setArea, startRemote, track } from './remote.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
 import { closeViewer, openViewer, viewerOpen } from './viewer.js';
@@ -246,6 +248,8 @@ const curSet = () => { const x = S.set ? exhibitOf(S.set) : null; return x && !x
 // A session also keeps the time spent in each mode (te Endless, tp Paintings: the time between two touches, a minute
 // at most, goes to the mode on screen) and what was painted (p: { n colours, scores, done paintings }).
 const PT_SCREENS = ['gallery', 'exhibit', 'paint', 'done', 'warm', 'hall'];
+// The area a screen counts toward in the play log's time on screen (src/remote.js).
+const areaOf = scr => (scr === 'play' ? 'endless' : scr === 'hall' ? 'museum' : PT_SCREENS.includes(scr) ? 'paintings' : scr === 'home' ? 'home' : scr === 'settings' ? 'settings' : 'other');
 function session() {
   const now = Date.now(); let s = S.sessions[S.sessions.length - 1];
   if (!s || now - s.last > SESSION_GAP) { s = { start: now, last: now, rounds: 0, pts: 0, scores: [], best: 0, lv: level() }; S.sessions.push(s); if (S.sessions.length > 300) S.sessions.shift(); }
@@ -260,7 +264,7 @@ function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
 let hungRoom = null;   // the hall opened by hanging a painting: leaving it goes back to that painting's room (not the list)
 let fromHall = '';   // left the hall for the list of exhibits ('gallery') or a room's paintings ('exhibit'): Back there returns to the hall
-function go(screen) { if (screen === 'hall' || screen === 'home') fromHall = ''; if (screen !== 'hall') hungRoom = null; if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
+function go(screen) { if (screen !== S.screen) track('go', { s: screen }); if (screen === 'hall' || screen === 'home') fromHall = ''; if (screen !== 'hall') hungRoom = null; if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
@@ -337,12 +341,12 @@ function shopHtml() {
 // any moment (a mix or a brush stroke still playing carries on under it). Only a painting's wait to move on by itself
 // is held while it is open, and starts again as it closes.
 function openShop() {
-  if (shop) return; shop = true; haptic('tap', 'shop');
+  if (shop) return; shop = true; haptic('tap', 'shop'); track('shop'); setArea('shop');
   if (autoWait) { clearTimers(); autoWait = false; }
   app.insertAdjacentHTML('beforeend', shopHtml());
 }
 function closeShop() {
-  if (!shop) return; shop = false; haptic('tap'); pvStop();
+  if (!shop) return; shop = false; haptic('tap'); pvStop(); setArea(areaOf(S.screen));
   const el = app.querySelector('.unl.shop'); if (el) el.remove();
   app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
   if (S.screen === 'paint' && !timers.length && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
@@ -442,7 +446,7 @@ const peekRow = x => `<div class="buypeek">${x.paintings.slice(0, 4).map(p => pa
 // Two-step mixing (the default; one step only from the debug tools): the squirts already given their first mix (r.pre; 0 none yet), and their colour.
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
 const preColour = r => paintMix(counts(r.seq.slice(0, preOf(r))));
-const twoOn = () => !prefs.one;   // two-step mixing is the default; the debug tools can switch back to one step
+const twoOn = () => remote.twoStep !== false && !prefs.one;   // two-step mixing is the default; the admin site can switch it off for everyone, the debug tools on one phone
 // Two-step mixing: a 100% without using the try mix earns ONE_GO extra level points (Jared, 2026-12-14: an extra notch).
 const ONE_GO = 2;
 const oneGo = (r, exact) => (twoOn() && exact && !preOf(r) ? ONE_GO : 0);
@@ -540,7 +544,7 @@ function settingsHtml() {
       ${row('music', 'Music', prefs.music)}
       ${row('vib', 'Vibration', prefs.vib)}
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
-    <button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>
+    ${remote.debugRow === false ? '' : `<button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>`}
     </div>
     <p class="credits">Music: ${credit}. From OpenGameArt${mine.some(cc) ? ' and incompetech.com' : ''}; CC0 unless marked.</p>
     <p class="build">Build ${BUILD}</p>
@@ -787,12 +791,12 @@ function exhibitCard(x) {
 }
 // The gallery: every exhibit as a card, the first paintings at the top, the open ones before the locked.
 function galleryHtml() {
-  const done = ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length;
+  const live = [].concat(...EXHIBITS.map(x => x.paintings)), done = live.filter(p => S.pt.done[p.id]).length;
   const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), shut = EXHIBITS.filter(x => !exhibitOpen(x, S.pt.done));
   const head = t => `<h3 class="galh">${t}</h3>`;
   const body = (freeDue() && freeLater ? freeBanner() : '') + (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
-  return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit' })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
+  return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: done ? `${done} of ${live.length} painted` : 'Pick an exhibit' })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
 }
 
 // The hall: a wing for each open exhibit (chips under the room), or one painting up close (hallPick).
@@ -1086,7 +1090,7 @@ function h3Opts() {
     quick: id => { const p = id && paintingOf(id), d = p && S.pt.done[id]; hallPick = d ? id : null; if (d) hallShare(p, d); },
     share: async id => {
       if (S.screen !== 'hall' || hallPick !== id) return; haptic('tap');
-      const r = await shareNow();
+      const r = await shareNow(); track('share', { id, from: 'hall', r: r || 'ok' });
       if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
     }
   };
@@ -1313,6 +1317,7 @@ function warmMix() {
   const m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c);
   const p2 = preOf(r);
   r.res = { ...(p2 ? { pre: p2, preC: preColour(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts: sc.pts, band: sc.band, fx: 1 };
+  track('mix', { m: 'w', pct: sc.pct, ex: W.x });
   save(); mixFeel(r, m); render({ anim: true });
   later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, false)); r.res.fx = 0; save(); render({ keepTimers: true }); }, times(m).say + LAND_MS);
 }
@@ -1328,8 +1333,8 @@ function render(opts = {}) {
   if (!opts.keepTimers) { clearTimers(); autoWait = false; }
   if (PT_SCREENS.includes(S.screen) && ptLocked()) S.screen = 'home';      // Paintings: not before its level
   if (S.screen === 'play' && (!S.round || (S.round.set && !curSet() && !S.round.res))) startRound();
-  if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
-  if (S.screen === 'done' && !(paintingOf(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
+  if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && ptReleased(p.id) && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
+  if (S.screen === 'done' && !(paintingOf(S.pt.open) && ptReleased(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
   if (S.screen === 'warm' && !(S.warm && S.warm.round && exhibitOf(S.warm.x) && exhibitOpen(exhibitOf(S.warm.x), S.pt.done))) { S.warm = null; S.screen = 'gallery'; }
   if (S.screen === 'exhibit' && !(exhibitOf(S.pt.room) && exhibitOpen(exhibitOf(S.pt.room), S.pt.done))) S.screen = 'gallery';
   const was = app.querySelector('.galgrid'), keep = was && was.dataset.scr === S.screen + (S.screen === 'exhibit' ? S.pt.room : '') ? was.scrollTop : 0;
@@ -1343,6 +1348,7 @@ function render(opts = {}) {
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
   if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
+  setArea(shop ? 'shop' : areaOf(S.screen));
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
   if (S.screen === 'exhibit' && S.pt.room === FIRST_ID && !card && !shop && !ask && freeDue() && !freeLater) app.insertAdjacentHTML('beforeend', freeHtml());
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
@@ -1430,6 +1436,7 @@ function mix() {
   const db = afterMix(S.econ, sc.pct, Date.now()), got = lvUp ? earn(S.econ, ECON.level * (level() - lvBefore), 'level') : 0;
   firstBreak = db < 0 && S.econ.st.broke === 1;
   const p2 = preOf(r);
+  track('mix', r.set ? { m: 'e', pct: sc.pct, set: r.set, two: twoOn() ? 1 : 0 } : { m: 'e', pct: sc.pct, two: twoOn() ? 1 : 0 }); if (lvUp) track('lvl', { lv: lvUp });
   r.res = { ...(p2 ? { pre: p2, preC: preColour(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts, band: sc.band, exact, before, lvUp, db, coins: got, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
   save();
   mixFeel(r, m);
@@ -1477,6 +1484,7 @@ function ptOpen(id, again) {
   const p = paintingOf(id); if (!p || (p.ex && !exhibitOpen(exhibitOf(p.ex), S.pt.done))) return;
   let r = S.pt.cur[id];
   if (again || !r || !Array.isArray(r.cols) || r.cols.length > p.colors.length) r = S.pt.cur[id] = { cols: [], pcts: [], pts: 0, xp: 0, seq: [], res: null };
+  track('popen', { id, ex: p.ex || FIRST_ID, again: again ? 1 : 0, at: r.cols.length });
   session(); S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; S.screen = 'paint'; peek = false; card = false; save(); render();
 }
 function ptMix() {
@@ -1495,6 +1503,7 @@ function ptMix() {
   firstBreak = db < 0 && S.econ.st.broke === 1;
   const p2 = preOf(r);
   r.res = { ...(p2 ? { pre: p2, preC: preColour(r), add: r.seq.slice(p2) } : {}), i, m, c, pct: sc.pct, pts: sc.pts, band: sc.band, exact: sc.pct >= EXACT.at, xp, lvUp, coins: lvCoins, b0, db, bfx: 1 };
+  track('mix', { m: 'p', pct: sc.pct, id: p.id, ex: p.ex || FIRST_ID, i, two: twoOn() ? 1 : 0 }); if (lvUp) track('lvl', { lv: lvUp });
   S.pt.colours++; S.pt.pts += sc.pts; if (sc.band === 0) S.pt.perfect++;
   if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
   s.p.n++; s.p.scores.push(sc.pct);
@@ -1518,6 +1527,7 @@ function ptNext() {
   if (best) S.pt.done[p.id] = fin; else d.n++;
   S.pt.last = { id: p.id, cols: r.cols, pcts: r.pcts, avg, pts: r.pts, best, first: !d, coins: got, xp: r.xp || 0 };
   delete S.pt.cur[p.id]; S.pt.finished++;
+  track('pdone', { id: p.id, ex: p.ex || FIRST_ID, avg, n: fin.n });
   if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
   s.p.done++; (s.p.names = s.p.names || []).push(`${p.name} ${avg}%`);
   S.screen = 'done'; save();
@@ -1637,11 +1647,11 @@ const ACT = {
     if (t.k === 'piece') {
       const cost = priceOf(t.id, dayKey()); if (cost == null) { cur.try = null; paintCur(); return; }
       if (!pay(cost)) return;
-      S.hall.own[t.id] = (S.hall.own[t.id] | 0) + 1; setSlot(x.id, t.slot, t.id); cur.try = null; placed(t.slot, false);
+      track('deco', { id: t.id, ex: x.id, cost }); S.hall.own[t.id] = (S.hall.own[t.id] | 0) + 1; setSlot(x.id, t.slot, t.id); cur.try = null; placed(t.slot, false);
       return;
     }
     if (!pay(t.cost)) return;
-    S.hall.own[`${t.k}:${t.v}@${x.id}`] = 1; const d = normDeco(S.hall.deco[x.id]); d[t.k] = t.v; S.hall.deco[x.id] = d; cur.try = null; touch(); paintCur(); haptic('good', 'ok');
+    track('deco', { id: `${t.k}:${t.v}`, ex: x.id, cost: t.cost }); S.hall.own[`${t.k}:${t.v}@${x.id}`] = 1; const d = normDeco(S.hall.deco[x.id]); d[t.k] = t.v; S.hall.deco[x.id] = d; cur.try = null; touch(); paintCur(); haptic('good', 'ok');
   },
   curtryno: () => { if (!cur || !cur.try) return; cur.try = null; haptic('tap'); paintCur(); },
   // walls, finish, floor, lettering: each bought for this room, and this room's to keep; one not owned yet is tried on
@@ -1697,7 +1707,7 @@ const ACT = {
   },
   freepick: el => {
     const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || x.first) return;
-    S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id; touch(); haptic('perfect'); go('exhibit');
+    track('buy', { id: x.id, free: 1 }); S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id; touch(); haptic('perfect'); go('exhibit');
   },
   freelater: () => { freeLater = true; haptic('tap'); render(); },
   freeopen: () => { freeLater = false; haptic('tap'); render(); },
@@ -1734,7 +1744,7 @@ const ACT = {
   again: () => ptOpen(S.pt.open, true),
   share: async () => {
     if (S.screen !== 'done' && !(S.screen === 'hall' && hallPick)) return; haptic('tap');
-    const r = await shareNow();
+    const r = await shareNow(); track('share', { id: S.screen === 'done' ? S.pt.open : hallPick, from: S.screen, r: r || 'ok' });
     if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
   },
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else if (n.g) { haptic('tap'); go('gallery'); } else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
@@ -1772,7 +1782,7 @@ const ACT = {
   songpv: el => songPv(el.dataset.v),
   songbuy: el => songBuy(el.dataset.v),
   pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },
-  buyx: () => { const x = buyX && exhibitOf(buyX); if (x && !exhibitOpen(x, S.pt.done) && S.econ.coins < ECON.exhibit) { short(); return; } if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
+  buyx: () => { const x = buyX && exhibitOf(buyX); if (x && !exhibitOpen(x, S.pt.done) && S.econ.coins < ECON.exhibit) { short(); return; } if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } track('buy', { id: x.id }); S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
   buyno: () => { buyX = null; haptic('tap'); render(); },
   copy: () => copyText(statsText()),
 };
@@ -1855,4 +1865,6 @@ initDebug({
   rooms: () => EXHIBITS.map(x => (x.first ? Object.assign({}, x, { name: 'the first paintings' }) : x)), painting: paintingOf,
   locks: true, locked: x => !exhibitFree(x) && !S.econ.open[x.id],
 });
+// The admin site: its switches downloaded for next time, the anonymous play log started (src/remote.js).
+startRemote(() => ({ lv: level(), drops: S.econ.coins, done: Object.keys(S.pt.done).length, rooms: Object.keys(S.econ.open || {}).length, two: twoOn() ? 1 : 0 }));
 registerServiceWorker();

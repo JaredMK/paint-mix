@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Perfect Palette · Admin</title>
+<link rel="stylesheet" href="admin/admin.css">
+</head>
+<body>
+<!-- The private admin site: switches for the game and the beta's play log. Signed in with Google; only accounts listed
+     in Firestore's admins collection can read the log or change the switches (firestore.rules, not just this page). -->
+<header class="top">
+  <h1>Perfect Palette <span>Admin</span></h1>
+  <div id="who"></div>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<div id="tip" class="tip" hidden></div>
+<script type="module" src="admin/admin.js"></script>
+</body>
+</html>
