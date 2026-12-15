@@ -80,6 +80,8 @@ const PT_REAL = [
   // spec1 (Dec 2026): the paints mix through spectral.js (mix.js), so every painting's colours were chosen again, and eight
   // rooms changed a paint or two (one their paintings barely used, or one the others could remake). The same rule.
   { key: 'spec1', all: true, rooms: ['impress', 'posters', 'vangogh', 'space', 'ink', 'oldmasters', 'abstract', 'silver', 'egypt'] },
+  // square3 (Dec 2026, Jared): Black Square's cracked grey got its own grey to mix (it was black, so merged into the black).
+  { key: 'square3', ids: ['ab-square'] },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {
