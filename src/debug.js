@@ -141,6 +141,11 @@ function draw() {
   root.innerHTML = open ? html() : '';
   const now = root.querySelector('.dbgb'); if (now && top) now.scrollTop = top;
 }
+// One switch shown on or off, without drawing the panel again.
+function flip(el, on) {
+  el.classList.toggle('on', on); el.setAttribute('aria-checked', String(on));
+  const i = el.querySelector('i'); if (i) i.textContent = on ? 'On' : 'Off';
+}
 export function openDebug() { if (!api) return; open = true; armed = ''; say = ''; draw(); }
 function close() { open = false; armed = ''; say = ''; draw(); }
 // A two-tap button: the first tap arms it (for a few seconds), the second does it.
@@ -246,8 +251,15 @@ export function initDebug(a) {
     const f = DO[el.dataset.dbg]; if (!f) return;
     if (armed && armed !== el.dataset.dbg) armed = '';
     say = '';
-    f(el.dataset.v || '');
-    if (open) draw();
+    // A plain switch flips in place: the panel is not built again under the finger. iOS (WebKit) sometimes left the
+    // rebuilt panel unpainted, so the setting changed but the switch still showed the old state (Jared, 2026-12-15).
+    const inPlace = el.dataset.dbg === 'two' || (el.dataset.dbg === 'sw' && el.dataset.v !== 'on' && el.dataset.v !== 'auto');
+    try { f(el.dataset.v || ''); }
+    finally {                                         // drawn even if the app's render throws
+      if (!open) draw();
+      else if (inPlace) { flip(el, el.dataset.dbg === 'two' ? !prefs.one : !!DBG[el.dataset.v]); const ok = root.querySelector('p.ok'); if (ok) ok.remove(); }
+      else draw();
+    }
   });
   document.body.append(strip, root);
   // The way in: five quick taps on the stats screen's heading.
