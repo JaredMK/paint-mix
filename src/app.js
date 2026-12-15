@@ -340,6 +340,10 @@ function closeGuide() {
   const el = app.querySelector('.unl.pguide'); if (el) el.remove();
   if (S.screen === 'paint' && !timers.length && ptAuto() && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
 }
+// All brushes back for coins, now.
+function refillNow() {
+  if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect', 'coin'); refillAlert(); if (shop) paintShop(); else render(); toast('Brushes refilled');
+}
 // The shop drawn again in place (after a refill), and the wallet chips under it with it.
 function paintShop() {
   const el = app.querySelector('.unl.shop'); if (el) el.outerHTML = shopHtml();
@@ -364,7 +368,7 @@ function outHtml() {
     <p class="unlh">Out of brushes!</p>
     <div class="unlart sm"><div class="unlrays grey"></div><div class="outbr">${BROKEN_BIG}</div></div>
     <p class="outclk">All brushes restored in <b data-clock="full" data-hm>${clockHM(fullIn(E, now))}</b></p>
-    <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill all · ${coins(ECON.refill)}</button>
+    <button class="big pmgo next refill" data-act="refillnow"${can ? '' : ' disabled'}>Refill all · ${coins(ECON.refill)}</button>
     <p class="outhave">${can ? `You have ${coins(E.coins)}` : `You have ${coins(E.coins)} · need ${ECON.refill}`}</p>
     ${canNotify() && prefs.notif == null ? '<button class="big ink pingme" data-act="notifyask">Remind me</button>' : ''}
     <button class="unlnot" data-act="home">Home</button>
@@ -1636,9 +1640,9 @@ const ACT = {
   got,
   reset,
   // Brushes and coins: a full set for coins (the out card); an exhibit opened early for coins (the gallery's card).
-  refill: () => confirmBuy({ title: 'Refill your brushes?', sub: `All ${ECON.max} back now.`, cost: ECON.refill, run: () => {
-    if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect', 'coin'); refillAlert(); if (shop) paintShop(); else render(); toast('Brushes refilled');
-  } }),
+  // The shop asks first; the out card's Refill all is one tap (Jared).
+  refill: () => confirmBuy({ title: 'Refill your brushes?', sub: `All ${ECON.max} back now.`, cost: ECON.refill, run: refillNow }),
+  refillnow: () => refillNow(),
   shop: () => openShop(),
   settings: () => { haptic('tap'); if (S.screen !== 'settings') setFrom = S.screen; go('settings'); },
   setback: () => { const to = setFrom || 'home'; setFrom = null; go(to); },
