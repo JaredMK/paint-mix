@@ -82,6 +82,9 @@ const PT_REAL = [
   { key: 'spec1', all: true, rooms: ['impress', 'posters', 'vangogh', 'space', 'ink', 'oldmasters', 'abstract', 'silver', 'egypt'] },
   // square3 (Dec 2026, Jared): Black Square's cracked grey got its own grey to mix (it was black, so merged into the black).
   { key: 'square3', ids: ['ab-square'] },
+  // starry-vg (Dec 2026, Jared): The Starry Night moved from Masterpieces to the Van Gogh room, its colours mixed from
+  // Van Gogh's paints. The same rule; a player who finished it gets the Van Gogh room (below), so it stays in their hall.
+  { key: 'starry-vg', ids: ['ms-starry'] },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {
@@ -215,6 +218,8 @@ function load() {
       if (!out.tunes.main) out.tunes.main = DEFAULT_SONG;          // brushes and coins (src/econ.js); a save from before them gets a full set
       // Exhibits are all bought now. A save from before keeps every room it had opened by painting (once, mig.buy).
       if (!out.pt.mig.buy) { EXHIBITS.forEach(x => { if (!x.first && exhibitEarnedOld(x, out.pt.done)) out.econ.open[x.id] = true; }); out.pt.mig.buy = true; }
+      // starry-vg: a finished Starry Night keeps its place in the hall, which shows only open rooms, so its new room opens.
+      if (!out.pt.mig.starryRoom) { if (out.pt.done['ms-starry']) out.econ.open.vangogh = true; out.pt.mig.starryRoom = 1; }
       return out;
     }
   } catch (e) { /* a broken save: start again */ }

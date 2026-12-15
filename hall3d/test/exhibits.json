@@ -230,19 +230,9 @@
   "when": "1503 to 1893",
   "who": "Leonardo, Vermeer, Van Gogh and Munch",
   "noun": "painting",
-  "cover": "ms-starry",
+  "cover": "ms-mona",
   "first": false,
   "paintings": [
-   {
-    "id": "ms-starry",
-    "name": "Starry Night",
-    "by": "Vincent van Gogh",
-    "year": "1889",
-    "title": "The Starry Night",
-    "w": 200,
-    "h": 150,
-    "n": 72
-   },
    {
     "id": "ms-scream",
     "name": "The Scream",
@@ -446,7 +436,7 @@
   "when": "1887 to 1890",
   "who": "Vincent van Gogh",
   "noun": "painting",
-  "cover": "vg-sunflowers",
+  "cover": "ms-starry",
   "first": false,
   "paintings": [
    {
@@ -508,6 +498,16 @@
     "w": 200,
     "h": 152,
     "n": 70
+   },
+   {
+    "id": "ms-starry",
+    "name": "Starry Night",
+    "by": "Vincent van Gogh",
+    "year": "1889",
+    "title": "The Starry Night",
+    "w": 200,
+    "h": 150,
+    "n": 72
    },
    {
     "id": "vg-cafe",
