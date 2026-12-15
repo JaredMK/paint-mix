@@ -108,6 +108,9 @@ async function furn3d(page, check, save, price, buy, sw, out, W) {
   await page.click('[data-act="curtab"][data-v="decor"]');
   await page.click('.cuchip[data-v="masters"]'); await page.waitForTimeout(3500);
   check(await page.evaluate(() => window.__hall.nav.bookmark().room === 'masters') && /Masterpiece/i.test(await page.textContent('.cuchip.on')), '3d: picking another room takes you to it');
+  await page.click('[data-act="curtab"][data-v="wall"]'); await page.click('.cukind[data-v="wall"]'); await page.waitForTimeout(500);
+  check(!/Yours/.test(await page.textContent('.cuwall[data-v="#7a3f8c"] small')), '3d: a paint bought for one room costs again in another');
+  await page.click('[data-act="curtab"][data-v="decor"]'); await page.waitForTimeout(500);
   const chips = await page.$$eval('.cuchip', b => b.map(x => x.dataset.v));
   await page.click('.cuchip[data-v="hall"]'); await page.waitForTimeout(3500);
   sp = await spots();
@@ -188,7 +191,7 @@ async function run(gl) {
     await page.click('[data-act="curtryno"]');
   }
   const sw = await save(page);
-  check(sc.econ.coins - sw.econ.coins === 60 + 150 && sw.hall.own['wall:#7a3f8c'] && sw.hall.own['floor:walnut'], `${tag}: a wall paint and a floor bought (${sc.econ.coins - sw.econ.coins})`);
+  check(sc.econ.coins - sw.econ.coins === 60 + 150 && !sw.hall.own['wall:#7a3f8c'] && Object.keys(sw.hall.own).some(k => k.startsWith('wall:#7a3f8c@')) && Object.keys(sw.hall.own).some(k => k.startsWith('floor:walnut@')), `${tag}: a wall paint and a floor bought for this room alone (${sc.econ.coins - sw.econ.coins})`);
   await page.click('[data-act="curtab"][data-v="decor"]');
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-3-decor-${W}.png` });
   if (gl) { await furn3d(page, check, save, price, buy, sw, out, W); } else {

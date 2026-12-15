@@ -166,6 +166,16 @@ function decoMend(H) {
     if (dc.wall) H.own['wall:' + dc.wall] = 1;
   }
 }
+// A save from when a paint, finish, floor or lettering was bought once for every room: each room keeps what it wears,
+// and one bought but worn nowhere stays as it was, to pay for the first room it goes into (decor.js ownsStyle).
+function styleMend(H) {
+  const used = {};
+  for (const room of Object.keys(H.deco)) {
+    const dc = normDeco(H.deco[room]);
+    for (const k of ['wall', 'fin', 'floor', 'font']) if (dc[k] && H.own[`${k}:${dc[k]}`]) { H.own[`${k}:${dc[k]}@${room}`] = 1; used[`${k}:${dc[k]}`] = 1; }
+  }
+  for (const key of Object.keys(used)) delete H.own[key];
+}
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(saveKey(KEY)));
@@ -196,6 +206,7 @@ function load() {
       for (const r of [out.round, out.warm && out.warm.round]) if (r && r.target && r.target.m && typeof r.target.m === 'object') r.target.c = paintMix(r.target.m);
       out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
       if (!out.hall.dv) { decoMend(out.hall); out.hall.dv = 2; }
+      if (out.hall.dv < 3) { styleMend(out.hall); out.hall.dv = 3; }
       out.econ = loadEcon(s.econ, Date.now());
       // Songs bought (src/music.js; The Ancient Legend is everyone's) and which plays where: main, or an exhibit's id.
       if (!out.econ.songs || typeof out.econ.songs !== 'object') out.econ.songs = {};
@@ -1623,22 +1634,24 @@ const ACT = {
       return;
     }
     if (!pay(t.cost)) return;
-    S.hall.own[`${t.k}:${t.v}`] = 1; const d = normDeco(S.hall.deco[x.id]); d[t.k] = t.v; S.hall.deco[x.id] = d; cur.try = null; touch(); paintCur(); haptic('good', 'ok');
+    S.hall.own[`${t.k}:${t.v}@${x.id}`] = 1; const d = normDeco(S.hall.deco[x.id]); d[t.k] = t.v; S.hall.deco[x.id] = d; cur.try = null; touch(); paintCur(); haptic('good', 'ok');
   },
   curtryno: () => { if (!cur || !cur.try) return; cur.try = null; haptic('tap'); paintCur(); },
-  // walls, finish, floor: each bought once, then free in every room; one not owned yet is tried on the room first
+  // walls, finish, floor, lettering: each bought for this room, and this room's to keep; one not owned yet is tried on
+  // the room first
   curstyle: el => {
     if (!cur) return; const x = cur.x, k = el.dataset.k, v = el.dataset.v || '';
     if (!['wall', 'fin', 'floor', 'font'].includes(k)) return;
     const dc = normDeco(S.hall.deco[x.id]), row = k === 'wall' ? (v ? WALL_PAINTS.find(w => w[0] === v) : ['', 'As built']) : (k === 'fin' ? FINISHES : k === 'font' ? FONTS : FLOORS).find(f => f[0] === v);
     if (!row) return;
     const cost = !v ? 0 : k === 'wall' ? WALL_COST : row[2];
-    if (!cost || ownsStyle(S.hall, `${k}:${v}`)) {
+    if (!cost || ownsStyle(S.hall, `${k}:${v}`, x.id)) {
       const was = cur.try; cur.try = null;
       if (dc[k] === v) { if (was) { haptic('tap'); paintCur(); } return; }
+      if (cost && !S.hall.own[`${k}:${v}@${x.id}`]) { delete S.hall.own[`${k}:${v}`]; S.hall.own[`${k}:${v}@${x.id}`] = 1; }   // one bought before the rule: this room's now
       dc[k] = v; S.hall.deco[x.id] = dc; touch(); paintCur(); haptic('good', 'ok'); return;
     }
-    cur.try = { k, v, name: k === 'floor' ? `${row[1]} floor` : k === 'font' ? `${row[1]} lettering` : `${row[1]} walls`, sub: 'Yours to use in any room', cost }; haptic('tap'); paintCur();
+    cur.try = { k, v, name: k === 'floor' ? `${row[1]} floor` : k === 'font' ? `${row[1]} lettering` : `${row[1]} walls`, sub: 'For this exhibit', cost }; haptic('tap'); paintCur();
   },
   // the museum map: a room tapped is picked up, the next one tapped trades places with it (a drag does the same)
   curspot: el => {

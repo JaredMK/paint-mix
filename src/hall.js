@@ -20,8 +20,8 @@ export const FRAMES = ['plain', 'wood', 'silver', 'gold'];          // by the nu
 export const tierOf = avg => FRAMES[TIERS.filter(([, at]) => avg >= at).length];
 
 const hung = (x, done) => x.paintings.filter(p => done[p.id]);
-// A room done up (H: S.hall, its deco and centrepiece: src/decor.js charmOf) draws more of them.
-export const wingPull = (x, done, H) => { const h = hung(x, done); return (h.length * HALL.per + h.filter(p => tierOf(done[p.id].avg) === 'gold').length * HALL.gold + (h.length && h.length === x.paintings.length ? HALL.wing : 0)) * (1 + CUR.pull * charmOf(H && H.deco && H.deco[x.id], x.id, H && H.centre)); };
+// A room done up (H: S.hall, its own deco: src/decor.js charmOf) draws more of them, to that room alone.
+export const wingPull = (x, done, H) => { const h = hung(x, done); return (h.length * HALL.per + h.filter(p => tierOf(done[p.id].avg) === 'gold').length * HALL.gold + (h.length && h.length === x.paintings.length ? HALL.wing : 0)) * (1 + CUR.pull * charmOf(H && H.deco && H.deco[x.id], x.id)); };
 export const hallRate = (done, H) => EXHIBITS.reduce((t, x) => t + wingPull(x, done, H), 0);
 export const hallAny = done => EXHIBITS.some(x => hung(x, done).length);
 // What has come in since H.at: the people, the drops they left, and how long it has been.

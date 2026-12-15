@@ -78,12 +78,14 @@ export const SLOTS = ['c0', 'c1', 'c2', 'c3', 'wl', 'wr'];
 export const slotKind = s => (s === 'rug' ? 'rug' : s === 'centre' ? 'centre' : s[0] === 'c' ? 'corner' : 'side');
 export const SLOT_NAME = { c0: 'Far left corner', c1: 'Far right corner', c2: 'Left of the door', c3: 'Right of the door', wl: 'Left wall', wr: 'Right wall', rug: 'Floor', centre: 'Great hall' };
 
-// The room's own finishes: bought once, then free to use in any room (S.hall.own['fin:panel'], ['floor:walnut'], ['wall:#hex']).
+// The room's own finishes: each bought for one room, and that room's to keep (S.hall.own['fin:panel@<room>'],
+// ['floor:walnut@<room>'], ['wall:#hex@<room>']). A bare key ('wall:#hex') is one bought before that rule and not yet
+// used anywhere: it pays for the first room it goes into (app.js styleMend, curstyle).
 export const FINISHES = [['', 'Plain', 0], ['panel', 'Panelled', 120], ['stripe', 'Striped', 140]];
 export const FLOORS = [['', 'Oak', 0, '#a5763f'], ['walnut', 'Walnut', 150, '#5a3a22'], ['bleach', 'Pale oak', 150, '#d9c39a'], ['stone', 'Stone', 180, '#b9b2a4'], ['check', 'Chequered', 220, '#b9b2a4']];
 export const WALL_COST = 60;
 // The lettering over a room's door and on its cards: [key, name, cost, the font's family ('' = the game's own)].
-// Bought once, then free in any room (S.hall.own['font:<key>']). The faces are in src/fonts.css.
+// Bought per room, like the finishes (S.hall.own['font:<key>@<room>']). The faces are in src/fonts.css.
 export const FONTS = [['', 'Poster', 0, ''], ['abril', 'Gallery', 100, 'Abril Fatface'], ['marker', 'Marker', 100, 'Permanent Marker'], ['bungee', 'Marquee', 100, 'Bungee'], ['lobster', 'Script', 100, 'Lobster'], ['elite', 'Typewriter', 100, 'Special Elite']];
 export const fontFamily = k => (FONTS.find(f => f[0] === k) || [])[3] || '';
 
@@ -118,16 +120,16 @@ export const placedCount = (H, id) => placedAll(H).filter(a => a[0] === id).leng
 // how many of a piece the player has: bought, and an exhibit's gift once earned (earned: id -> bool)
 export const ownCount = (H, id, earned) => { const p = BY[id]; return p ? ((H && H.own && H.own[id]) | 0) + (p.room && earned && earned(p.room) ? 1 : 0) : 0; };
 export const spareCount = (H, id, earned) => ownCount(H, id, earned) - placedCount(H, id);
-export const ownsStyle = (H, key) => !!(H && H.own && H.own[key]);
+export const ownsStyle = (H, key, room) => !!(H && H.own && (H.own[key + '@' + room] || H.own[key]));
 
 // How pretty a room is (never shown): its wall, finish and floor, what stands in it (a gift in its own room counts one
-// more), and the great hall's centrepiece, which lifts every room.
+// more). Each room's charm is its own: it draws people to that room alone, so the same piece does more in a room with
+// more and better paintings. The great hall's centrepiece is for show: it stands in no exhibit.
 export const CHARM_MAX = 12;
-export function charmOf(dc, room, centre) {
+export function charmOf(dc, room) {
   dc = normDeco(dc);
   let n = (dc.wall ? 1 : 0) + (dc.fin ? 1 : 0) + (dc.floor ? 1 : 0);
   for (const id of [...SLOTS.map(s => dc.at[s]), dc.rug]) { const p = BY[id]; if (p) n += p.charm + (p.room && p.room === room ? 1 : 0); }
-  const c = BY[centre]; if (c && c.kind === 'centre') n += c.charm;
   return Math.min(CHARM_MAX, n);
 }
 
