@@ -299,14 +299,14 @@ function walletChip(b = S.econ.b, d = 0) {
 let shop = false;
 function shopHtml() {
   const E = S.econ, now = Date.now(); tick(E, now);
-  const n = nextIn(E, now), full = E.unlimited || E.b >= ECON.max, can = !full && E.coins >= ECON.refill;
+  const n = nextIn(E, now), full = E.unlimited || E.b >= ECON.max;
   const packs = SHOP.packs.map((k, n) => { const b = packBonus(k); return `<button class="spack" data-act="pack"><span class="spc">${DROP.repeat(Math.min(n + 1, 4))}</span><span class="spn"><b>${k.coins.toLocaleString('en-US')}</b><small>drops</small>${b ? `<i class="sbon">+${b}% bonus</i>` : ''}</span><span class="spr">$${k.price.toFixed(2)}</span></button>`; }).join('');
   return `<div class="unl shop" role="dialog" aria-label="Shop"><div class="unlcard">
     <button class="shopx" data-act="shopx" aria-label="Close the shop"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <p class="xinw">Shop</p>
     <p class="shave">You have ${coins(E.coins)}</p>
     <div class="srow"><span class="sbr">${brushSvg(!E.unlimited && E.b === 0)}<b>${E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${E.unlimited ? 'Unlimited' : n == null ? 'Brushes full' : `+1 in <span data-clock="next">${clock(n)}</span>`}</small></span>
-      <button class="big pmgo next refill" data-act="refill"${can ? '' : ' disabled'}>Refill · ${coins(ECON.refill)}</button></div>
+      <button class="big pmgo next refill" data-act="refill"${full ? ' disabled' : ''}>Refill · ${coins(ECON.refill)}</button></div>
     <p class="shead">Paint drop packs <small>on sale in the App Store version</small></p>
     <div class="spacks">${packs}</div>
     <p class="searn">Earn drops free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level.</p>
@@ -352,6 +352,7 @@ function closeGuide() {
 }
 // All brushes back for coins, now.
 function refillNow() {
+  if (!S.econ.unlimited && S.econ.b < ECON.max && S.econ.coins < ECON.refill) { short(); return; }
   if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect', 'coin'); refillAlert(); if (shop) paintShop(); else render(); toast('Brushes refilled');
 }
 // The shop drawn again in place (after a refill), and the wallet chips under it with it.
@@ -372,7 +373,7 @@ function outHtml() {
     <p class="unlh">Out of brushes!</p>
     <div class="unlart sm"><div class="unlrays grey"></div><div class="outbr">${BROKEN_BIG}</div></div>
     <p class="outclk">All brushes restored in <b data-clock="full" data-hm>${clockHM(fullIn(E, now))}</b></p>
-    <button class="big pmgo next refill" data-act="refillnow"${can ? '' : ' disabled'}>Refill all · ${coins(ECON.refill)}</button>
+    <button class="big pmgo next refill" data-act="refillnow">Refill all · ${coins(ECON.refill)}</button>
     <p class="outhave">${can ? `You have ${coins(E.coins)}` : `You have ${coins(E.coins)} · need ${ECON.refill}`}</p>
     ${canNotify() && prefs.notif == null ? '<button class="big ink pingme" data-act="notifyask">Remind me</button>' : ''}
     <button class="unlnot" data-act="home">Home</button>
@@ -388,7 +389,7 @@ function buyHtml(x) {
     <div class="unlpic">${paintingSvg(cover, [], { cls: 'thumb', label: x.long })}</div>
     <p class="unlsay">${x.paintings.length} ${x.noun}s · ${x.who}</p>
     ${peekRow(x)}
-    <button class="big pmgo next" data-act="buyx"${can ? '' : ' disabled'}>Open · ${coins(ECON.exhibit)}</button>
+    <button class="big pmgo next" data-act="buyx">Open · ${coins(ECON.exhibit)}</button>
     <p class="outhave">${can ? `You have ${coins(S.econ.coins)}` : `You have ${coins(S.econ.coins)} · need ${ECON.exhibit}`}</p>
     <button class="unlnot" data-act="buyno">Not now</button>
   </div></div>`;
@@ -791,7 +792,16 @@ let ask = null;
 function pay(n) {
   if (!n) return true;
   if (spend(S.econ, n)) { haptic('good', 'coin'); return true; }
-  toast('Not enough paint drops'); openShop(); return false;
+  short(); return false;
+}
+// Anything priced in drops that the player can't afford is never greyed out: a tap opens the drop shop (Jared 2026-12-15).
+// The shop already open (its own Refill): its packs are pointed out instead.
+function short() {
+  haptic('miss'); toast('Not enough paint drops');
+  if (!shop) { openShop(); return; }
+  const el = app.querySelector('.unl.shop .spacks'); if (!el) return;
+  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ transform: 'none' }, { transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
 }
 function askHtml() {
   if (!ask) return '';
@@ -805,7 +815,7 @@ function askHtml() {
 }
 function confirmBuy(o) {
   if (!o.cost) { o.run(); return; }
-  if (S.econ.coins < o.cost) { haptic('miss'); toast('Not enough paint drops'); openShop(); return; }
+  if (S.econ.coins < o.cost) { short(); return; }
   ask = o; haptic('tap');
   const old = app.querySelector('.unl.ask'); if (old) old.remove();
   app.insertAdjacentHTML('beforeend', askHtml());
@@ -1718,7 +1728,7 @@ const ACT = {
   reset,
   // Brushes and coins: a full set for coins (the out card); an exhibit opened early for coins (the gallery's card).
   // The shop asks first; the out card's Refill all is one tap (Jared).
-  refill: () => confirmBuy({ title: 'Refill your brushes?', sub: `All ${ECON.max} back now.`, cost: ECON.refill, run: refillNow }),
+  refill: () => S.econ.coins < ECON.refill ? short() : confirmBuy({ title: 'Refill your brushes?', sub: `All ${ECON.max} back now.`, cost: ECON.refill, run: refillNow }),
   refillnow: () => refillNow(),
   shop: () => openShop(),
   settings: () => { haptic('tap'); if (S.screen !== 'settings') setFrom = S.screen; go('settings'); },
@@ -1740,7 +1750,7 @@ const ACT = {
   songpv: el => songPv(el.dataset.v),
   songbuy: el => songBuy(el.dataset.v),
   pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },
-  buyx: () => { const x = buyX && exhibitOf(buyX); if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
+  buyx: () => { const x = buyX && exhibitOf(buyX); if (x && !exhibitOpen(x, S.pt.done) && S.econ.coins < ECON.exhibit) { short(); return; } if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
   buyno: () => { buyX = null; haptic('tap'); render(); },
   copy: () => copyText(statsText()),
 };
