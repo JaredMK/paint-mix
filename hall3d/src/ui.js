@@ -32,8 +32,6 @@ const IC = {
   map: ['M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5l-6-2z', 'M9 4.5v13M15 6.5v13'],
   sndOn: ['M4 9.5v5h3.2l4.8 4v-13l-4.8 4H4z', 'M15.6 9.2a4 4 0 010 5.6M18.2 6.6a7.6 7.6 0 010 10.8'],
   sndOff: ['M4 9.5v5h3.2l4.8 4v-13l-4.8 4H4z', 'M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.8'],
-  stepBack: ['M12 5v14M6 13l6 6 6-6'],
-  turn: ['M7 19.5v-9a5 5 0 0110 0V17', 'M13.2 13.4L17 17.2l3.8-3.8'],
   arch: ['M6.5 20V11a5.5 5.5 0 0111 0v9'],
   zoom: ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L21 21M8 10.5h5M10.5 8v5']
 };
@@ -43,7 +41,6 @@ function icon(name, cls) {
   return s;
 }
 const roomLine = x => (x.first ? x.when : x.who || x.when) || '';
-const picLine = it => (it.d ? (it.p.by ? 'Inspired by ' + it.p.by : 'Painted by you') : 'Tap to pick a painting');
 const dateOf = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const coarse = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return true; } };
 
@@ -60,27 +57,23 @@ export class UI {
     const on = (b, f, quiet) => { b.addEventListener('click', e => { e.stopPropagation(); if (!quiet) tick(); f(e); }); return b; };
     this.veil = el('div', 'veil');
 
-    // the top: the way back and where you are (the game's own chip sits at the right)
+    // the top: the way back (the game's own chip sits at the right)
     this.backBtn = on(button('ib', 'Back', icon('back')), () => this.goBack());
-    this.placeDot = el('i', 'dot'); this.placeName = el('b', '', 'Your hall');
-    this.place = on(button('place', 'Rooms', this.placeDot, this.placeName), () => this.show('rooms'));
-    this.top = el('div', 'top', this.backBtn, el('span', 'grow'), this.place);   // the way out on the top bar; the rooms chip on the row under it, with the game's Decorate
+    this.top = el('div', 'top', this.backBtn);
 
     this.toastEl = el('div', 'toast'); this.toastEl.setAttribute('role', 'status');
     this.hint = el('div', 'hint', 'Drag to look around. ' + (coarse() ? 'Tap' : 'Click') + ' where you want to go.');
 
-    // the foot: what is in front of you, and the three ways to move without pointing
-    this.capTitle = el('b'); this.capSub = el('small');
+    // the foot: what is in front of you, and under it the gold row (Exhibits here, the game's Decorate at its right)
+    this.capTitle = el('b');
     this.capMore = icon('more', 'more');
-    this.capMid = on(button('mid', '', el('span', 'txt', this.capTitle, this.capSub), this.capMore), () => this.capTap());
+    this.capMid = on(button('mid', '', el('span', 'txt', this.capTitle), this.capMore), () => this.capTap());
     this.capGo = on(button('go', '', 'Go in'), () => { const b = this.ctx && this.ctx.bay; if (b && b.wing) nav.toRoom(b.wing.id); });
     this.capPrev = on(button('arrow', 'Previous', icon('back')), () => this.capStep(-1));
     this.capNext = on(button('arrow', 'Next', icon('next')), () => this.capStep(1));
     this.cap = el('div', 'cap', this.capPrev, this.capMid, this.capGo, this.capNext);
-    this.padBack = on(button('pad', '', icon('stepBack'), el('span', '', 'Step back')), () => nav.stepBack(), true);
-    this.padMap = on(button('pad', '', icon('map'), el('span', '', 'Rooms')), () => this.show('rooms'));
-    this.padTurn = on(button('pad', '', icon('turn'), el('span', '', 'Turn around')), () => nav.turn(Math.PI), true);
-    this.foot = el('div', 'foot', this.cap, el('div', 'pads', this.padBack, this.padMap, this.padTurn));
+    this.place = on(button('place', 'Exhibits', icon('map'), el('b', '', 'Exhibits')), () => this.show('rooms'));
+    this.foot = el('div', 'foot', this.cap, el('div', 'low', this.place));
 
     // a picture's card
     this.qBody = el('div', 'qbody');
@@ -95,7 +88,7 @@ export class UI {
       s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', title);
       return { s, body, x };
     };
-    this.rooms = sheet('rooms', 'Rooms');
+    this.rooms = sheet('rooms', 'Exhibits');
 
     // what a visitor says when tapped: a bubble over their head
     this.bubName = el('b'); this.bubText = el('span');
@@ -147,6 +140,10 @@ export class UI {
     b.style.setProperty('--tail', (q.x - x) + 'px');
   }
   fade(on) { this.veil.classList.toggle(C('on'), !!on); }
+  // out through the doors: the daylight takes the screen
+  day(on) { this.veil.classList.toggle(C('day'), !!on); this.veil.classList.toggle(C('on'), !!on); this.busy(); }
+  // the game's Decorate sits over the hall's own controls: it steps aside while a card, a sheet or the way out has the screen
+  busy() { document.body.classList.toggle('h3card', !!(this.quick || this.open || this.veil.classList.contains(C('day')))); }
   used(what) { if (what === 'walk' && this.hintOn) this.hintStop(); }
   hintStart() {
     this.hintOn = true; this.hint.classList.add(C('on'));
@@ -157,7 +154,7 @@ export class UI {
   reset() {
     if (this.quick) this.closeQuick(false);
     if (this.open) { this[this.open].s.classList.remove(C('on')); this.scrim.classList.remove(C('on')); this.top.inert = this.foot.inert = false; this.open = ''; }
-    this.hintStop(); this.fade(false); this.hush();
+    this.hintStop(); this.day(false); this.hush();
     this.toastEl.classList.remove(C('on'));
     this.app.nav.locked = false;
   }
@@ -177,30 +174,24 @@ export class UI {
   // ---- where the visitor is ----
   setCtx(c) {
     this.ctx = c;
-    const w = c.wing;
-    this.placeName.textContent = w ? w.x.name : 'Your hall';
-    this.placeDot.style.background = w ? w.color : STONE;
-    this.backBtn.setAttribute('aria-label', w ? 'Back to the hall' : 'Back to the Gallery');
-    this.padBack.classList.toggle(C('off'), !c.canBack);
-    this.padBack.setAttribute('aria-disabled', c.canBack ? 'false' : 'true');
+    this.backBtn.setAttribute('aria-label', 'Back to the Gallery');
     this.caption(c);
     if (this.quick && !c.walking && c.item !== this.quick) this.closeQuick(false);
   }
   caption(c) {
-    let mode = 'hall', title = 'Your hall', sub = '';
-    if (c.item) { mode = 'pic'; title = c.item.d ? c.item.p.name : 'Empty frame'; sub = picLine(c.item); }
-    else if (c.wing) { mode = 'room'; title = c.wing.x.name; sub = roomLine(c.wing.x); }
+    let mode = 'hall', title = 'Your hall';
+    if (c.item) { mode = 'pic'; title = c.item.d ? c.item.p.name : 'Empty frame'; }
+    else if (c.wing) { mode = 'room'; title = c.wing.x.name; }
     else if (c.walking) { this.cap.classList.add(C('moving')); return; }
-    else if (c.bay && c.bay.kind === 'wing') { mode = 'arch'; title = c.bay.wing.x.name; sub = roomLine(c.bay.wing.x); }
+    else if (c.bay && c.bay.kind === 'wing') { mode = 'arch'; title = c.bay.wing.x.name; }
     else if (c.bay && c.bay.kind === 'rope') { mode = 'note'; title = 'Coming soon'; }
-    else if (c.bay && c.bay.kind === 'entry') { mode = 'note'; title = 'Way out'; sub = 'Back to the Gallery'; }
+    else if (c.bay && c.bay.kind === 'entry') { mode = 'note'; title = 'Way out'; }
     this.cap.classList.remove(C('moving'));
-    const key = mode + '|' + title + '|' + sub;
+    const key = mode + '|' + title;
     if (key === this.capKey) return;
     this.capKey = key;
     this.cap.dataset.mode = mode;
-    this.capTitle.textContent = title; this.capSub.textContent = sub;
-    this.capSub.hidden = !sub;
+    this.capTitle.textContent = title;
     const pics = mode === 'pic' || mode === 'room';
     this.capPrev.setAttribute('aria-label', pics ? 'The picture before' : 'Turn to the arch on the left');
     this.capNext.setAttribute('aria-label', pics ? 'The next picture' : 'Turn to the arch on the right');
@@ -210,7 +201,10 @@ export class UI {
     const c = this.ctx;
     if (!c) return;
     if (c.item) this.openQuick(c.item);
-    else if (!c.wing && c.bay && c.bay.wing) this.app.nav.toRoom(c.bay.wing.id);
+    else if (c.wing || !c.bay) return;
+    else if (c.bay.wing) this.app.nav.toRoom(c.bay.wing.id);
+    else if (c.bay.kind === 'rope') this.app.soon();
+    else if (c.bay.kind === 'entry') this.app.nav.toDoor();
   }
   capStep(dir) {
     const c = this.ctx, nav = this.app.nav;
@@ -245,6 +239,7 @@ export class UI {
     this.quick = it;
     this.app.quick(it.src);
     this.qv.classList.add(C('on')); this.foot.classList.add(C('away'));
+    this.busy();
     this.hintStop();
     this.layout();
     this.app.nav.toItem(it);
@@ -255,6 +250,7 @@ export class UI {
     this.quick = null;
     this.app.quick(null);
     this.qv.classList.remove(C('on')); this.foot.classList.remove(C('away'));
+    this.busy();
     this.layout();
     const nav = this.app.nav;
     if (aim && !nav.walk && nav.ctx.item === it) nav.toItem(it);
@@ -275,6 +271,7 @@ export class UI {
     this.scrim.classList.add(C('on')); this[name].s.classList.add(C('on'));
     this[name].body.scrollTop = 0;
     this.top.inert = this.foot.inert = true;
+    this.busy();
     this.app.nav.locked = true;
     this.hintStop();
     try { this[name].x.focus({ preventScroll: true }); } catch (e) { /* no matter */ }
@@ -285,6 +282,7 @@ export class UI {
     was.s.classList.remove(C('on')); this.scrim.classList.remove(C('on'));
     this.top.inert = this.foot.inert = false;
     this.open = '';
+    this.busy();
     this.app.nav.locked = false;
   }
   key(e) {
@@ -313,7 +311,7 @@ export class UI {
       return g;
     };
     const stub = deep => [[-AH, p.R - 0.3], [-AH, deep], [AH, deep], [AH, p.R - 0.3]];
-    add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', () => this.toast('Coming soon'), 'Coming soon');
+    add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', go(() => this.app.soon()), 'Coming soon');
     add(pts(p.entry.psi, stub(p.R + K.vest)), 'stone', STONE);
     for (const w of p.wings) {
       const shape = [[-AH, p.R - 0.3], [-AH, w.r0], [-w.hw, w.r0], [-w.hw, w.r1], [w.hw, w.r1], [w.hw, w.r0], [AH, w.r0], [AH, p.R - 0.3]];
@@ -346,7 +344,7 @@ export class UI {
       else tile.append(el('i', 'cover'));
       list.append(row(here === w.id ? 'here' : '', tile, w.x.name, roomLine(w.x), go(() => nav.toRoom(w.id)), here === w.id));
     }
-    list.append(row('soon', el('span', 'tile blank'), 'Coming soon', '', null, false));
+    list.append(row('soon', el('span', 'tile blank'), 'Coming soon', '', go(() => this.app.soon()), false));
     this.rooms.body.replaceChildren(map, list);
   }
 }

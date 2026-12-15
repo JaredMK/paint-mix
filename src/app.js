@@ -234,7 +234,8 @@ function session() {
 }
 function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
-function go(screen) { if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
+let fromHall = '';   // left the hall for the list of exhibits ('gallery') or a room's paintings ('exhibit'): Back there returns to the hall
+function go(screen) { if (screen === 'hall' || screen === 'home') fromHall = ''; if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
@@ -766,7 +767,7 @@ function galleryHtml() {
   const head = t => `<h3 class="galh">${t}</h3>`;
   const body = (freeDue() && freeLater ? freeBanner() : '') + (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
-  return `<div class="scr gal">${topBar({ back: backBtn('home'), title: 'Gallery', sub: done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit' })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
+  return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: done ? `${done} of ${ALL_PAINTINGS.length} painted` : 'Pick an exhibit' })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
 }
 
 // The hall: a wing for each open exhibit (chips under the room), or one painting up close (hallPick).
@@ -1042,8 +1043,9 @@ function h3Opts() {
       const a = pieceAt(S.hall, cur.x.id, from), b = pieceAt(S.hall, cur.x.id, to); if (!a) return;
       setSlot(cur.x.id, to, a.id); setSlot(cur.x.id, from, b ? b.id : ''); cur.try = null; cur.slot = to; placed(to);
     },
-    pick: id => { if (cur || !EXHIBITS.some(e => e.id === id)) return; haptic('tap'); S.pt.room = id; go('exhibit'); }, room: id => { curRoom = id; musicTune(); },
+    pick: id => { if (cur || !EXHIBITS.some(e => e.id === id)) return; haptic('tap'); S.pt.room = id; fromHall = 'exhibit'; go('exhibit'); }, room: id => { curRoom = id; musicTune(); },
     leave: () => { haptic('tap'); go('gallery'); },
+    soon: () => { if (cur) return; haptic('tap'); fromHall = 'gallery'; go('gallery'); },
     paint: id => { haptic('tap'); ptOpen(id); },
     repaint: id => { haptic('tap'); ptOpen(id, true); },
     view: id => { const p = paintingOf(id), d = p && S.pt.done[id]; if (!d || S.screen !== 'hall') return; haptic('tap'); viewPainting(p, d.cols); },
@@ -1059,7 +1061,7 @@ function h3Opts() {
 function hallFocus(id) { const p = paintingOf(id); if (!p || !S.pt.done[id]) return; h3Focus = id; if (p.ex) S.hall.wing = p.ex; }
 function h3Sync() {
   const want = S.screen === 'hall' && h3On();
-  if (!want) { if (h3 && h3Shown) { decoSync(); h3.closeHall(); h3Shown = false; } document.body.classList.remove('h3on', 'h3deco', 'cutall'); return; }
+  if (!want) { if (h3 && h3Shown) { decoSync(); h3.closeHall(); h3Shown = false; } document.body.classList.remove('h3on', 'h3deco', 'cutall', 'h3card'); return; }
   document.body.classList.add('h3on');
   if (!h3) {
     if (!h3Load) h3Load = import('./hall3d.js').then(m => { h3 = m; }, () => { h3Gl = false; }).then(() => { h3Load = null; if (S.screen === 'hall') render(); });
@@ -1117,7 +1119,7 @@ function cardBtns(x) {
 function exhibitHtml() {
   const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
   const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
-  return `<div class="scr gal room">${topBar({ back: backBtn('gallery'), title: x.name, sub: done ? `${done} of ${n} painted` : x.when, extra: info })}
+  return `<div class="scr gal room">${topBar({ back: backBtn(fromHall === 'exhibit' ? 'tohall' : 'gallery'), title: x.name, sub: done ? `${done} of ${n} painted` : x.when, extra: info })}
     <div class="galgrid scroll">${x.paintings.map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
 }
 
@@ -1578,7 +1580,8 @@ const ACT = {
   // the dock's chips: a kind of spot (again: the next spot of that kind), a row of the Style tab
   curfk: el => { if (!cur || cur.fk === el.dataset.v) return; cur.fk = el.dataset.v; cur.try = null; cur.slot = tabSlot(); haptic('tap'); paintCur(); },
   cursk: el => { if (!cur || cur.sk === el.dataset.v) return; cur.sk = el.dataset.v; cur.try = null; haptic('tap'); paintCur(); },
-  hallroom: el => { if (!EXHIBITS.some(e => e.id === el.dataset.v)) return; haptic('tap'); S.pt.room = el.dataset.v; go('exhibit'); },
+  hallroom: el => { if (!EXHIBITS.some(e => e.id === el.dataset.v)) return; haptic('tap'); S.pt.room = el.dataset.v; fromHall = 'exhibit'; go('exhibit'); },
+  tohall: () => { haptic('tap'); go('hall'); },   // back to the hall from where it sent you: where you stood, not in at the door
   curtake: () => { if (!cur || !cur.slot || !pieceAt(S.hall, cur.x.id, cur.slot)) return; cur.try = null; setSlot(cur.x.id, cur.slot, ''); haptic('tap'); touch(); paintCur(); },
   // a piece into the slot picked: one of the player's own is free; one in another room moves here; one of the shop's is
   // tried in the room first, and the buy bar buys it

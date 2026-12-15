@@ -8,7 +8,7 @@
 // o: { exhibits, open: [exhibit ids, in the order opened], done: { id: { cols, avg, at } }, draw(p, d, px) -> canvas
 //      (or a promise of one), sound: bool, hint: bool, leave(), paint(id), repaint(id), share(id), quick(id or null) }
 import * as THREE from 'three';
-import { makePlan, at, into } from './plan.js';
+import { makePlan, at, into, K } from './plan.js';
 import { SLOT_NAME, slotKind } from '../../src/decor.js';
 import { World } from './build.js';
 import { Nav } from './nav.js';
@@ -100,6 +100,7 @@ function thumb(it) {
 const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '') + '#' + (o.decoRoom || '');
 
 function build(o) {
+  if (H.door) doorShut();
   // built again while it is on show (the player moved something): stay in the same place in the same room
   const walking = !!(H.shown && H.deco && H.dv && (H.nav.walk || H.nav.tele));      // on the way to a spot: carry on to it after
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
@@ -166,6 +167,33 @@ function landStep(now) {
   for (const m of f.list) { if (m.userData.bucket === 'shade') continue; m.matrix.copy(M1); m.updateMatrixWorld(true); }
   H.world.dirty = true;
   if (k >= 1) { for (const m of f.list) { m.matrix.identity(); m.updateMatrixWorld(true); } H.fx = null; }
+}
+
+// ---- the way out: the two doors swing in, the daylight takes the screen, and the game is told to leave ----
+function doorOut() {
+  if (!H || H.door || H.deco) return;
+  H.nav.locked = true;
+  if (calm()) { H.o.leave(); return; }
+  const p = H.plan, de = p.R + K.vest - 0.035, hx = K.archW / 2 - 0.1;
+  H.door = { t0: 0, gone: false, leaves: [['door:L', at(p.entry.psi, -hx, 0, de), -1], ['door:R', at(p.entry.psi, hx, 0, de), 1]] };
+  H.sound.tick();
+}
+function doorStep(now) {
+  const f = H.door; if (!f) return;
+  if (!f.t0) f.t0 = now;
+  const t = now - f.t0, k = Math.min(1, t / 760), e = k * k * (3 - 2 * k);
+  for (const [zone, q, s] of f.leaves) {
+    M1.makeTranslation(q[0], 0, q[2]).multiply(M2.makeRotationY(s * e * 1.36)).multiply(M2.makeTranslation(-q[0], 0, -q[2]));
+    for (const m of H.world.byZone.get(zone) || []) { m.matrix.copy(M1); m.updateMatrixWorld(true); }
+  }
+  H.world.dirty = true;
+  if (t > 520) H.ui.day(true);
+  if (t > 980 && !f.gone) { f.gone = true; H.o.leave(); }
+}
+function doorShut() {
+  if (!H || !H.door) return;
+  for (const [zone] of H.door.leaves) for (const m of H.world.byZone.get(zone) || []) { m.matrix.identity(); m.updateMatrixWorld(true); }
+  H.door = null; H.world.dirty = true;
 }
 
 // ---- decorating: the game's dock takes the foot of the screen and the hall shows the room being done up ----
@@ -354,7 +382,8 @@ function make(o) {
     enter: (where, wing, was) => { sound.setSpace(wing ? 'room' : 'hall'); if (wing && was !== '' && !quiet) sound.chime(); if (H.o.room) H.o.room(wing ? wing.id : null); },
     used: what => H.ui && H.ui.used(what),
     tap: () => !!H.deco || (!!H.ui && H.ui.tapped()),
-    leave: () => H.o.leave()
+    soon: () => { if (H.o.soon) H.o.soon(); else if (H.ui) H.ui.toast('Coming soon'); },
+    door: () => doorOut()
   });
   H.ui = new UI(ui, {
     nav, sound,
@@ -367,6 +396,7 @@ function make(o) {
     share: id => H.o.share(id),
     view: id => H.o.view && H.o.view(id),
     pick: id => H.o.pick && H.o.pick(id),
+    soon: () => { if (H.o.soon) H.o.soon(); else H.ui.toast('Coming soon'); },
     quick: id => H.o.quick && H.o.quick(id)
   });
   nav.attach(canvas);
@@ -419,6 +449,7 @@ function make(o) {
     H.lastT = t;
     const live = nav.update(Math.min(real, 0.1));
     if (H.fx) landStep(t);
+    if (H.door) doorStep(t);
     if (world.dirty) world.render();
     if (H.deco) spotsPlace();
     if (H.ui.talker) H.ui.placeBub();
@@ -479,6 +510,7 @@ export function closeHall() {
   if (!H || !H.shown) return;
   try { H.mark = { b: H.nav.bookmark(), at: Date.now() }; } catch (e) { H.mark = null; }
   H.shown = false;
+  doorShut();
   H.ui.reset();
   H.root.hidden = true;
   document.body.classList.remove('h3on');

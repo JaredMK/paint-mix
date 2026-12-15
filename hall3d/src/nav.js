@@ -226,13 +226,13 @@ export class Nav {
       if (hit.roof || hit.y > p.H + 0.1) return null;
       if (b.kind === 'wing') return { kind: 'room', wing: w };
       if (b.kind === 'rope') return { kind: 'soon' };
-      if (b.kind === 'entry') { const q = at(b.psi, 0, 0, p.R - 1.6); return { kind: 'spot', x: q[0], z: q[2], yaw: b.psi }; }
+      if (b.kind === 'entry') return { kind: 'door' };
       return this.towards(hit, d);
     }
     if (hit.from === 'tunnel') {
       if (b.kind === 'wing') return here === w.id && this.deepIn(w) ? { kind: 'out', wing: w } : { kind: 'room', wing: w };
       if (b.kind === 'rope') return { kind: 'soon' };
-      if (b.kind === 'entry' && into(b.psi, hit.x, hit.z)[1] > p.R + K.vest - 0.3) return { kind: 'door' };
+      if (b.kind === 'entry') return { kind: 'door' };
       return this.towards(hit, d);
     }
     if (here !== w.id || !this.deepIn(w)) return { kind: 'room', wing: w };
@@ -272,8 +272,8 @@ export class Nav {
       case 'out': this.toHall(pk.wing); break;
       case 'spot': this.goTo(pk.x, pk.z, { yaw: pk.yaw }); break;
       case 'person': this.say('chat', pk.who); break;
-      case 'soon': this.say('toast', 'Coming soon'); break;
-      case 'door': this.say('leave'); break;
+      case 'soon': this.say('soon'); break;
+      case 'door': this.toDoor(); break;
     }
   }
 
@@ -297,6 +297,8 @@ export class Nav {
   viewSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, p.R * 0.6); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
   // the middle of the hall, a step this side of anything standing there: where you walk to on the way in
   midSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, Math.max(p.R * 0.22, (p.block || 0) + 1.1)); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
+  // the way out: up to the doors, which then open (the hall's own doing)
+  toDoor() { const p = this.plan, q = at(p.entry.psi, 0, 0, p.R + K.vest - 3.5); this.goTo(q[0], q[2], { yaw: p.entry.psi, done: () => this.say('door') }); }
   toView() { const v = this.viewSpot(); this.goTo(v.x, v.z, { yaw: v.yaw }); }
   // to the picture before or after this one, on the round of the whole hall
   tourStep(dir) {
