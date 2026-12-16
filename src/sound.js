@@ -179,11 +179,12 @@ export function mixSound(seq, T, swirlMs, drop) {
 }
 
 // ── Music ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Outside the hall the calm tracks in a shuffled order (music.file null); in the hall the place's song on repeat. Each is
+// Outside the hall the calm tracks in a shuffled order (music.file null); in the hall the place's song on repeat, joined
+// where it is now on the wall clock (see next()). Each is
 // faded in and out with a short rest between. Only the track playing is held in memory. A change fades the old one out.
 const music = { on: false, src: null, gain: null, timer: null, gen: 0, file: null, order: [], i: 0 };
 function shuffle(n) { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const FADE = 2.5, REST = 2500;
+const FADE = 2.5, REST = 2500, JOIN_FADE = 1.2, JOIN_TAIL = 4;   // joining a song part way: a quicker fade in; not in its last 4 s
 export function musicStart() {
   if (!build()) return;
   music.on = true; const gen = ++music.gen;
@@ -230,11 +231,22 @@ async function next(gen) {
   if (gen !== music.gen) return;
   if (!buf) { music.timer = setTimeout(() => next(gen), REST); return; }
   held = { file, buf };
-  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + 0.05, d = buf.duration;
+  const d = buf.duration;
+  // A hall song is always playing in its room: it runs on the wall clock (the song, then the rest, over and over from a
+  // fixed moment), so walking in joins it where it is now, never from the start. In the rest or its last seconds, it waits
+  // for the next time round. The calm shuffle starts each track at its beginning.
+  let off = 0;
+  if (music.file) {
+    const cycle = d + REST / 1000; off = (Date.now() / 1000) % cycle;
+    if (off > d - JOIN_TAIL) { music.timer = setTimeout(() => next(gen), Math.max(50, (cycle - off) * 1000)); return; }
+    if (off < 0.5) off = 0;
+  }
+  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + 0.05, left = d - off;
+  const fin = off ? JOIN_FADE : FADE;
   s.buffer = buf;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + FADE);
-  g.gain.setValueAtTime(1, t + Math.max(FADE, d - FADE)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  s.connect(g); g.connect(musBus); s.start(t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + fin);
+  g.gain.setValueAtTime(1, t + Math.max(fin, left - FADE)); g.gain.exponentialRampToValueAtTime(0.0001, t + left);
+  s.connect(g); g.connect(musBus); s.start(t, off);
   music.src = s; music.gain = g;
   s.onended = () => { if (music.src === s) { music.src = null; music.gain = null; } if (gen === music.gen) music.timer = setTimeout(() => next(gen), REST); };
 }
