@@ -3,13 +3,13 @@
 // spectral.js (src/spectral.js, MIT) since December 2026: see paintMix below.
 import { Color, mix as spMix } from './spectral.js';
 export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
-// The paints Endless mode unlocks on top of those five (src/endless.js): they mix by the same sum. PM_ALL is every paint
-// the mixer knows; a recipe may hold any of them.
+// Magenta and cyan were Endless's own paints until December 2026 (Jared, 2026-12-16: Endless is the five now). They stay
+// in the mixer so an old save's recipes still mix; no pot offers them. PM_ALL is every paint the mixer knows.
 export const PM_EXTRA = ['m', 'c'];
-export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
+export const PM_ENDLESS = PM_KEYS.slice();
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
 export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'C', 'R', 'H', 'M', 'Z', 'O', 'J', 'T', 'F', 'B', 'N', 'I'];
-export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
+export const PM_ALL = PM_KEYS.concat(PM_EXTRA, PM_EXHIBIT);
 // Each paint's own colour. Its strength in a mix is in SPEC, below.
 export const PM_PAINT = {
   r: { name: 'Red', c: [226, 40, 70] },
