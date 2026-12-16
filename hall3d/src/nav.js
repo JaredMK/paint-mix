@@ -343,6 +343,12 @@ export class Nav {
     const q = at(p.entry.psi, 0, 0, p.R * 0.45);
     this.goTo(q[0], q[2], { yaw: wrap(p.entry.psi + Math.PI) });
   }
+  // up to the rope of the "coming soon" bay (the main hall's), facing it
+  toRope() {
+    if (this.plan.sub) { this.cross(this.root, () => this.toRope()); return; }
+    const p = this.plan; if (!p.rope) return;
+    const q = at(p.rope.psi, 0, 0, p.R - 3); this.goTo(q[0], q[2], { yaw: p.rope.psi });
+  }
   // the place the hall is best seen from: a little way in from the door, looking across at the arches
   viewSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, p.R * 0.6); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
   // the middle of the hall, a step this side of anything standing there: where you walk to on the way in

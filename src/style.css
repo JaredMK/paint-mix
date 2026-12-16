@@ -235,6 +235,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .xcard.locked { background: var(--panel); border-style: dashed; box-shadow: none; }
 .xcard.locked:active { translate: none; }
 .xcard.locked .ptsvg { opacity: .55; }
+.xcard.locked.free { border-style: solid; }
+.xcard.locked.free .ptsvg { opacity: .8; }
+.xcard .pmnew.xfree { background: var(--green); color: var(--panel); }
 .xlock { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; padding: 7px; border: 0; border-radius: 50%; background: var(--panel); stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; fill: var(--ink); }
 .xcard.fresh { animation: giftpulse 1.2s ease-in-out infinite; }
 .xcard .pmnew { left: -4px; top: -8px; height: 22px; font-size: 13px; line-height: 13px; }

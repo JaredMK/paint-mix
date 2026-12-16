@@ -259,12 +259,24 @@ function wingAt(id) {
   for (const a of [p].concat(p.areas || [])) { const w = a.wings && a.wings.find(q => q.id === id); if (w) return { w, a }; }
   return null;
 }
+// o.guide 'soon': the roped-off "coming soon" bay of the main hall, where the free pick is made
+function ropeAt() {
+  const p = H.nav && H.nav.plan; if (!p || !p.rope || p.sub) return null;
+  const q = at(p.rope.psi, 0, 0, p.R + 0.9); return { x: q[0], z: q[2] };
+}
+function guideTarget() {
+  const id = H.o && H.o.guide; if (!id || H.deco) return null;
+  if (id === 'soon') { const e = ropeAt(); return e ? { e, name: 'the empty room', rope: true } : null; }
+  if (H.here === id) return null;
+  const m = wingAt(id); if (!m || m.a !== H.nav.plan) return null;
+  return { e: m.w.enter, name: (m.w.x && m.w.x.name) || 'the room' };
+}
 function guidePlace() {
   const g = H.guideEl; if (!g) return;
-  const id = H.o && H.o.guide, m = id && !H.deco && H.here !== id ? wingAt(id) : null;
-  if (!m || m.a !== H.nav.plan) { if (!g.hidden) { g.hidden = true; g.dataset.key = ''; } return; }
+  const m = guideTarget();
+  if (!m) { if (!g.hidden) { g.hidden = true; g.dataset.key = ''; } return; }
   g.hidden = false;
-  const e = m.w.enter, s = seen(e.x, 1.7, e.z), w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight;
+  const e = m.e, s = seen(e.x, 1.7, e.z), w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight;
   let key;
   if (s.off || s.x < 30 || s.x > w - 30 || s.y < 120 || s.y > h - 60) { const side = s.off ? s.off : s.x < w / 2 ? -1 : 1; key = `edge ${side < 0 ? 'l' : 'r'}|translate(${side < 0 ? 34 : w - 34}px,${Math.round(h * 0.46)}px)`; }
   else key = `on|translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) scale(${Math.max(0.7, Math.min(1.2, 5 / s.dist)).toFixed(3)})`;
@@ -272,7 +284,7 @@ function guidePlace() {
   g.dataset.key = key;
   const [cls, t] = key.split('|');
   g.className = 'h3guide ' + cls; g.style.transform = t;
-  g.setAttribute('aria-label', 'Walk to ' + ((m.w.x && m.w.x.name) || 'the room'));
+  g.setAttribute('aria-label', 'Walk to ' + m.name);
 }
 function spotsMake() {
   const box = H.spotBox, v = H.dv, p = H.plan, here = H.nav.plan;
@@ -434,7 +446,11 @@ function make(o) {
     get canView() { return !!H.o.view; }
   });
   nav.attach(canvas);
-  guideEl.addEventListener('click', () => { const id = H.o && H.o.guide; if (id && wingAt(id)) nav.toRoom(id); });
+  guideEl.addEventListener('click', () => {
+    const id = H.o && H.o.guide; if (!id) return;
+    if (id === 'soon') { const e = ropeAt(); if (!e) return; if (Math.hypot(nav.x - e.x, nav.z - e.z) < 4.6) { if (H.o.soon) H.o.soon(); } else nav.toRope(); return; }
+    if (wingAt(id)) nav.toRoom(id);
+  });
   // decorating: a finger on a spot's ring, or on what stands there, picks it (a drag carries the piece off)
   root.addEventListener('pointerdown', e => {
     if (!H.deco || H.grab || !H.spots.length || (e.pointerType === 'mouse' && e.button !== 0)) return;
