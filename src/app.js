@@ -1391,7 +1391,7 @@ function doneHtml(anim) {
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}${must ? ' must' : ''}">${topBar({ back: must ? '<span class="back nob"></span>' : backBtn('room'), title: p.name, sub: note, below: true, extra: must ? '' : SHARE_BTN })}
     <div class="dpair"><figure class="frame ${FRAMES[st]} zoomable" data-act="view" data-v="yours" role="button" aria-label="See yours full screen">${yours}${ZBADGE}<figcaption>Yours</figcaption></figure><figure class="frame plain zoomable" data-act="view" data-v="orig" role="button" aria-label="See the original full screen">${orig}${ZBADGE}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
-    ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id ? hangSheet(p) : !must && S.hallGift && museumOn() && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
+    ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id && !hang.three ? hangSheet(p) : !must && S.hallGift && museumOn() && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
 }
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
@@ -1871,7 +1871,7 @@ const ACT = {
   },
   // hanging a painting just finished: free, as often as wanted
   hang: () => { const p = paintingOf(S.pt.open); if (S.screen !== 'done' || !p || !S.pt.done[p.id] || !exhibitOf(p.ex)) return; hang = { id: p.id }; haptic('tap'); render(); },
-  hangclose: () => { if (!hang) return; hang = null; haptic('tap'); render(); },
+  hangclose: () => { if (!hang || hang.three) return; hang = null; haptic('tap'); render(); },
   hangpic: el => {
     const p = hang && paintingOf(hang.id), x = p && exhibitOf(p.ex); if (!x || el.dataset.v === p.id) return;
     if (hang.three && S.pt.done[el.dataset.v] && PAINTINGS.some(q => q.id === el.dataset.v)) { hang.id = el.dataset.v; haptic('tap'); paintCur(); return; }   // pick which of the three to move: drawn again in place

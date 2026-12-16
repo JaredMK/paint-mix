@@ -57,6 +57,27 @@ try {
   await page.screenshot({ path: out + `1-gallery-two-${W}.png` });
   await page.close();
 
+  // 1b. the third starter just finished (its done screen): one hang sheet, no X, and a drag moves the painting on show
+  page = await browser.newPage({ viewport: { width: W, height: H } });
+  await setup(page, 3, { tour: 'hang' });
+  await page.evaluate(async () => { const { EXHIBITS } = await import('/src/exhibits.js'); const s = JSON.parse(localStorage.getItem('paintmix.v1'));
+    s.screen = 'done'; s.pt.open = EXHIBITS.find(x => x.first).paintings[2].id; localStorage.setItem('paintmix.v1', JSON.stringify(s)); });
+  await page.reload(); await page.waitForSelector('[data-act="hang3"]'); await page.waitForTimeout(1800);
+  await page.click('[data-act="hang3"]'); await page.waitForSelector('.unl.cu.hang.three'); await page.waitForTimeout(500);
+  check(await page.$$eval('.unl.cu', e => e.length) === 1 && !(await page.$('.unl.cu.hang .shopx')), 'from the finished painting: one hang sheet, no X');
+  {
+    const from = await page.$('.unl.cu.hang .cucell:not(.wait)'), to = await page.$('.unl.cu.hang .cucell.wait'), id = await from.evaluate(e => e.dataset.v), at = await to.evaluate(e => e.dataset.v);
+    const a = await from.boundingBox(), b = await to.boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(a.x + a.width / 2 + (b.x + b.width / 2 - a.x - a.width / 2) * i / 8, a.y + a.height / 2 + (b.y + b.height / 2 - a.y - a.height / 2) * i / 8);
+    await page.mouse.up(); await page.waitForTimeout(400);
+    const now = await page.$eval('.unl.cu.hang', (e, id) => { const c = e.querySelector(`.cucell[data-v="${id}"]`), r = c.getBoundingClientRect(); return [r.x, r.y]; }, id);
+    check(Math.hypot(now[0] - b.x, now[1] - b.y) < 4 && !!(await page.$(`.unl.cu.hang .cucell.wait[data-v="${at}"]`)), 'a dragged painting stays where it is dropped, on screen');
+    await page.mouse.click(5, 5); await page.waitForTimeout(300);
+    check(!!(await page.$('.unl.cu.hang.three')), 'a tap outside does not close it');
+  }
+  await page.close();
+
   // 2. a save from before (three done, no tour) skips it all
   page = await browser.newPage({ viewport: { width: W, height: H } });
   await setup(page, 3);
@@ -106,6 +127,7 @@ try {
   await page.screenshot({ path: out + `5-seen-${W}.png` });
   await page.waitForFunction(() => /Pick your next exhibit/.test((document.querySelector('.tourb') || {}).textContent || ''), null, { timeout: 12000 });
   check((await save(page)).pt.tour === 'soon', 'a few seconds on: "Pick your next exhibit", walk to the empty room');
+  check(await page.evaluate(async () => { document.body.classList.add('h3card'); await new Promise(r => setTimeout(r, 300)); const v = getComputedStyle(document.querySelector('.tourb')).visibility; document.body.classList.remove('h3card'); await new Promise(r => setTimeout(r, 50)); return v === 'hidden' && getComputedStyle(document.querySelector('.tourb')).visibility === 'visible'; }), 'a painting card open: the bubble steps aside, and comes back after');
   await page.waitForSelector('.h3guide:not([hidden])', { timeout: 10000 });
   await page.screenshot({ path: out + `5b-soon-${W}.png` });
   await page.click('.h3guide');

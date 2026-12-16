@@ -291,3 +291,4 @@ body.h3deco .h3chip .decobtn { display: none; }
 .tourb .big { margin-top: 12px; width: 100%; }
 @keyframes tourin { from { opacity: 0; translate: -50% 18px; } }
 .scr.hall:not(.h3) .tourb { position: absolute; }
+body.h3card .tourb { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s, visibility 0s .15s; }
