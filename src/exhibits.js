@@ -67,3 +67,28 @@ export const exhibitEarnedOld = (x, done) => neededFor(x).every(p => done[p.id])
 export const exhibitOpen = x => !!x.first;
 // The exhibits that finishing a room opens (room: an exhibit's id).
 export const opensAfter = room => EXHIBITS.filter(x => !x.first && x.after === (room || FIRST_ID));
+
+// Difficulty (Jared, 2026-12-16): every painting and room is Apprentice, Artisan or Master (score under 60, under 70, 70 and up), worked out from its
+// recipes; the gallery lists rooms and paintings easiest first. Rooms still open in any order: this is display only, the
+// data order (hall layouts, wall colours, saves by id) is left alone.
+// A colour's mix: distinct paints (1 to 5+) count two thirds, squirts (1 to 8) one third. A painting: two thirds its
+// colours' average mix, one third its length (3 colours 0, 80 colours 100, on a log scale). A room: its paintings' average.
+// The cut-offs give 50 / 61 / 73 of the 184 paintings and 4 / 13 / 5 of the 22 rooms (2026-12-16).
+export const LEVEL_CUT = [60, 70];
+export const LEVELS = ['Apprentice', 'Artisan', 'Master'];
+const colourMix = c => { const used = Object.keys(c.m).filter(k => c.m[k]).length;
+  return 100 * ((Math.min(Math.max(c.n, 1), 8) - 1) / 7 / 3 + 2 * (Math.min(Math.max(used, 1), 5) - 1) / 4 / 3); };
+const ptScoreOf = p => { const cs = p.colors; if (!cs.length) return 0;
+  const mix = cs.reduce((t, c) => t + colourMix(c), 0) / cs.length;
+  const len = Math.max(0, Math.min(100, 100 * Math.log(cs.length / 3) / Math.log(80 / 3)));
+  return (2 * mix + len) / 3; };
+const SCORE = new Map(ALL_PAINTINGS.map(p => [p.id, ptScoreOf(p)]));
+const XSCORE = new Map(EXHIBITS_ALL.map(x => [x.id, x.paintings.reduce((t, p) => t + SCORE.get(p.id), 0) / Math.max(1, x.paintings.length)]));
+const levelAt = s => (s < LEVEL_CUT[0] ? 0 : s < LEVEL_CUT[1] ? 1 : 2);
+export const ptScore = p => SCORE.get(p.id) ?? ptScoreOf(p);
+export const exScore = x => XSCORE.get(x.id) ?? 0;
+export const ptLevel = p => levelAt(Math.round(ptScore(p)));        // 0 Apprentice, 1 Artisan, 2 Master
+export const exLevel = x => levelAt(Math.round(exScore(x)));
+// easiest first (ties keep their order)
+export const paintingsByLevel = x => x.paintings.slice().sort((a, b) => ptScore(a) - ptScore(b));
+export const exhibitsByLevel = list => list.slice().sort((a, b) => exScore(a) - exScore(b));
