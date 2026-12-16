@@ -3,6 +3,8 @@ rules_version = '2';
 // - config/live: the game's switches. Anyone may read (the game fetches them with no sign-in); only admins write.
 // - ev: the anonymous play log. The game may only add a batch of the expected shape; nobody can change or delete one;
 //   only admins read.
+// - visits/{code}: a frozen copy of a player's museum for a friend's visit link. Anyone may add one of the
+//   expected shape or read one by its code; nobody can list, change or delete them.
 // - admins/{uid}: who is an admin. Made by hand in the console; a signed-in user may only check their own.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,6 +34,17 @@ service cloud.firestore {
         && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 400
         && request.resource.data.e is string && request.resource.data.e.size() <= 60000;
       allow update, delete: if false;
+    }
+
+    match /visits/{code} {
+      allow get: if code.matches('^[a-z2-9]{8}$');
+      allow list, update, delete: if false;
+      allow create: if code.matches('^[a-z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['s', 'c', 'v'])
+        && request.resource.data.keys().hasAll(['s', 'c', 'v'])
+        && request.resource.data.s is string && request.resource.data.s.size() <= 300000
+        && request.resource.data.c is int
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20;
     }
 
     match /admins/{uid} {
