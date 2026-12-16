@@ -348,7 +348,7 @@ export class Nav {
   // the middle of the hall, a step this side of anything standing there: where you walk to on the way in
   midSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, Math.max(p.R * 0.22, (p.block || 0) + 1.1)); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
   // the way out: up to the doors, which then open (the hall's own doing)
-  toDoor() { if (this.plan.sub) { this.cross(this.root, () => this.toDoor()); return; } const p = this.plan, q = at(p.entry.psi, 0, 0, p.R + K.vest - 3.5); this.goTo(q[0], q[2], { yaw: p.entry.psi, done: () => this.say('door') }); }
+  toDoor(o = {}) { if (this.plan.sub) { this.cross(this.root, () => this.toDoor(o)); return; } const p = this.plan, q = at(p.entry.psi, 0, 0, p.R + K.vest - 3.5); this.goTo(q[0], q[2], { yaw: p.entry.psi, brisk: !!o.brisk, done: () => this.say('door') }); }
   toView() { const v = this.viewSpot(); this.goTo(v.x, v.z, { yaw: v.yaw }); }
   // to the picture before or after this one, on the round of the whole hall
   tourStep(dir) {

@@ -43,7 +43,13 @@ body.h3on #app :is(.h3chip, .unl, .tourb) { pointer-events: auto; }
   width: 48px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none;
   background: var(--panel); color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
 }
-.h3-ib:active, .h3-place:active, .h3-btn:active, .h3-cap button:active { box-shadow: none; translate: 3px 3px; }
+.h3-leave {
+  height: 44px; border-radius: 12px; padding: 0 14px 0 9px; display: flex; align-items: center; gap: 4px; flex: none;
+  background: var(--panel); color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
+}
+.h3-leave b { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.h3-leave .h3-ic { width: 22px; height: 22px; }
+.h3-leave:active, .h3-ib:active, .h3-place:active, .h3-btn:active, .h3-cap button:active { box-shadow: none; translate: 3px 3px; }
 .h3-place {
   height: 44px; border-radius: 12px; padding: 0 14px 0 11px; display: flex; align-items: center; gap: 7px; flex: none;
   background: var(--gold); color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
