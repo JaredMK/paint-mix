@@ -83,11 +83,12 @@ export function archFill(g, o) {
   g.net(rows, { face: [0, 0, o.face] });
 }
 // the inside of an arched passage from d0 to d1. col(d, x, y) -> colour
+// ds: the distances it is cut at (else every `every`); lift(d): how far the whole arch is raised there (a passage that goes downstairs)
 export function tunnel(g, o) {
   const { d0, d1, col } = o, line = outline(0), acc = [0];
   for (let i = 1; i < line.length; i++) acc.push(acc[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
-  const ds = span(d0, d1, o.every || 0.8);
-  g.net(ds.map(d => line.map(([x, y], i) => ({ p: [x, y, -d], uv: [acc[i] / TILE, d / TILE], c: col(d, x, y) }))), { face: [1, 0, 0] });
+  const ds = o.ds || span(d0, d1, o.every || 0.8), lift = o.lift || (() => 0);
+  g.net(ds.map(d => { const up = lift(d); return line.map(([x, y], i) => ({ p: [x, y + up, -d], uv: [acc[i] / TILE, d / TILE], c: col(d, x, y) })); }), { face: [1, 0, 0] });
 }
 // the band round an arch: `w` wide, standing `proud` of the wall at distance d
 export function archivolt(g, o) {

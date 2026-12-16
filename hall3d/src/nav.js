@@ -1,7 +1,7 @@
 // The visitor: where they stand, which way they look, and how a tap, a drag or a button moves them.
 // Walking is always a glide across the floor to a place that was chosen (a tap, a picture, a room): never a joystick,
 // never a swipe. The glide speeds up gently, keeps a steady pace and slows down gently, and the head never bobs.
-import { K, at, into, wrap, yawTo, sight, walkable, nearestWalk, whereIs, clearWalk, route, smoothWalk, stanceOf } from './plan.js';
+import { K, at, into, wrap, yawTo, sight, walkable, nearestWalk, whereIs, clearWalk, route, smoothWalk, stanceOf, xf, xfYaw, areaOf, areaOfRoom } from './plan.js';
 import { LABEL } from './gallery.js';
 
 const DEG = Math.PI / 180;
@@ -80,12 +80,54 @@ export class Nav {
   }
   say(name, ...a) { const f = this.hooks[name]; return f ? f(...a) : undefined; }
 
-  setPlan(plan) {
-    this.plan = plan;
-    this.bayAt = new Map();
-    for (const b of plan.bays) this.bayAt.set(this.slot(b.psi), b);
+  // plan: the great hall's, with every hall of the museum in plan.areas. this.plan is the hall the visitor is in: every
+  // place and angle here is in that hall's own frame, and is changed over on the way through a passage or down the stairs
+  setPlan(plan, here = plan) {
+    this.root = plan;
+    this.useArea(here);
     this.walk = null; this.hold = null; this.tele = null; this.fling = false;
     this.ctx = { where: '', wing: null, item: null, bay: null, canBack: false, walking: false };
+  }
+  useArea(a) {
+    this.plan = a;
+    this.bayAt = new Map();
+    for (const b of a.bays) this.bayAt.set(this.slot(b.psi), b);
+  }
+  // through to the next hall: the same place and the same walk, told in that hall's frame
+  switchTo(o) {
+    const a = this.plan, P = (x, z) => xf(a, o, x, z), Y = y => xfYaw(a, o, y), dy = a.frame.y - o.frame.y;
+    [this.x, this.z] = P(this.x, this.z); this.yaw = Y(this.yaw);
+    const w = this.walk, h = this.hold, r = this.ring;
+    if (w) {
+      w.path.pts = w.path.pts.map(q => P(q[0], q[1]));
+      if (w.end.yaw != null) w.end.yaw = Y(w.end.yaw);
+      if (w.point) { const q = P(w.point[0], w.point[2]); w.point = [q[0], w.point[1] + dy, q[1]]; }
+      w.lastYaw = Y(w.lastYaw); w.item = null;
+    }
+    if (h && h.yaw != null) { h.yaw = Y(h.yaw); h.bay = null; }
+    [r.x, r.z] = P(r.x, r.z);
+    this.useArea(o); this.world.setArea(o);
+    this.last.x = NaN;
+    this.say('area', o);
+    if (w && w.next) { const f = w.next; w.next = null; f(); }
+  }
+  // the way from this hall towards another (the lower hall and the wing are each reached from the great hall)
+  linkTo(o) { const a = this.plan; return a === o ? null : a.sub ? a.entry : o.via; }
+  // walk through to another hall, then do `fn` there (the walk is not broken off at the join)
+  cross(o, fn) {
+    const a = this.plan;
+    if (!o || a === o) { fn(); return; }
+    if (a.sub && o.sub) { this.cross(this.root, () => this.cross(o, fn)); return; }
+    const b = this.linkTo(o), q = at(b.psi, 0, 0, a.R + b.link.own + 0.5);
+    this.goTo(q[0], q[2], { yaw: b.psi, next: fn });
+  }
+  toLink(b) {
+    const o = b.link.area, from = this.plan;
+    this.cross(o, () => {
+      if (o.sub) { const m = this.midSpot(); this.goTo(m.x, m.z, { yaw: m.yaw }); return; }
+      const v = from.via || o.entry, t = at(v.psi, 0, 0, o.R - 2.6);
+      this.goTo(t[0], t[2], { yaw: wrap(v.psi + Math.PI) });
+    });
   }
   slot(a) { const N = this.plan.N; return ((Math.round(a / this.plan.step) % N) + N) % N; }
   resize(w, h) { this.w = w; this.h = h; this.last.fov = NaN; }
@@ -121,7 +163,7 @@ export class Nav {
     if (d <= p.R) { out.kind = 'hall'; out.top = p.H + K.corniceH; return out; }
     const ax = Math.abs(lx), w = b.wing;
     if (w && d > p.r0) { if (ax > w.hw || d > w.r1) return null; out.kind = 'room'; out.top = K.galH; return out; }
-    const deep = w ? p.r0 : b.kind === 'entry' ? p.R + K.vest : b.kind === 'rope' ? p.R + ROPE_DEEP : p.R + 0.4;
+    const deep = w ? p.r0 : b.kind === 'entry' ? p.R + K.vest : b.kind === 'rope' ? p.R + ROPE_DEEP : b.kind === 'link' ? p.R + b.link.own + 0.6 : p.R + 0.4;
     if (ax > AH || d > deep) return null;
     out.kind = 'tunnel'; out.top = SP + Math.sqrt(AH * AH - lx * lx);
     return out;
@@ -208,6 +250,11 @@ export class Nav {
     // a tap on the wall just around a picture (its light, the space over it) means the picture
     if (hit.kind !== 'floor' && !hit.roof && hit.t < 5) { const near = this.pickItem(o, d, 46); if (near) return { kind: 'item', item: near }; }
     const p = this.plan, b = hit.bay, w = b.wing, here = whereIs(p, this.x, this.z);
+    if (b.kind === 'link' && (hit.from === 'tunnel' || (hit.from === 'hall' && hit.kind !== 'floor' && !hit.roof && hit.y <= p.H + 0.1))) {
+      // a way through to another hall: a tap on its floor walks into it; anything further on means "go through"
+      const stairs = b.link.kind === 'stairs' && !p.sub;
+      if (hit.kind !== 'floor' || (stairs && into(b.psi, hit.x, hit.z)[1] > p.R + K.stairLand - 0.2) || !walkable(p, hit.x, hit.z)) return { kind: 'link', bay: b };
+    }
     if (hit.kind === 'floor') {
       if (b.kind === 'rope' && hit.from === 'tunnel') return { kind: 'soon' };
       let x = hit.x, z = hit.z;
@@ -274,18 +321,21 @@ export class Nav {
       case 'person': this.say('chat', pk.who); break;
       case 'soon': this.say('soon'); break;
       case 'door': this.toDoor(); break;
+      case 'link': this.toLink(pk.bay); break;
     }
   }
 
   // ---- going places ----
   toItem(it) {
     if (!it) return;
+    if (it.wing && it.wing.area !== this.plan.id) { this.cross(areaOf(this.root, it.wing.area), () => this.toItem(it)); return; }
     const st = this.stance(it);
     this.goTo(st.x, st.z, { item: it });
   }
   toRoom(id) {
     const w = this.plan.wings.find(q => q.id === id);
     if (w) this.goTo(w.enter.x, w.enter.z, { yaw: w.psi });
+    else { const o = areaOfRoom(this.root, id); if (o) this.cross(o, () => this.toRoom(id)); }
   }
   toHall(wing) {
     const p = this.plan, w = wing || p.wings.find(q => q.id === this.ctx.where);
@@ -298,7 +348,7 @@ export class Nav {
   // the middle of the hall, a step this side of anything standing there: where you walk to on the way in
   midSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, Math.max(p.R * 0.22, (p.block || 0) + 1.1)); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
   // the way out: up to the doors, which then open (the hall's own doing)
-  toDoor() { const p = this.plan, q = at(p.entry.psi, 0, 0, p.R + K.vest - 3.5); this.goTo(q[0], q[2], { yaw: p.entry.psi, done: () => this.say('door') }); }
+  toDoor() { if (this.plan.sub) { this.cross(this.root, () => this.toDoor()); return; } const p = this.plan, q = at(p.entry.psi, 0, 0, p.R + K.vest - 3.5); this.goTo(q[0], q[2], { yaw: p.entry.psi, done: () => this.say('door') }); }
   toView() { const v = this.viewSpot(); this.goTo(v.x, v.z, { yaw: v.yaw }); }
   // to the picture before or after this one, on the round of the whole hall
   tourStep(dir) {
@@ -346,7 +396,7 @@ export class Nav {
     const w = this.walk = {
       path, prof: profile(path.len, v0), t: 0, s: 0, n: 0, foot: 0,
       item: o.item || null, point: o.point || null, keep: !!o.keep && pts.length === 2, end, user: false, done: o.done || null,
-      seen: false, lastYaw: this.yaw, straight: pts.length === 2, rate: o.brisk ? 2.2 : 1
+      seen: false, lastYaw: this.yaw, straight: pts.length === 2, rate: o.brisk ? 2.2 : 1, next: o.next || null
     };
     if (o.keep && !w.keep) { end.yaw = null; }           // a floor tap that has to go round something: look where it is going
     this.hold = null;
@@ -448,6 +498,10 @@ export class Nav {
     }
     A.yaw = w.end.yaw != null && rem < Math.min(1.8, 0.45 * w.path.len) ? w.end.yaw : this.ahead(w);
     A.pitch = w.end.pitch == null ? 0 : w.end.pitch; A.tau = 0.28;
+    if (rem > 1) {       // on the stairs: the eye follows the flight
+      const p = this.plan, a = along(w.path, Math.min(w.path.len, w.s + 2.2)), dy = p.floorY(a[0], a[1]) - p.floorY(this.x, this.z);
+      if (dy) A.pitch = clamp(Math.atan2(dy, 2.2) * 0.75, -0.4, 0.4);
+    }
     return A;
   }
   // the way the walk runs a little ahead of the feet
@@ -492,7 +546,12 @@ export class Nav {
         w.foot += Math.min(v, PACE) * dt * (w.rate || 1);
         const n = Math.floor(w.foot / STRIDE);
         if (n !== w.n) { w.n = n; this.say('step', Math.min(v, PACE), this.floorAt(q[0], q[1])); }
-        if (w.t >= w.prof.T) this.arrive();
+        // past the join of two halls: carry on in the next one's frame
+        for (const b of this.plan.links) {
+          const [lx, d] = into(b.psi, this.x, this.z);
+          if (Math.abs(lx) < AH + 0.4 && d > this.plan.R + b.link.own + 0.3) { this.switchTo(b.link.area); break; }
+        }
+        if (this.walk === w && w.t >= w.prof.T) this.arrive();
       }
     }
     // the look
@@ -567,6 +626,7 @@ export class Nav {
   facedBay(where) {
     const p = this.plan;
     if (where === 'entry' && Math.abs(wrap(this.yaw - p.entry.psi)) < 60 * DEG) return p.entry;
+    if (where.startsWith('link:')) { const b = p.links.find(l => 'link:' + l.link.to === where); return b && Math.abs(wrap(this.yaw - b.psi)) < 75 * DEG ? b : null; }
     let best = null, ba = Math.max(24 * DEG, 0.55 * p.step);
     for (const b of p.bays) {
       if (b.kind === 'niche' || into(b.psi, this.x, this.z)[1] > p.R - 0.3) continue;
@@ -593,7 +653,7 @@ export class Nav {
       this.say('enter', where, wing, c.where);
     }
     if (force || c.where !== where || c.item !== item || c.bay !== bay || c.canBack !== canBack || c.walking !== walking) {
-      this.ctx = { where, wing, item, bay, canBack, walking };
+      this.ctx = { where, wing, item, bay, canBack, walking, area: p };
       this.say('ctx', this.ctx);
     }
   }
@@ -605,27 +665,29 @@ export class Nav {
 
   // ---- keeping the visitor's place when the hall is built again ----
   bookmark() {
-    const p = this.plan, c = this.ctx, b = { yaw: this.yaw, pitch: this.pitch };
+    const p = this.plan, c = this.ctx, b = { yaw: this.yaw, pitch: this.pitch, area: p.id };
     const w = p.wings.find(q => q.id === c.where);
     if (c.item && this.isAt(c.item)) b.item = c.item.id;
     if (w) { const [lx, d] = into(w.psi, this.x, this.z); b.room = w.id; b.lx = lx; b.d = d - p.r0; b.rel = wrap(this.yaw - w.psi); }
     else {
       const bay = this.bayAt.get(this.slot(Math.atan2(-this.x, -this.z)));
       const [lx, d] = into(bay.psi, this.x, this.z);
-      b.bay = bay.kind === 'entry' ? 'entry' : bay.kind === 'rope' ? 'rope' : bay.i; b.lx = lx / p.R; b.d = d / p.R; b.rel = wrap(this.yaw - bay.psi);
-      if (c.where === 'entry') { b.vest = d - p.R; b.lx = lx; }
+      b.bay = bay.kind === 'entry' ? 'entry' : bay.kind === 'rope' ? 'rope' : bay.kind === 'link' ? 'link:' + bay.link.to : bay.i; b.lx = lx / p.R; b.d = d / p.R; b.rel = wrap(this.yaw - bay.psi);
+      if (c.where === 'entry' || d > p.R) { b.vest = d - p.R; b.lx = lx; }
     }
     return b;
   }
   restore(b) {
-    const p = this.plan;
+    // the hall it was in, or the one its room has been moved to
+    const R = this.root, it = b && b.item && R.all.items.find(q => q.id === b.item);
+    const p = (it && areaOf(R, it.wing.area)) || (b && b.room && areaOfRoom(R, b.room)) || (b && b.area && !b.room && areaOf(R, b.area)) || R;
+    if (p !== this.plan) { this.useArea(p); this.world.setArea(p); this.say('area', p); }
     let x = p.start.x, z = p.start.z, yaw = p.start.yaw, pitch = b ? b.pitch : 0;
-    const it = b && b.item && p.items.find(q => q.id === b.item);
     const w = b && b.room && p.wings.find(q => q.id === b.room);
     if (it) { const st = this.stance(it); x = st.x; z = st.z; yaw = it.yaw; pitch = this.pitchFor(it, st.back); }
     else if (w) { const q = at(w.psi, b.lx, 0, p.r0 + Math.min(b.d, w.L - 0.8)); x = q[0]; z = q[2]; yaw = w.psi + b.rel; }
     else if (b && b.bay != null) {
-      const bay = b.bay === 'entry' ? p.entry : b.bay === 'rope' ? p.rope : p.bays[Math.min(b.bay, p.bays.length - 1)];
+      const bay = (b.bay === 'entry' ? p.entry : b.bay === 'rope' ? p.rope : typeof b.bay === 'string' ? p.links.find(l => 'link:' + l.link.to === b.bay) : p.bays[Math.min(b.bay, p.bays.length - 1)]) || p.entry;
       const q = b.vest != null ? at(bay.psi, b.lx, 0, p.R + b.vest) : at(bay.psi, b.lx * p.R, 0, b.d * p.R);
       x = q[0]; z = q[2]; yaw = bay.psi + b.rel;
     }

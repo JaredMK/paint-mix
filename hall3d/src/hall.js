@@ -6,13 +6,17 @@ import { dim, gain, stain, C, AH, SP, SLAB, UP, CLAY, GLOSS, bayM, span, outline
 import { drawPlaque, INK } from './tex.js';
 
 export const EDGE = 0.78;      // how bright the hall's floor is where it meets a passage
+// downstairs there is no daylight: the stone is a shade darker and warmer
+const LOW = { stone: dim(lin('#dcc8a2'), 0.8), trim: dim(lin('#e6d4ae'), 0.82) };
+const STEPS_DOWN = 14;         // steps in a flight of stairs
 
 export function buildHall(plan, Z, sheets) {
   const { N, R, r0, fw, Rc, H, step } = plan;
   const hall = Z('hall');
+  const S = plan.low ? LOW.stone : C.stone, T = plan.low ? LOW.trim : C.trim;
   const vr = y => ramp([[0, 0.72], [0.3, 0.8], [1.2, 0.92], [2.6, 1], [H - 0.6, 0.97], [H, 0.86]], y);
   const ao = x => 1 - 0.14 * smooth((Math.abs(x) - (fw - 0.7)) / 0.7);
-  const stoneAt = (x, y) => dim(C.stone, vr(y) * ao(x));
+  const stoneAt = (x, y) => dim(S, vr(y) * ao(x));
   const pw = clamp(1.9 * Math.pow(R / 6.2, 0.8), 1.9, 2 * fw - 1.0), ph = pw * 150 / 682, py = (4.52 + H) / 2;
   const d0 = R - 0.035;
 
@@ -25,8 +29,8 @@ export function buildHall(plan, Z, sheets) {
   for (const b of plan.bays) {
     const M = bayM(b.psi), w = b.wing, zone = w ? Z(w.id) : hall;
     archWall(hall.geo('wall', M), { d: R, x0: -fw, x1: fw, y1: H, face: 1, col: stoneAt });
-    archivolt(hall.geo('wall', M), { d: R, w: 0.2, proud: 0.035, face: 1, col: (x, y) => dim(C.trim, 0.9 + 0.1 * smooth(y / 4.4)) });
-    for (const a of [-fw, AH + 0.2]) strip(hall.geo('wall', M), [a, 0, -R], [1, 0, 0], fw - AH - 0.2, [0, 0, 1], 0, 0.3, 0.04, dim(C.stone, 0.74), dim(C.stone, 0.92));
+    archivolt(hall.geo('wall', M), { d: R, w: 0.2, proud: 0.035, face: 1, col: (x, y) => dim(T, 0.9 + 0.1 * smooth(y / 4.4)) });
+    for (const a of [-fw, AH + 0.2]) strip(hall.geo('wall', M), [a, 0, -R], [1, 0, 0], fw - AH - 0.2, [0, 0, 1], 0, 0.3, 0.04, dim(S, 0.74), dim(S, 0.92));
 
     if (b.kind === 'wing') {
       // the passage into a room is painted the room's own colour
@@ -34,9 +38,11 @@ export function buildHall(plan, Z, sheets) {
       tunnel(zone.geo('wall', M), { d0, d1: r0 + 0.035, col: (d, x, y) => dim(ink, (0.7 + 0.2 * Math.abs(2 * (d - R) / len - 1)) * (0.82 + 0.18 * smooth(y / 2.2))) });
       floorStrip(zone, b, R, r0, d => EDGE - 0.07 * Math.sin(Math.PI * (d - R) / len));
     } else if (b.kind === 'niche') {
-      tunnel(hall.geo('wall', M), { d0, d1: R + 0.4, col: (d, x, y) => dim(C.stone, 0.74 * vr(y)), every: 0.4 });
-      archFill(hall.geo('wall', M), { d: R + 0.4, face: 1, col: (x, y) => dim(C.stone, 0.8 * vr(y) * (1 - 0.1 * smooth((Math.abs(x) - 0.8) / 0.6))) });
+      tunnel(hall.geo('wall', M), { d0, d1: R + 0.4, col: (d, x, y) => dim(S, 0.74 * vr(y)), every: 0.4 });
+      archFill(hall.geo('wall', M), { d: R + 0.4, face: 1, col: (x, y) => dim(S, 0.8 * vr(y) * (1 - 0.1 * smooth((Math.abs(x) - 0.8) / 0.6))) });
       floorStrip(hall, b, R, R + 0.4, () => EDGE - 0.1);
+    } else if (b.kind === 'link') {
+      passage(plan, b, hall, Z, M, floorStrip);
     } else if (b.kind === 'rope') {
       // the next room: its passage runs back into the dark, behind a rope
       const deep = 3.4, fade = d => smooth((d - R) / deep);
@@ -60,7 +66,7 @@ export function buildHall(plan, Z, sheets) {
     }
 
     // the room's name on a board over its arch
-    const name = w ? w.x.name : b.kind === 'rope' ? 'Coming soon' : b.kind === 'entry' ? 'Way out' : null;
+    const name = w ? w.x.name : b.kind === 'rope' ? 'Coming soon' : b.kind === 'entry' ? 'Way out' : b.kind === 'link' ? b.link.name : null;
     if (name) {
       const [u0, v0, u1, v1] = sheets.plaque.add(drawPlaque(name, w ? w.color : b.kind === 'rope' ? '#6d7486' : INK, w && w.font));
       const z = -(R - 0.05), o = 0.045, zb = -(R - 0.014);
@@ -80,7 +86,7 @@ export function buildHall(plan, Z, sheets) {
       [[0.265, 0.5], [0.262, hS * 0.4], [0.24, hS]],
       [[0.24, hS], [0.266, hS + 0.03], [0.25, hS + 0.07], [0.3, hS + 0.2], [0.35, hS + 0.26]],
       [[0.36, hS + 0.26], [0.36, H]]
-    ], 14, { x: cx, z: cz, a0: tc - 2.05, a1: tc + 2.05, c: (k, pt, a) => dim(C.trim, (0.76 + 0.24 * Math.cos(a - tc)) * vr(pt[1])) });
+    ], 14, { x: cx, z: cz, a0: tc - 2.05, a1: tc + 2.05, c: (k, pt, a) => dim(T, (0.76 + 0.24 * Math.cos(a - tc)) * vr(pt[1])) });
   }
 
   // round the top of the wall: architrave, frieze, cornice; then the dome and its round skylight
@@ -93,9 +99,10 @@ export function buildHall(plan, Z, sheets) {
     [[R - 0.02, H + 0.2], [R - 0.02, H + 0.48]],
     [[R - 0.02, H + 0.48], [R - 0.36, H + 0.5]],
     [[R - 0.36, H + 0.5], [R - 0.36, H + 0.58], [R - 0.44, H + 0.7], [R - 0.46, H + 0.8]]
-  ], N, { ...ring, c: (k, pt, a, part) => dim(C.trim, shade[part] * (part === 5 ? 0.92 + 0.08 * k / 3 : 1)) });
+  ], N, { ...ring, c: (k, pt, a, part) => dim(T, shade[part] * (part === 5 ? 0.92 + 0.08 * k / 3 : 1)) });
 
-  const Rb = R - 0.14, Ro = R * K.oculusK, rise = R * K.domeK, y0 = H + K.corniceH;
+  // downstairs the dome is shallow, and a lamp behind glass stands in for the skylight
+  const Rb = R - 0.14, Ro = R * K.oculusK, rise = R * K.domeK * (plan.low ? 0.5 : 1), y0 = H + K.corniceH;
   const P = th => [Ro + (Rb - Ro) * Math.cos(th), y0 + rise * Math.sin(th)];
   const facet = r => 2 * r * Math.tan(Math.PI / N), slope = th => Math.hypot((Rb - Ro) * Math.sin(th), rise * Math.cos(th));
   const nc = Math.max(3, Math.round(facet(Rb) / 1.05));
@@ -107,21 +114,21 @@ export function buildHall(plan, Z, sheets) {
   hall.geo('dome').lathe([[P(0), P(0.045), P(0.09)], cof, top], N, {
     ...ring,
     uv: (k, j, part) => (part === 1 ? [j * nc, cv[k]] : [0.04, 0.04]),
-    c: (k, pt) => { const t = clamp((pt[1] - y0) / rise, 0, 1); return mul(mix(C.warm, C.cool, smooth(t)), Math.pow(ramp([[0, 1], [0.12, 0.9], [0.55, 0.92], [1, 1]], t), 2.2)); }
+    c: (k, pt) => { const t = clamp((pt[1] - y0) / rise, 0, 1); return plan.low ? mul(C.warm, Math.pow(ramp([[0, 0.7], [0.5, 0.78], [1, 0.9]], t), 2.2)) : mul(mix(C.warm, C.cool, smooth(t)), Math.pow(ramp([[0, 1], [0.12, 0.9], [0.55, 0.92], [1, 1]], t), 2.2)); }
   });
   const yT = y0 + rise;
-  hall.geo('flat').lathe([[Ro, yT], [Ro, yT + 0.12], [Ro - 0.06, yT + 0.12], [Ro - 0.06, yT + 0.4]], N, { ...ring, c: (k) => dim(C.trim, [0.78, 0.86, 0.7, 0.98][k]) });
+  hall.geo('flat').lathe([[Ro, yT], [Ro, yT + 0.12], [Ro - 0.06, yT + 0.12], [Ro - 0.06, yT + 0.4]], N, { ...ring, c: (k) => dim(T, [0.78, 0.86, 0.7, 0.98][k]) });
   const gl = hall.geo('glow'), rg = (Ro - 0.06) * kc, pane = (Ro - 0.06) / 1.5;
   for (let j = 0; j < N; j++) {
     const a = a0 + j * step, b = a + step, pa = [Math.cos(a) * rg, yT + 0.4, Math.sin(a) * rg], pb = [Math.cos(b) * rg, yT + 0.4, Math.sin(b) * rg];
-    gl.tri([0, yT + 0.4, 0], pa, pb, { c: C.white, uv: [[0.5, 0.5], [pa[0] / pane + 0.5, pa[2] / pane + 0.5], [pb[0] / pane + 0.5, pb[2] / pane + 0.5]], face: [0, -1, 0] });
+    gl.tri([0, yT + 0.4, 0], pa, pb, { c: plan.low ? dim(lin('#ffd9a0'), 0.95) : C.white, uv: [[0.5, 0.5], [pa[0] / pane + 0.5, pa[2] / pane + 0.5], [pb[0] / pane + 0.5, pb[2] / pane + 0.5]], face: [0, -1, 0] });
   }
 
   // the floor: polished stone, brightest under the skylight
   const edge = [];
   for (let q = 0; q < N; q++) for (const lx of [fw, AH, 0, -AH]) edge.push(at(q * step, lx, 0, R));
   edge.push(edge[0]);
-  const fs = [0, 0.18, 0.4, 0.62, 0.8, 0.92, 1], lightAt = f => ramp([[0, 1.05], [0.4, 1], [0.8, 0.9], [1, EDGE]], f);
+  const fs = [0, 0.18, 0.4, 0.62, 0.8, 0.92, 1], lightAt = f => (plan.low ? ramp([[0, 0.94], [0.4, 0.9], [0.8, 0.84], [1, EDGE]], f) : ramp([[0, 1.05], [0.4, 1], [0.8, 0.9], [1, EDGE]], f));
   hall.geo('stone').net(fs.map(f => edge.map(p => ({ p: [p[0] * f, 0, p[2] * f], uv: [p[0] * f / SLAB, p[2] * f / SLAB], c: dim(C.white, lightAt(f)) }))), { face: UP });
 
   // set into it: a band round the edge, a ring in the middle, and a star with one ray for every arch, each in its room's colour
@@ -136,11 +143,46 @@ export function buildHall(plan, Z, sheets) {
     sh.quad(pol(0.128 * R, a), pol(0.158 * R, a), pol(0.158 * R, b), pol(0.128 * R, b), { c, face: UP });
   }
   for (const b of plan.bays) {
-    const hex = b.wing ? b.wing.color : b.kind === 'rope' ? '#6d7486' : b.kind === 'entry' ? '#1c2a4a' : '#a89878';
+    const hex = b.wing ? b.wing.color : b.kind === 'rope' ? '#6d7486' : b.kind === 'entry' || b.kind === 'link' ? '#1c2a4a' : '#a89878';
     const k = b.wing ? 0.72 : 0.5, rw = 0.36 * R, wd = rw * Math.tan(Math.PI / N) * 0.5;
     const tip0 = pol(0.19 * R, b.psi), tip1 = pol(0.765 * R, b.psi), c = at(b.psi, 0, y, rw), L = at(b.psi, -wd, y, rw), Rr = at(b.psi, wd, y, rw);
     sh.tri(tip0, L, c, { c: stain(hex, k), face: UP }); sh.tri(L, tip1, c, { c: stain(hex, k), face: UP });
     sh.tri(tip0, c, Rr, { c: stain(hex, k, 0.86), face: UP }); sh.tri(c, tip1, Rr, { c: stain(hex, k, 0.86), face: UP });
+  }
+}
+
+// The way to another hall. Each hall draws its own part: level for a wing; for the stairs the upper hall draws the flight
+// (a pace of landing, the steps, a pace at the bottom) and the lower hall a level passage up to its foot.
+function passage(plan, b, hall, Z, M, floorStrip) {
+  const { R } = plan, own = b.link.own, d0 = R - 0.035, d1 = R + own;
+  const lit = y => 0.84 + 0.16 * smooth(y / 2.2);
+  if (b.link.kind !== 'stairs' || plan.sub) {
+    const T = plan.low ? LOW.trim : C.trim;
+    tunnel(hall.geo('wall', M), { d0, d1, col: (d, x, y) => dim(T, 0.8 * lit(y)) });
+    floorStrip(hall, b, R, d1, d => EDGE - 0.08 * smooth((d - R) / own));
+    return;
+  }
+  // the stairs: nothing of them is copied under the floor
+  const zone = Z('stairs'); zone.notwin = true;
+  const n = STEPS_DOWN, h = K.drop / n, t = K.stairRun / n, top = R + K.stairLand, foot = top + K.stairRun;
+  const down = d => smooth((d - top) / K.stairRun), tone = d => mix(C.trim, LOW.trim, down(d)), stone = d => mix(C.stone, LOW.stone, down(d));
+  // the walls and the arched roof go down with the steps, their foot always just under the tread
+  const lift = d => -K.drop * clamp((d - top + t) / K.stairRun, 0, 1);
+  tunnel(zone.geo('wall', M), { d0, d1, ds: [d0, top - t, ...span(top, foot - t, 0.75), d1], lift, col: (d, x, y) => dim(tone(d), 0.8 * lit(y)) });
+  const g = zone.geo('flat', M), q = (da, ya, db, yb, ca, cb, face) => g.quad([-AH, ya, -da], [AH, ya, -da], [AH, yb, -db], [-AH, yb, -db], { c: [ca, ca, cb, cb], face });
+  q(R, 0, top, 0, dim(C.stone, EDGE), dim(C.stone, 0.84), UP);
+  for (let k = 0; k < n; k++) {
+    const da = top + k * t, c = stone(da);
+    q(da, -k * h, da, -(k + 1) * h, dim(c, 0.5), dim(c, 0.58), [0, 0, -1]);          // the riser
+    q(da, -(k + 1) * h, da + t, -(k + 1) * h, dim(c, 0.66), dim(c, 0.86), UP);       // the tread, lightest at its nose
+  }
+  q(foot, -K.drop, d1, -K.drop, dim(LOW.stone, 0.8), dim(LOW.stone, 0.74), UP);
+  // under the landing: dark, so the polished floor of the hall shows nothing odd where the arch is copied
+  g.quad([-AH, -(SP + AH), -(R + 0.04)], [AH, -(SP + AH), -(R + 0.04)], [AH, -0.004, -(R + 0.04)], [-AH, -0.004, -(R + 0.04)], { c: mul(C.dark, 0.5), face: [0, 0, 1] });
+  // a brass rail down each wall
+  for (const sx of [-1, 1]) {
+    const pts = [top - 0.5, top, ...span(top + t, foot, 0.9), foot + 0.4].map(d => [sx * (AH - 0.07), 0.95 - K.drop * clamp((d - top) / K.stairRun, 0, 1), -d]);
+    zone.geo('gloss', M).tube(pts, 0.022, 7, mul(C.brass, GLOSS));
   }
 }
 

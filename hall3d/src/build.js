@@ -1,7 +1,7 @@
 // Puts the building together from the plan (plan.js) and draws it.
 // Nothing here knows about any one room or picture: every part is made from the plan, which is made from the exhibit list.
 import * as THREE from 'three';
-import { K, at, into, wrap, yawTo } from './plan.js';
+import { K, at, into, wrap, yawTo, xf } from './plan.js';
 import { clamp } from './geo.js';
 import { Zone, AH, dim } from './kit.js';
 import { makeMats, BUCKETS } from './mats.js';
@@ -17,9 +17,9 @@ export const baseFov = aspect => clamp(2 * Math.atan(Math.tan(39 * DEG) / aspect
 
 const SHEETS = {
   // [sheet width, cell width, cell height, how many cells the plan needs, options]
-  label: p => [p.items.length > 160 ? 4096 : 2048, 384, 128, p.items.length, {}],
-  plaque: p => [2048, 682, 150, p.wings.length + 2, {}],
-  title: p => [2560, 640, 480, p.wings.length, { mask: true }]
+  label: p => [p.all.items.length > 160 ? 4096 : 2048, 384, 128, p.all.items.length, {}],
+  plaque: p => [2048, 682, 150, p.all.wings.length + 2 + 2 * p.areas.length, {}],
+  title: p => [2560, 640, 480, p.all.wings.length, { mask: true }]
 };
 const HI_KEEP = 22;        // full-size pictures kept ready at once
 
@@ -31,16 +31,18 @@ export class World {
     r.setClearColor(0x1b1714, 1);
     this.scene = new THREE.Scene();
     this.scene.matrixWorldAutoUpdate = false;                      // nothing moves but the camera; matrices are set once, in build()
-    this.real = new THREE.Group(); this.mirror = new THREE.Group(); this.over = new THREE.Group(); this.marks = new THREE.Group();
-    this.mirror.scale.y = -1;                                       // the copy under the polished floors
-    this.scene.add(this.real, this.mirror, this.over, this.marks);
+    // every hall of the museum is built about its own middle and set in place by its group. The eye stays in the frame of the
+    // hall it is in: the building is moved about it (root), so nothing that walks or looks has to know where a hall stands
+    this.root = new THREE.Group(); this.root.matrixAutoUpdate = false; this.marks = new THREE.Group();
+    this.groups = new Map();                                        // hall id -> { g, real, mirror (the copy under the polished floors), over }
+    this.scene.add(this.root, this.marks);
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 170);
     this.camera.rotation.order = 'YXZ';
     const blank = document.createElement('canvas'); blank.width = blank.height = 4;
     const { M, T, aniso, setShine } = makeMats(r, imageTexture(blank, 1));
     this.M = M; this.T = T; this.aniso = aniso; this.setShine = setShine;
     this.sheets = {};
-    this.byZone = new Map(); this.zoneOn = new Map();
+    this.byZone = new Map(); this.zoneOn = new Map(); this.zoneOf = new Map();
     this.overlays = new Map(); this.hiTex = new Map(); this.gen = 0; this.stamp = 0;
     this.size = { w: 1, h: 1, dpr: 1 }; this.quality = { ratio: 1, mirror: true };
     this.fov0 = 60; this.dirty = true; this.cullOn = true;
@@ -94,30 +96,45 @@ export class World {
 
   clear() {
     for (const list of this.byZone.values()) for (const m of list) { m.parent.remove(m); if (!m.userData.twin) m.geometry.dispose(); }
-    this.byZone.clear(); this.zoneOn.clear();
-    for (const o of this.overlays.values()) if (o.mesh) { this.over.remove(o.mesh); o.mesh.material.dispose(); }
+    this.byZone.clear(); this.zoneOn.clear(); this.zoneOf.clear();
+    for (const o of this.overlays.values()) if (o.mesh) { o.mesh.parent.remove(o.mesh); o.mesh.material.dispose(); }
     this.overlays.clear();
+    for (const G of this.groups.values()) this.root.remove(G.g);
+    this.groups.clear();
     this.gen++;
   }
 
-  build(plan) {
+  // plan: the great hall's, with every hall of the museum in plan.areas. `here`: the hall the eye is in
+  build(plan, here = plan) {
     const t0 = performance.now();
     this.clear();
-    this.plan = plan;
     this.sizeSheets(plan);
     const zones = new Map();
-    const Z = name => { let z = zones.get(name); if (!z) zones.set(name, z = new Zone(name)); return z; };
-    buildHall(plan, Z, this.sheets);
-    for (const w of plan.wings) {
-      buildWing(plan, w, Z(w.id), { sheets: this.sheets, atlas: this.atlasInfo, fx: s => Z('fx:' + s) });
-      if (plan.deco !== w.id) for (const who of w.people) addPerson(Z(w.id), who);      // the room being done up is cleared of visitors
+    for (const a of plan.areas) {
+      const f = a.frame, G = { g: new THREE.Group(), real: new THREE.Group(), mirror: new THREE.Group(), over: new THREE.Group() };
+      G.g.matrixAutoUpdate = false;
+      G.g.matrix.makeRotationY(f.rot).setPosition(f.x, f.y, f.z);
+      G.mirror.scale.y = -1; G.mirror.visible = this.quality.mirror;
+      G.g.add(G.real, G.mirror, G.over); this.root.add(G.g); this.groups.set(a.id, G);
+      // a hall's own walls are 'hall' to the code that builds them; the rooms keep their exhibits' names
+      const Z = (name, wing = null) => {
+        const key = name === 'hall' && a.sub ? 'hall@' + a.id : name;
+        let z = zones.get(key);
+        if (!z) { zones.set(key, z = new Zone(key)); z.area = a; z.wing = wing || a.wings.find(w => w.id === name) || null; z.fx = name.startsWith('fx:'); }
+        return z;
+      };
+      buildHall(a, Z, this.sheets);
+      for (const w of a.wings) {
+        buildWing(a, w, Z(w.id, w), { sheets: this.sheets, atlas: this.atlasInfo, fx: s => Z('fx:' + s) });
+        if (a.deco !== w.id) for (const who of w.people) addPerson(Z(w.id, w), who);      // the room being done up is cleared of visitors
+      }
+      for (const who of a.hallPeople) addPerson(Z('hall'), who);
+      if (a.centre) addPiece(Z(a.deco || (a.fx && a.fx.slot === 'centre') ? 'fx:centre' : 'hall'), new THREE.Matrix4(), a.centre.p, 7);
     }
-    for (const who of plan.hallPeople) addPerson(Z('hall'), who);
-    if (plan.centre) addPiece(Z(plan.deco || (plan.fx && plan.fx.slot === 'centre') ? 'fx:centre' : 'hall'), new THREE.Matrix4(), plan.centre.p, 7);
 
-    let tris = 0;
+    let tris = 0, meshes = 0;
     for (const [name, zone] of zones) {
-      const list = [];
+      const list = [], G = this.groups.get(zone.area.id);
       for (const bucket of Object.keys(zone.g)) {
         const g = zone.g[bucket];
         if (g.empty) continue;
@@ -126,20 +143,29 @@ export class World {
         tris += geom.index.count / 3;
         const mesh = new THREE.Mesh(geom, this.M[bucket]);
         mesh.matrixAutoUpdate = false; mesh.renderOrder = BUCKETS[bucket].order || 0; mesh.userData = { zone: name, bucket };
-        this.real.add(mesh); list.push(mesh);
-        if (BUCKETS[bucket].twin) {
+        G.real.add(mesh); list.push(mesh);
+        if (BUCKETS[bucket].twin && !zone.notwin) {
           const twin = new THREE.Mesh(geom, this.M[bucket]);
           twin.matrixAutoUpdate = false; twin.userData = { zone: name, bucket, twin: true };
-          this.mirror.add(twin); list.push(twin);
+          G.mirror.add(twin); list.push(twin);
         }
       }
-      this.byZone.set(name, list); this.zoneOn.set(name, true);
+      meshes += list.length;
+      this.byZone.set(name, list); this.zoneOn.set(name, true); this.zoneOf.set(name, { area: zone.area, wing: zone.wing, fx: zone.fx });
     }
-    this.scene.updateMatrixWorld(true);
-    this.mirror.visible = this.quality.mirror;
-    this.built = { ms: Math.round(performance.now() - t0), tris, zones: zones.size, meshes: this.real.children.length + this.mirror.children.length };
+    this.root0 = plan;
+    this.setArea(here);
+    this.built = { ms: Math.round(performance.now() - t0), tris, zones: zones.size, meshes };
     this.dirty = true;
     return this.built;
+  }
+
+  // the hall the eye is in: the building is set about it
+  setArea(a) {
+    this.plan = a;
+    this.root.matrix.copy(this.groups.get(a.id).g.matrix).invert();
+    this.scene.updateMatrixWorld(true);
+    this.dirty = true;
   }
 
   resize(w, h, dpr) {
@@ -156,7 +182,7 @@ export class World {
   // q: { ratio: share of the screen's own sharpness, mirror: draw the copy under the floors }
   setQuality(q) {
     Object.assign(this.quality, q);
-    this.mirror.visible = this.quality.mirror;
+    for (const G of this.groups.values()) G.mirror.visible = this.quality.mirror;
     this.setShine(this.quality.mirror ? 1 : 0);
     this.renderer.setPixelRatio(Math.min(this.size.dpr || 1, 2) * this.quality.ratio);
     this.renderer.setSize(this.size.w, this.size.h, false);
@@ -165,7 +191,7 @@ export class World {
 
   place(x, z, yaw, pitch, fov) {
     const c = this.camera;
-    c.position.set(x, K.eye, z); c.rotation.set(pitch, yaw, 0);
+    c.position.set(x, K.eye + (this.plan ? this.plan.floorY(x, z) : 0), z); c.rotation.set(pitch, yaw, 0);
     if (fov && Math.abs(c.fov - fov) > 1e-4) { c.fov = fov; c.updateProjectionMatrix(); }
     this.eye = { x, z, yaw, pitch };
     this.dirty = true;
@@ -174,7 +200,7 @@ export class World {
   setRing(x, z, alpha) {
     const r = this.ring;
     r.visible = alpha > 0.01;
-    if (r.visible) { r.matrix.makeTranslation(x, 0.006, z); r.updateMatrixWorld(true); r.material.opacity = alpha; }
+    if (r.visible) { r.matrix.makeTranslation(x, 0.006 + (this.plan ? this.plan.floorY(x, z) : 0), z); r.updateMatrixWorld(true); r.material.opacity = alpha; }
     this.dirty = true;
   }
 
@@ -182,11 +208,11 @@ export class World {
   cull() {
     const plan = this.plan, e = this.eye;
     if (!plan || !e) return;
-    const on = new Map();
-    const all = () => { for (const k of this.byZone.keys()) on.set(k, true); };
+    const on = new Map(), halls = new Map();     // room id -> seen; hall id -> seen
+    let every = false;
     const c = this.camera, tv = Math.tan(c.fov * DEG / 2), th = tv * c.aspect;
     const depth = Math.cos(e.pitch) - tv * Math.abs(Math.sin(e.pitch));
-    if (!this.cullOn || depth <= 0.05) all();
+    if (!this.cullOn || depth <= 0.05) every = true;
     else {
       const hh = Math.atan(th / depth) + 5 * DEG, cone = [-hh, hh];
       // the stretch of the horizon a doorway takes up, measured from straight ahead
@@ -198,26 +224,49 @@ export class World {
       };
       const hit = (a, b) => a[0] <= b[1] && a[1] >= b[0];
       const cut = (a, b) => [Math.max(a[0], b[0]), Math.min(a[1], b[1])];
-      const door = (w, d) => arc(at(w.psi, -AH, 0, d), at(w.psi, AH, 0, d));
+      const none = a => a[0] > a[1];
+      // a doorway of hall `h` (this one or another), `d` out from that hall's middle
+      const door = (w, d, h = plan) => {
+        const P = at(w.psi, -AH, 0, d), Q = at(w.psi, AH, 0, d);
+        if (h === plan) return arc(P, Q);
+        const p = xf(h, plan, P[0], P[2]), q = xf(h, plan, Q[0], Q[2]);
+        return arc([p[0], 0, p[1]], [q[0], 0, q[1]]);
+      };
       // which room is the eye in, and is it in the room itself or the passage to it?
       let home = null, inside = false;
       for (const w of plan.wings) {
         const [lx, d] = into(w.psi, e.x, e.z);
         if (Math.abs(lx) <= w.hw + 0.1 && d > plan.R - 0.4 && d < w.r1 + 0.1) { home = w; inside = d > plan.r0 + 0.3; break; }
       }
-      on.set('hall', true);
+      halls.set(plan.id, true);
+      let look = cone;                    // what can be seen of this hall's round wall
       if (home && inside) {
         // from inside a room: the hall through its doorway, and the other rooms through that and the hall
-        let gap = cut(cone, door(home, plan.r0));
-        if (gap[0] > gap[1]) on.set('hall', false);
-        else gap = cut(gap, door(home, plan.R));
-        for (const w of plan.wings) on.set(w.id, w === home || (gap[0] <= gap[1] && hit(gap, door(w, plan.R))));
+        look = cut(cone, door(home, plan.r0));
+        if (none(look)) halls.set(plan.id, false);
+        else look = cut(look, door(home, plan.R));
+        for (const w of plan.wings) on.set(w.id, w === home || (!none(look) && hit(look, door(w, plan.R))));
       } else {
         for (const w of plan.wings) on.set(w.id, w === home || hit(cone, door(w, plan.R)));
       }
+      // the other halls: only through the way that joins this one to them, and their rooms through that and their own arches
+      for (const o of plan.areas) {
+        if (o === plan) continue;
+        const mine = plan.sub ? (o.sub ? null : plan.entry) : o.via, theirs = plan.sub ? plan.via : o.entry;
+        let seen = false;
+        if (mine && !none(look)) {
+          const [lx, d] = into(mine.psi, e.x, e.z);
+          let gap = Math.abs(lx) < AH + 0.3 && d > plan.R - 0.4 ? look : cut(look, door(mine, plan.R));
+          if (!none(gap)) gap = cut(gap, door(theirs, o.R, o));
+          seen = !none(gap);
+          for (const w of o.wings) on.set(w.id, seen && hit(gap, door(w, o.R, o)));
+        } else for (const w of o.wings) on.set(w.id, false);
+        halls.set(o.id, seen);
+      }
     }
     for (const [k, list] of this.byZone) {
-      const v = on.get(k) !== false;
+      const z = this.zoneOf.get(k);
+      const v = every || (z.wing ? on.get(z.wing.id) !== false : (z.fx && z.area === plan) || halls.get(z.area.id) !== false);
       if (this.zoneOn.get(k) === v) continue;
       this.zoneOn.set(k, v);
       for (const m of list) m.visible = v;
@@ -242,7 +291,7 @@ export class World {
     for (const it of items) if (it.d && want.size < HI_KEEP) want.set(it.id, it);
     for (const [id, o] of this.overlays) {
       if (want.has(id)) continue;
-      if (o.mesh) { this.over.remove(o.mesh); o.mesh.material.dispose(); this.dirty = true; }
+      if (o.mesh) { o.mesh.parent.remove(o.mesh); o.mesh.material.dispose(); this.dirty = true; }
       this.overlays.delete(id);
     }
     for (const [id, it] of want) {
@@ -254,7 +303,7 @@ export class World {
         const mesh = new THREE.Mesh(this.quad, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
         mesh.matrixAutoUpdate = false;
         mesh.matrix.copy(itemMatrix(it)).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.0128)).multiply(new THREE.Matrix4().makeScale(it.w, it.h, 1));
-        this.over.add(mesh); mesh.updateMatrixWorld(true);
+        this.groups.get(it.wing.area).over.add(mesh); mesh.updateMatrixWorld(true);
         o.mesh = mesh; this.dirty = true;
       }, () => {});
     }
