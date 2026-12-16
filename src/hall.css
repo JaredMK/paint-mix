@@ -350,3 +350,12 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.cu.half.t-art .cubody, .unl.cu.half.t-spot .cubody { align-items: center; }
 body.cutall { --cuhh: min(calc(74svh + var(--sab, 0px)), calc(520px + var(--sab, 0px))); }
 .unl.cu.half .cumap { width: min(100%, 330px, calc(var(--cuhh) - var(--sab, 0px) - 172px)); }
+
+/* ---- Halls on the map (great hall, east wing, downstairs): a chip each, a dashed one for a hall you can add ---- */
+.cuhalls { display: flex; gap: 6px; width: 100%; justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
+.cuhall { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--panel-2); color: var(--ink); font: 800 13px/1 var(--font-text); cursor: pointer; }
+.cuhall.on { background: var(--ink); color: var(--panel); }
+.cuhall.add { background: none; box-shadow: inset 0 0 0 2px var(--ink); }
+.cuhall.add .pds b { font-size: 13px; } .cuhall.add .pdi { width: 14px; height: 14px; }
+.cuhalls.picking .cuhall:not(.on):not(.add) { box-shadow: inset 0 0 0 2px var(--gold); }
+.unl.cu.half .cuhalls + .cusay + .cumap, .unl.cu.half .cuhalls ~ .cumap { width: min(100%, 330px, calc(var(--cuhh) - var(--sab, 0px) - 214px)); }

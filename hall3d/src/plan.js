@@ -37,8 +37,15 @@ export const K = {
   back: 3.1,            // the furthest a visitor stands back from a side wall
   heroBack: 5.0,
   domeK: 0.42,          // the dome's rise, as a share of the hall's radius
-  oculusK: 0.2          // the round skylight's radius, the same way
+  oculusK: 0.2,         // the round skylight's radius, the same way
+  drop: 2.4,            // how far down the stairs go
+  stairLand: 1.0, stairRun: 4.5   // a flight of stairs: level for a pace at the top, then down over this much floor
 };
+// A second hall is reached by a passage from the great hall. Each end draws its own part of it:
+// a: the great hall's part, b: the other hall's (the least; it grows until the two halls' rooms clear each other).
+export const LINKS = { wing: { a: 5, b: 5 }, stairs: { a: 6.2, b: 3.4 } };
+export const SUBS = [['east', 'wing', 'East wing'], ['down', 'stairs', 'Downstairs']];   // the halls a player can add: id, how it is reached, its name
+export const MAIN_NAME = 'Great hall';
 export const FRAMES = ['plain', 'wood', 'silver', 'gold'];           // by the number of stars
 export const TIERS = [['wood', 70, 'Wood'], ['silver', 85, 'Silver'], ['gold', 92, 'Gold']];
 export const starsOf = avg => TIERS.filter(([, at]) => avg >= at).length;
@@ -82,11 +89,14 @@ export function seqOf(x, order) {
 
 // exhibits: the game's own list. save: { open: [exhibit ids], done: { paintingId: { avg, at } },
 //   order: { exhibitId: [painting ids in the round's order] }, deco: { exhibitId: { wall, fin, floor, rug, at } }, centre: piece id } (the last three may be left out)
-export function makePlan(exhibits, save) {
+// spec: one hall of the museum. { id, name, rooms: [exhibit ids], links: [{ to, kind, name, own }] (the great hall's ways to
+//   the other halls), back: { to, kind, name, own } (another hall's way back to it), low }
+function makeArea(exhibits, save, spec) {
   // rooms keep the order they were opened in, so a new room never makes the others swap places
-  const open = save.open.map(id => exhibits.find(x => x.id === id)).filter(Boolean);
-  const n = open.length;
-  let N = Math.max(8, n + 2); if (N % 2) N++;
+  const open = spec.rooms.map(id => exhibits.find(x => x.id === id)).filter(Boolean);
+  const n = open.length, sub = !!spec.back, links = spec.links || [];
+  // another hall keeps the two sides by its way back bare, so its rooms never run back alongside the passage
+  let N = sub ? Math.max(6, n + 3) : Math.max(8, n + 2 + links.length); if (N % 2) N++;
   const step = Math.PI * 2 / N, t = Math.tan(Math.PI / N);
   const hw = K.galW / 2, hwOut = hw + K.wallT, ah = K.archW / 2;
   let R = Math.max(K.hallMin, (K.archW + K.pier) / (2 * t));
@@ -97,8 +107,13 @@ export function makePlan(exhibits, save) {
 
   const bays = [];
   for (let i = 0; i < N; i++) bays.push({ i, psi: wrap(slotYaw(i, step)), kind: 'niche', wing: null });
-  bays[N - 1].kind = 'entry'; bays[N - 1].psi = Math.PI;
-  bays[n].kind = 'rope';
+  bays[N - 1].psi = Math.PI;
+  if (sub) { bays[N - 1].kind = 'link'; bays[N - 1].link = spec.back; }
+  else {
+    bays[N - 1].kind = 'entry'; bays[n].kind = 'rope';
+    links.forEach((l, j) => { bays[N - 2 - j].kind = 'link'; bays[N - 2 - j].link = l; });   // either side of the way in
+  }
+  const linkBays = bays.filter(b => b.kind === 'link');
 
   const items = [], wings = [], people = [];
   open.forEach((x, k) => {
@@ -129,7 +144,7 @@ export function makePlan(exhibits, save) {
       for (const it of seq) { it.along = c + span(it) / 2; c += span(it) + sp; }
     };
     place(lseq); place(rseq);
-    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, k), fin: dc.fin, floor: dc.floor, font: fontFamily(dc.font), rug: pieceOf(dc.rug), beauty: charmOf(dc, x.id), items: [], title: null, people: [], pieces: [] };
+    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, Math.max(0, save.open.indexOf(x.id))), area: spec.id, fin: dc.fin, floor: dc.floor, font: fontFamily(dc.font), rug: pieceOf(dc.rug), beauty: charmOf(dc, x.id), items: [], title: null, people: [], pieces: [] };
     // each piece: its middle on the floor, which way its front faces (ry, in the room's own frame: into the room)
     const piece = (p, slot, lx, d, sd, ry) => wing.pieces.push({ id: p.id, p, kind: p.kind, slot, lx, d, side: sd, ry, pos: at(psi, lx, 0, d), seed: seedOf('pc:' + x.id + slot + p.id) });
     if (sideL) piece(sideL, 'wl', -(hw - (sideL.out || K.benchOut)), r0 + benchL.along, -1, Math.PI / 2);
@@ -237,14 +252,16 @@ export function makePlan(exhibits, save) {
   // where feet may go: the hall, each passage, each gallery, the way in
   const regions = [{ kind: 'disc', r: R - 0.8, where: 'hall' }];
   // what stands in the middle of the great hall, and the ground it takes
-  const cp = pieceOf(save.centre), centre = cp && cp.kind === 'centre' ? { id: cp.id, p: cp, r: cp.r || 0.6 } : null;
+  const cp = sub ? null : pieceOf(save.centre), centre = cp && cp.kind === 'centre' ? { id: cp.id, p: cp, r: cp.r || 0.6 } : null;
   const block = centre ? Math.min(centre.r + 0.4, R - 2.2) : 0;
   for (const w of wings) {
     regions.push({ kind: 'rect', psi: w.psi, x0: -0.78, x1: 0.78, d0: R - 1.3, d1: r0 + 0.95, where: w.id, wing: w });
     regions.push({ kind: 'rect', psi: w.psi, x0: -(hw - 0.72), x1: hw - 0.72, d0: r0 + 0.72, d1: w.r1 - 0.8, where: w.id, wing: w });
   }
   const entry = bays[N - 1];
-  regions.push({ kind: 'rect', psi: entry.psi, x0: -0.7, x1: 0.7, d0: R - 1.3, d1: R + K.vest - 1.1, where: 'entry' });
+  if (!sub) regions.push({ kind: 'rect', psi: entry.psi, x0: -0.7, x1: 0.7, d0: R - 1.3, d1: R + K.vest - 1.1, where: 'entry' });
+  // a passage to another hall: this hall's part of it, and a step past where the other's begins
+  for (const b of linkBays) regions.push({ kind: 'rect', psi: b.psi, x0: -0.78, x1: 0.78, d0: R - 1.3, d1: R + b.link.own + 0.6, where: 'link:' + b.link.to, link: b });
 
   // open air, wall to wall: what the eye can see across
   const air = [{ kind: 'ngon', R }];
@@ -252,15 +269,99 @@ export function makePlan(exhibits, save) {
     air.push({ kind: 'rect', psi: w.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: r0 + 0.05 });
     air.push({ kind: 'rect', psi: w.psi, x0: -hw, x1: hw, d0: r0, d1: w.r1 });
   }
-  air.push({ kind: 'rect', psi: entry.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + K.vest });
-  air.push({ kind: 'rect', psi: bays[n].psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
+  if (!sub) {
+    air.push({ kind: 'rect', psi: entry.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + K.vest });
+    air.push({ kind: 'rect', psi: bays[n].psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
+  }
+  for (const b of linkBays) air.push({ kind: 'rect', psi: b.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + b.link.own + 0.7 });
 
   const H = K.wallTop + Math.max(0, Math.min(1.6, (R - K.hallMin) * 0.25));    // a wider hall is a taller one
-  const st = at(entry.psi, 0, 0, R + K.vest - 1.5);
+  const st = at(entry.psi, 0, 0, sub ? R - 1.5 : R + K.vest - 1.5);
   const start = { x: st[0], z: st[2], yaw: wrap(entry.psi + Math.PI) };
   const tour = items.slice();   // already in the order of the round: room by room, left wall, end wall, right wall
-  return { N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start, rope: bays[n], exhibits, save, centre, block };
+  // the floor is level but for a flight of stairs, which the upper hall draws
+  const flights = linkBays.filter(b => b.link.kind === 'stairs' && !sub);
+  const floorY = (x, z) => {
+    for (const b of flights) {
+      const [lx, d] = into(b.psi, x, z);
+      if (Math.abs(lx) < ah + 0.3 && d > R + K.stairLand) return -K.drop * Math.min(1, (d - R - K.stairLand) / K.stairRun);
+    }
+    return 0;
+  };
+  return { id: spec.id, name: spec.name, sub, low: !!spec.low, N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start,
+    rope: sub ? null : bays[n], links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
 }
+
+// a place in one hall's own frame -> another's: [x, z]; and a yaw
+export function xf(from, to, x, z) {
+  if (from === to) return [x, z];
+  let f = from.frame, s = Math.sin(f.rot), c = Math.cos(f.rot);
+  const wx = c * x + s * z + f.x, wz = -s * x + c * z + f.z;
+  f = to.frame; s = Math.sin(f.rot); c = Math.cos(f.rot);
+  const dx = wx - f.x, dz = wz - f.z;
+  return [c * dx - s * dz, s * dx + c * dz];
+}
+export const xfYaw = (from, to, yaw) => wrap(yaw + from.frame.rot - to.frame.rot);
+
+// the ground a hall takes, as shapes in the great hall's frame (to keep two halls' rooms out of each other)
+function ground(a) {
+  const out = [], rect = (psi, hx, d0, d1, tag) => {
+    const q = [[-hx, d0], [hx, d0], [hx, d1], [-hx, d1]].map(([lx, d]) => { const p = at(psi, lx, 0, d); return xf(a, a.root, p[0], p[2]); });
+    q.tag = tag; out.push(q);
+  };
+  const hub = []; for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2; hub.push(xf(a, a.root, Math.sin(t) * (a.Rc + 0.6), Math.cos(t) * (a.Rc + 0.6))); }
+  hub.tag = 'hub'; out.push(hub);
+  for (const w of a.wings) rect(w.psi, w.hw + K.wallT + 0.5, a.R, w.r1 + 0.9, 'room');
+  if (!a.sub) rect(a.entry.psi, 3.2, a.R, a.R + K.vest + 7, 'room');
+  for (const b of a.links) rect(b.psi, K.archW / 2 + 0.7, a.R, a.R + b.link.own - 0.05, 'link:' + b.link.to + ':' + a.id);
+  return out;
+}
+function meet(p, q) {
+  for (const poly of [p, q]) for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], nx = b[1] - a[1], nz = a[0] - b[0];
+    let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+    for (const v of p) { const t = v[0] * nx + v[1] * nz; p0 = Math.min(p0, t); p1 = Math.max(p1, t); }
+    for (const v of q) { const t = v[0] * nx + v[1] * nz; q0 = Math.min(q0, t); q1 = Math.max(q1, t); }
+    if (p1 <= q0 || q1 <= p0) return false;
+  }
+  return true;
+}
+
+// exhibits: the game's own list. save: as above, and areas: { east: [exhibit ids], down: [exhibit ids] }: the other halls the
+// player has added (there once its list is there, even an empty one) and the rooms moved into each. The great hall keeps the rest.
+// The plan returned is the great hall's; plan.areas lists every hall (each a plan of its own, laid out round its own middle,
+// with frame: where it sits and how it is turned against the great hall), plan.all every hall's rooms, pictures and people.
+export function makePlan(exhibits, save) {
+  const sv = save.areas || {}, subs = SUBS.filter(([id]) => Array.isArray(sv[id])), taken = new Set();
+  const rooms = {};
+  for (const [id] of subs) { rooms[id] = sv[id].filter(r => save.open.includes(r) && !taken.has(r)); rooms[id].forEach(r => taken.add(r)); }
+  const main = makeArea(exhibits, save, {
+    id: 'main', name: MAIN_NAME, rooms: save.open.filter(r => !taken.has(r)),
+    links: subs.map(([to, kind, name]) => ({ to, kind, name, own: LINKS[kind].a }))
+  });
+  main.root = main; main.areas = [main];
+  for (const b of main.links) {
+    const { to, kind, name } = b.link;
+    let a = null;
+    for (let own = LINKS[kind].b, tries = 0; tries < 24; own += 2, tries++) {
+      a = makeArea(exhibits, save, { id: to, name, rooms: rooms[to], back: { to: 'main', kind, name: MAIN_NAME, own }, low: kind === 'stairs' });
+      a.root = main;
+      const D = main.R + b.link.own + own + a.R, c = at(b.psi, 0, 0, D);
+      a.frame = { x: c[0], y: kind === 'stairs' ? -K.drop : 0, z: c[2], rot: b.psi };
+      const mine = ground(a), joint = 'link:' + to + ':main', back = 'link:main:' + to;
+      const clash = main.areas.some(o => ground(o).some(p => mine.some(q =>
+        !(p.tag === joint && (q.tag === back || q.tag === 'hub')) && !(q.tag === back && p.tag === 'hub' && o === main) && meet(p, q))));
+      if (!clash) break;
+    }
+    b.link.area = a; a.entry.link.area = main; a.via = b;
+    main.areas.push(a);
+  }
+  main.all = { wings: [], items: [], people: [] };
+  for (const a of main.areas) { a.areas = main.areas; a.all = main.all; main.all.wings.push(...a.wings); main.all.items.push(...a.items); main.all.people.push(...a.people); }
+  return main;
+}
+export const areaOf = (plan, id) => plan.areas.find(a => a.id === id) || null;
+export const areaOfRoom = (plan, id) => plan.areas.find(a => a.wings.some(w => w.id === id)) || null;
 
 // ---- where a visitor can stand, and how to get from one place to another ----
 
@@ -351,7 +452,8 @@ function stones(plan, whereA, whereB) {
     add(w.psi, w.r1 - 1.6);
   }
   add(plan.entry.psi, plan.R - 1.25);
-  if (whereA === 'entry' || whereB === 'entry') { add(plan.entry.psi, plan.R + 1.2); add(plan.entry.psi, plan.R + K.vest - 1.4); }
+  if (!plan.sub && (whereA === 'entry' || whereB === 'entry')) { add(plan.entry.psi, plan.R + 1.2); add(plan.entry.psi, plan.R + K.vest - 1.4); }
+  for (const b of plan.links) { add(b.psi, plan.R - 1.25); add(b.psi, plan.R + 1.2); add(b.psi, plan.R + b.link.own + 0.5); }
   return pts;
 }
 // the way from a to b as a line of points, or null if there is none

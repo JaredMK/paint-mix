@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { makePlan, K, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
+import { makePlan, K, xf, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
 import { DECOR } from '../../src/decor.js';
 const data = JSON.parse(fs.readFileSync(new URL('./exhibits.json', import.meta.url)));
 const ex = data.exhibits || data;
@@ -27,14 +27,32 @@ const cases = {
     ex.forEach((x, i) => { s.deco[x.id] = { wall: '#2f7a86', fin: ['panel', 'stripe', ''][i % 3], floor: ['', 'walnut', 'bleach', 'stone', 'check'][i % 5], rug: rugs[i % rugs.length].id, at: { wl: side[i % side.length].id, wr: side[(i + 3) % side.length].id, c0: corner[i % corner.length].id, c1: corner[(i * 3 + 1) % corner.length].id, c2: corner[(i * 5 + 2) % corner.length].id, c3: corner[(i * 7 + 3) % corner.length].id } }; });
     return s;
   })(),
+  // an east wing and a downstairs, each with rooms of its own; and one of each bought but still empty
+  halls: Object.assign(mkSave(ex.map(x => x.id), () => 1, (p, i) => [96, 88, 74, 93][i % 4]), { areas: { east: ex.slice(3, 7).map(x => x.id), down: ex.slice(9, 12).map(x => x.id) } }),
+  empties: Object.assign(mkSave(ex.slice(0, 4).map(x => x.id), () => 1, () => 90), { areas: { east: [], down: [] } }),
 };
 const tanV = Math.tan(39 * Math.PI / 180 / 1), aspect = 390 / 844;
 let bad = 0;
 for (const [name, save] of Object.entries(cases)) {
   const t0 = performance.now();
-  const plan = makePlan(ex, save);
+  const root = makePlan(ex, save);
   const t1 = performance.now();
-  console.log(`\n== ${name}: N=${plan.N} n=${plan.n} R=${plan.R.toFixed(2)} r0=${plan.r0.toFixed(2)} fw=${plan.fw.toFixed(2)} Rc=${plan.Rc.toFixed(2)} items=${plan.items.length} people=${plan.people.length} hall=${plan.hallPeople.length} (${(t1 - t0).toFixed(1)} ms)`);
+  if (save.areas) {
+    const got = root.areas.map(a => a.id).sort().reverse().join();
+    if (got !== 'main,east,down') { bad++; console.log('  HALLS', got); }
+    if (root.all.wings.length !== save.open.length) { bad++; console.log('  ROOMS lost between halls', root.all.wings.length); }
+    for (const a of root.areas) if (a.sub) {
+      if (a.wings.map(w => w.id).join() !== save.areas[a.id].join()) { bad++; console.log('  ROOMS not in their hall', a.id); }
+      // the passage is one way through: its far end, told in either hall's frame, is the same place
+      const b = a.via, e = a.entry, d = root.R + b.link.own + 0.5;
+      const q = xf(root, a, -Math.sin(b.psi) * d, -Math.cos(b.psi) * d), back = Math.hypot(q[0], q[1]);
+      if (Math.abs(back - (a.R + e.link.own - 0.5)) > 0.02 || !walkable(a, q[0], q[1], 0.1)) { bad++; console.log('  PASSAGE does not join', a.id, back.toFixed(2), (a.R + e.link.own).toFixed(2)); }
+      if (!walkable(root, -Math.sin(b.psi) * (d - 0.2), -Math.cos(b.psi) * (d - 0.2), 0.1)) { bad++; console.log('  PASSAGE not walkable', a.id); }
+      if ((a.frame.y !== 0) !== (b.link.kind === 'stairs')) { bad++; console.log('  DROP', a.id, a.frame.y); }
+    }
+  }
+  for (const plan of root.areas) {
+  console.log(`\n== ${name}${plan.sub ? ' / ' + plan.id : ''}: N=${plan.N} n=${plan.n} R=${plan.R.toFixed(2)} r0=${plan.r0.toFixed(2)} fw=${plan.fw.toFixed(2)} Rc=${plan.Rc.toFixed(2)} items=${plan.items.length} people=${plan.people.length} hall=${plan.hallPeople.length} (${(t1 - t0).toFixed(1)} ms)`);
   for (const w of plan.wings) {
     const L = w.items.filter(i => i.wall === 'L'), Rr = w.items.filter(i => i.wall === 'R');
     console.log(`  ${w.id.padEnd(11)} psi=${(w.psi * 180 / Math.PI).toFixed(0).padStart(5)} L=${w.L.toFixed(2)} left=${L.length} right=${Rr.length} hero=${w.hero.id} ${w.hero.w.toFixed(2)}x${w.hero.h.toFixed(2)} cy=${w.hero.cy.toFixed(2)} title@${w.title.along.toFixed(2)}`);
@@ -103,5 +121,6 @@ for (const [name, save] of Object.entries(cases)) {
   // fit factor
   const worst = st.map((s, i) => [s.fit, plan.items[i].id, s.back]).sort((a, b) => b[0] - a[0]).slice(0, 3);
   console.log('  worst fit (phone):', worst.map(w => `${w[1]} ${w[0].toFixed(2)} @${w[2].toFixed(2)}`).join(', '));
+  }
 }
 console.log('\nproblems:', bad);

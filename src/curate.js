@@ -12,7 +12,17 @@ import { DECOR, FINISHES, FLOORS, FONTS, SLOT_NAME, WALL_COST, delivery, normDec
 
 // The prices, in drops (wall paints, pieces, finishes and floors: src/decor.js). pull: each point of a room's charm brings 8%
 // more visitors (src/decor.js charmOf, src/hall.js wingPull).
-export const CUR = { move: 0, wing: 40, pull: 0.08 };
+export const CUR = { move: 0, wing: 40, hall: 300, pull: 0.08 };
+// The halls of the museum: the great hall, and the two a player can add to it (S.hall.areas: { east: [rooms], down: [rooms] },
+// a hall is theirs once its list is there). A room is in the great hall unless one of those lists names it.
+export const HALLS = [['main', 'Great hall'], ['east', 'East wing'], ['down', 'Downstairs']];
+export const hallOfRoom = (H, id) => { for (const [h] of HALLS) if (h !== 'main' && Array.isArray((H.areas || {})[h]) && H.areas[h].includes(id)) return h; return 'main'; };
+// wings: the open rooms in spot order. -> the player's halls, each with its rooms in the order of their spots
+export function hallsOf(H, wings) {
+  const A = H.areas || {};
+  return HALLS.filter(([h]) => h === 'main' || Array.isArray(A[h])).map(([h, name]) => ({ id: h, name,
+    rooms: h === 'main' ? wings.filter(w => hallOfRoom(H, w.id) === 'main') : A[h].map(id => wings.find(w => w.id === id)).filter((w, i, l) => w && l.indexOf(w) === i && hallOfRoom(H, w.id) === h) }));
+}
 // Wall paints: the game's own inks (no muted museum green). Each bought once, then free in any room.
 export const WALL_PAINTS = [['#b23a24', 'Vermilion'], ['#2a52b8', 'Cobalt'], ['#c9781c', 'Ochre'], ['#7a3f8c', 'Plum'], ['#26386a', 'Navy'], ['#3f8f5a', 'Leaf'], ['#a8455f', 'Rose'], ['#4d4a46', 'Slate'],
   ['#2f7a86', 'Teal'], ['#e6d8b8', 'Parchment'], ['#23252b', 'Ink black'], ['#b5532a', 'Terracotta']];
@@ -25,6 +35,7 @@ export function curFields(H) {
   if (!H.hung || typeof H.hung !== 'object') H.hung = {};
   if (!H.own || typeof H.own !== 'object') H.own = {};
   if (typeof H.centre !== 'string') H.centre = '';
+  if (!H.areas || typeof H.areas !== 'object' || Array.isArray(H.areas)) H.areas = {};
   return H;
 }
 // The open rooms in the order of their spots: the player's order, a newly opened room after the rest.
@@ -65,7 +76,7 @@ export function spotOf(k, n) {
 // The museum from above: the round hall with the way in at the foot and each open room at its own arch (straight
 // ahead at the top). A room shows its wall colour and a painting of yours from it (its first letter until there is one).
 // sel: the room picked up (its name in the middle of the hall); here: the room the sheet is on.
-export function hallMap(wings, H, done, sel, here) {
+export function hallMap(wings, H, done, sel, here, o = {}) {
   const n = wings.length, N0 = Math.max(8, n + 2), N = N0 % 2 ? N0 + 1 : N0, R = 41;
   const size = Math.min(19, 2 * R * Math.sin(Math.PI / N) * 0.8), hall = R - size / 2 - 3.5, picked = wings.find(w => w.id === sel);
   const rooms = wings.map((w, i) => {
@@ -74,8 +85,8 @@ export function hallMap(wings, H, done, sel, here) {
     const pic = d ? paintingSvg(p, d.cols, { cls: 'thumb', label: '' }) : `<b aria-hidden="true">${w.name[0]}</b>`;
     return `<button class="cumaproom${w.id === sel ? ' on' : ''}${here && w.id === here.id ? ' here' : ''}" data-act="curspot" data-v="${w.id}" aria-label="${w.name}, ${spotOf(i, n).name.toLowerCase()}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%;width:${size.toFixed(2)}%;--wall:${normDeco(H.deco[w.id]).wall || roomWall(w, i)};--tilt:${(-a).toFixed(3)}rad">${pic}</button>`;
   }).join('');
-  const mid = picked ? `<b>${picked.name}</b><small>Tap where it goes</small>` : here && !here.hall ? `<b>${here.name}</b><small>You are here</small>` : '<b>Your hall</b>';
-  return `<div class="cumap${sel ? ' picking' : ''}"><span class="cumaphall" style="width:${(hall * 2).toFixed(2)}%">${mid}</span><span class="cumapdoor">Way in</span>${rooms}</div>`;
+  const mid = picked ? `<b>${picked.name}</b><small>Tap where it goes</small>` : !n && o.name ? `<b>${o.name}</b><small>No rooms yet. Pick one up in another hall, then tap ${o.name}.</small>` : here && !here.hall && wings.includes(here) ? `<b>${here.name}</b><small>You are here</small>` : `<b>${o.name || 'Your hall'}</b>`;
+  return `<div class="cumap${sel ? ' picking' : ''}"><span class="cumaphall" style="width:${(hall * 2).toFixed(2)}%">${mid}</span><span class="cumapdoor">${o.door || 'Way in'}</span>${rooms}</div>`;
 }
 
 // A painting on the room's plan: the painted one in small, one not painted yet as an empty frame. The frame keeps the
@@ -233,7 +244,13 @@ export function curateHtml(H, o) {
   else if (tab === 'floor') body = floorTab(x, H, o);
   else if (tab === 'music') body = o.music || '';
   else {
-    body = `<p class="cusay">${o.spot ? 'Now tap the room it trades places with.' : 'Drag a room to a new spot, or tap two to swap.'} ${price(CUR.wing, coins)}</p>${hallMap(wings, H, done, o.spot, x)}`;
+    const halls = hallsOf(H, wings), hv = halls.find(h => h.id === o.hallv) || halls.find(h => h.rooms.includes(x)) || halls[0];
+    const chips = HALLS.map(([h, name]) => {
+      const mine = halls.find(q => q.id === h);
+      return mine ? `<button class="cuhall${mine === hv ? ' on' : ''}" data-act="curhall" data-v="${h}">${name}</button>` : `<button class="cuhall add" data-act="curaddhall" data-v="${h}">+ ${name} ${price(CUR.hall, coins)}</button>`;
+    }).join('');
+    const say = o.spot ? (halls.length > 1 ? 'Tap the room it trades places with, or a hall to move it there.' : 'Now tap the room it trades places with.') : `Drag a room to a new spot, or tap two to swap. ${price(CUR.wing, coins)}`;
+    body = `<div class="cuhalls${o.spot ? ' picking' : ''}">${chips}</div><p class="cusay">${say}</p>${hallMap(hv.rooms, H, done, o.spot, x, { name: hv.id === 'main' ? '' : hv.name, door: hv.id === 'main' ? '' : hv.id === 'down' ? 'Stairs up' : 'Great hall' })}`;
   }
   return `<div class="unl cu${o.half ? ' half' : ''} t-${tab} n${tabsOf.length}" role="dialog" aria-label="Arrange your museum"><div class="unlcard">
     <button class="shopx" data-act="curclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>

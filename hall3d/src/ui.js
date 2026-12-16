@@ -73,7 +73,7 @@ export class UI {
     this.capTitle = el('b');
     this.capMore = icon('more', 'more');
     this.capMid = on(button('mid', '', el('span', 'txt', this.capTitle), this.capMore), () => this.capTap());
-    this.capGo = on(button('go', '', 'Go in'), () => { const b = this.ctx && this.ctx.bay; if (b && b.wing) nav.toRoom(b.wing.id); });
+    this.capGo = on(button('go', '', 'Go in'), () => { const b = this.ctx && this.ctx.bay; if (b && b.wing) nav.toRoom(b.wing.id); else if (b && b.kind === 'link') nav.toLink(b); });
     this.capPrev = on(button('arrow', 'Previous', icon('back')), () => this.capStep(-1));
     this.capNext = on(button('arrow', 'Next', icon('next')), () => this.capStep(1));
     this.cap = el('div', 'cap', this.capPrev, this.capMid, this.capGo, this.capNext);
@@ -107,10 +107,12 @@ export class UI {
   // ---- small things ----
   setPlan(plan) {
     this.plan = plan; this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false);
-    const n = plan.people.filter(q => !plan.deco || !q.wing || q.wing.id !== plan.deco).length;
+    const n = plan.all.people.filter(q => !plan.deco || !q.wing || q.wing.id !== plan.deco).length;
     this.visN.textContent = n.toLocaleString('en-US'); this.visT.textContent = n === 1 ? 'visitor' : 'visitors';
     this.vis.setAttribute('aria-label', n + (n === 1 ? ' visitor in your museum' : ' visitors in your museum'));
   }
+  // through to another hall: what is said of the place is said afresh
+  area() { this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false); }
   toast(text) {
     const t = this.toastEl;
     t.textContent = text; t.classList.add(C('on'));
@@ -120,7 +122,7 @@ export class UI {
   chat(who) {
     const plan = this.plan;
     if (!plan || !who) return;
-    const line = nextLine(plan, who);
+    const line = nextLine(this.app.nav.plan || plan, who);
     if (!line) return;
     this.app.sound.tick();
     if (this.quick) this.closeQuick(false);
@@ -189,12 +191,13 @@ export class UI {
     if (this.quick && !c.walking && c.item !== this.quick) this.closeQuick(false);
   }
   caption(c) {
-    let mode = 'hall', title = 'Your hall';
+    let mode = 'hall', title = (this.app.nav.plan || {}).sub ? this.app.nav.plan.name : 'Your hall';
     if (c.item) { mode = 'pic'; title = c.item.d ? c.item.p.name : 'Empty frame'; }
     else if (c.wing) { mode = 'room'; title = c.wing.x.name; }
     else if (c.walking) { this.cap.classList.add(C('moving')); return; }
     else if (c.bay && c.bay.kind === 'wing') { mode = 'arch'; title = c.bay.wing.x.name; }
     else if (c.bay && c.bay.kind === 'rope') { mode = 'note'; title = 'Coming soon'; }
+    else if (c.bay && c.bay.kind === 'link') { mode = 'arch'; title = c.bay.link.name; }
     else if (c.bay && c.bay.kind === 'entry') { mode = 'note'; title = 'Way out'; }
     this.cap.classList.remove(C('moving'));
     const key = mode + '|' + title;
@@ -213,6 +216,7 @@ export class UI {
     if (c.item) this.openQuick(c.item);
     else if (c.wing || !c.bay) return;
     else if (c.bay.wing) this.app.nav.toRoom(c.bay.wing.id);
+    else if (c.bay.kind === 'link') this.app.nav.toLink(c.bay);
     else if (c.bay.kind === 'rope') this.app.soon();
     else if (c.bay.kind === 'entry') this.app.nav.toDoor();
   }
@@ -304,7 +308,7 @@ export class UI {
 
   // the rooms: a plan of the hall drawn from its layout, and a list
   fillRooms() {
-    const p = this.plan, c = this.ctx || {}, nav = this.app.nav, here = c.wing ? c.wing.id : 'hall';
+    const root = this.plan, nav = this.app.nav, p = nav.plan || root, c = this.ctx || {}, here = c.wing ? c.wing.id : 'hall';
     const go = f => () => { this.app.sound.tick(); this.hide(); f(); };
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     const pts = (psi, list) => list.map(([lx, d]) => {
@@ -321,15 +325,16 @@ export class UI {
       return g;
     };
     const stub = deep => [[-AH, p.R - 0.3], [-AH, deep], [AH, deep], [AH, p.R - 0.3]];
-    add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', go(() => this.app.soon()), 'Coming soon');
-    add(pts(p.entry.psi, stub(p.R + K.vest)), 'stone', STONE);
+    if (p.rope) add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', go(() => this.app.soon()), 'Coming soon');
+    if (!p.sub) add(pts(p.entry.psi, stub(p.R + K.vest)), 'stone', STONE);
+    for (const b of p.bays) if (b.kind === 'link') add(pts(b.psi, stub(p.R + b.link.own + 1.2)), 'stone', STONE, go(() => nav.toLink(b)), b.link.name);
     for (const w of p.wings) {
       const shape = [[-AH, p.R - 0.3], [-AH, w.r0], [-w.hw, w.r0], [-w.hw, w.r1], [w.hw, w.r1], [w.hw, w.r0], [AH, w.r0], [AH, p.R - 0.3]];
       add(pts(w.psi, shape), 'room' + (here === w.id ? ' here' : ''), w.color, go(() => nav.toRoom(w.id)), w.x.name);
     }
     const ring = [];
     for (let k = 0; k < p.N; k++) { const a = (k + 0.5) * p.step; ring.push((-Math.sin(a) * p.Rc).toFixed(2) + ',' + (-Math.cos(a) * p.Rc).toFixed(2)); }
-    add(ring.join(' '), 'stone' + (here === 'hall' ? ' here' : ''), STONE, go(() => nav.toView()), 'Your hall');
+    add(ring.join(' '), 'stone' + (here === 'hall' ? ' here' : ''), STONE, go(() => nav.toView()), p.sub ? p.name : 'Your hall');
     // the visitor: a dot, and the way they are looking
     const span = Math.max(x1 - x0, z1 - z0), r = Math.max(0.5, span * 0.019), reach = Math.max(2.2, span * 0.085), a = nav.yaw;
     const ray = t => (nav.x - Math.sin(a + t) * reach).toFixed(2) + ',' + (nav.z - Math.cos(a + t) * reach).toFixed(2);
@@ -344,15 +349,19 @@ export class UI {
       return b;
     };
     const list = el('div', 'rlist');
-    const hallTile = el('span', 'tile', icon('arch')); hallTile.style.background = STONE;
-    list.append(row(here === 'hall' ? 'here' : '', hallTile, 'Your hall', '', go(() => nav.toView()), here === 'hall'));
-    for (const w of p.wings) {
-      const tile = el('span', 'tile'), h = w.hero;
-      tile.style.background = w.color;
-      const shot = h && h.d ? this.app.thumb(h) : null;
-      if (shot) { shot.className = C('cover'); shot.style.outlineColor = FRAME_INK[Math.max(0, h.stars)]; tile.append(shot); }
-      else tile.append(el('i', 'cover'));
-      list.append(row(here === w.id ? 'here' : '', tile, w.x.name, roomLine(w.x), go(() => nav.toRoom(w.id)), here === w.id));
+    // every hall, and the rooms off it
+    for (const A of root.areas) {
+      const mine = A === p, at0 = mine && here === 'hall';
+      const hallTile = el('span', 'tile', icon('arch')); hallTile.style.background = STONE;
+      list.append(row(at0 ? 'here' : '', hallTile, A.sub ? A.name : 'Your hall', '', go(() => { if (mine) nav.toView(); else nav.cross(A, () => { const m = nav.midSpot(); nav.goTo(m.x, m.z, { yaw: m.yaw }); }); }), at0));
+      for (const w of A.wings) {
+        const tile = el('span', 'tile'), h = w.hero, on = mine && here === w.id;
+        tile.style.background = w.color;
+        const shot = h && h.d ? this.app.thumb(h) : null;
+        if (shot) { shot.className = C('cover'); shot.style.outlineColor = FRAME_INK[Math.max(0, h.stars)]; tile.append(shot); }
+        else tile.append(el('i', 'cover'));
+        list.append(row(on ? 'here' : '', tile, w.x.name, roomLine(w.x), go(() => nav.toRoom(w.id)), on));
+      }
     }
     list.append(row('soon', el('span', 'tile blank'), 'Coming soon', '', go(() => this.app.soon()), false));
     this.rooms.body.replaceChildren(map, list);
