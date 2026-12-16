@@ -47,6 +47,16 @@ document per batch in the range, so a beta of dozens of players stays well insid
 **Retention:** the privacy page promises at most two years. Delete old `ev` documents in the console (or ask Claude
 for a cleanup script) before then.
 
+## Museum visit links
+
+In the 3D hall (and the flat hall) a Share button appears once Firebase is set up. It saves a frozen copy of the
+player's open rooms and painted versions as one document in `visits/{code}` (8 letters; `s` the museum as JSON,
+`c` made at, `v` build) and gives a link `https://jaredmk.github.io/paint-mix/?visit=CODE`. The link opens a
+read-only walk-through (`src/visit.js`, through `src/boot.js`): no game, nothing saved, a "Get Perfect Palette"
+button. The same museum unchanged reuses its link. Anyone with the link can read the copy; nobody can list,
+change or delete them (`firestore.rules`). A copy is 20-60 KB; old ones can be deleted in the console.
+In the iPhone app the link opens in Safari (opening it in the app would need a custom domain for Universal Links).
+
 ## App Store privacy labels (App Store Connect → App Privacy)
 
 - Do you collect data? **Yes.**

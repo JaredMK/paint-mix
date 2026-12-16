@@ -375,7 +375,7 @@ function make(o) {
     ctx: c => H.ui && H.ui.setCtx(c),
     toast: t => H.ui && H.ui.toast(t),
     quick: it => H.ui && H.ui.openQuick(it),
-    empty: it => { if (H.o.pick) H.o.pick(it.x.id); },
+    empty: it => { if (H.o.pick) H.o.pick(it.x.id); else if (H.ui) H.ui.toast('Not painted yet'); },
     chat: who => H.ui && H.ui.chat(who),
     fade: on => H.ui && H.ui.fade(on),
     step: (v, floor) => sound.step(v, floor),
@@ -397,7 +397,9 @@ function make(o) {
     view: id => H.o.view && H.o.view(id),
     pick: id => H.o.pick && H.o.pick(id),
     soon: () => { if (H.o.soon) H.o.soon(); else H.ui.toast('Coming soon'); },
-    quick: id => H.o.quick && H.o.quick(id)
+    quick: id => H.o.quick && H.o.quick(id),
+    get visit() { return H.o.visit || null; },
+    get canView() { return !!H.o.view; }
   });
   nav.attach(canvas);
   // decorating: a finger on a spot's ring, or on what stands there, picks it (a drag carries the piece off)

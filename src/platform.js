@@ -112,6 +112,20 @@ export async function nativeShareFile(file, text) {
     return /cancel/i.test(String((e && (e.message || e.code)) || '')) ? 'cancelled' : 'failed';
   }
 }
+// Words and a link to the share sheet (the museum's visit link): the app's Share plugin, else the browser's.
+// Returns 'shared', 'cancelled', 'failed' or null (no share sheet here: the caller copies instead).
+export async function shareLink(text, url) {
+  const sh = plugin('Share');
+  try {
+    if (sh) { await sh.share({ text, url }); return 'shared'; }
+    if (typeof navigator === 'undefined' || !navigator.share) return null;
+    await navigator.share({ text, url });
+    return 'shared';
+  } catch (e) {
+    const m = String((e && (e.name + ' ' + (e.message || e.code))) || '');
+    return /cancel|abort/i.test(m) ? 'cancelled' : /NotAllowed/i.test(m) ? 'again' : 'failed';
+  }
+}
 const blobBase64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 
 // ── The clipboard: the app's plugin, else the browser's (throws where neither works: the caller has its fallback) ────

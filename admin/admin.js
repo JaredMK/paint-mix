@@ -138,7 +138,7 @@ function museum(M) {
 }
 function sharing(M) {
   const top = M.paintings.filter(q => q.shares).sort((a, b) => b.shares - a.shares).slice(0, 15);
-  const FROM = { done: 'Finished painting', hall: 'Museum', '?': 'Other' }, RES = { ok: 'Shared', saved: 'Saved the picture', again: 'Asked to tap again', failed: 'Failed' };
+  const FROM = { done: 'Finished painting', hall: 'Museum', museum: 'Museum visit link', '?': 'Other' }, RES = { ok: 'Shared', shared: 'Shared', copy: 'Copied the link', cancelled: 'Cancelled', saved: 'Saved the picture', again: 'Asked to tap again', failed: 'Failed' };
   return `<div class="tiles">
       ${tile('Share taps', num(M.shares))}
       ${tile('Players who shared', `${M.sharerPct}%`, `${M.sharers} of ${M.players}`)}

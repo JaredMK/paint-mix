@@ -13,7 +13,8 @@ import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { autoMix, canFill, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
-import { askNotify, canNotify, copyText as platformCopy, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
+import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
+import { askNotify, canNotify, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
@@ -267,7 +268,7 @@ function touch() { session(); save(); }
 // To another screen (the time until now counted for the screen being left).
 let hungRoom = null;   // the hall opened by hanging a painting: leaving it goes back to that painting's room (not the list)
 let fromHall = '';   // left the hall for the list of exhibits ('gallery') or a room's paintings ('exhibit'): Back there returns to the hall
-function go(screen) { if (screen !== S.screen) track('go', { s: screen }); if (screen === 'hall' || screen === 'home') fromHall = ''; if (screen !== 'hall') hungRoom = null; if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
+function go(screen) { if (screen !== S.screen) track('go', { s: screen }); if (screen === 'hall' || screen === 'home') fromHall = ''; if (screen !== 'hall') { hungRoom = null; mshare = null; } if (viewerOpen()) closeViewer(); session(); ask = null; S.screen = screen; peek = false; card = false; hallPick = null; save(); render(); }
 
 // ── Haptics: src/platform.js (the Taptic Engine in the app; the Vibration API or the switch's tick on the web) ──────────
 
@@ -824,6 +825,39 @@ const hallWings = () => { const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.
 let cur = null, hang = null, curRoom = null, h3Focus = null, h3Enter = false;
 const DECO_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1"/></svg>`;
 const decoBtn = () => `<button class="decobtn" data-act="cur" aria-label="Decorate your museum">${DECO_IC}<span>Decorate</span></button>`;
+// Sharing the museum by link (src/museum.js, src/visit.js): a friend walks through it as it is now, read only.
+// Only once Firebase is set up (src/firebase-config.js): until then the button is not there.
+let mshare = null, mlast = null;                   // the card: { busy } | { code } | { err }; the last link made: { sig, code }
+const SHARE_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 12v7.5h14V12"/></svg>`;
+const mshareBtn = () => (VISIT_ON ? `<button class="mshbtn" data-act="mshare" aria-label="Share your museum">${SHARE_IC}<span>Share</span></button>` : '');
+function mshareHtml() {
+  if (!mshare || S.screen !== 'hall') return '';
+  const m = mshare;
+  const body = m.busy ? `<p class="askh">Making your link…</p><p class="asksay">Friends will see your museum as it is now.</p>`
+    : m.err ? `<p class="askh">Couldn’t make a link</p><p class="asksay">Check your connection and try again.</p><button class="big pmgo next" data-act="mshare">Try again</button>`
+    : `<p class="askh">Share your museum</p><p class="asksay">Friends can walk through it as it is now.</p><p class="mshurl">${visitUrl(m.code).replace(/^https:\/\//, '')}</p>
+       <button class="big pmgo next" data-act="mshgo">Share link</button><button class="big" data-act="mshcopy">Copy link</button>`;
+  return `<div class="unl mshare" role="dialog" aria-label="Share your museum"><div class="unlcard">${body}<button class="unlnot" data-act="mshclose">${m.busy ? 'Cancel' : 'Done'}</button></div></div>`;
+}
+function paintMshare() {
+  const old = app.querySelector('.unl.mshare'); if (old) old.remove();
+  const h = mshareHtml(); if (h) app.insertAdjacentHTML('beforeend', h);
+}
+// The museum as it stands, frozen for a visit: the open rooms in their order, the decor, and the paintings done in them.
+function museumSnap() {
+  const open = hallWings(), done = {};
+  for (const x of open) for (const p of x.paintings) if (S.pt.done[p.id]) done[p.id] = S.pt.done[p.id];
+  return packMuseum(S.hall, done, open.map(x => x.id), BUILD);
+}
+async function makeMuseumLink() {
+  const snap = museumSnap(), sig = JSON.stringify(Object.assign({}, snap, { at: 0 }));
+  if (mlast && mlast.sig === sig) { mshare = { code: mlast.code }; paintMshare(); return; }
+  mshare = { busy: true }; paintMshare();
+  const code = await uploadMuseum(snap);
+  if (!mshare || !mshare.busy) return;                                  // closed meanwhile
+  if (code) { mlast = { sig, code }; mshare = { code }; haptic('good'); } else { mshare = { err: true }; haptic('miss'); }
+  paintMshare();
+}
 // Every purchase asks first: a small card over everything with what it is and its price, Buy or Cancel (ask: { title,
 // sub, cost, swatch, run }). Not enough drops: straight to the shop instead, nothing asked.
 let ask = null;
@@ -1055,7 +1089,7 @@ function hallShare(p, d) {
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
 }
 function hallHtml() {
-  if (h3On()) return `<div class="scr hall h3"><div class="h3chip"><div class="h3top">${lvBadge()}${walletChip()}${GEAR_TOP}</div>${decoBtn()}</div>${curHtml()}</div>`;
+  if (h3On()) return `<div class="scr hall h3"><div class="h3chip"><div class="h3top">${lvBadge()}${walletChip()}${GEAR_TOP}</div>${mshareBtn()}${decoBtn()}</div>${curHtml()}${mshareHtml()}</div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
@@ -1066,7 +1100,7 @@ function hallHtml() {
     return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
   }
   const chips = wings.length > 1 ? `<div class="hwings scroll">${wings.map(w => `<button class="hwing${w === x ? ' on' : ''}" data-act="hallwing" data-v="${w.id}">${w.name}</button>`).join('')}</div>` : '';
-  return `<div class="scr hall">${top}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done, S.hall)}</div></div>${chips}<div class="hdeco">${decoBtn()}</div>${curHtml()}</div>`;
+  return `<div class="scr hall">${top}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done, S.hall)}</div></div>${chips}<div class="hdeco">${mshareBtn()}${decoBtn()}</div>${curHtml()}${mshareHtml()}</div>`;
 }
 // The 3D walk-through (src/hall3d.js, built from hall3d/ with `npm run build` there): loaded the first time the hall opens,
 // it lies under #app, which goes see-through over it. Where there is no WebGL (or it fails to load) the flat hall stays.
@@ -1624,6 +1658,16 @@ const ACT = {
   room: toRoom,
   hall: () => { if (!hallAny(S.pt.done)) return; haptic('tap'); h3Enter = true; go('hall'); },   // in from the exhibits: seen walking in at the door
   hallgo: () => { if (!S.hallGift) return; S.hallGift = false; if (!hallAny(S.pt.done)) { save(); render(); return; } haptic('good'); hallFocus(S.pt.open); go('hall'); },
+  // the museum by link (src/museum.js)
+  mshare: () => { if (!VISIT_ON || S.screen !== 'hall' || cur || (mshare && mshare.busy)) return; haptic('tap'); makeMuseumLink(); },
+  mshclose: () => { if (!mshare) return; mshare = null; haptic('tap'); paintMshare(); },
+  mshcopy: () => { if (!mshare || !mshare.code) return; haptic('tap'); copyText(visitUrl(mshare.code)); track('share', { from: 'museum', r: 'copy' }); },
+  mshgo: async () => {
+    if (!mshare || !mshare.code) return; haptic('tap');
+    const url = visitUrl(mshare.code), r = await shareLink('Come walk through my museum in Perfect Palette', url);
+    track('share', { from: 'museum', r: r || 'copy' });
+    if (r === null) copyText(url); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
+  },
   // the museum: arranging it (src/curate.js)
   cur: () => {
     if (S.screen !== 'hall') return; const ws = curWings(); if (!ws.length) return;
@@ -1810,6 +1854,7 @@ const OFF_CARD = [
   ['shop', () => closeShop()],
   ['pguide', () => closeGuide()],
   ['ask', () => ACT.askno()],
+  ['mshare', () => ACT.mshclose()],
   ['hang', () => ACT.hangclose()],
   ['cu', () => ACT.curclose()],
   ['xin', () => ACT.exskip()],
