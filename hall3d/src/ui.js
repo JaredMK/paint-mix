@@ -63,8 +63,11 @@ export class UI {
     this.top = el('div', 'top', this.backBtn);
     // how many people are in the museum right now (the ones you can see walking it)
     this.visN = el('b', '', '0'); this.visT = el('span', '', 'visitors');
-    this.vis = el('div', 'vis', icon('person'), this.visN, this.visT);
-    this.top.append(this.vis);
+    this.vis = on(button('vis', '', icon('person'), this.visN, this.visT), () => this.visInfo());
+    this.vis.setAttribute('aria-expanded', 'false');
+    // tapped: a short card on what visitors do and what brings more of them (Jared: an overview, no rates or sums)
+    this.visCard = el('div', 'visinfo'); this.visCard.setAttribute('role', 'status');
+    this.top.append(this.vis, this.visCard);
 
     this.toastEl = el('div', 'toast'); this.toastEl.setAttribute('role', 'status');
     this.hint = el('div', 'hint', 'Drag to look around. ' + (coarse() ? 'Tap' : 'Click') + ' where you want to go.');
@@ -122,6 +125,20 @@ export class UI {
     t.textContent = text; t.classList.add(C('on'));
     clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove(C('on')), 2000);
   }
+  // the visitors' card: shown under the count, put away by a second tap, a tap on the hall, or anything else opening
+  visInfo(on = !this.visCard.classList.contains(C('on'))) {
+    const c = this.visCard;
+    if (on) {
+      const v = this.app.visits || {}, n = v.perDrop || 10, h = v.capH || 8;
+      c.replaceChildren(el('b', '', 'Visitors'));
+      if (!this.guest()) c.append(el('p', '', 'Every ' + n + ' visitors leave you a paint drop.'), el('p', '', 'They keep coming while you\'re away, up to ' + h + ' hours\' worth.'));
+      c.append(el('p', '', 'More paintings, better frames and nicer decorated rooms bring more people.'));
+      this.hush(); if (this.quick) this.closeQuick(false); this.hintStop();
+      clearTimeout(this.vt); this.vt = setTimeout(() => this.visInfo(false), 9000);
+    } else clearTimeout(this.vt);
+    c.classList.toggle(C('on'), on);
+    this.vis.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
   // a visitor's line, held over their head while they are in view
   chat(who) {
     const plan = this.plan;
@@ -171,12 +188,13 @@ export class UI {
   reset() {
     if (this.quick) this.closeQuick(false);
     if (this.open) { this[this.open].s.classList.remove(C('on')); this.scrim.classList.remove(C('on')); this.top.inert = this.foot.inert = false; this.open = ''; }
-    this.hintStop(); this.day(false); this.hush();
+    this.hintStop(); this.day(false); this.hush(); this.visInfo(false);
     this.toastEl.classList.remove(C('on'));
     this.app.nav.locked = false;
   }
   // the way back always leaves the hall for the list of exhibits (a painting's card open: that is closed first)
   goBack() {
+    if (this.visCard.classList.contains(C('on'))) { this.visInfo(false); return; }
     if (this.quick) { this.closeQuick(); return; }
     this.app.leave();
   }
@@ -234,6 +252,7 @@ export class UI {
   // ---- a picture's card ----
   openQuick(it) {
     if (!it) return;
+    this.visInfo(false);
     if (!it.d) { if (this.guest()) this.toast('Not painted yet'); else if (this.app.pick) this.app.pick(it.x.id); return; }   // an empty frame: the room's paintings, to pick one
     const p = it.p, b = this.qBody, tiers = el('div', 'tiers');
     b.replaceChildren(el('h2', '', p.name));
@@ -278,6 +297,7 @@ export class UI {
   }
   // a tap on the hall itself: with a card up, it only puts the card away
   tapped() {
+    if (this.visCard.classList.contains(C('on'))) { this.visInfo(false); return true; }
     if (this.talker) this.hush();
     if (this.quick) { this.closeQuick(); return true; }
     return false;
@@ -285,6 +305,7 @@ export class UI {
 
   // ---- sheets ----
   show(name) {
+    this.visInfo(false);
     if (this.quick) this.closeQuick(false);
     if (this.open) this[this.open].s.classList.remove(C('on'));
     this.fillRooms();

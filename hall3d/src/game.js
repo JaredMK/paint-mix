@@ -406,6 +406,7 @@ function make(o) {
     soon: () => { if (H.o.soon) H.o.soon(); else H.ui.toast('Coming soon'); },
     quick: id => H.o.quick && H.o.quick(id),
     get visit() { return H.o.visit || null; },
+    get visits() { return H.o.visits || null; },
     get canView() { return !!H.o.view; }
   });
   nav.attach(canvas);
