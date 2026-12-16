@@ -73,6 +73,20 @@ try {
   await page.waitForSelector('.unl.cu.hang.three');
   check((await page.$eval('.unl.cu.hang .cuh', e => e.textContent)) === 'Hang your first three', 'the room plan: "Hang your first three"');
   await page.waitForTimeout(500);
+  // tap another of the three: it is picked, and the sheet stays put (no pop)
+  const sel0 = await page.$eval('.unl.cu.hang .cucell.hot', e => e.dataset.v);
+  const other = await page.$$eval('.unl.cu.hang .cucell:not(.wait)', (cs, s0) => cs.map(c => c.dataset.v).filter(v => v && v !== s0), sel0);
+  await page.click(`.unl.cu.hang .cucell[data-v="${other[0]}"]`);
+  check(await page.$eval('.unl.cu.hang', e => e.classList.contains('stay') && getComputedStyle(e.querySelector('.unlcard')).animationName === 'none')
+    && await page.$eval('.unl.cu.hang .cucell.hot', e => e.dataset.v) === other[0], 'tap another of the three: picked, the sheet stays put');
+  // drag one that is not picked onto an empty spot: it moves there
+  const before = JSON.stringify((await save(page)).hall.order || {});
+  const from = await page.$(`.unl.cu.hang .cucell[data-v="${other[1]}"]`), to = await page.$('.unl.cu.hang .cucell.wait');
+  const a = await from.boundingBox(), b = await to.boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(a.x + a.width / 2 + (b.x - a.x) * i / 8, a.y + a.height / 2 + (b.y - a.y) * i / 8);
+  await page.mouse.up(); await page.waitForTimeout(400);
+  check(JSON.stringify((await save(page)).hall.order || {}) !== before && await page.$eval('.unl.cu.hang .cucell.hot', e => e.dataset.v) === other[1], 'drag any of the three to a spot: it moves and is picked');
   await page.screenshot({ path: out + `3-hang-${W}.png` });
   await page.click('[data-act="hanggo"]');
   await page.waitForFunction(() => window.__hall && window.__hall.plan && document.querySelector('.tourb'), null, { timeout: 30000 });

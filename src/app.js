@@ -1035,7 +1035,7 @@ const curHtml = () => {
   const h = curateHtml(pvHall(), { x: cur.x, wings: curWings(), tab: cur.tab, sel: cur.sel, spot: cur.spot, hallv: cur.hallv, slot: cur.slot, sk: cur.sk, fk: cur.fk, try: cur.try, half: curHalf(), done: S.pt.done, coins, have: S.econ.coins, day: dayKey(), earned: giftEarned, roomName: id => (EXHIBITS.find(e => e.id === id) || { name: '' }).name, music: cur.tab === 'music' ? curMusicHtml(cur.x) : '' });
   return cur.shown ? h.replace('class="unl cu', 'class="unl cu stay') : h;
 };
-const hangSheet = p => { const h = hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins, three: !!hang.three }); return hang.shown ? h.replace('class="unl cu hang"', 'class="unl cu hang stay"') : h; };
+const hangSheet = p => { const h = hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins, three: !!hang.three }); return hang.shown ? h.replace('class="unl cu hang', 'class="unl cu stay hang') : h; };
 // The museum sheet (or the hang sheet) drawn again in place: no pop, the card's scroll and the rooms row kept, the
 // wallet chips with it. Furnishing and styling show in the 3D room at once (fx: { room, slot }, the piece just put down,
 // seen to land); the paintings' moves when the sheet closes.
@@ -1124,7 +1124,7 @@ app.addEventListener('pointerdown', e => {
   const c = e.target.closest('.cuplan .cucell'); if (!c) return;
   const hangOn = !!(hang && c.dataset.act === 'hangpic');
   if (c.classList.contains('wait') && !hangOn) return;                     // an empty frame is a place to go, not a thing to move
-  if (hangOn && c.dataset.v !== hang.id) return;                           // hanging: only the new painting moves
+  if (hangOn && c.dataset.v !== hang.id && !(hang.three && S.pt.done[c.dataset.v])) return;   // hanging: only the new painting moves (the first three: any of them)
   drag = { c, id: c.dataset.v, x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null, pid: e.pointerId };
 });
 app.addEventListener('pointermove', e => {
@@ -1157,7 +1157,7 @@ function dragEnd(e, drop) {
     setSlot(cur.x.id, to, a.id); setSlot(cur.x.id, d.id, b ? b.id : ''); cur.try = null; cur.slot = to; placed(to);
   }
   else if (cur) { cur.sel = null; swapPlan(cur.x, d.id, to); }
-  else if (hang) { const p = paintingOf(hang.id), x = p && exhibitOf(p.ex); if (x) { S.hall.hung[p.id] = true; swapPlan(x, d.id, to); } }
+  else if (hang) { if (hang.three && S.pt.done[d.id]) hang.id = d.id; const p = paintingOf(hang.id), x = p && exhibitOf(p.ex); if (x) { S.hall.hung[p.id] = true; swapPlan(x, d.id, to); } }
 }
 let dragClick = 0;                                                         // the click that ends a drag does nothing
 app.addEventListener('pointerup', e => dragEnd(e, true));
@@ -1844,7 +1844,7 @@ const ACT = {
   hangclose: () => { if (!hang) return; hang = null; haptic('tap'); render(); },
   hangpic: el => {
     const p = hang && paintingOf(hang.id), x = p && exhibitOf(p.ex); if (!x || el.dataset.v === p.id) return;
-    if (hang.three && S.pt.done[el.dataset.v] && PAINTINGS.some(q => q.id === el.dataset.v)) { hang.id = el.dataset.v; haptic('tap'); render(); return; }   // pick which of the three to move
+    if (hang.three && S.pt.done[el.dataset.v] && PAINTINGS.some(q => q.id === el.dataset.v)) { hang.id = el.dataset.v; haptic('tap'); paintCur(); return; }   // pick which of the three to move: drawn again in place
     S.hall.hung[p.id] = true; swapPlan(x, p.id, el.dataset.v);
   },
   // the first three: hung together, then in to the museum for the first walk
