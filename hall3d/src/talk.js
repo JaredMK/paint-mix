@@ -25,7 +25,7 @@ export const KINDS = {
     ok: [
       'Competent. Which is, of course, the enemy of great.',
       'There\'s something here. I\'d like to speak to it alone.',
-      'Nearly. The colours almost know what they want.',
+      'Nearly. The colors almost know what they want.',
       'Fine. I\'ll allow it on the wall.',
       'A quiet confidence. I respect that, quietly.',
       'Silver. Yes. That feels about right.',
@@ -33,7 +33,7 @@ export const KINDS = {
     ],
     great: [
       'Ah. Now this is a conversation.',
-      'The colour. The restraint. I may need to sit down.',
+      'The color. The restraint. I may need to sit down.',
       'This is the one people will lie about having seen first.',
       'I came for the room. I\'m staying for this.',
       'Luminous. I don\'t use that word lightly. I use it often, but not lightly.',
@@ -83,7 +83,7 @@ export const KINDS = {
       'I think it\'s upside down. I hope it\'s upside down.',
       'Bold of them to frame this.',
       'My fridge has better art, and it\'s mostly magnets.',
-      'It\'s like the colours had an argument and nobody won.',
+      'It\'s like the colors had an argument and nobody won.',
       'Somebody\'s mum is very proud of this.',
       'They called it {name}. I\'d have called it "oops".',
       'The frame\'s doing a lot of heavy lifting here.',
@@ -141,12 +141,12 @@ export const KINDS = {
       'I like it! Is it supposed to be a boat? I like boats.',
       'Is this one finished? Oh, it\'s in a frame. So it\'s finished!',
       'I think I could paint this. Is that a compliment?',
-      'The colours are a bit muddy. Maybe it was a muddy day.',
+      'The colors are a bit muddy. Maybe it was a muddy day.',
       'My nephew does ones like this! He\'s six.',
     ],
     ok: [
       'Ooh, pretty! Can you buy these?',
-      'How do they get the colours so nice? Do they buy them like that?',
+      'How do they get the colors so nice? Do they buy them like that?',
       'This one makes me happy. I don\'t know why. It just does.',
       'I\'d put this one on my phone background.',
       '{name}! Is that a real place?',
@@ -156,7 +156,7 @@ export const KINDS = {
       'I didn\'t know paint could look like that.',
       'Do you think they\'d let me touch it? Just a tiny bit?',
       'This is the best one. I\'ve decided. I haven\'t seen the others.',
-      'Whoever did this must be really, really good at colours.',
+      'Whoever did this must be really, really good at colors.',
       'Who\'s {by}? Are they here today?',
     ],
     low: [
@@ -207,7 +207,7 @@ export const KINDS = {
       'Hmph. Alright. That\'s actually good.',
       'I hate that I like this.',
       'Fine. This one can stay.',
-      'Somebody finally got the colours right. Took them long enough.',
+      'Somebody finally got the colors right. Took them long enough.',
     ],
     low: [
       'I want to leave. I\'d like to leave now.',
@@ -249,7 +249,7 @@ export const KINDS = {
     ok: [
       'Oh, that\'s lovely. That\'s really lovely.',
       'I want to give it a hug. Is that weird?',
-      'Look at the colours! Just look at them!',
+      'Look at the colors! Just look at them!',
       '{name}! Even the name is beautiful.',
     ],
     great: [

@@ -88,7 +88,7 @@ function project(build) {
   log(`project: team ${TEAM}, automatic signing, version ${PKG.appVersion} (${build}), iPhone only, PrivacyInfo.xcprivacy (nothing collected, no tracking)`);
 }
 
-// The launch screen: the launch picture (phone-tall, aspect fill) over the page's warm white, a fixed colour (no Dark Mode change).
+// The launch screen: the launch picture (phone-tall, aspect fill) over the page's warm white, a fixed color (no Dark Mode change).
 const LAUNCH_SLOTS = [['splash-2732x2732.png', 'launch.png'], ['splash-2732x2732-1.png', 'launch@2x.png'], ['splash-2732x2732-2.png', 'launch@1x.png']];
 const LAUNCH_BG = '<color key="backgroundColor" red="0.94117647058823528" green="0.92941176470588238" blue="0.90196078431372551" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>';
 function art() {

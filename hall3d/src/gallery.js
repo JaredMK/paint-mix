@@ -1,4 +1,4 @@
-// One room: a long gallery in its exhibit's own colour. Pictures hang down both walls, the exhibit's cover picture on the end wall.
+// One room: a long gallery in its exhibit's own color. Pictures hang down both walls, the exhibit's cover picture on the end wall.
 // Everything is placed from the plan (plan.js), so a room is exactly as long as its pictures need.
 import * as THREE from 'three';
 import { K, MOULD, rightOf } from './plan.js';
@@ -42,7 +42,7 @@ export const FRAME = [
 
 // A soft-edged patch of light or shade on a wall, round a rectangle (worked in the picture's own frame: x right, y up, z off the wall).
 // It spreads `grow` = [left, bottom, right, top] beyond `rect` = [left, bottom, right, top], with round corners, through
-// `rings` = [[how far out 0..1, strength 0..1], ...]. col(strength, height 0..1) -> the colour there.
+// `rings` = [[how far out 0..1, strength 0..1], ...]. col(strength, height 0..1) -> the color there.
 export function spread(g, lift, rect, grow, rings, col, m = 5) {
   const [l, b, r, t] = rect, [gl, gb, gr, gt] = grow;
   const corners = [[r, t, gr, gt], [l, t, gl, gt], [l, b, gl, gb], [r, b, gr, gb]];      // anticlockwise from the top right

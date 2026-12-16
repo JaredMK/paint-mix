@@ -1,5 +1,5 @@
 // Paint Mix: the Silver Screen room. Eight American silent-film posters from 1920 to 1926, all public domain (published
-// in the US before 1931 by studio art departments or printers), split into colours by tools/segment.py and
+// in the US before 1931 by studio art departments or printers), split into colors by tools/segment.py and
 // tools/export.py as the other real rooms are. Studio logos were painted out of the photographs; credit lines stay.
 import { SV_JEKYLL } from './real-sv-jekyll.js';
 import { SV_THIEF } from './real-sv-thief.js';
@@ -19,7 +19,7 @@ export const SILVER = {
     about: { p: "Prussian blue as the printers sold it. Near black thick, blue thin." },
     foot: "Dark nights, bright faces, big type.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'sv-jekyll', name: "Jekyll & Hyde", cap: 8, by: "Pioneer Film Corp.", year: '1920', title: "Dr. Jekyll and Mr. Hyde", real: SV_JEKYLL },
     { id: 'sv-thief', name: "Bagdad Thief", cap: 8, by: "H. C. Miner Litho Co.", year: '1924', title: "The Thief of Bagdad", real: SV_THIEF },

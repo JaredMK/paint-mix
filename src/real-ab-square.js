@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/ab-square-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/ab-square-p.jpg and -m.jpg.
 export const AB_SQUARE = {
   colors: [["c0", "Pale ochre", "w1"], ["c2", "Black 1", "k1"], ["c1", "Grey", "k6w1"], ["c3", "Dark blue 1", "k1"]],
   size: [186, 186],

@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/sb-nutkin-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/sb-nutkin-p.jpg and -m.jpg.
 export const SB_NUTKIN = {
   colors: [["c0", "Pale yellow", "e1"], ["c1", "Orange 1", "e3H1M3p1"], ["c2", "Warm grey 1", "e3k2"], ["c3", "Warm grey 2", "e1k1"], ["c4", "Warm grey 3", "e2k3"], ["c5", "Yellow 1", "e2H1M2p2k1"], ["c6", "Red 1", "e1H1M4p2"], ["c9", "Dark red 1", "H1M3p2k2"], ["c10", "Yellow 2", "e3H1M1p1"], ["c12", "Yellow 3", "e5H1M1p1"], ["c13", "Red 2", "H1M3p1k1"], ["c14", "Dark red 2", "H1M3p2k2"], ["c15", "Warm grey 5", "e3k2"], ["c7", "Orange 2", "e1H1M2p1k1"], ["c11", "Warm grey 4", "e1k2"], ["c8", "Soft orange", "e4H1M2"]],
   size: [150, 171],

@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/uk-snow-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/uk-snow-p.jpg and -m.jpg.
 export const UK_SNOW = {
   colors: [["c0", "Pale yellow", "i1e5"], ["c1", "Grey 1", "v2p1e2"], ["c3", "Grey 2", "v2p1i1e1"], ["c2", "Dark olive 1", "n2y1p2i1"], ["c4", "Grey 3", "v3p2e1"], ["c8", "Grey 6", "n2y1p2i1"], ["c7", "Grey 5", "n2y1p2i1"], ["c6", "Charcoal 1", "v3p2i1"], ["c5", "Grey 4", "n2y1p2i1"], ["c9", "Soft orange 1", "v2p1e1"], ["c12", "Grey 8", "v2p1e2"], ["c10", "Grey 7", "v2n1p2"], ["c15", "Soft orange 2", "v3p2e1"], ["c18", "Charcoal 2", "v1i4"], ["c14", "Dark olive 2", "n2y1p2i1"], ["c17", "Orange 2", "n2y1i1e2"], ["c11", "Orange 1", "n1y1i1e2"], ["c16", "Pale orange", "n2y1i1e2"], ["c13", "Dark blue", "n2p3"]],
   size: [200, 132],

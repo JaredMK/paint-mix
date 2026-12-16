@@ -1,5 +1,5 @@
 // Paint Mix: the Pirates room. Eight book and magazine paintings by Howard Pyle and his student N. C. Wyeth, 1900 to 1911
-// (public domain; photographs from WikiArt and Wikimedia Commons), split into colours by tools/segment.py and tools/export.py.
+// (public domain; photographs from WikiArt and Wikimedia Commons), split into colors by tools/segment.py and tools/export.py.
 import { PR_MAROONED } from './real-pr-marooned.js';
 import { PR_SILVER } from './real-pr-silver.js';
 import { PR_BONES } from './real-pr-bones.js';
@@ -17,7 +17,7 @@ export const PIRATES = {
     pots: {"w": "White", "k": "Black", "R": "Vermilion", "o": "Yellow ochre", "V": "Ultramarine", "Z": "Viridian"},
     foot: "Painted for books and magazines.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'pr-marooned', name: "Marooned", cap: 8, by: "Howard Pyle", year: '1909', title: "Marooned", real: PR_MAROONED },
     { id: 'pr-silver', name: "Long John", cap: 8, by: "N. C. Wyeth", year: '1911', title: "Long John Silver", real: PR_SILVER },

@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/sp-earth-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/sp-earth-p.jpg and -m.jpg.
 export const SP_EARTH = {
   colors: [["c0", "Charcoal", "k1"], ["c1", "Grey 1", "w1I1D2C3"], ["c2", "Grey 2", "k3w1"], ["c3", "Grey 3", "k6w1"], ["c4", "Pale grey 1", "w3I1R2C1"], ["c5", "Pale grey 2", "k4w3"], ["c6", "Grey 4", "k1I1D2C3"], ["c9", "Pale grey 3", "k1w1"], ["c11", "Grey 5", "I1D2C4"], ["c13", "Grey 6", "k1I1D2C3"], ["c10", "Soft teal", "k1w5I1"], ["c7", "Soft blue 1", "k1w3I1C1"], ["c12", "Soft blue 2", "k2w2I3C1"], ["c8", "Pale yellow", "k1w6"]],
   size: [200, 132],

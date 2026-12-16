@@ -1,5 +1,5 @@
 // Paint Mix: the Dinosaurs room. Eight paintings by Charles R. Knight for the American Museum of Natural History and others,
-// 1897 to 1919 (public domain; photographs from the Internet Archive and Wikimedia Commons), split into colours by
+// 1897 to 1919 (public domain; photographs from the Internet Archive and Wikimedia Commons), split into colors by
 // tools/segment.py and tools/export.py. The shelf is a natural-history painter's: earths, Prussian blue and viridian.
 import { DN_DIPLO } from './real-dn-diplo.js';
 import { DN_TREX } from './real-dn-trex.js';
@@ -16,10 +16,10 @@ export const DINOS = {
   card: {
     say: "Painted with the scientists who dug up the bones. Knight worked out how each animal stood, then painted it alive.",
     pots: {"w": "White", "k": "Black", "o": "Yellow ochre", "p": "Prussian blue", "T": "Red ochre", "Z": "Viridian"},
-    about: { T: "Red earth, the colour of iron in the ground." },
+    about: { T: "Red earth, the color of iron in the ground." },
     foot: "Six pots. Mostly earth.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'dn-diplo', name: "Diplodocus", cap: 8, by: "Charles R. Knight", year: '1907', title: "Diplodocus", real: DN_DIPLO },
     { id: 'dn-trex', name: "T. rex", cap: 8, by: "Charles R. Knight", year: '1919', title: "Tyrannosaurus", real: DN_TREX },

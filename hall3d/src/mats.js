@@ -1,5 +1,5 @@
 // The handful of materials the whole hall is drawn with. Nearly all the light is painted into the
-// geometry's own colours as it is built, so every material here is cheap to draw on a phone.
+// geometry's own colors as it is built, so every material here is cheap to draw on a phone.
 import * as THREE from 'three';
 import { plaster, stone, oak, coffer, glass, matcaps } from './tex.js';
 
@@ -19,7 +19,7 @@ function floorMat(map, r0, r1) {
   };
   return m;
 }
-// light and shade laid over what is already drawn: `light` brightens (what is there x (1 + colour)), `shade` multiplies
+// light and shade laid over what is already drawn: `light` brightens (what is there x (1 + color)), `shade` multiplies
 const decal = (src, dst) => new THREE.MeshBasicMaterial({
   vertexColors: true, transparent: true, depthWrite: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: src, blendDst: dst,
@@ -46,7 +46,7 @@ export function makeMats(renderer, atlas) {
     clay: new THREE.MeshMatcapMaterial({ vertexColors: true, matcap: T.clay }),
     stone: floorMat(T.stone, 0.06, 0.36),
     oak: floorMat(T.oak, 0.04, 0.27),
-    // lettering painted on a wall: the sheet says how solid it is (alphaMap), the quad's own colour is the paint
+    // lettering painted on a wall: the sheet says how solid it is (alphaMap), the quad's own color is the paint
     title: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     // a rug lies on the floor: solid, so the floor's polish does not show through it
     rug: basic({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),

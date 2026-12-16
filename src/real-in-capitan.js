@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/in-capitan-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/in-capitan-p.jpg and -m.jpg.
 export const IN_CAPITAN = {
   colors: [["c0", "Pale yellow", "e2v1O2"], ["c3", "Grey 2", "k2v1O1"], ["c1", "Grey 1", "k1v1O2"], ["c2", "Charcoal", "k4v1"], ["c4", "Warm grey 1", "k2e1v2O3"], ["c5", "Grey 3", "k4v2O1"], ["c6", "Grey 4", "k3v2"], ["c8", "Warm grey 2", "e1v1O3"], ["c9", "Warm grey 3", "k1v2O4w1"], ["c7", "Grey 5", "k3v2"]],
   size: [150, 190],

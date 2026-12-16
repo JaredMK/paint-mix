@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/in-knight-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/in-knight-p.jpg and -m.jpg.
 export const IN_KNIGHT = {
   colors: [["c2", "Grey 3", "k5O2"], ["c1", "Grey 2", "k4O3"], ["c0", "Grey 1", "k5e1O2"], ["c6", "Grey 5", "k4O1"], ["c3", "Grey 4", "k4O1"], ["c5", "Pale yellow", "k1e6"], ["c4", "Warm grey 1", "k2e3O1"], ["c7", "Warm grey 2", "k4e2O1"], ["c9", "Grey 7", "k6e1O1"], ["c10", "Warm grey 3", "k3e1O1"], ["c12", "Warm grey 5", "k4e3O1"], ["c13", "Grey 8", "k7e1"], ["c11", "Warm grey 4", "k3e2O2w1"], ["c15", "Grey 10", "k3v1"], ["c14", "Grey 9", "k5O2"], ["c8", "Grey 6", "k4O1"]],
   size: [150, 192],

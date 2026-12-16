@@ -1,5 +1,5 @@
 // Paint Mix: the Christmas and winter room. Skating, snow and Christmas at home, c. 1608 to 1896 (public domain; photographs
-// from the Metropolitan Museum of Art's open access, the Rijksmuseum, WikiArt and Wikimedia Commons), split into colours by
+// from the Metropolitan Museum of Art's open access, the Rijksmuseum, WikiArt and Wikimedia Commons), split into colors by
 // tools/segment.py and tools/export.py.
 import { WN_JOHANSEN } from './real-wn-johansen.js';
 import { WN_MORNING } from './real-wn-morning.js';
@@ -18,7 +18,7 @@ export const WINTER = {
     pots: {"w": "White", "k": "Black", "p": "Prussian blue", "R": "Vermilion", "M": "Carmine", "Z": "Viridian", "o": "Yellow ochre"},
     foot: "Seven pots. Save your white.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'wn-johansen', name: "Christmas", cap: 8, by: "Viggo Johansen", year: '1891', title: "Merry Christmas", real: WN_JOHANSEN },
     { id: 'wn-morning', name: "Winter Morning", cap: 8, by: "Currier & Ives", year: '1873', title: "Winter Morning in the Country", real: WN_MORNING },

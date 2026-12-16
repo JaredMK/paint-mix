@@ -1,4 +1,4 @@
-// Made by tools/export.py (colour names by their mixed colour) from the painting itself: each colour's regions traced, the brushwork in art/uk-glories-p.jpg and -m.jpg.
+// Made by tools/export.py (color names by their mixed color) from the painting itself: each color's regions traced, the brushwork in art/uk-glories-p.jpg and -m.jpg.
 export const UK_GLORIES = {
   colors: [["c0", "Pale yellow", "v1e5"], ["c1", "Charcoal 1", "v1i5"], ["c2", "Orange 1", "n1y1i1e3"], ["c3", "Charcoal 2", "v1i5"], ["c4", "Orange 2", "n1y1i1e2"], ["c5", "Yellow", "n2y1p1e2"], ["c6", "Orange 3", "n2y1i1e2"], ["c8", "Charcoal 4", "i1"], ["c7", "Charcoal 3", "v1n1p2"], ["c9", "Charcoal 5", "v1i5"], ["c10", "Brown 1", "v1n3y1p1"], ["c11", "Dark brown 1", "v3n1p1"], ["c12", "Grey 1", "v2p3e1"], ["c16", "Dark brown 3", "n3y1p2"], ["c18", "Red 2", "n3y1i1e1"], ["c15", "Dark brown 2", "v1n3y1p1"], ["c13", "Warm grey", "v3p2e1"], ["c17", "Red 1", "n4y1i1"], ["c20", "Brown 2", "v1n3y1p1"], ["c14", "Grey 2", "v1p1i2e2"], ["c19", "Deep teal", "v1n1p2"]],
   size: [200, 153],

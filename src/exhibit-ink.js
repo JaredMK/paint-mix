@@ -1,5 +1,5 @@
 // Paint Mix: the Ink & Silver room. Ten pictures, each the picture itself (a public-domain photograph of it) split into the
-// colours to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
+// colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
 import { IN_RHINO } from './real-in-rhino.js';
 import { IN_TETONS } from './real-in-tetons.js';
 import { IN_TREES } from './real-in-trees.js';
@@ -17,10 +17,10 @@ export const INK = {
   card: {
     say: "Old prints, drawings and early photographs. Black ink on paper, with a little red, green and silver.",
     pots: {"k": "Black ink", "e": "Paper", "v": "Red ink", "O": "Olive tint", "w": "White"},
-    about: { v: "A little red, for a stamp, a title or a sunset.", O: "A grey-green tint, for a hint of colour.", w: "For silver greys and the shine of an old photograph." },
+    about: { v: "A little red, for a stamp, a title or a sunset.", O: "A grey-green tint, for a hint of color.", w: "For silver greys and the shine of an old photograph." },
     foot: "Every grey here is ink and paper in a different mix.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'in-reclusion', name: "Reclusion", cap: 8, by: "Wang Meng", year: 'about 1370', title: "Fishing in Reclusion at Cha-hsi", real: IN_RECLUSION },
     { id: 'in-capitan', name: "El Capitan", cap: 8, by: "Carleton Watkins", year: '1865–66', title: "El Capitan, Yosemite", real: IN_CAPITAN },

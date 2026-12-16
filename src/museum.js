@@ -1,5 +1,5 @@
 // Visiting a friend's museum by link (Jared 2026-12-16: share it by text, a friend opens it and walks through).
-// At share time the museum is frozen into a snapshot: the rooms open, the order and decor, and the colours of every
+// At share time the museum is frozen into a snapshot: the rooms open, the order and decor, and the colors of every
 // painting finished. It goes to Firestore's `visits` collection under a short random code (create only: see
 // firestore.rules) and the link carries the code alone. src/visit.js opens it read-only, with no game and no save.
 import { FIREBASE } from './firebase-config.js';

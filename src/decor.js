@@ -9,7 +9,7 @@
 //   charm: how much prettier it makes its room (never shown: a prettier room draws more visitors).
 //   room: a gift of that exhibit, the player's once half its paintings are painted (never sold).
 //   rare: only ever sold in the day's delivery.
-//   m, t: its model and that model's colours (decor3d.js). w: a side piece's length along the wall; out: its middle's
+//   m, t: its model and that model's colors (decor3d.js). w: a side piece's length along the wall; out: its middle's
 //   distance from the wall.
 const P = (id, kind, name, cost, charm, m, o = {}) => ({ id, kind, name, cost, charm, m, ...o });
 export const DECOR = [
@@ -56,7 +56,7 @@ export const DECOR = [
   P('g_ink', 'corner', 'Winter branch', 0, 2, 'branch', { room: 'ink' }),
   P('g_nature', 'corner', 'Monstera', 0, 2, 'monstera', { room: 'nature' }),
   P('g_oldmasters', 'corner', 'Candelabrum', 0, 2, 'candles', { room: 'oldmasters' }),
-  P('g_modern', 'corner', 'Colour blocks', 0, 2, 'blocks', { room: 'modern' }),
+  P('g_modern', 'corner', 'Color blocks', 0, 2, 'blocks', { room: 'modern' }),
   P('g_abstract', 'corner', 'Standing mobile', 0, 2, 'mobile', { room: 'abstract' }),
   P('g_silver', 'corner', 'Film camera', 0, 2, 'camera', { room: 'silver' }),
   P('g_egypt', 'corner', 'Obelisk', 0, 2, 'obelisk', { room: 'egypt' }),

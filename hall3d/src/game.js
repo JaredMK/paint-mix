@@ -1,5 +1,5 @@
 // The 3D hall inside the game. The game (src/app.js) opens it with what the player has: the exhibits, which are open,
-// every finished painting (S.pt.done) and a way to draw one from the player's own colours. Nothing here reads the save.
+// every finished painting (S.pt.done) and a way to draw one from the player's own colors. Nothing here reads the save.
 //
 //   openHall(o)  shows the hall (building it, or building it again when the paintings changed); safe to call often.
 //   closeHall()  hides it and stops drawing; the visitor's place is kept for the next visit.

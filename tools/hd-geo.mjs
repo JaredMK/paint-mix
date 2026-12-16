@@ -1,4 +1,4 @@
-// node tools/hd-geo.mjs <outdir>: each real painting's shapes as the app draws them (ideal colour, path), for tools/hd.py.
+// node tools/hd-geo.mjs <outdir>: each real painting's shapes as the app draws them (ideal color, path), for tools/hd.py.
 import { EXHIBITS } from '../src/exhibits.js';
 import fs from 'fs';
 const out = process.argv[2] || 'geo';

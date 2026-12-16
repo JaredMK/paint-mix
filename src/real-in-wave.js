@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/in-wave-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/in-wave-p.jpg and -m.jpg.
 export const IN_WAVE = {
   colors: [["c0", "Charcoal", "k4v1"], ["c1", "Grey 1", "k4v1O3"], ["c4", "Grey 3", "k3v1O1"], ["c3", "Grey 2", "k4e1v1"], ["c6", "Pale yellow 1", "v1O3w3"], ["c5", "Warm grey 2", "k3v1O1w1"], ["c2", "Warm grey 1", "k1e2v1O1w1"], ["c7", "Pale yellow 2", "k1e3"], ["c11", "Warm grey 4", "k2e2v1O1"], ["c9", "Warm grey 3", "k1e1v1O2w1"], ["c10", "Grey 5", "k5v1O1"], ["c12", "Grey 6", "k2v1"], ["c14", "Grey 8", "k5v1O1"], ["c15", "Grey 9", "k3v1O1"], ["c13", "Grey 7", "k4v1"], ["c8", "Grey 4", "k3v1O1"]],
   size: [200, 162],

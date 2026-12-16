@@ -1,5 +1,5 @@
 // Paint Mix: the Poster Art room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
-// colours to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
+// colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
 import { PS_ZODIAC } from './real-ps-zodiac.js';
 import { PS_GOULUE } from './real-ps-goulue.js';
 import { PS_BODIN } from './real-ps-bodin.js';
@@ -16,9 +16,9 @@ export const POSTERS = {
     say: "Printed from stone in a few flat inks on cream paper, then pasted all over Paris. New on the shelf: <b>Milori blue</b>, the printers’ blue.",
     pots: {"e": "Paper cream", "k": "Litho black", "R": "Vermilion", "H": "Chrome yellow", "p": "Milori blue"},
     about: { p: "Prussian blue as the printers sold it. Near black thick, blue thin." },
-    foot: "Flat colour, bold shapes. Few mixes, done well.",
+    foot: "Flat color, bold shapes. Few mixes, done well.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'ps-bruant', name: "Aristide Bruant", cap: 8, by: "Henri de Toulouse-Lautrec", year: '1892', title: "Ambassadeurs: Aristide Bruant", real: PS_BRUANT },
     { id: 'ps-glace', name: "Palais de Glace", cap: 8, by: "Jules Chéret", year: '1891', title: "Palais de Glace", real: PS_GLACE },

@@ -1,5 +1,5 @@
-// Written by tools/split-first.mjs: the first paintings' shades as colours of their own (paintings.js splitFirst).
-// colors: [name, recipe] in play order; to['i@t']: the drawn colour i's tone t -> [new colour, tone left, stays a detail].
+// Written by tools/split-first.mjs: the first paintings' shades as colors of their own (paintings.js splitFirst).
+// colors: [name, recipe] in play order; to['i@t']: the drawn color i's tone t -> [new color, tone left, stays a detail].
 export const FIRST_SPLIT = {
   "boat": {
     colors: [["Sky","b3w2"],["Sea","b1"],["Sun","y1"],["Island","y1b1k2"],["Big sail","w1"],["Small sail","r1"],["Hull","r1k2"],["Flag","r3y1"],["Sky light","b1w1"],["Sky highlight","b1w2"],["Sea deep shadow","r1b7"],["Sea light","r1b6w1"],["Sun highlight","y3w2"],["Island shadow","y1b2k3"],["Big sail shadow","k1w6"],["Hull light","r1k6w1"]],

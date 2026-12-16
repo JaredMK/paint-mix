@@ -1,5 +1,5 @@
 // Paint Mix: the app. Home, Endless (Tic Tac Chaos's Paint Mix loop: squirt paint into the bowl, Mix, see how near
-// you got, next colour), Paintings (the same loop, each colour mixed painted into a picture: a gallery, the painting
+// you got, next color), Paintings (the same loop, each color mixed painted into a picture: a gallery, the painting
 // under way, the finished one beside the original; then the exhibits, rooms of real art with pots of their own, each
 // opened by finishing the room before it) and a hidden stats screen for the test week (a long press on the title).
 // The debug tools (src/debug.js, Settings' "Debug tools") change the real save in place, after keeping a backup.
@@ -30,7 +30,7 @@ import { FINISHES, FLOORS, FONTS, HALL_MAX, SLOT_NAME, SLOTS, WALL_COST, WINGS, 
 const SOUND_OF = { tap: 'tap', good: 'open', perfect: 'level', exact: 'exact', miss: 'miss' };
 function haptic(kind, snd, arg) { hap(kind); sfx(snd === undefined ? SOUND_OF[kind] : snd, arg); }
 const resultSound = (sc, exact) => (exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.band === 1 ? 'good' : sc.pts ? 'ok' : 'miss');
-// The Mix tap, heard and felt: the squirts dropping back in, the swirl, the colour blooming.
+// The Mix tap, heard and felt: the squirts dropping back in, the swirl, the color blooming.
 function mixFeel(r, m) { const T = times(m); mixHaptic(paintSum(m), T, PMT.drop); mixSound(r.seq.slice(), T, PMT.swirl, PMT.drop); }
 import { ECON, SHOP, packBonus, afterMix, canMix, clock, clockHM, earn, freshEcon, fullIn, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
@@ -44,53 +44,53 @@ const app = document.getElementById('app');
 
 // ── State ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // pt is Paintings: open (the painting on screen), cur (each painting under way, by id: { cols: the paint mixed for each
-// colour so far, pcts, pts, seq, res }), done (each finished painting's best version: { cols, pcts, avg, pts, at, n times
+// color so far, pcts, pts, seq, res }), done (each finished painting's best version: { cols, pcts, avg, pts, at, n times
 // painted }), last (the one just finished, for its result screen) and the mode's totals. room: the exhibit on screen (its
 // id). seen: the exhibits whose opening card has been read. An exhibit's paintings are kept in cur and done by their ids
 // like any other, so a save from before the exhibits needs nothing done to it.
-const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colours: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat(PT_REAL.map(m => [m.key, 1]), PT_ORDER.map(k => [k, 1]), PT_MERGE.map(k => [k, 1]))) });
-// Colours added to a painting after it went out, so a saved painting's paints move up to make room: at (the new colour's
-// place), from (the colour it was painted with before: its paint stands in for the new one), n (the colours before).
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colors: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat(PT_REAL.map(m => [m.key, 1]), PT_ORDER.map(k => [k, 1]), PT_MERGE.map(k => [k, 1]))) });
+// Colors added to a painting after it went out, so a saved painting's paints move up to make room: at (the new color's
+// place), from (the color it was painted with before: its paint stands in for the new one), n (the colors before).
 // cur: also mend a painting under way (only right where every save from before has the old order).
 const PT_ADDED = [
   { key: 'uk-snow@6', id: 'uk-snow', at: 6, from: 3, n: 12 },          // Night Snow's roofs (they painted with the snow)
   { key: 'light@2', id: 'light', at: 2, from: 1, n: 14, cur: true },   // Lighthouse's sun glow (it painted with the sunset)
 ];
-// The woodblock prints became the prints themselves (they were drawings), each with new colours to mix. A print
+// The woodblock prints became the prints themselves (they were drawings), each with new colors to mix. A print
 // finished before stays finished with its score, and hangs as the real one; one under way starts again.
-// shelf2: the rooms got their own period paints (Dec 2026), so these paintings' colours are mixed from new pots: the same
-// rule, a finished one keeps its score and takes the new colours, one under way starts again.
+// shelf2: the rooms got their own period paints (Dec 2026), so these paintings' colors are mixed from new pots: the same
+// rule, a finished one keeps its score and takes the new colors, one under way starts again.
 const FEWEST1 = ['ink', 'space', 'masters', 'storybook', 'modern', 'abstract', 'egypt', 'dinos', 'renaissance', 'impress'];
 const PT_REAL = [
   { key: 'uk-real', ids: ['uk-fuji', 'uk-wave', 'uk-plum', 'uk-snow', 'uk-rain', 'uk-fire'] },
   { key: 'shelf2', ids: ['om-babel', 'om-adam', 'im-wheat', 'im-lilies', 'im-paris', 'im-jatte', 'im-bedroom', 'im-sisters', 'vg-sunflowers', 'vg-cafe', 'kl-kiss', 'kl-adele', 'ps-zodiac', 'ps-goulue', 'sb-oz', 'sb-peter', 'nt-flamingo', 'nt-anemones', 'md-horses', 'md-comp8'],
     rooms: ['oldmasters', 'impress', 'vangogh', 'klimt', 'posters', 'storybook', 'nature', 'modern'] },   // their card and warm-up show again
-  // every1: every painting from a real picture split into every colour its pots can mix (no two-colours-alike merge).
+  // every1: every painting from a real picture split into every color its pots can mix (no two-colors-alike merge).
   { key: 'every1', ids: ['uk-wave', 'uk-snow', 'uk-rain', 'uk-plum', 'uk-fire', 'uk-fuji', 'uk-kaji', 'uk-ejiri', 'uk-amida', 'uk-maple', 'uk-cat', 'uk-storm', 'ms-starry', 'ms-scream', 'ms-pearl', 'ms-mona', 'im-wheat', 'im-lilies', 'im-paris', 'im-jatte', 'im-bedroom', 'im-sisters', 'ps-zodiac', 'ps-goulue', 'vg-sunflowers', 'vg-cafe', 'kl-kiss', 'kl-adele', 'sb-oz', 'sb-peter', 'sp-earth', 'sp-pillars', 'in-rhino', 'in-tetons', 'nt-flamingo', 'nt-anemones', 'om-babel', 'om-adam', 'md-horses', 'md-comp8'] },
   // scream2: The Scream redone from the whole upright painting (it was a 4:3 crop).
   { key: 'scream2', ids: ['ms-scream'] },
-  // mix2 (Dec 2026): the paints mix by a new sum (mix.js), so every painting's colours were chosen again, the first
-  // paintings' too. The same rule for all of them: a finished one keeps its score and takes the new colours, one under
+  // mix2 (Dec 2026): the paints mix by a new sum (mix.js), so every painting's colors were chosen again, the first
+  // paintings' too. The same rule for all of them: a finished one keeps its score and takes the new colors, one under
   // way starts again.
   { key: 'mix2', all: true },
   // shelf3 (Dec 2026): five rooms each lost a paint its other paints could remake (ochre twice, silver leaf, burnt sienna,
-  // Silver Screen's black) and got one they cannot. Their paintings' colours were chosen again: the same rule.
+  // Silver Screen's black) and got one they cannot. Their paintings' colors were chosen again: the same rule.
   { key: 'shelf3', ids: ['ms-wanderer', 'ms-whistler', 'ms-starry', 'ms-scream', 'ms-pearl', 'ms-mona', 'ms-arnolfini', 'ms-poker', 'ms-temeraire', 'vg-sunflowers', 'vg-roses', 'vg-irises', 'vg-straw', 'vg-plane', 'vg-cypress', 'vg-cafe', 'vg-poplars', 'kl-mada', 'kl-knight', 'kl-adele', 'kl-poppy', 'kl-fritza', 'kl-kiss', 'kl-sunflowers', 'kl-kammer', 'nt-capers', 'nt-poppy', 'nt-rose', 'nt-warbler', 'nt-falcons', 'nt-lily', 'nt-flamingo', 'nt-anemones', 'sv-jekyll', 'sv-thief', 'sv-phantom', 'sv-sheik', 'sv-lostworld', 'sv-parade', 'sv-pirate', 'sv-hunchback'],
     rooms: ['masters', 'vangogh', 'klimt', 'nature', 'silver'] },
   // shelf4 (Dec 2026): two rooms each swapped a paint their paintings barely needed for one they use (Old Masters'
   // lead-tin yellow for malachite, the Impressionists' carmine for midnight blue). The same rule.
   { key: 'shelf4', ids: ['im-wheat', 'im-lilies', 'im-paris', 'im-sunrise', 'im-jatte', 'im-bedroom', 'im-dance', 'im-sisters', 'om-aristotle', 'om-nightwatch', 'om-toledo', 'om-harvest', 'om-milkmaid', 'om-adam', 'om-babel', 'om-pitcher'],
     rooms: ['oldmasters', 'impress'] },
-  // spec1 (Dec 2026): the paints mix through spectral.js (mix.js), so every painting's colours were chosen again, and eight
+  // spec1 (Dec 2026): the paints mix through spectral.js (mix.js), so every painting's colors were chosen again, and eight
   // rooms changed a paint or two (one their paintings barely used, or one the others could remake). The same rule.
   { key: 'spec1', all: true, rooms: ['impress', 'posters', 'vangogh', 'space', 'ink', 'oldmasters', 'abstract', 'silver', 'egypt'] },
   // square3 (Dec 2026, Jared): Black Square's cracked grey got its own grey to mix (it was black, so merged into the black).
   { key: 'square3', ids: ['ab-square'] },
-  // starry-vg (Dec 2026, Jared): The Starry Night moved from Masterpieces to the Van Gogh room, its colours mixed from
+  // starry-vg (Dec 2026, Jared): The Starry Night moved from Masterpieces to the Van Gogh room, its colors mixed from
   // Van Gogh's paints. The same rule; a player who finished it gets the Van Gogh room (below), so it stays in their hall.
   { key: 'starry-vg', ids: ['ms-starry'] },
   // shape1 (Dec 2026, Jared): six paintings were cropped to the wrong shape (Mona Lisa landscape); made again from the whole
-  // picture at its real proportions, so their colours and regions changed.
+  // picture at its real proportions, so their colors and regions changed.
   { key: 'shape1', ids: ['ms-mona', 'ms-pearl', 'ms-whistler', 'ms-starry', 'ps-saxo', 'ps-goulue'] },
   // palette1 (Dec 2026, Jared: each room the paints its artists really used): Van Gogh's midnight blue became French
   // ultramarine, Posters' cerulean the printers' Milori blue, Modern's red and yellow cadmiums. The same rule.
@@ -98,7 +98,7 @@ const PT_REAL = [
   // fewest1 (Dec 2026, Jared: as few paints game-wide as make the paintings well): 10 rooms swapped a paint for one
   // another room already has (37 paints to 27), and their paintings were refitted. The same rule.
   { key: 'fewest1', ids: [...FEWEST1.flatMap(x => exhibitOf(x).paintings.map(p => p.id))], rooms: FEWEST1 },
-  // split1 (Dec 2026, Jared): the first paintings' shadows and lights became colours of their own to mix, like a real
+  // split1 (Dec 2026, Jared): the first paintings' shadows and lights became colors of their own to mix, like a real
   // painting's (paintings.js splitFirst). The same rule.
   { key: 'split1', ids: ['boat', 'fruit', 'cat', 'lake', 'light', 'flowers', 'village', 'reef'] },
 ];
@@ -116,12 +116,12 @@ function ptReal(pt) {
   }
 }
 // focal1 (Dec 2026): each real painting's special part (the wave's crest, a face, the summit) moved to the end of its
-// colours (tools/focal.py). A saved painting's paints move with their colours: a finished one is the same picture with
-// the same score; one under way keeps the colours it has that still come first in the new order and mixes the rest.
+// colors (tools/focal.py). A saved painting's paints move with their colors: a finished one is the same picture with
+// the same score; one under way keeps the colors it has that still come first in the new order and mixes the rest.
 const PT_ORDER = ['focal1'];
-// merge93 (Dec 2026): a real painting's colours that match at 92.5% or better became one (paintings.js MERGE_AT). A saved
-// painting keeps the paint it mixed for each colour that stayed: a finished one is the same picture with the same score
-// (a merged colour's regions take its kept colour's paint), one under way keeps the colours it has done and goes on.
+// merge93 (Dec 2026): a real painting's colors that match at 92.5% or better became one (paintings.js MERGE_AT). A saved
+// painting keeps the paint it mixed for each color that stayed: a finished one is the same picture with the same score
+// (a merged color's regions take its kept color's paint), one under way keeps the colors it has done and goes on.
 const PT_MERGE = ['merge93'];
 function ptMerge(pt) {
   for (const key of PT_MERGE) {
@@ -144,7 +144,7 @@ function ptOrder(pt) {
     if (pt.mig[key]) continue;
     pt.mig[key] = 1;
     for (const p of ALL_PAINTINGS) {
-      const o = p.orig, n = o ? o.length : 0; if (!o || o.every((k, j) => k === j)) continue;   // n: the colours before merge93
+      const o = p.orig, n = o ? o.length : 0; if (!o || o.every((k, j) => k === j)) continue;   // n: the colors before merge93
       const turn = x => { if (!x || !Array.isArray(x.cols) || x.cols.length !== n) return; const c = x.cols, q = x.pcts; x.cols = o.map(k => c[k]); if (Array.isArray(q) && q.length === n) x.pcts = o.map(k => q[k]); };
       turn(pt.done[p.id]);
       if (pt.last && pt.last.id === p.id) turn(pt.last);
@@ -201,6 +201,8 @@ function load() {
     const s = JSON.parse(localStorage.getItem(saveKey(KEY)));
     if (s && s.v === 1) {
       const out = Object.assign(fresh(), s); out.pt = Object.assign(freshPt(), s.pt && typeof s.pt === 'object' ? s.pt : null);
+      // The count of colors mixed was saved under the British spelling before 2026-12-16 (pm-v173): carry it over.
+      if (s.pt && typeof s.pt['colo' + 'urs'] === 'number') { out.pt.colors = s.pt['colo' + 'urs']; delete out.pt['colo' + 'urs']; }
       if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
       if (!out.pt.warmed || typeof out.pt.warmed !== 'object') out.pt.warmed = {};
       out.pt.mig = s.pt && s.pt.mig && typeof s.pt.mig === 'object' ? s.pt.mig : {};
@@ -229,7 +231,7 @@ function load() {
       out.must = null;
       if (out.teach && !(typeof out.teach === 'object' && PM_PAINT[out.teach.k] && out.teach.i >= 0 && Array.isArray(out.teach.used))) out.teach = null;
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
-      // A round left open keeps its recipe; its colour is mixed afresh, never trusted from the save (the mixing changed).
+      // A round left open keeps its recipe; its color is mixed afresh, never trusted from the save (the mixing changed).
       for (const r of [out.round, out.warm && out.warm.round]) if (r && r.target && r.target.m && typeof r.target.m === 'object') r.target.c = paintMix(r.target.m);
       out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
       if (!out.hall.dv) { decoMend(out.hall); out.hall.dv = 2; }
@@ -259,7 +261,7 @@ const level = () => levelOf(S.xp);
 // Endless's scoring key: the bands, with 100% on top of them and the name Perfect kept for it.
 const EBANDS = [EXACT, Object.assign({}, BANDS[0], { word: NEAR_WORD })].concat(BANDS.slice(1));
 const paints = () => paintsAt(level(), S.own);                  // Endless's pots, in their order
-// Practice sets (Jared, 2026-12-15): Endless can deal its colours from the paints of any exhibit the player has opened,
+// Practice sets (Jared, 2026-12-15): Endless can deal its colors from the paints of any exhibit the player has opened,
 // to get to know a room's tricky pots. S.set: that exhibit's id, null for Endless's own paints. Levels, streak, points
 // and brushes are as ever; the ladder's unlocks and lessons wait for Endless's own paints.
 const practiceSets = () => EXHIBITS.filter(x => !x.first && exhibitOpen(x, S.pt.done));
@@ -267,7 +269,7 @@ const curSet = () => { const x = S.set ? exhibitOf(S.set) : null; return x && !x
 
 // ── Sessions (the test week's numbers, kept on the phone) ────────────────────────────────────────────────────────────
 // A session also keeps the time spent in each mode (te Endless, tp Paintings: the time between two touches, a minute
-// at most, goes to the mode on screen) and what was painted (p: { n colours, scores, done paintings }).
+// at most, goes to the mode on screen) and what was painted (p: { n colors, scores, done paintings }).
 const PT_SCREENS = ['gallery', 'exhibit', 'paint', 'done', 'warm', 'hall'];
 // The area a screen counts toward in the play log's time on screen (src/remote.js).
 const areaOf = scr => (scr === 'play' ? 'endless' : scr === 'hall' ? 'museum' : PT_SCREENS.includes(scr) ? 'paintings' : scr === 'home' ? 'home' : scr === 'settings' ? 'settings' : 'other');
@@ -529,9 +531,9 @@ function tourHtml() {
 const peekRow = x => `<div class="buypeek">${x.paintings.slice(0, 4).map(p => paintingSvg(p, [], { cls: 'thumb', label: p.name })).join('')}</div>`;
 
 // The out card shows over a round waiting for its mix (none over a result, a new paint's moment or the Gallery's).
-// Two-step mixing (the default; one step only from the debug tools): the squirts already given their first mix (r.pre; 0 none yet), and their colour.
+// Two-step mixing (the default; one step only from the debug tools): the squirts already given their first mix (r.pre; 0 none yet), and their color.
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
-const preColour = r => paintMix(counts(r.seq.slice(0, preOf(r))));
+const preColor = r => paintMix(counts(r.seq.slice(0, preOf(r))));
 const twoOn = () => remote.twoStep !== false && !prefs.one;   // two-step mixing is the default; the admin site can switch it off for everyone, the debug tools on one phone
 // Two-step mixing: a 100% without using the try mix earns ONE_GO extra level points (Jared, 2026-12-14: an extra notch).
 const ONE_GO = 2;
@@ -539,11 +541,11 @@ const oneGo = (r, exact) => (twoOn() && exact && !preOf(r) ? ONE_GO : 0);
 const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 
 // The table: the target on a paint chip at the left, the bowl at the right with a measure mark for every squirt it holds.
-// After a mix: the squirts drop in, swirl into one colour, the bowl slides to the chip and dabs the mix beside the target.
+// After a mix: the squirts drop in, swirl into one color, the bowl slides to the chip and dabs the mix beside the target.
 // secret: a painting's table, where the recipe is never shown (Jared: the % alone, so a painting can't be learnt and replayed to 100%).
 function table(r, anim, justAdded, secret = false, trial = false) {
-  // Two-step mixing: the squirts already mixed lie in the bowl as one colour (base), the ones added after it on top.
-  const res = r.res, pre = res ? res.pre || 0 : preOf(r), base = pre ? (res ? res.preC : preColour(r)) : null;
+  // Two-step mixing: the squirts already mixed lie in the bowl as one color (base), the ones added after it on top.
+  const res = r.res, pre = res ? res.pre || 0 : preOf(r), base = pre ? (res ? res.preC : preColor(r)) : null;
   const all = res ? (pre ? res.add : seqOf(res.m)) : r.seq, n = res ? paintSum(res.m) : r.seq.length, cap = r.cap;
   const seq = res ? all : trial ? r.seq.slice(0, pre) : r.seq.slice(pre), sn = seq.length, off = res || trial ? 0 : pre;
   const mixed = res ? res.c : null;
@@ -564,10 +566,10 @@ function table(r, anim, justAdded, secret = false, trial = false) {
     : base ? `<g clip-path="url(#pmclip)"><circle class="pmdab${trial ? ' go trial' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${CHIP.y + top / 2}" r="25" fill="${rgb(base)}"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''}/></g>` : '';
   const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${CHIP.y + top}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2${res && !secret ? (anim ? ' out' : ' gone') : ''}"${res && anim && !secret ? ` style="--t:${Math.round(times(res.m).say)}ms"` : ''} x="${CHIP.x + CHIP.w / 2}" y="${CHIP.y + CHIP.h - 8}" text-anchor="middle">MATCH</text>${res && !secret ? chipRecipe(r, anim) : ''}</g>`;
   const defs = `<defs><clipPath id="pmclip"><path d="M${CHIP.x} ${CHIP.y + R}a${R} ${R} 0 0 1 ${R}-${R}h${CHIP.w - 2 * R}a${R} ${R} 0 0 1 ${R} ${R}v${top - R}h-${CHIP.w}z"/></clipPath><clipPath id="pmwellc"><circle cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/></clipPath></defs>`;
-  return `<svg class="pmsvg" viewBox="0 0 200 124" role="img" aria-label="The colour to match, and the mixing bowl">${defs}${chip}${bowl}</svg>`;
+  return `<svg class="pmsvg" viewBox="0 0 200 124" role="img" aria-label="The color to match, and the mixing bowl">${defs}${chip}${bowl}</svg>`;
 }
 
-// After a mix the match card's strip shows the target's recipe, a dot a squirt, in place of MATCH (Jared: under the colour).
+// After a mix the match card's strip shows the target's recipe, a dot a squirt, in place of MATCH (Jared: under the color).
 function chipRecipe(r, anim) {
   const seq = seqOf(r.target.m, r.keys || PM_ALL), n = seq.length, rr = n <= 5 ? 4.6 : n <= 7 ? 4 : 3.5, gap = rr * 2 + (n <= 6 ? 3 : 2);
   const x0 = CHIP.x + CHIP.w / 2 - (gap * (n - 1)) / 2, y = CHIP.y + CHIP.h - CHIP.strip / 2, t = anim ? times(r.res.m).say : 0;
@@ -575,8 +577,8 @@ function chipRecipe(r, anim) {
 }
 
 // ── Screens ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// The home screen's jars and the printer's colour bar under the wordmark.
-const INK = ['r', 'y', 'b', 'w', 'k'];                                    // the jars: the game's own paints, so a jar is the pot's colour
+// The home screen's jars and the printer's color bar under the wordmark.
+const INK = ['r', 'y', 'b', 'w', 'k'];                                    // the jars: the game's own paints, so a jar is the pot's color
 const INK_NAME = { r: 'Red', y: 'Yellow', b: 'Blue', w: 'White', k: 'Black' };
 const CBAR = ['#e2452b', '#ef8a24', '#f6bf1c', '#3f8f5a', '#2a56c6', '#1c2a4a'];
 // The Easter egg: a tap on a jar repaints PER, the next tap FECT, and so on in turn; PALETTE's ends follow and its middle
@@ -597,7 +599,7 @@ function eggTap(k) {
 // Paintings open at this Endless level (and stay open: a level is never lost). New: open and not tried yet.
 const PT_LEVEL = 6;
 const ptLocked = () => !unlockAll() && level() < PT_LEVEL;                // debug mode can open it early
-const ptNew = () => !S.pt.colours && !S.pt.finished;
+const ptNew = () => !S.pt.colors && !S.pt.finished;
 const LOCKED = '<svg class="mlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
 const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.4"/></svg></button>`;
 
@@ -717,7 +719,7 @@ function refillAlert() {
 const mixNo = n => `Mix #${n.toLocaleString('en-US')}`;
 function homeHtml() {
   const started = S.rounds > 0;
-  const sub = started ? mixNo(S.rounds + 1) : 'Match the colour';
+  const sub = started ? mixNo(S.rounds + 1) : 'Match the color';
   // Gallery's subtext: the paintings finished so far (Jared, 2026-12-16), none said before the first.
   const pdone = [].concat(...EXHIBITS.map(x => x.paintings)).filter(p => S.pt.done[p.id]).length;
   const psub = pdone ? `<small>${pdone.toLocaleString('en-US')} painting${pdone === 1 ? '' : 's'} completed</small>` : '';
@@ -738,7 +740,7 @@ function homeHtml() {
 }
 
 // A new paint's moment (over the play screen, after Next on the mix that unlocked it): the tin pops out of a sunburst,
-// its name, a small sum of what it makes, and one button on to the first colour that needs it.
+// its name, a small sum of what it makes, and one button on to the first color that needs it.
 function unlockHtml(k) {
   const P = PM_PAINT[k], U = UNLOCK[k], c = rgb(P.c), sw = x => `<i style="background:${x}"></i>`;
   const m = {}; U.demo.forEach(d => { m[d] = (m[d] || 0) + 1; });
@@ -788,7 +790,7 @@ function playHtml(anim, justAdded, popKey, trial) {
   const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st mixn" aria-label="${mixNo(res ? S.rounds : S.rounds + 1)}"><small>Mix</small><b>#${(res ? S.rounds : S.rounds + 1).toLocaleString('en-US')}</b></div><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
-  const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
+  const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the color on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
     ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>`;
@@ -832,7 +834,7 @@ function mixerParts(r, anim, o = {}) {
     if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${pname(k)}"></i>`).join('')}</div>`;
     else if (o.nudge && res.pct < o.nudge) { const n = nudgeOf(r.target.m, res.m, r.target.c, pname); recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${n.text}</div>`; }
     else recipe = '<div class="recipe"></div>';
-    // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the colour, gold letters).
+    // The splash over the table: a 100% in Endless gets the big one (rays, flying drops of the color, gold letters).
     // It starts as the result is said and runs on through the redraw that lands the result (res.fx), LAND_MS later.
     const live = anim || res.fx, t0 = anim ? T.say : -LAND_MS;
     if (live && res.exact) burst += `<div class="burst ace" style="--t:${t0}ms"><i class="bray"></i><div class="bdrops">${Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36 + 8}deg;--d:${(i % 5) * 40}ms;background:${rgb(res.c)}"></b>`).join('')}</div><span>${band.word}<small>100%</small></span></div>`;
@@ -1190,7 +1192,7 @@ function dragEnd(e, drop) {
 let dragClick = 0;                                                         // the click that ends a drag does nothing
 app.addEventListener('pointerup', e => dragEnd(e, true));
 app.addEventListener('pointercancel', e => dragEnd(e, false));
-// A painting full screen (src/viewer.js). cols: the player's colours, or null for the original.
+// A painting full screen (src/viewer.js). cols: the player's colors, or null for the original.
 const ZBADGE = '<span class="zbadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 10.5h5M10.5 8v5"/></svg></span>';
 function viewPainting(p, cols) {
   const who = p.by ? `${p.by}${p.year ? `, ${String(p.year).replace(/^c\.\s*/, '')}` : ''}` : '';
@@ -1339,7 +1341,7 @@ function exhibitHtml() {
 }
 
 // A painting under way. While mixing, the box holds the painting (the part being painted pulsing) over the table (the
-// colour to match, the bowl); after a mix the painting takes the whole box and the colour just mixed is brushed into its
+// color to match, the bowl); after a mix the painting takes the whole box and the color just mixed is brushed into its
 // shapes. A tap on the painting swaps the two views (no button for it: both are on show; Jared's call). On a very short
 // screen the painting is left out of the mixing view (the stylesheet's doing). o: anim (the mix is playing on the table), fill (the paint
 // is going on), justAdded.
@@ -1348,7 +1350,7 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nudge: STAR_AT[2], nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '', note: S.pt.colours === 0 ? 'Match the colour to paint the picture' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nudge: STAR_AT[2], nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '', note: S.pt.colors === 0 ? 'Match the color to paint the picture' : '' });
 
   // A mix that reached a level: "Level N!" over the painting once its paint is on (the result at rest), which waits a little longer for it (PT_LV).
   const lvB = res && res.lvUp && art && !o.fill && !o.anim && !res.bfx ? `<div class="burst lv"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>` : '';
@@ -1428,7 +1430,7 @@ function statsText() {
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
     `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Gallery ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
     '',
-    `Gallery: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.filter(x => !x.first).map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colours} colours mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
+    `Gallery: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.filter(x => !x.first).map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colors} colors mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
   ];
   ALL_PAINTINGS.forEach(p => {
     const d = S.pt.done[p.id], r = S.pt.cur[p.id], bits = [];
@@ -1440,7 +1442,7 @@ function statsText() {
   S.sessions.slice().reverse().forEach((s, i) => {
     lines.push(`#${S.sessions.length - i} ${when(s.start)} · ${Math.max(1, Math.round((s.last - s.start) / 60000))} min (Endless ${min(s.te)}, Gallery ${min(s.tp)}) · ${s.rounds} rounds · avg ${avg(s.scores)}% · ${s.pts} pts · best streak ${s.best} · started L${s.lv}`);
     if (s.scores.length) lines.push(`   matches: ${s.scores.join(' ')}`);
-    if (s.p && s.p.n) lines.push(`   paintings: ${s.p.n} colours · avg ${avg(s.p.scores)}% · finished ${s.p.done}${s.p.names && s.p.names.length ? ` (${s.p.names.join(', ')})` : ''}`, `   painting matches: ${s.p.scores.join(' ')}`);
+    if (s.p && s.p.n) lines.push(`   paintings: ${s.p.n} colors · avg ${avg(s.p.scores)}% · finished ${s.p.done}${s.p.names && s.p.names.length ? ` (${s.p.names.join(', ')})` : ''}`, `   painting matches: ${s.p.scores.join(' ')}`);
   });
   return lines.join('\n');
 }
@@ -1491,7 +1493,7 @@ function warmMix() {
   const W = S.warm, r = W && W.round; if (!r || r.res || !r.seq.length) return;
   const m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c);
   const p2 = preOf(r);
-  r.res = { ...(p2 ? { pre: p2, preC: preColour(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts: sc.pts, band: sc.band, fx: 1 };
+  r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts: sc.pts, band: sc.band, fx: 1 };
   track('mix', { m: 'w', pct: sc.pct, ex: W.x });
   save(); mixFeel(r, m); render({ anim: true });
   later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, false)); r.res.fx = 0; save(); render({ keepTimers: true }); }, times(m).say + LAND_MS);
@@ -1614,7 +1616,7 @@ function mix() {
   firstBreak = db < 0 && S.econ.st.broke === 1;
   const p2 = preOf(r);
   track('mix', r.set ? { m: 'e', pct: sc.pct, set: r.set, two: twoOn() ? 1 : 0 } : { m: 'e', pct: sc.pct, two: twoOn() ? 1 : 0 }); if (lvUp) track('lvl', { lv: lvUp });
-  r.res = { ...(p2 ? { pre: p2, preC: preColour(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts, band: sc.band, exact, before, lvUp, db, coins: got, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
+  r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts, band: sc.band, exact, before, lvUp, db, coins: got, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
   save();
   mixFeel(r, m);
   render({ anim: true });
@@ -1627,7 +1629,7 @@ function next() {
   if (S.unlock || S.ptGift) { r.gift = true; touch(); haptic('perfect'); render(); return; }
   touch(); startRound(); render();
 }
-// On from a new paint's moment: the first colour with it, its pot popping into the row.
+// On from a new paint's moment: the first color with it, its pot popping into the row.
 function got() {
   const k = S.unlock; if (!k || S.screen !== 'play') return;
   S.unlock = null; S.teach = { k, i: 0, used: [] }; S.set = null;   // the new pot is Endless's: back to its paints
@@ -1635,7 +1637,7 @@ function got() {
 }
 // On from the Gallery's moment into the first paintings' room, its card on top (not read yet), whose Start goes
 // straight to the first painting (Jared, 2026-12-15: the card before the painting, never after it). The next Endless
-// colour is dealt for when they come back to practise.
+// color is dealt for when they come back to practise.
 function ptGift() {
   if (!S.ptGift || S.screen !== 'play') return;
   S.ptGift = false; startRound(); touch(); haptic('good');
@@ -1655,7 +1657,7 @@ function reset() {
 const FILL = { wait: 380, ms: 850 };               // after the match has counted up: a beat, then the brush paints it in
 const PT_AUTO = 1000, PT_LV = 700;
 // Only a 100% mix moves on by itself; anything less stays until Next, so the recipe under it can be studied (Jared).
-const ptAuto = () => { const r = ptRound(); return !!(r && r.res && r.res.pct >= 100); };                              // then the result stays this long and the next colour comes by itself
+const ptAuto = () => { const r = ptRound(); return !!(r && r.res && r.res.pct >= 100); };                              // then the result stays this long and the next color comes by itself
 let autoWait = false;                              // the only timer pending is that wait (the views can still be swapped)
 function ptOpen(id, again) {
   const p = paintingOf(id); if (!p || (p.ex && !exhibitOpen(exhibitOf(p.ex), S.pt.done))) return;
@@ -1679,9 +1681,9 @@ function ptMix() {
   const b0 = S.econ.b, db = afterMix(S.econ, sc.pct, Date.now());
   firstBreak = db < 0 && S.econ.st.broke === 1;
   const p2 = preOf(r);
-  r.res = { ...(p2 ? { pre: p2, preC: preColour(r), add: r.seq.slice(p2) } : {}), i, m, c, pct: sc.pct, pts: sc.pts, band: sc.band, exact: sc.pct >= EXACT.at, xp, lvUp, coins: lvCoins, b0, db, bfx: 1 };
+  r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), i, m, c, pct: sc.pct, pts: sc.pts, band: sc.band, exact: sc.pct >= EXACT.at, xp, lvUp, coins: lvCoins, b0, db, bfx: 1 };
   track('mix', { m: 'p', pct: sc.pct, id: p.id, ex: p.ex || FIRST_ID, i, two: twoOn() ? 1 : 0 }); if (lvUp) track('lvl', { lv: lvUp });
-  S.pt.colours++; S.pt.pts += sc.pts; if (sc.band === 0) S.pt.perfect++;
+  S.pt.colors++; S.pt.pts += sc.pts; if (sc.band === 0) S.pt.perfect++;
   if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
   s.p.n++; s.p.scores.push(sc.pct);
   peek = false; save();
@@ -1695,7 +1697,7 @@ function ptNext() {
   const p = paintingOf(S.pt.open), r = ptRound(); if (!p || !r || !r.res) return;
   r.res = null; r.seq = []; r.pre = 0; peek = false;
   if (r.cols.length < p.colors.length) { touch(); render(); return; }
-  // the last colour: the painting is finished. Its best version is the one kept for the gallery.
+  // the last color: the painting is finished. Its best version is the one kept for the gallery.
   const s = session(), avg = avgOf(r.pcts), d = S.pt.done[p.id];
   const fin = { cols: r.cols, pcts: r.pcts, avg, pts: r.pts, at: Date.now(), n: (d ? d.n : 0) + 1 };
   const best = !d || avg > d.avg || (avg === d.avg && r.pts > d.pts);
@@ -1762,7 +1764,7 @@ function autoKick() {
     if (r.seq.join() !== want.join()) dbgFill(); else ACT.mix();
   }, AUTO_MS);
 }
-// Two-step mixing (Jared, 2026-12-13; the default for everyone 2026-12-15, one step only from the debug tools): the first Mix only mixes what is in the bowl and shows its colour
+// Two-step mixing (Jared, 2026-12-13; the default for everyone 2026-12-15, one step only from the debug tools): the first Mix only mixes what is in the bowl and shows its color
 // (in the bowl and beside the target, no score, no brush). Those squirts stay mixed (Undo and Clear stop at them); more
 // paint may go in up to the bowl's cap, and the second press (Finish) is the real mix, scored as ever.
 function tryMix() {

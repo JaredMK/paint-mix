@@ -1,4 +1,4 @@
-// Paint Mix: the colour maths. It began as a copy of the Paint Mix mini-game in Tic Tac Chaos (src/games/paintmix/rules.js):
+// Paint Mix: the color maths. It began as a copy of the Paint Mix mini-game in Tic Tac Chaos (src/games/paintmix/rules.js):
 // the same five paints (and more of this app's own, below), the same match and the same scoring bands. The mixing is
 // spectral.js (src/spectral.js, MIT) since December 2026: see paintMix below.
 import { Color, mix as spMix } from './spectral.js';
@@ -10,7 +10,7 @@ export const PM_ENDLESS = PM_KEYS.slice();
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
 export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'C', 'R', 'H', 'M', 'Z', 'O', 'J', 'T', 'F', 'B', 'N', 'I'];
 export const PM_ALL = PM_KEYS.concat(PM_EXTRA, PM_EXHIBIT);
-// Each paint's own colour. Its strength in a mix is in SPEC, below.
+// Each paint's own color. Its strength in a mix is in SPEC, below.
 export const PM_PAINT = {
   r: { name: 'Red', c: [226, 40, 70] },
   y: { name: 'Yellow', c: [252, 214, 28] },
@@ -43,13 +43,13 @@ export const PM_PAINT = {
   // Each room's own period paints (Dec 2026).
   R: { name: 'Vermilion', c: [240, 58, 28] },       // mercury red: Old Masters, Impressionists, Klimt, posters
   H: { name: 'Chrome yellow', c: [252, 196, 20] },  // the 1800s' new deep yellow: Monet's and Van Gogh's
-  M: { name: 'Carmine', c: [190, 30, 70] },         // the cochineal crimson lake of watercolourists and Renoir
+  M: { name: 'Carmine', c: [190, 30, 70] },         // the cochineal crimson lake of watercolorists and Renoir
   Z: { name: 'Viridian', c: [20, 110, 96] },         // cool chromium green, 1860s on
   O: { name: 'Olive tint', c: [150, 150, 96] },     // the grey-green tint ink of Paris posters
-  J: { name: 'Indian yellow', c: [236, 162, 26] },  // the hand-colourists' glowing yellow
+  J: { name: 'Indian yellow', c: [236, 162, 26] },  // the hand-colorists' glowing yellow
   T: { name: 'Burnt sienna', c: [164, 74, 30] },    // roasted earth; also the red ochre of Egypt and the Dinosaurs room
   // Abstract Art: the modern primaries. Cadmium red and cadmium yellow (sold widely from about 1910) and cobalt blue were
-  // the clean, strong colours of Mondrian, Kandinsky and Malevich.
+  // the clean, strong colors of Mondrian, Kandinsky and Malevich.
   F: { name: 'Cadmium red', c: [222, 16, 40] },
   B: { name: 'Cobalt blue', c: [0, 72, 176] },
   N: { name: 'Midnight blue', c: [12, 16, 44] },     // the 1920s film poster's deep night-blue ink; Van Gogh's and the Impressionists' dark too
@@ -62,15 +62,15 @@ export const PM_ABOUT = {
   r: 'A clean, warm red. Orange with yellow, purple with blue.',
   y: 'A sunny yellow. Green with blue, orange with red.',
   b: 'A true blue. Green with yellow, purple with red.',
-  k: 'Darkens and dulls any colour.',
-  w: 'Lightens any colour into a softer tint.',
+  k: 'Darkens and dulls any color.',
+  w: 'Lightens any color into a softer tint.',
   m: 'A pink-purple. Rich pinks and violets.',
   c: 'A bright sky blue. Fresh, clean greens.',
   p: 'A deep, inky blue from 1700s Berlin. The Great Wave is full of it.',
   i: 'A dark, dusky blue from a plant. The printers’ dark.',
   v: 'An iron-rust red. The red of Red Fuji.',
   n: 'A rose pink pressed from safflower petals.',
-  e: 'The warm colour of old paper. Your white here.',
+  e: 'The warm color of old paper. Your white here.',
   o: 'Yellow clay from the ground. Skin, straw and stone.',
   g: 'A bright green, greener than yellow and blue can mix.',
   D: 'Real gold, beaten thin and laid on the canvas.',
@@ -105,7 +105,7 @@ export const paintSum = m => PM_ALL.reduce((s, k) => s + (m[k] || 0), 0);
 export const emptyRecipe = () => ({ r: 0, y: 0, b: 0, k: 0, w: 0 });
 
 // The mixing (Dec 2026, Jared: adopted after a trial beside the game's own geometric mean): spectral.js, Kubelka-Munk over
-// a reflectance curve built from each paint's colour, so paints mix as paint does (yellow and blue make a true green,
+// a reflectance curve built from each paint's color, so paints mix as paint does (yellow and blue make a true green,
 // white tints without greying). spectral.js weighs a paint by its factor squared, so a squirt count goes in as its square
 // root. SPEC is each paint's tinting strength (Red is 1), fitted over every pair of paints that share a shelf (177 pairs)
 // so that equal squirts of two paints land about halfway between them to the eye (the same distance from each in
@@ -114,7 +114,7 @@ export const emptyRecipe = () => ({ r: 0, y: 0, b: 0, k: 0, w: 0 });
 // fitted the same way, not guessed.
 const SPEC = { r: 1, y: 1.49, b: 1.6, k: 1.63, w: 2.05, m: 1.78, c: 1.37, p: 1.4, i: 1.39, v: 1.14, n: 1.45, e: 1.81, o: 1.72, g: 1.2, D: 1.73, V: 1.61, L: 1.82, C: 1.97, R: 1.07, H: 1.51, M: 1.08, Z: 1.15, O: 1.42, J: 1.44, T: 1.31, F: 0.87, B: 1.42, N: 1.87, I: 1.55 };
 let SP = null; const spMemo = new Map();
-// The colour a recipe mixes to: [r, g, b], whole numbers 0..255 (an empty bowl: its white enamel).
+// The color a recipe mixes to: [r, g, b], whole numbers 0..255 (an empty bowl: its white enamel).
 export function paintMix(m) {
   if (!SP) { SP = {}; for (const k of PM_ALL) { const c = new Color(PM_PAINT[k].c); c.tintingStrength = SPEC[k] || 1; SP[k] = c; } }
   const parts = [], key = PM_ALL.map(k => m[k] || 0).join('');
@@ -126,7 +126,7 @@ export function paintMix(m) {
   if (spMemo.size > 20000) spMemo.clear();
   spMemo.set(key, out); return out.slice();
 }
-// How far apart two colours look (red, green and blue weighted as the eye weighs them), and that as a match, 0..100.
+// How far apart two colors look (red, green and blue weighted as the eye weighs them), and that as a match, 0..100.
 export function paintDist(a, b) { const rm = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2]; return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db); }
 export function paintMatch(a, b) { return Math.max(0, 100 - Math.round(paintDist(a, b) / PER)); }
 // What a mix scores against its target: { pct, pts, band (0 the best, -1 none) }.
@@ -136,8 +136,8 @@ export function paintScore(mix, target) {
 }
 
 // A painting's nudge after a mix short of 100% (Jared, 2026-12-11): one gentle, casual hint that helps without giving
-// the recipe, never a plain "so close". target, mix: paint counts ({ r: 2, w: 1 }); tc: the target's colour. It names the
-// one squirt added or taken away that brings the colour nearest (the target's own paints and the mix's). Each kind has a
+// the recipe, never a plain "so close". target, mix: paint counts ({ r: 2, w: 1 }); tc: the target's color. It names the
+// one squirt added or taken away that brings the color nearest (the target's own paints and the mix's). Each kind has a
 // few wordings, picked from the mix itself, so the same mix always reads the same.
 const NUDGE = {
   add: ['Maybe a little {p}?', 'A touch of {p} might help', 'Try a dab of {p}', '{p} could be nice in there'],
@@ -150,7 +150,7 @@ export const paintNudge = (target, mix, tc) => nudgeOf(target, mix, tc).text;
 export function nudgeOf(target, mix, tc, name = k => PM_PAINT[k].name) {
   const keys = [...new Set([...Object.keys(target), ...Object.keys(mix)])].filter(k => PM_PAINT[k] && (target[k] || mix[k]));
   if (!keys.length) return { text: '', k: null };
-  // Try one squirt more or less of each paint in play and name the change that brings the colour nearest.
+  // Try one squirt more or less of each paint in play and name the change that brings the color nearest.
   const dist = m => paintDist(paintMix(m), tc);
   let best = null;
   for (const k of keys) for (const d of [1, -1]) {

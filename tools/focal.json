@@ -1,5 +1,5 @@
 {
-  "_": "Where each real painting's special part is: boxes as fractions [x0, y0, x1, y1] of its width and height, or \"rare\" for the colours least like the rest. tools/focal.py paints the colours inside last.",
+  "_": "Where each real painting's special part is: boxes as fractions [x0, y0, x1, y1] of its width and height, or \"rare\" for the colors least like the rest. tools/focal.py paints the colors inside last.",
   "uk-wave": [[0.2,0.15,0.48,0.5],[0.55,0.68,0.7,0.8]],
   "uk-snow": [[0.36,0.6,0.42,0.8],[0.7,0.5,0.8,0.75]],
   "uk-rain": [[0.3,0.55,0.9,0.7]],

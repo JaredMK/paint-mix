@@ -263,7 +263,7 @@ export const HOLIDAYS = {
   id: 'holidays', name: 'Holidays', long: 'Holidays', when: 'All year', who: 'five celebrations', noun: 'scene', cover: 'ho-fireworks',
   keys: ['r', 'y', 'b', 'k', 'w', 'g'], after: null,
   card: {
-    say: 'Fireworks, Lunar New Year lanterns, painted eggs, a jack-o’-lantern and a tree with presents. Bright colours on dark nights, so you get <b>emerald</b> too.',
+    say: 'Fireworks, Lunar New Year lanterns, painted eggs, a jack-o’-lantern and a tree with presents. Bright colors on dark nights, so you get <b>emerald</b> too.',
     pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', g: 'Emerald' },
     foot: 'Emerald straight from the pot is pine and holly.',
   },

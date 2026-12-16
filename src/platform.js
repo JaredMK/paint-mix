@@ -46,7 +46,7 @@ export function haptic(kind) {
 }
 
 // The mix, felt: a light tick as each squirt drops back into the bowl, then the swirl as a run of ticks that speed up
-// and grow (light, then medium), a heavy thump as the colour blooms. The result's own haptic follows at the score.
+// and grow (light, then medium), a heavy thump as the color blooms. The result's own haptic follows at the score.
 // T is app.js's times(m) (ms from the Mix tap); n the squirts; drop the gap between them.
 export function mixHaptic(n, T, drop) {
   if (!prefs.vib) return;

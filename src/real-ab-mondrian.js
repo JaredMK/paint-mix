@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/ab-mondrian-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/ab-mondrian-p.jpg and -m.jpg.
 export const AB_MONDRIAN = {
   colors: [["c1", "Pale ochre", "w1"], ["c0", "Red 1", "F5H2T1"], ["c2", "Red 2", "F5H2T1"], ["c3", "Red 3", "F4T2w1"], ["c5", "Grey 2", "B1C2T2"], ["c6", "Grey 1", "F1B1C1T2k1"], ["c7", "Red 4", "F4T2w1"], ["c10", "Grey 4", "B1C2T2"], ["c11", "Grey 3", "F1B1T1"], ["c4", "Blue 1", "B4k1w2"], ["c9", "Yellow", "H1"], ["c8", "Blue 2", "B4k1w2"]],
   size: [186, 188],

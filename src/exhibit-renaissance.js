@@ -1,6 +1,6 @@
 // Paint Mix: the Renaissance room. Eight paintings from Florence, Bruges, Nuremberg, London and Antwerp, 1434 to 1565, each a
 // public-domain photograph (National Gallery of Art, Washington, open access CC0; the National Gallery, London; Wikimedia
-// Commons and the Web Gallery of Art) split into the colours to mix by tools/segment.py and tools/export.py.
+// Commons and the Web Gallery of Art) split into the colors to mix by tools/segment.py and tools/export.py.
 // The shelf is the period's own: ultramarine, vermilion, lead-tin yellow, verdigris, bone black and lead white.
 import { RN_GINEVRA } from './real-rn-ginevra.js';
 import { RN_ERMINE } from './real-rn-ermine.js';
@@ -15,12 +15,12 @@ export const RENAISSANCE = {
   id: 'renaissance', name: 'Renaissance', long: 'The Renaissance', when: '1434 to 1565', who: 'Van Eyck to Bruegel', noun: 'painting',
   cover: 'rn-ermine', keys: ['V', 'R', 'L', 'g', 'k', 'w'], after: null,
   card: {
-    say: 'Every colour ground by hand from stone, metal and earth. New on the shelf: <b>verdigris</b>, a green made from copper.',
+    say: 'Every color ground by hand from stone, metal and earth. New on the shelf: <b>verdigris</b>, a green made from copper.',
     pots: { V: 'Ultramarine', R: 'Vermilion', L: 'Lead-tin yellow', g: 'Verdigris', k: 'Bone black', w: 'Lead white' },
     about: { g: "A blue-green scraped off copper left over vinegar." },
     foot: 'Six pots. Every one made by hand.',
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'rn-ambassadors', name: 'Ambassadors', cap: 8, by: 'Hans Holbein the Younger', year: '1533', title: 'The Ambassadors', real: RN_AMBASSADORS },
     { id: 'rn-hare', name: 'Young Hare', cap: 8, by: 'Albrecht Dürer', year: '1502', title: 'Young Hare', real: RN_HARE },

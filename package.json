@@ -1,7 +1,7 @@
 {
   "name": "perfect-palette",
   "private": true,
-  "description": "Perfect Palette: mix red, yellow, blue, black and white to match the colour. The web page is plain static files; this package is only the iOS app's build (Capacitor).",
+  "description": "Perfect Palette: mix red, yellow, blue, black and white to match the color. The web page is plain static files; this package is only the iOS app's build (Capacitor).",
   "appVersion": "1.0.0",
   "scripts": {
     "build:app": "node scripts/build-app.js",

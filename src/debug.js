@@ -124,8 +124,8 @@ function html() {
       ${sw('live', 'Show the bowl’s match as it fills')}
       <h4>Gallery</h4>
       ${api.locks ? sw('all', 'Unlock every painting and exhibit') : ''}
-      ${p && !(r && r.cols.length >= p.colors.length - 1 && !r.res) ? act('last', `Skip ${esc(p.name)} to its last colour`) : ''}
-      ${api.rooms().map(x => act('room', `Finish ${esc(x.name)} but 1 colour`, '', x.id)).join('')}
+      ${p && !(r && r.cols.length >= p.colors.length - 1 && !r.res) ? act('last', `Skip ${esc(p.name)} to its last color`) : ''}
+      ${api.rooms().map(x => act('room', `Finish ${esc(x.name)} but 1 color`, '', x.id)).join('')}
       <h4>Saves</h4>
       ${act('backup', 'Keep a backup of the save now')}
       ${restore}
@@ -170,14 +170,14 @@ function toLevel(lv, almost) {
   { const k = lv <= LEVELS.length ? unlockAt(lv, s.own) : null; s.must = null; s.teach = k ? { k, i: 0, used: [] } : null; }
   close(); commit('play');
 }
-// A painting as far as its last colour, every colour before it mixed exactly.
+// A painting as far as its last color, every color before it mixed exactly.
 function toLast(p) {
   const s = S(), n = p.colors.length;
   s.pt.cur[p.id] = { cols: p.colors.slice(0, n - 1).map(c => c.c.slice()), pcts: Array(n - 1).fill(100), pts: (n - 1) * BANDS[0].pts, seq: [], res: null };
   s.pt.open = p.id; s.pt.last = null; if ('room' in s.pt) s.pt.room = p.ex || null;
 }
 // A room all but finished: every painting in it painted (the ones not painted yet get a perfect version) but one, which
-// is open at its last colour. Mixing that colour finishes the room, with whatever that opens.
+// is open at its last color. Mixing that color finishes the room, with whatever that opens.
 function almostRoom(x) {
   const s = S(), left = x.paintings.filter(p => !s.pt.done[p.id]), last = left.length ? left[left.length - 1] : x.paintings[x.paintings.length - 1];
   for (const p of left) {

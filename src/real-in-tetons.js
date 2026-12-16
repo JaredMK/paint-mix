@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/in-tetons-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/in-tetons-p.jpg and -m.jpg.
 export const IN_TETONS = {
   colors: [["c0", "Grey 1", "k2O1"], ["c1", "Charcoal 1", "k1"], ["c3", "Grey 2", "k7e1"], ["c5", "Charcoal 4", "k5O1"], ["c4", "Charcoal 3", "k5O1"], ["c2", "Charcoal 2", "k5O1"], ["c6", "Grey 3", "k6e1"], ["c11", "Charcoal 5", "k5O1"], ["c8", "Grey 4", "k4e1"], ["c7", "Pale grey 1", "k3w5"], ["c12", "Grey 6", "k4w1"], ["c15", "Grey 7", "k7e1"], ["c14", "Pale grey 3", "k3e1w3"], ["c13", "Pale grey 2", "k3w2"], ["c18", "Grey 8", "k5w1"], ["c19", "Pale grey 6", "k2w1"], ["c17", "Pale grey 5", "k2w1"], ["c21", "Pale grey 7", "k3w2"], ["c22", "Grey 10", "k3w1"], ["c23", "Grey 11", "k4e1w1"], ["c10", "Grey 5", "k6e1w1"], ["c16", "Pale grey 4", "k1w1"], ["c20", "Grey 9", "k5w2"], ["c9", "Pale yellow", "k1w4"]],
   size: [200, 160],

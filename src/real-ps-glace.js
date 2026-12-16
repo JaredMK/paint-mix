@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/ps-glace-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/ps-glace-p.jpg and -m.jpg.
 export const PS_GLACE = {
   colors: [["c0", "Charcoal", "k2R1p3"], ["c1", "Warm grey 1", "e5R1p1"], ["c2", "Pale yellow", "e1"], ["c3", "Grey 1", "e1k2p2"], ["c4", "Soft yellow 1", "e5k1"], ["c5", "Warm grey 2", "e2R1p3"], ["c6", "Warm grey 3", "e3R1p3"], ["c7", "Soft yellow 2", "e5k1"], ["c12", "Warm grey 4", "e3k1p1"], ["c8", "Orange 1", "e3k1R2H1"], ["c10", "Grey 2", "e1k4p3"], ["c9", "Red 1", "R1"], ["c13", "Grey 3", "R1p7"], ["c16", "Warm grey 5", "e3R1p3"], ["c14", "Soft orange 1", "e4k1R1H1"], ["c17", "Orange 3", "e3k1R2H1"], ["c18", "Orange 4", "e2k1R2H2"], ["c21", "Grey 4", "R1p7"], ["c20", "Soft yellow 3", "e5k2"], ["c22", "Soft orange 3", "e5R1"], ["c23", "Red 2", "k1R6"], ["c19", "Orange 5", "e2k2R2H1"], ["c24", "Orange 6", "e2k2R3"], ["c15", "Soft orange 2", "e3R2H1"], ["c11", "Orange 2", "e2k1R2H2"], ["c26", "Orange 8", "e1k1R4H1"], ["c25", "Orange 7", "k1R6"]],
   size: [150, 212],

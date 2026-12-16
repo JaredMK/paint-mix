@@ -156,7 +156,7 @@ const FX = {
   level: () => { [N.C5, N.G5, N.C6, N.E6, N.G6].forEach((f, i) => mallet(f, i * 0.11, 0.16, 1.3)); tone(N.C4, { dur: 1.6, vol: 0.08, type: 'triangle', atk: 0.05 }); },
   open: () => { [N.G4, N.C5, N.E5].forEach((f, i) => mallet(f, i * 0.07, 0.13)); },
   shop: () => { tone(N.G5, { dur: 0.12, vol: 0.06 }); tone(N.C6, { at: 0.05, dur: 0.2, vol: 0.06 }); },
-  // the brush painting a colour into the picture: a soft bristly stroke
+  // the brush painting a color into the picture: a soft bristly stroke
   stroke: ms => hiss({ dur: ms / 1000, vol: 0.07, f0: 1800, f1: 2600, q: 0.6, shape: (g, t, v, d) => { g.linearRampToValueAtTime(v, t + 0.08); g.setValueAtTime(v, t + d * 0.75); g.linearRampToValueAtTime(0.0001, t + d); } }),
 };
 export function sfx(kind, arg) {
@@ -165,7 +165,7 @@ export function sfx(kind, arg) {
 }
 
 // The mix, as the bowl plays it (times from app.js's times(m), in ms): each squirt drops back in on its note, the bowl
-// swirls (a soft wash that rises and turns), the mixed colour blooms (a warm chord) and the bowl slides to the card.
+// swirls (a soft wash that rises and turns), the mixed color blooms (a warm chord) and the bowl slides to the card.
 export function mixSound(seq, T, swirlMs, drop) {
   if (!prefs.sfx || !ready()) return;
   try {

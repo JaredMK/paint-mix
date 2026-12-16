@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/ab-airplane-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/ab-airplane-p.jpg and -m.jpg.
 export const AB_AIRPLANE = {
   colors: [["c0", "Pale ochre", "k1w6"], ["c1", "Black 1", "k1"], ["c3", "Black 2", "k1"], ["c4", "Ochre 2", "H3T1"], ["c5", "Gold 1", "H6T1"], ["c7", "Ochre 3", "H2T1"], ["c9", "Dark blue 1", "F1B4"], ["c12", "Dark blue 4", "F1B4k1"], ["c10", "Dark blue 3", "F1B4k1"], ["c11", "Dark blue 2", "F1B4"], ["c6", "Red 1", "F1T1"], ["c2", "Ochre 1", "H4T1"], ["c8", "Gold 2", "H2T2w3"]],
   size: [160, 189],

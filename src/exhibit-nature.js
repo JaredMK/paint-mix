@@ -1,5 +1,5 @@
 // Paint Mix: the Nature Prints room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
-// colours to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
+// colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
 import { NT_FLAMINGO } from './real-nt-flamingo.js';
 import { NT_ANEMONES } from './real-nt-anemones.js';
 import { NT_FALCONS } from './real-nt-falcons.js';
@@ -13,11 +13,11 @@ export const NATURE = {
   id: 'nature', name: "Nature Prints", long: "Nature prints", when: '1693 to 1904', who: "Audubon, Redouté and others", noun: 'print',
   cover: 'nt-flamingo', keys: ["e", "M", "J", "p", "k"], after: null,
   card: {
-    say: "Flowers, birds and sea life drawn from life, printed, then coloured by hand. New on the shelf: <b>Indian yellow</b> and <b>Prussian blue</b>.",
+    say: "Flowers, birds and sea life drawn from life, printed, then colored by hand. New on the shelf: <b>Indian yellow</b> and <b>Prussian blue</b>.",
     pots: {"e": "Paper cream", "M": "Carmine", "J": "Indian yellow", "p": "Prussian blue", "k": "Lamp black"},
-    foot: "Nature is full of soft, dusty colours.",
+    foot: "Nature is full of soft, dusty colors.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'nt-capers', name: "Capers", cap: 8, by: "Maria Sibylla Merian", year: '1693', title: "Study of Capers, Gorse and a Beetle", real: NT_CAPERS },
     { id: 'nt-poppy', name: "Poppy", cap: 8, by: "Johanna Helena Herolt", year: 'c. 1700', title: "A Poppy in Three Stages", real: NT_POPPY },

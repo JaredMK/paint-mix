@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/uk-wave-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/uk-wave-p.jpg and -m.jpg.
 export const UK_WAVE = {
   colors: [["c0", "Pale yellow", "i1e5"], ["c1", "Pale grey 1", "i1e1"], ["c2", "Dark blue 1", "n2p3"], ["c3", "Dark blue 2", "v1n1p4"], ["c4", "Grey 1", "v1i3e2"], ["c6", "Dark blue 3", "p1i1"], ["c7", "Pale grey 2", "i2e1"], ["c8", "Deep blue 2", "p1i3"], ["c10", "Soft blue 1", "v1p4e1"], ["c11", "Dark blue 4", "n1p2i2"], ["c13", "Soft blue 2", "v1p4e1"], ["c12", "Grey 3", "v3p2e1"], ["c15", "Dark blue 6", "n2p3"], ["c16", "Grey 4", "n2y1p3"], ["c17", "Dark blue 7", "n2p3"], ["c14", "Dark blue 5", "n1p3"], ["c22", "Blue", "n1p3"], ["c24", "Grey 8", "i3e1"], ["c23", "Grey 7", "v1p1e1"], ["c19", "Dark blue 8", "n1p3"], ["c9", "Grey 2", "v2n1p2"], ["c21", "Dark blue 9", "p1i1"], ["c18", "Grey 5", "n2y1p3"], ["c5", "Deep blue 1", "i1"], ["c20", "Grey 6", "v2n1p2"]],
   size: [200, 132],

@@ -191,7 +191,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .lvl b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lvl small { display: block; margin-top: 2px; font: 700 13px/1.15 var(--font-text); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* a painting (an SVG, 200 by 150): flat shapes with ink outlines, bare canvas until a colour is mixed */
+/* a painting (an SVG, 200 by 150): flat shapes with ink outlines, bare canvas until a color is mixed */
 .ptsvg { display: block; aspect-ratio: var(--ar, 1.3333); background: #f6efdf; }
 .ptshapes { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ptink { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
@@ -252,7 +252,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .xpot { display: flex; align-items: center; gap: 7px; min-width: 0; font: 700 14px/1.1 var(--font-text); }
 .xpot i { flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; }
 
-/* a painting under way: the top bar names the colour, the little painting at the right swaps the box */
+/* a painting under way: the top bar names the color, the little painting at the right swaps the box */
 .ptbar { height: 7px; margin-top: 4px; max-width: 150px; border: 0; border-radius: 4px; background: var(--panel); overflow: hidden; }
 .ptbar i { display: block; height: 100%; background: var(--green); }
 .paint .top { height: 52px; }

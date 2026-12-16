@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/nt-capers-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/nt-capers-p.jpg and -m.jpg.
 export const NT_CAPERS = {
   colors: [["c0", "Pale yellow", "e1"], ["c2", "Orange 1", "e3M1J1p1"], ["c1", "Yellow 1", "e2M1J1p2"], ["c3", "Warm grey 1", "e3k2"], ["c4", "Olive 1", "e1M1J1p3"], ["c6", "Dark olive", "M1J2p3"], ["c8", "Warm grey 2", "e2p1k3"], ["c11", "Orange 2", "e2M1J1p2"], ["c10", "Olive 2", "e1M1J1p3"], ["c5", "Soft yellow", "e2J1"], ["c7", "Soft orange", "e5J1k1"], ["c9", "Yellow 2", "e3J3k1"]],
   size: [150, 232],

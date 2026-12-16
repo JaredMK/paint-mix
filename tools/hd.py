@@ -1,6 +1,6 @@
 # hd.py <geo dir> <id> <photo> [scale]: a real painting's brushwork again at up to 3 times the size (art/hd/<id>-p.webp, -m.webp),
 # for the full-screen viewer (src/viewer.js). The app's own picture is rebuilt from its shapes and art/<id>-p.jpg, -m.jpg; the big
-# photograph is lined up on it (SIFT, a similarity) and adds only the fine detail the 800-px picture lacks, so the colours and
+# photograph is lined up on it (SIFT, a similarity) and adds only the fine detail the 800-px picture lacks, so the colors and
 # every clean-up stay exactly as they are. Geometry from `node tools/hd-geo.mjs <geo dir>`; photos listed in tools/hd-sources.json.
 # Needs: pip install opencv-python-headless pillow numpy
 import sys, os, json, numpy as np, cv2
@@ -12,7 +12,7 @@ geo, pid, photo = sys.argv[1:4]; SC = float(sys.argv[4]) if len(sys.argv) > 4 el
 def polys(d):
     return [[tuple(map(float, q.split())) for q in s.strip().lstrip('M').split('L')] for s in d.split('Z') if s.strip()]
 def shown(g, W, H, SS=4):
-    """What the app draws under the brushwork (paper, then each shape in its ideal colour), as tools/export.py draws it."""
+    """What the app draws under the brushwork (paper, then each shape in its ideal color), as tools/export.py draws it."""
     sx, sy = W * SS / g['w'], H * SS / g['h']
     c = np.empty((H * SS, W * SS, 3), np.uint8); c[:] = (0xf6, 0xef, 0xdf)
     for rgb, d in g['sh']:

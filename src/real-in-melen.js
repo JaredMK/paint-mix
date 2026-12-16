@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/in-melen-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/in-melen-p.jpg and -m.jpg.
 export const IN_MELEN = {
   colors: [["c1", "Warm grey 1", "k2e1O1"], ["c0", "Grey 1", "k5e1O2"], ["c2", "Warm grey 2", "k2e4O1"], ["c3", "Grey 2", "k4O3"], ["c4", "Warm grey 3", "k2O1w1"], ["c5", "Grey 3", "k5O2"], ["c8", "Warm grey 4", "k5O2w1"], ["c9", "Warm grey 5", "k2e3O1"], ["c10", "Warm grey 6", "k3e3O1"], ["c12", "Grey 5", "k7e1"], ["c11", "Grey 4", "k4O1"], ["c13", "Pale yellow 3", "e6O1"], ["c14", "Grey 6", "k4O1"], ["c7", "Pale yellow 2", "k1e5w2"], ["c6", "Pale yellow 1", "e1"]],
   size: [150, 192],

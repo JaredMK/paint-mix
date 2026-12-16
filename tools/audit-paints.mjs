@@ -1,8 +1,8 @@
 // Checks the four rules for paints and paintings, from the game's own data. Run after any change to mix.js, a room's
 // pots or a painting's recipes:  node tools/audit-paints.mjs   (exit code 1 if a rule fails)
-//   1. every painting colour is a mix of its room's pots that fits the painting's bowl
-//   2. no two colours in one painting are 93%+ alike (92.5%, rounded as the game's merge rounds it)
-//   3. every pot on a room's shelf is needed: some painting colour cannot be made 93%+ without it
+//   1. every painting color is a mix of its room's pots that fits the painting's bowl
+//   2. no two colors in one painting are 93%+ alike (92.5%, rounded as the game's merge rounds it)
+//   3. every pot on a room's shelf is needed: some painting color cannot be made 93%+ without it
 //   4. no pot can be mixed 93%+ from the room's other pots, and no two pots on a shelf are 93%+ alike; nor from those
 //      pots plus white, black or cream off the shelf (Dec 2026: Ink's Silver leaf was white 2 + black 1, which the
 //      shelf-only test could not see, so the room carried a paint the game's common stand-ins already make)
@@ -31,10 +31,10 @@ const best = (list, c) => list.reduce((b, x) => Math.max(b, paintMatch(x, c)), 0
 for (const x of EXHIBITS) {
   const keys = x.keys || x.paintings[0].keys;
   const cap = Math.max(...x.paintings.map(p => p.cap));
-  let colours = 0, closest = 0;
+  let colors = 0, closest = 0;
   for (const k of keys) if (!PM_PAINT[k] || !PM_ABOUT[k]) fail(`${x.id}: pot ${k} has no paint or no "about" line`);
   for (const p of x.paintings) {
-    colours += p.colors.length;
+    colors += p.colors.length;
     p.colors.forEach((c, i) => {
       const used = Object.keys(c.m).filter(k => c.m[k]);
       const off = used.filter(k => !keys.includes(k));
@@ -57,13 +57,13 @@ for (const x of EXHIBITS) {
     const plain = rest.concat(['w', 'k', 'e'].filter(q => q !== k && !rest.includes(q)));
     const stand = plain.length > rest.length ? best(mixes(plain, cap), PM_PAINT[k].c) : remake;
     const twin = rest.reduce((b, q) => Math.max(b, paintMatch(PM_PAINT[q].c, PM_PAINT[k].c)), 0);
-    if (!lost) fail(`rule 3  ${x.id}: ${PM_PAINT[k].name} is not needed (every colour can be made 93%+ without it)`);
+    if (!lost) fail(`rule 3  ${x.id}: ${PM_PAINT[k].name} is not needed (every color can be made 93%+ without it)`);
     if (remake >= ALIKE) fail(`rule 4  ${x.id}: ${PM_PAINT[k].name} can be mixed ${remake}% from the other pots`);
     if (stand >= ALIKE && remake < ALIKE) warns.push(`rule 4  ${x.id}: ${PM_PAINT[k].name} can be mixed ${stand}% with white, black or cream from off the shelf`);
     if (twin >= ALIKE) fail(`rule 4  ${x.id}: ${PM_PAINT[k].name} is ${twin}% like another pot`);
-    return `    ${PM_PAINT[k].name.padEnd(16)} in ${String(Math.round(100 * uses / colours)).padStart(3)}% of colours, ${String(lost).padStart(4)} need it | best remake ${remake}% (${stand}% with w/k/e) | nearest pot ${twin}%`;
+    return `    ${PM_PAINT[k].name.padEnd(16)} in ${String(Math.round(100 * uses / colors)).padStart(3)}% of colors, ${String(lost).padStart(4)} need it | best remake ${remake}% (${stand}% with w/k/e) | nearest pot ${twin}%`;
   });
-  console.log(`${x.id}: ${x.paintings.length} paintings, ${colours} colours, pots ${keys.join(' ')}, closest two colours in a painting ${closest}%`);
+  console.log(`${x.id}: ${x.paintings.length} paintings, ${colors} colors, pots ${keys.join(' ')}, closest two colors in a painting ${closest}%`);
   console.log(rows.join('\n'));
 }
 if (warns.length) console.log(`\n${warns.length} to look at (a common paint off the shelf could stand in)\n` + warns.join('\n'));
