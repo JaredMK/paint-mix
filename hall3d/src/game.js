@@ -222,14 +222,12 @@ export function decoView(v) {
   if (v.look === 'title') { if (fresh) { const q = at(w.psi, -w.hw * 0.45, 0, cl(w.r0 + w.title.along + 0.3)); go(q[0], q[2], { point: w.title.pos }); } return; }
   const sp = v.slot && w.spots[v.slot];
   if (!fresh && (!sp || inSight(at(w.psi, sp[0], 0, sp[1])))) return;
-  // stood in the room a few steps from the spot: a wall spot from across the room, a pair of corners from the middle
-  // facing their end, the rug from the door's side
-  const th = Math.tan(Math.atan(nav.tans()[0]) * 0.6);
-  let V;
-  if (!sp || v.slot === 'rug') { const c = sp ? sp[1] : w.r0 + w.L / 2; V = [0, cl(c - 4.6), [0, -0.3, c]]; }
-  else if (v.slot[0] === 'w') V = [-Math.sign(sp[0]) * w.hw * 0.5, cl(sp[1] - 3.1), [sp[0] * 0.8, 0.1, sp[1] + 0.2]];
-  else { const back = v.slot === 'c0' || v.slot === 'c1', d = Math.max(3, Math.min(5.2, Math.abs(sp[0]) / th)); V = [0, cl(sp[1] + (back ? -d : d)), [0, 0.35, sp[1]]]; }
-  to(V[0], V[1], V[2]);
+  // stood at the back of the room, where Decorate first shows it whole, and never walked on from there (Jared
+  // 2026-12-16): a spot down the room is looked at down the room; one of the two corners by the door, behind, is
+  // turned round to, from the same place
+  const c = w.r0 + w.L / 2, back = cl(c - 4.6);
+  if (sp && (v.slot === 'c2' || v.slot === 'c3')) to(0, back, [sp[0], 0.35, sp[1]]);
+  else to(0, back, [0, -0.3, c]);
 }
 
 // ---- the spots of the room being furnished: a ring on the floor at each, to tap; what stands on one can be dragged
@@ -311,8 +309,9 @@ function spotsMake() {
       b.addEventListener('click', e => { if (e.detail === 0 && H.o.spot) H.o.spot(b.dataset.slot); });      // from the keyboard
       box.append(b);
     }
-    m.kind = slotKind(m.slot); m.el = b; m.key = '';
-    b.className = 'h3spot k-' + m.kind + (m.slot === v.slot ? ' on' : '') + (m.full ? ' full' : '') + (tr === m.slot ? ' try' : '');
+    m.kind = slotKind(m.slot); m.el = b; m.key = ''; m.back = m.slot === 'c2' || m.slot === 'c3';
+    if (m.back && !b.querySelector('b')) { const t = document.createElement('b'); t.textContent = 'Back corner'; b.append(t); }
+    b.className = 'h3spot k-' + m.kind + (m.back ? ' back' : '') + (m.slot === v.slot ? ' on' : '') + (m.full ? ' full' : '') + (tr === m.slot ? ' try' : '');
     b.setAttribute('aria-label', SLOT_NAME[m.slot] + (m.full ? '' : ': empty'));
     H.spots.push(m);
   }
@@ -325,7 +324,11 @@ function spotsPlace() {
   for (const m of list) {
     const s = seen(m.pos[0], 0.02, m.pos[2]);
     let key;
-    if (s.off) { const k = side[s.off]++, w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight; key = `off${s.off}|translate(${s.off < 0 ? 28 : w - 28}px,${140 + k * 52}px)`; }
+    const w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight;
+    // a corner by the door, behind: a labelled chip low on its side, just over the dock, so the back corners read as
+    // places to fill too
+    if (s.off && m.back) key = `off${s.off}|translate(${s.off < 0 ? 16 : w - 16}px,${Math.round(h - (H.nav.inset.bottom || 0) - 40)}px)`;
+    else if (s.off) { const k = side[s.off]++; key = `off${s.off}|translate(${s.off < 0 ? 28 : w - 28}px,${140 + k * 52}px)`; }
     else { const k = Math.max(0.5, Math.min(1.3, 4.2 / s.dist)); key = `on|translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) scale(${k.toFixed(3)})`; m.sx = s.x; m.sy = s.y; }
     m.off = s.off;
     if (key === m.key) continue;

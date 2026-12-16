@@ -658,14 +658,15 @@ function curMusicHtml(x) {
   const now = top ? songAt('main') : own ? set : '';
   const say = top ? `Your great hall plays <b>${songOf(now).name}</b>. So does anywhere without its own song.` : `${x.name} plays <b>${own ? songOf(set).name : up}</b>${own ? '' : `, the same as ${upName}`}.`;
   const same = top ? '' : `<div class="ssong"><span></span><span class="ssn"><b>Same as ${upName}</b><small>${up}</small></span>${own ? `<button class="sown cuplay" data-act="curtune" data-v="">Use</button>` : `<button class="sown cuon" disabled>✓ In use</button>`}</div>`;
-  const rows = SONGS.map(g => {
+  // the song playing here first, then the ones already theirs, then the shop's (Jared 2026-12-16)
+  const rows = SONGS.map((g, i) => [g.id === now ? 0 : ownsSong(S.econ, g.id) ? 1 : 2, i, g]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(r => r[2]).map(g => {
     const own = ownsSong(S.econ, g.id), on = pvId === g.id;
     const btn = !own ? `<button class="sbuy" data-act="songbuy" data-v="${g.id}">${coins(g.price)}</button>`
       : now === g.id ? `<button class="sown cuon" disabled>✓ In use</button>` : `<button class="sown cuplay" data-act="curtune" data-v="${g.id}">Use</button>`;
     return `<div class="ssong${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
       <span class="ssn"><b>${g.name}</b><small>${g.by}</small></span>${btn}</div>`;
   }).join('');
-  return `<p class="cusay">${say} Buy a song once, play it anywhere.</p><div class="ssongs">${same}${rows}</div>`;
+  return `<p class="cusay">${say} Buy a song once, play it anywhere.</p><div class="ssongs">${own ? rows.replace(/<\/div>/, '</div>' + same) : same + rows}</div>`;
 }
 function curTune(id) {
   if (!cur) return;

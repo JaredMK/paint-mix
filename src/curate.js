@@ -176,18 +176,20 @@ function floorPlan(x, H, sel, tr) {
 // o.earned(room): that exhibit's gift is theirs; o.roomName(room). A piece of the shop's is tried in the room first
 // (o.try: { id }): the app's buy bar buys it.
 function tray(x, H, slot, o, kinds) {
-  const ks = kinds || [slotKind(slot)], here = slot ? pieceAt(H, x.id, slot) : null, day = o.day, cards = [], tr = o.try && o.try.k === 'piece' ? o.try.id : '';
+  const dc = normDeco(H.deco[x.id]), ks = kinds || [slotKind(slot)], here = slot ? pieceAt(H, x.id, slot) : null, day = o.day, cards = [], tr = o.try && o.try.k === 'piece' ? o.try.id : '';
   for (const p of DECOR) {
     if (!ks.includes(p.kind)) continue;
     const spare = spareCount(H, p.id, o.earned), own = ownCount(H, p.id, o.earned), cost = priceOf(p.id, day);
     const deal = delivery(day).find(d => d.id === p.id), trying = tr === p.id;
     if (!kinds && here && here.id === p.id && spare <= 0 && cost == null) continue;
     let tag, rank, off = false;
+    const inRoom = x.hall ? pieceAt(H, x.id, 'centre') === p : dc.rug === p.id || Object.values(dc.at).includes(p.id);
     if (spare > 0 && !trying) { tag = '<b class="free">Yours</b>'; rank = 0; }
     else if (cost != null) { tag = `${deal && deal.was ? `<s>${deal.was}</s> ` : ''}${o.coins(cost)}`; rank = (deal ? 0.8 : 1) + cost / 1000; }
     else if (own > 0) { tag = '<b class="free">Move here</b>'; rank = 0.5; }
     else if (p.room) { tag = `<small>Paint half of ${o.roomName(p.room)}</small>`; rank = 3; off = true; }
     else continue;                                                       // a rare piece that did not come today
+    if (inRoom) rank = -1;                                               // what is in this room leads, then what is theirs (Jared 2026-12-16)
     cards.push([rank, `<button class="cupiece${off ? ' lock' : ''}${trying ? ' try' : here && here.id === p.id ? ' here' : ''}" data-act="curput" data-v="${p.id}" data-kind="${p.kind}"${off ? ' disabled' : ''}>${deal && rank >= 0.8 && rank < 3 ? `<em>${p.rare ? 'Rare' : 'Today'}</em>` : ''}${thumb(p)}<b>${p.name}</b><span>${tag}</span></button>`]);
   }
   cards.sort((a, b) => a[0] - b[0]);
@@ -211,11 +213,13 @@ function swatches(x, H, o) {
   const dc = normDeco(H.deco[x.id]), tr = o.try && o.try.k !== 'piece' ? o.try : null;
   const tag = (key, cost) => (!cost || ownsStyle(H, key, x.id) ? '<b class="free">Yours</b>' : o.coins(cost));
   const st = (k, v) => (tr && tr.k === k && tr.v === v ? ' try' : dc[k] === v ? ' on' : ''), dis = (k, v) => (dc[k] === v && !(tr && tr.k === k) ? ' disabled' : '');
-  const wall = `<button class="cuwall orig${st('wall', '')}" data-act="curstyle" data-k="wall" data-v=""${dis('wall', '')}><i></i><span>As built</span><small><b class="free">Free</b></small></button>`
-    + WALL_PAINTS.map(([c, n]) => `<button class="cuwall${st('wall', c)}" data-act="curstyle" data-k="wall" data-v="${c}" style="--c:${c}"${dis('wall', c)}><i></i><span>${n}</span><small>${tag('wall:' + c, WALL_COST)}</small></button>`).join('');
-  const fin = FINISHES.map(([k, n, c]) => `<button class="cusw fin-${k || 'plain'}${st('fin', k)}" data-act="curstyle" data-k="fin" data-v="${k}" style="--c:${dc.wall || '#8a7a62'}"${dis('fin', k)}><i></i><span>${n}</span><small>${tag('fin:' + k, c)}</small></button>`).join('');
-  const floor = FLOORS.map(([k, n, c, hex]) => `<button class="cusw flr-${k || 'oak'}${st('floor', k)}" data-act="curstyle" data-k="floor" data-v="${k}" style="--c:${hex}"${dis('floor', k)}><i></i><span>${n}</span><small>${tag('floor:' + k, c)}</small></button>`).join('');
-  const font = FONTS.map(([k, n, c, fam]) => `<button class="cusw cufont${st('font', k)}" data-act="curstyle" data-k="font" data-v="${k}"${dis('font', k)}><i${fam ? ` style="font-family:'${fam}',var(--font-display)"` : ''}>Aa</i><span>${n}</span><small>${tag('font:' + k, c)}</small></button>`).join('');
+  // in use in this room first, then the ones already theirs, then the shop's, each in its own order (Jared 2026-12-16)
+  const lead = (list, k, key, cost) => list.map((e, i) => [dc[k] === key(e) ? 0 : !cost(e) || ownsStyle(H, k + ':' + key(e), x.id) ? 1 : 2, i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(r => r[2]);
+  const wall = lead([['', '']].concat(WALL_PAINTS), 'wall', e => e[0], e => (e[0] ? WALL_COST : 0)).map(([c, n]) => (c ? `<button class="cuwall${st('wall', c)}" data-act="curstyle" data-k="wall" data-v="${c}" style="--c:${c}"${dis('wall', c)}><i></i><span>${n}</span><small>${tag('wall:' + c, WALL_COST)}</small></button>`
+    : `<button class="cuwall orig${st('wall', '')}" data-act="curstyle" data-k="wall" data-v=""${dis('wall', '')}><i></i><span>As built</span><small><b class="free">Free</b></small></button>`)).join('');
+  const fin = lead(FINISHES, 'fin', e => e[0], e => e[2]).map(([k, n, c]) => `<button class="cusw fin-${k || 'plain'}${st('fin', k)}" data-act="curstyle" data-k="fin" data-v="${k}" style="--c:${dc.wall || '#8a7a62'}"${dis('fin', k)}><i></i><span>${n}</span><small>${tag('fin:' + k, c)}</small></button>`).join('');
+  const floor = lead(FLOORS, 'floor', e => e[0], e => e[2]).map(([k, n, c, hex]) => `<button class="cusw flr-${k || 'oak'}${st('floor', k)}" data-act="curstyle" data-k="floor" data-v="${k}" style="--c:${hex}"${dis('floor', k)}><i></i><span>${n}</span><small>${tag('floor:' + k, c)}</small></button>`).join('');
+  const font = lead(FONTS, 'font', e => e[0], e => e[2]).map(([k, n, c, fam]) => `<button class="cusw cufont${st('font', k)}" data-act="curstyle" data-k="font" data-v="${k}"${dis('font', k)}><i${fam ? ` style="font-family:'${fam}',var(--font-display)"` : ''}>Aa</i><span>${n}</span><small>${tag('font:' + k, c)}</small></button>`).join('');
   const row = k => (k === 'wall' ? `<div class="cuwalls scroll" data-rk="wall">${wall}</div>` : `<div class="cuswatch scroll" data-rk="${k}">${k === 'fin' ? fin : k === 'floor' ? floor : font}</div>`);
   return { row, tr };
 }

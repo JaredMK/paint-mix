@@ -248,6 +248,18 @@ body.h3deco .h3chip .decobtn { display: none; }
 @media (prefers-reduced-motion: reduce) { .h3spot.on i { animation: none; } }
 
 .h3spot.gone { display: none; }
+/* a corner by the door, behind the view: a labelled chip over the dock, its arrow curling back */
+.h3spot b { display: none; }
+.h3spot.back.off i { top: -22px; width: 44px; height: 44px; border-radius: 14px; }
+.h3spot.back.offl i { left: 0; } .h3spot.back.offr i { left: -44px; }
+.h3spot.back.off i::after { content: '+'; font-size: 26px; padding: 0; }
+.h3spot.back.off b { display: block; position: absolute; top: -13px; white-space: nowrap; padding: 4px 9px 4px 22px; border-radius: 10px; background: var(--ink); color: #fffaf0; font: 700 13px/18px var(--font-text); pointer-events: none; }
+.h3spot.back.offl b { left: 30px; } .h3spot.back.offr b { right: 30px; padding: 4px 22px 4px 9px; }
+.h3spot.back.offl b::before { content: '\21B6'; position: absolute; left: 6px; top: 3px; font-size: 14px; }
+.h3spot.back.offr b::after { content: '\21B7'; position: absolute; right: 6px; top: 3px; font-size: 14px; }
+.h3spot.back.off.full i { background: var(--panel); opacity: .75; } .h3spot.back.off.full i::after { content: '\2713'; }
+.h3spot.back.off.on i { background: var(--gold); }
+.h3spot.back.off::before { left: -6px; width: 150px; } .h3spot.back.offr::before { left: -144px; }
 
 @media (max-width: 429px) {
   .h3chip .h3top { gap: 6px; }
