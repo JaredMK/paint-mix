@@ -104,12 +104,16 @@ export class UI {
     this.root.append(this.veil, this.top, this.toastEl, this.hint, this.bub, this.foot, this.qv, this.scrim, this.rooms.s);
   }
 
+  // a friend's museum seen through a visit link: no painting, no sharing, no picking
+  guest() { return this.app.visit || null; }
+  hallName() { const g = this.guest(); return g ? g.hall : 'Your hall'; }
+
   // ---- small things ----
   setPlan(plan) {
     this.plan = plan; this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false);
     const n = plan.all.people.filter(q => !plan.deco || !q.wing || q.wing.id !== plan.deco).length;
     this.visN.textContent = n.toLocaleString('en-US'); this.visT.textContent = n === 1 ? 'visitor' : 'visitors';
-    this.vis.setAttribute('aria-label', n + (n === 1 ? ' visitor in your museum' : ' visitors in your museum'));
+    this.vis.setAttribute('aria-label', n + (n === 1 ? ' visitor' : ' visitors') + (this.guest() ? ' in this museum' : ' in your museum'));
   }
   // through to another hall: what is said of the place is said afresh
   area() { this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false); }
@@ -135,6 +139,7 @@ export class UI {
     this.placeBub();
     clearTimeout(this.bt); this.bt = setTimeout(() => this.hush(), 3200 + line.length * 45);
   }
+  soon() { if (this.guest()) this.toast('More rooms coming'); else this.app.soon(); }
   hush() {
     clearTimeout(this.bt);
     this.talker = null;
@@ -186,12 +191,12 @@ export class UI {
   // ---- where the visitor is ----
   setCtx(c) {
     this.ctx = c;
-    this.backBtn.setAttribute('aria-label', 'Back to the Gallery');
+    this.backBtn.setAttribute('aria-label', this.guest() ? 'Leave the museum' : 'Back to the Gallery');
     this.caption(c);
     if (this.quick && !c.walking && c.item !== this.quick) this.closeQuick(false);
   }
   caption(c) {
-    let mode = 'hall', title = (this.app.nav.plan || {}).sub ? this.app.nav.plan.name : 'Your hall';
+    let mode = 'hall', title = (this.app.nav.plan || {}).sub ? this.app.nav.plan.name : this.hallName();
     if (c.item) { mode = 'pic'; title = c.item.d ? c.item.p.name : 'Empty frame'; }
     else if (c.wing) { mode = 'room'; title = c.wing.x.name; }
     else if (c.walking) { this.cap.classList.add(C('moving')); return; }
@@ -217,7 +222,7 @@ export class UI {
     else if (c.wing || !c.bay) return;
     else if (c.bay.wing) this.app.nav.toRoom(c.bay.wing.id);
     else if (c.bay.kind === 'link') this.app.nav.toLink(c.bay);
-    else if (c.bay.kind === 'rope') this.app.soon();
+    else if (c.bay.kind === 'rope') this.soon();
     else if (c.bay.kind === 'entry') this.app.nav.toDoor();
   }
   capStep(dir) {
@@ -229,12 +234,13 @@ export class UI {
   // ---- a picture's card ----
   openQuick(it) {
     if (!it) return;
-    if (!it.d) { if (this.app.pick) this.app.pick(it.x.id); return; }   // an empty frame: the room's paintings, to pick one
+    if (!it.d) { if (this.guest()) this.toast('Not painted yet'); else if (this.app.pick) this.app.pick(it.x.id); return; }   // an empty frame: the room's paintings, to pick one
     const p = it.p, b = this.qBody, tiers = el('div', 'tiers');
     b.replaceChildren(el('h2', '', p.name));
     if (it.d) {
       if (p.by) b.append(el('p', '', 'Inspired by ' + p.by + (p.year ? ', ' + String(p.year).replace(/^c\.\s*/, '') : '')));
-      b.append(el('p', 'you', 'Painted by you · ' + dateOf(it.d.at)));
+      const g = this.guest();
+      b.append(el('p', 'you', 'Painted by ' + (g ? g.by : 'you') + ' · ' + dateOf(it.d.at)));
       TIERS.forEach(([, score, name], i) => {
         const dot = el('i'); dot.style.background = FRAME_INK[i + 1];
         tiers.append(el('span', 'tier' + (it.stars === i + 1 ? ' on' : ''), dot, name + ' ' + score + '%'));
@@ -244,7 +250,8 @@ export class UI {
       look.addEventListener('click', e => { e.stopPropagation(); if (this.app.view) this.app.view(it.src); });
       again.addEventListener('click', e => { e.stopPropagation(); this.app.repaint(it.src); });
       share.addEventListener('click', e => { e.stopPropagation(); this.app.share(it.src); });   // in the tap itself: the share sheet needs it
-      b.append(tiers, look, el('div', 'row', again, share));
+      if (g) b.append(tiers, ...(this.app.canView ? [look] : []));
+      else b.append(tiers, look, el('div', 'row', again, share));
     } else {
       const paint = button('btn gold', '', 'Paint it');
       paint.addEventListener('click', e => { e.stopPropagation(); this.app.paint(it.src); });
@@ -316,7 +323,7 @@ export class UI {
       x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[2]); z1 = Math.max(z1, q[2]);
       return q[0].toFixed(2) + ',' + q[2].toFixed(2);
     }).join(' ');
-    const map = svg('svg', { class: 'map', role: 'img', 'aria-label': 'A plan of your hall' });
+    const map = svg('svg', { class: 'map', role: 'img', 'aria-label': this.guest() ? 'A plan of the hall' : 'A plan of your hall' });
     const add = (points, cls, fill, f, label) => {
       const g = svg('polygon', { points, class: cls });
       if (fill) g.style.fill = fill;
@@ -325,7 +332,7 @@ export class UI {
       return g;
     };
     const stub = deep => [[-AH, p.R - 0.3], [-AH, deep], [AH, deep], [AH, p.R - 0.3]];
-    if (p.rope) add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', go(() => this.app.soon()), 'Coming soon');
+    if (p.rope) add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', go(() => this.soon()), 'Coming soon');
     if (!p.sub) add(pts(p.entry.psi, stub(p.R + K.vest)), 'stone', STONE);
     for (const b of p.bays) if (b.kind === 'link') add(pts(b.psi, stub(p.R + b.link.own + 1.2)), 'stone', STONE, go(() => nav.toLink(b)), b.link.name);
     for (const w of p.wings) {
@@ -334,7 +341,7 @@ export class UI {
     }
     const ring = [];
     for (let k = 0; k < p.N; k++) { const a = (k + 0.5) * p.step; ring.push((-Math.sin(a) * p.Rc).toFixed(2) + ',' + (-Math.cos(a) * p.Rc).toFixed(2)); }
-    add(ring.join(' '), 'stone' + (here === 'hall' ? ' here' : ''), STONE, go(() => nav.toView()), p.sub ? p.name : 'Your hall');
+    add(ring.join(' '), 'stone' + (here === 'hall' ? ' here' : ''), STONE, go(() => nav.toView()), p.sub ? p.name : this.hallName());
     // the visitor: a dot, and the way they are looking
     const span = Math.max(x1 - x0, z1 - z0), r = Math.max(0.5, span * 0.019), reach = Math.max(2.2, span * 0.085), a = nav.yaw;
     const ray = t => (nav.x - Math.sin(a + t) * reach).toFixed(2) + ',' + (nav.z - Math.cos(a + t) * reach).toFixed(2);
@@ -353,7 +360,7 @@ export class UI {
     for (const A of root.areas) {
       const mine = A === p, at0 = mine && here === 'hall';
       const hallTile = el('span', 'tile', icon('arch')); hallTile.style.background = STONE;
-      list.append(row(at0 ? 'here' : '', hallTile, A.sub ? A.name : 'Your hall', '', go(() => { if (mine) nav.toView(); else nav.cross(A, () => { const m = nav.midSpot(); nav.goTo(m.x, m.z, { yaw: m.yaw }); }); }), at0));
+      list.append(row(at0 ? 'here' : '', hallTile, A.sub ? A.name : this.hallName(), '', go(() => { if (mine) nav.toView(); else nav.cross(A, () => { const m = nav.midSpot(); nav.goTo(m.x, m.z, { yaw: m.yaw }); }); }), at0));
       for (const w of A.wings) {
         const tile = el('span', 'tile'), h = w.hero, on = mine && here === w.id;
         tile.style.background = w.color;
@@ -363,7 +370,7 @@ export class UI {
         list.append(row(on ? 'here' : '', tile, w.x.name, roomLine(w.x), go(() => nav.toRoom(w.id)), on));
       }
     }
-    list.append(row('soon', el('span', 'tile blank'), 'Coming soon', '', go(() => this.app.soon()), false));
+    list.append(row('soon', el('span', 'tile blank'), 'Coming soon', '', go(() => this.soon()), false));
     this.rooms.body.replaceChildren(map, list);
   }
 }
