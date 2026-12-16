@@ -1,5 +1,6 @@
-// Paint Mix: Endless mode's ladder. A player starts with red, yellow and blue; white, black, magenta and cyan are
-// unlocked on the way up, one at a time, and between unlocks the targets get more involved (more paints, uneven amounts).
+// Paint Mix: Endless mode's ladder. A player starts with red, yellow and blue; white and black are unlocked on the way
+// up, one at a time, so Endless ends on the First paintings' five (Jared, 2026-12-16: no magenta or cyan; other palettes
+// are the exhibits', picked as a practice set), and between unlocks the targets get more involved (more paints, uneven amounts).
 // The bowl holds 8 squirts at every level, as in the Gallery (Jared, 2026-12-15). A target is always a recipe of the paints the player has, no bigger than the bowl, so it can always
 // be mixed exactly.
 import { PM_ALL, PM_PAINT, paintMatch, paintMix } from './mix.js';
@@ -27,9 +28,9 @@ export const LEVELS = [
   { cap: 8, w: { easy: 50, med: 50 } },
   { cap: 8, add: 'k', w: { easy: 50, med: 50 } },
   { cap: 8, w: { easy: 40, med: 50, hard: 10 } },
-  { cap: 8, add: 'm', w: { easy: 40, med: 50, hard: 10 } },
+  { cap: 8, w: { easy: 40, med: 50, hard: 10 } },
   { cap: 8, w: { easy: 30, med: 50, hard: 20 } },
-  { cap: 8, add: 'c', w: { easy: 30, med: 50, hard: 20 } },
+  { cap: 8, w: { easy: 30, med: 50, hard: 20 } },
   { cap: 8, w: { easy: 25, med: 45, hard: 25, top: 5 } },
   { cap: 8, w: { easy: 25, med: 35, hard: 30, top: 10 } },
   { cap: 8, w: { easy: 25, med: 30, hard: 30, top: 15 } },
@@ -93,8 +94,6 @@ export const clampLv = level => Math.max(1, Math.min(LEVELS.length, level));
 export const UNLOCK = {
   w: { say: 'Makes any colour lighter', demo: ['r', 'w'] },
   k: { say: 'Makes any colour darker', demo: ['b', 'k'] },
-  m: { say: 'For pinks and violets', demo: ['m', 'w'] },
-  c: { say: 'For bright greens and teals', demo: ['c', 'y'] },
 };
 
 // The paints a player has at a level, in the order of their pots: the three they start with, then any they already

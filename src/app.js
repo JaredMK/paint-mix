@@ -209,6 +209,13 @@ function load() {
       // white. A round left open keeps the five pots it was dealt for.
       if (!s.e) { out.own = s.rounds > 0 ? ['k', 'w'] : []; out.unlock = null; out.must = null; }
       if (!Array.isArray(out.own)) out.own = [];
+      // Magenta and cyan left Endless (Jared, 2026-12-16): their moments, lessons and open rounds go.
+      const gone = k => k === 'm' || k === 'c';
+      out.own = out.own.filter(k => !gone(k));
+      if (gone(out.unlock)) out.unlock = null;
+      if (gone(out.must)) out.must = null;
+      if (out.teach && gone(out.teach.k)) out.teach = null;
+      if (out.round && !out.round.res && Array.isArray(out.round.keys) && out.round.keys.some(gone)) out.round = null;
       // A save from before the points earned the levels: the same level, as far along it as its good mixes were.
       if (!(s.e >= 3)) { out.xp = xpOfGood(out.good || 0); out.e = 3; }
       // A save from before level 1 cost 10 points: the same level, as far along it.
@@ -731,10 +738,10 @@ function playHtml(anim, justAdded, popKey, trial) {
 // open room's. A native select, so a phone gives its own picker.
 function setPicker(r, busy) {
   const sets = practiceSets(); if (!sets.length) return '';
-  const cur = r.set || '', name = cur ? exhibitOf(cur).name : 'Endless';
+  const cur = r.set || '', name = cur ? exhibitOf(cur).name : 'First paintings';
   const opt = (v, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`;
   return `<label class="pmset"><span class="pmsetk">Paints</span><span class="pmsetv">${name}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>
-    <select data-set${busy ? ' disabled' : ''} aria-label="Paints to practise with">${opt('', 'Endless paints')}${sets.map(x => opt(x.id, x.name)).join('')}</select></label>`;
+    <select data-set${busy ? ' disabled' : ''} aria-label="Paints to practise with">${opt('', 'First paintings')}${sets.map(x => opt(x.id, x.name)).join('')}</select></label>`;
 }
 function pickSet(id) {
   const x = id ? exhibitOf(id) : null;
