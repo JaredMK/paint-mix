@@ -12,10 +12,11 @@ import { DN_LAELAPS } from './real-dn-laelaps.js';
 
 export const DINOS = {
   id: 'dinos', name: "Dinosaurs", long: "Dinosaurs", when: '1897 to 1919', who: "Charles R. Knight", noun: 'painting',
-  cover: 'dn-trex', keys: ["w", "k", "o", "p", "P", "Z"], after: null,
+  cover: 'dn-trex', keys: ["w", "k", "o", "p", "T", "Z"], after: null,
   card: {
     say: "Painted with the scientists who dug up the bones. Knight worked out how each animal stood, then painted it alive.",
-    pots: {"w": "White", "k": "Black", "o": "Yellow ochre", "p": "Prussian blue", "P": "Red ochre", "Z": "Viridian"},
+    pots: {"w": "White", "k": "Black", "o": "Yellow ochre", "p": "Prussian blue", "T": "Red ochre", "Z": "Viridian"},
+    about: { T: "Red earth, the colour of iron in the ground." },
     foot: "Six pots. Mostly earth.",
   },
   // Fewest colours first.

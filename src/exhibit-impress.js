@@ -13,11 +13,11 @@ import { IM_DANCE } from './real-im-dance.js';
 
 export const IMPRESS = {
   id: 'impress', name: 'Impressionists', long: 'The Impressionists', when: '1872 to 1906', who: 'Monet, Degas, Renoir and others', noun: 'painting',
-  cover: 'im-lilies', keys: ['w', 'H', 'R', 'N', 'C', 'E', 'Z'], after: null,
+  cover: 'im-lilies', keys: ['w', 'H', 'R', 'N', 'C', 'I', 'Z'], after: null,
   card: {
     say: 'They painted outdoors, fast, in clean bright colour. Shadows are blue here, never brown. New on the shelf: <b>chrome yellow</b>, <b>cerulean</b> and <b>viridian</b>.',
-    pots: { w: 'Lead white', H: 'Chrome yellow', R: 'Vermilion', N: "Blue black", C: 'Cobalt violet', E: 'Cerulean', Z: 'Viridian' },
-    about: { N: "A black with blue in it, from burnt vine twigs. The darkest they kept." },
+    pots: { w: 'Lead white', H: 'Chrome yellow', R: 'Vermilion', N: "Blue black", C: 'Cobalt violet', I: 'Cerulean', Z: 'Viridian' },
+    about: { I: "A soft sky blue.", N: "A black with blue in it, from burnt vine twigs. The darkest they kept." },
     foot: 'Their greys are never just black and white.',
   },
   // Fewest colours first.

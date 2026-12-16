@@ -11,10 +11,11 @@ import { SB_READER } from './real-sb-reader.js';
 
 export const STORYBOOK = {
   id: 'storybook', name: "Storybook", long: "Storybook pictures", when: '1900 to 1908', who: "Potter, Denslow and Smith", noun: 'picture',
-  cover: 'sb-peter', keys: ["e", "X", "M", "p", "k"], after: null,
+  cover: 'sb-peter', keys: ["e", "H", "M", "p", "k"], after: null,
   card: {
     say: "Pen lines filled with a small box of watercolours. New on the shelf: <b>gamboge</b>, a yellow made from tree resin.",
-    pots: {"e": "Paper", "X": "Gamboge", "M": "Carmine", "p": "Prussian blue", "k": "Black ink"},
+    pots: {"e": "Paper", "H": "Gamboge", "M": "Carmine", "p": "Prussian blue", "k": "Black ink"},
+    about: { H: "A bright yellow resin from a tree." },
     foot: "Watercolour is thin. Lots of paper, a little paint.",
   },
   // Fewest colours first.
