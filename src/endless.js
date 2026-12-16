@@ -6,23 +6,51 @@ import { PM_ALL, PM_PAINT, paintMatch, paintMix } from './mix.js';
 
 export const START = ['r', 'y', 'b'];
 
-// Each level: how many squirts the bowl holds (8 everywhere now), the shapes a target's recipe is drawn from (the amounts of each paint,
-// largest first; which paints is drawn at random) and, on some, the paint it unlocks (`add`). A level that unlocks a
-// paint is a gentle one: the new paint is the lesson.
+// A target's recipe is a shape (the amounts of each paint, largest first; which paints is drawn at random) from one of
+// five tiers, easy to hard. Every level draws the tier by its weights (`w`, the share of targets from each tier) and then
+// a shape of that tier evenly, so every level keeps some small, relaxing mixes and the big ones come in slowly (Jared,
+// 2026-12-16: from level 11 on every target used to be 4-5 paints and 6-8 squirts). Each level also says how many squirts
+// the bowl holds (8 everywhere, as in the Gallery: Jared, 2026-12-15) and, on some, the paint it unlocks (`add`). A level
+// that unlocks a paint deals as the level before it: the new paint's lesson is the step up.
+export const TIERS = {
+  one: [[1]],                                                                              // a pot as it is
+  easy: [[1, 1], [2, 1], [3, 1]],                                                          // 2 paints, 2-4 squirts
+  med: [[3, 2], [1, 1, 1], [2, 1, 1], [2, 2, 1], [3, 1, 1]],                               // 2-3 paints, 3-5
+  hard: [[3, 2, 1], [1, 1, 1, 1], [2, 1, 1, 1], [2, 2, 1, 1], [4, 2, 1]],                   // 3-4 paints, 4-7
+  top: [[3, 2, 1, 1], [1, 1, 1, 1, 1], [4, 2, 1, 1], [3, 2, 2, 1], [2, 1, 1, 1, 1], [3, 3, 1, 1], [2, 2, 2, 1, 1]], // 4-5 paints, 5-8
+};
+export const TIER_ORDER = ['one', 'easy', 'med', 'hard', 'top'];
 export const LEVELS = [
-  { cap: 8, shapes: [[1], [1, 1], [2, 1]] },
-  { cap: 8, shapes: [[1, 1], [2, 1], [3, 1], [1, 1, 1]] },
-  { cap: 8, add: 'w', shapes: [[1, 1], [2, 1], [3, 1], [1, 1, 1]] },
-  { cap: 8, shapes: [[2, 1], [3, 2], [1, 1, 1], [2, 1, 1]] },
-  { cap: 8, add: 'k', shapes: [[2, 1], [3, 1], [1, 1, 1], [2, 1, 1]] },
-  { cap: 8, shapes: [[3, 2], [2, 1, 1], [2, 2, 1], [3, 1, 1], [1, 1, 1, 1]] },
-  { cap: 8, add: 'm', shapes: [[2, 1], [3, 1], [2, 1, 1], [2, 2, 1]] },
-  { cap: 8, shapes: [[3, 2], [2, 2, 1], [3, 2, 1], [1, 1, 1, 1], [2, 1, 1, 1]] },
-  { cap: 8, add: 'c', shapes: [[2, 1], [3, 2], [2, 1, 1], [2, 2, 1], [1, 1, 1, 1]] },
-  { cap: 8, shapes: [[3, 2, 1], [2, 1, 1, 1], [2, 2, 1, 1], [4, 2, 1]] },
-  { cap: 8, shapes: [[2, 2, 1, 1], [3, 2, 1, 1], [1, 1, 1, 1, 1], [4, 2, 1, 1]] },
-  { cap: 8, shapes: [[3, 2, 1, 1], [2, 1, 1, 1, 1], [3, 2, 2, 1], [2, 2, 2, 1, 1], [3, 3, 1, 1]] },
+  { cap: 8, w: { one: 20, easy: 80 } },
+  { cap: 8, w: { easy: 70, med: 30 } },
+  { cap: 8, add: 'w', w: { easy: 70, med: 30 } },
+  { cap: 8, w: { easy: 50, med: 50 } },
+  { cap: 8, add: 'k', w: { easy: 50, med: 50 } },
+  { cap: 8, w: { easy: 40, med: 50, hard: 10 } },
+  { cap: 8, add: 'm', w: { easy: 40, med: 50, hard: 10 } },
+  { cap: 8, w: { easy: 30, med: 50, hard: 20 } },
+  { cap: 8, add: 'c', w: { easy: 30, med: 50, hard: 20 } },
+  { cap: 8, w: { easy: 25, med: 45, hard: 25, top: 5 } },
+  { cap: 8, w: { easy: 25, med: 35, hard: 30, top: 10 } },
+  { cap: 8, w: { easy: 25, med: 30, hard: 30, top: 15 } },
 ];
+// A tier for a level by its weights, then a shape of it that fits the paints there are (a tier with none falls back to
+// the next easier one).
+export function pickShape(level, nKeys, rnd = Math.random) {
+  const w = LEVELS[clampLv(level) - 1].w, tot = TIER_ORDER.reduce((a, t) => a + (w[t] || 0), 0);
+  let x = rnd() * tot, ti = 0;
+  for (; ti < TIER_ORDER.length - 1; ti++) { x -= w[TIER_ORDER[ti]] || 0; if (x < 0) break; }
+  for (let i = ti; i >= 0; i--) {
+    const fit = TIERS[TIER_ORDER[i]].filter(s => s.length <= nKeys);
+    if (fit.length) return fit[Math.floor(rnd() * fit.length)];
+  }
+  return [1];
+}
+// An exhibit's paints in Endless (a practice set) have a level of their own: they start gentle whatever the player's
+// level, and climb one level for every SET_STEP mixes of 85% or better made with them, up to the player's own level.
+// It only picks the targets: points, levels and brushes are the player's as ever.
+export const SET_START = 2, SET_STEP = 3;
+export const setLevel = (playerLv, good) => Math.max(1, Math.min(clampLv(playerLv), SET_START + Math.floor(Math.max(0, good || 0) / SET_STEP)));
 // Levels are earned with points: a mix's points (3, 2 or 1 by its band) fill the level's bar. Each level costs more than
 // the one before, 10 points to leave level 1 (6 before 2026-12-15: one perfect mix nearly cleared it) and 2 more for every level after, up to NEED_MAX, and the levels never end
 // (the recipes are as hard as they get from the last entry of LEVELS on).
@@ -105,10 +133,9 @@ export function firstTarget(n, keys) {
 // `plain`: no leaning to the level's new paint (a practice set of an exhibit's paints, which the ladder knows nothing of).
 export function newTarget(level, keys, recent, must, rnd = Math.random, plain = false) {
   const L = LEVELS[clampLv(level) - 1];
-  const shapes = L.shapes.filter(s => s.length <= keys.length);
   let pick = null;
   for (let a = 0; a < 40; a++) {
-    const shape = shapes[Math.floor(rnd() * shapes.length)], ks = keys.slice(), m = {};
+    const shape = pickShape(level, keys.length, rnd), ks = keys.slice(), m = {};
     for (const k of PM_ALL) m[k] = 0;
     for (let i = ks.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = ks[i]; ks[i] = ks[j]; ks[j] = t; }
     const want = must && keys.includes(must) ? must : !plain && L.add && keys.includes(L.add) && rnd() < 0.6 ? L.add : null;
