@@ -152,6 +152,13 @@ async function run(gl) {
   // the visitor counter under Back: the people walking the museum now
   const vis = await page.evaluate(() => { const e = document.querySelector('.h3-vis'), r = e.getBoundingClientRect(), b = document.querySelector('.h3-ib').getBoundingClientRect(); return { t: e.textContent, n: window.__hall.plan.people.length, top: r.top, under: b.bottom, right: r.right, w: innerWidth }; });
   check(vis.n > 0 && vis.t === vis.n + 'visitors' && vis.top >= vis.under && vis.right < vis.w, `the counter shows the visitors in the museum (${vis.n})`);
+  // tapped, the counter explains visitors in a short card; a second tap puts it away
+  await page.click('.h3-vis'); await page.waitForTimeout(300);
+  const vc = await page.evaluate(() => { const c = document.querySelector('.h3-visinfo'), r = c.getBoundingClientRect(); return { on: c.classList.contains('h3-on'), t: c.textContent, in: r.left >= 0 && r.right <= innerWidth && r.bottom < innerHeight / 2 }; });
+  check(vc.on && /10 visitors leave you a paint drop/.test(vc.t) && /8 hours/.test(vc.t) && /decorated rooms bring more/.test(vc.t) && vc.in, 'tapping the counter explains visitors: ' + vc.t);
+  await page.screenshot({ path: out + `1b-visitors-${W}.png` });
+  await page.click('.h3-vis'); await page.waitForTimeout(300);
+  check(await page.evaluate(() => !document.querySelector('.h3-visinfo').classList.contains('h3-on')), 'a second tap puts the card away');
   // coming in from the exhibits: in at the door, then walked to the middle of the hall, every time
   const mid = () => page.evaluate(() => { const n = window.__hall.nav, m = n.midSpot(), p = window.__hall.plan; return { d: Math.hypot(n.x - m.x, n.z - m.z), s: Math.hypot(n.x - p.start.x, n.z - p.start.z), far: Math.hypot(m.x - p.start.x, m.z - p.start.z) }; });
   await page.waitForTimeout(3500);

@@ -1148,6 +1148,7 @@ function h3Opts() {
   const pv = pvHall();
   return {
     exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: (S.hall.v3 || 0) <= 3,
+    visits: { perDrop: HALL.perDrop, capH: HALL.capMs / 3600e3 },   // for the visitors' card (tap the count)
     order: S.hall.order, deco: pv.deco, centre: pv.centre, centres: pv.centres, areas: S.hall.areas, focus: h3Focus, enter: h3Enter,
     // decorating in the room: its spots show there; a tap picks one, a drag takes a piece to another of its kind
     decoRoom: curHalf() ? cur.x.id : null, trySlot: cur && cur.try && cur.try.k === 'piece' ? cur.try.slot : null,
