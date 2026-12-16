@@ -715,8 +715,9 @@ function playHtml(anim, justAdded, popKey, trial) {
   // they reach the next level, and "+N" stands by it while the result shows.
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const bNow = before && before.b != null ? before.b : S.econ.b, bD = !anim && res && res.fx ? res.db || 0 : 0;
-  const top = topBar({ back: backBtn('home'), title: 'Endless', sub: mixNo(res ? S.rounds : S.rounds + 1), lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
-  const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
+  const top = topBar({ back: backBtn('home'), lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
+  // The mix number sits with Streak and Best, not in the top bar (Jared, 2026-12-16).
+  const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st mixn" aria-label="${mixNo(res ? S.rounds : S.rounds + 1)}"><small>Mix</small><b>#${(res ? S.rounds : S.rounds + 1).toLocaleString('en-US')}</b></div><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
   const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
