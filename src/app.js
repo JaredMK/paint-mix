@@ -803,7 +803,7 @@ const ptRound = () => (paintingOf(S.pt.open) ? S.pt.cur[S.pt.open] || null : nul
 function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.colors.length - 1), k = p.colors[i]; r.target = { m: k.m, c: k.c }; r.cap = p.cap; r.keys = p.keys; }
 
 // A painting's or room's difficulty: a small tag with one, two or three bars and its word (no score is ever shown).
-const levelChip = l => `<i class="lvl l${l}"><span aria-hidden="true"><u></u><u></u><u></u></span>${DIFF_NAMES[l]}</i>`;
+const levelChip = l => `<i class="dtag l${l}"><span aria-hidden="true"><u></u><u></u><u></u></span>${DIFF_NAMES[l]}</i>`;
 // A painting's tile in a gallery.
 function tile(p) {
   const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;
