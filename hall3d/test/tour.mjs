@@ -47,6 +47,7 @@ async function setup(page, n, extra) {
 }
 
 const browser = await chromium.launch({ args: flags });
+let appr = [];
 try {
   // 1. two starters done: no rooms to buy, no hall
   let page = await browser.newPage({ viewport: { width: W, height: H } });
@@ -98,15 +99,23 @@ try {
   await page.waitForSelector('.h3guide:not([hidden])', { timeout: 10000 });
   await page.screenshot({ path: out + `4-walk-${W}.png` });
   await page.click('.h3guide');
-  await page.waitForFunction(() => /Nice/.test((document.querySelector('.tourb') || {}).textContent || ''), null, { timeout: 30000 });
-  check((await save(page)).pt.tour === 'seen', 'the marker walks there; stood in the room: "Nice!"');
+  await page.waitForFunction(() => /paintings are up/.test((document.querySelector('.tourb') || {}).textContent || ''), null, { timeout: 30000 });
+  check((await save(page)).pt.tour === 'seen' && !(await page.$('[data-act="tourpick"]')), 'the marker walks there; stood in the room: a look round, no button yet');
   check(!!(await page.$('.h3guide[hidden]')), 'the marker is gone in the room');
   await page.waitForTimeout(600);
   await page.screenshot({ path: out + `5-seen-${W}.png` });
-  await page.click('[data-act="tourpick"]');
-  await page.waitForSelector('.unl.free');
+  await page.waitForFunction(() => /Pick your next exhibit/.test((document.querySelector('.tourb') || {}).textContent || ''), null, { timeout: 12000 });
+  check((await save(page)).pt.tour === 'soon', 'a few seconds on: "Pick your next exhibit", walk to the empty room');
+  await page.waitForSelector('.h3guide:not([hidden])', { timeout: 10000 });
+  await page.screenshot({ path: out + `5b-soon-${W}.png` });
+  await page.click('.h3guide');
+  await page.waitForTimeout(5000);
+  await page.screenshot({ path: out + `5c-rope-${W}.png` });
+  await page.click('.h3guide');
+  await page.waitForSelector('.unl.free', { timeout: 10000 });
+  check((await save(page)).screen === 'hall', 'tap the empty room: the free list opens in the hall');
   const ids = await page.$$eval('.frpick', b => b.map(x => x.dataset.v));
-  const appr = await page.evaluate(async () => { const m = await import('/src/exhibits.js'); return m.EXHIBITS.filter(x => !x.first && m.exLevel(x) === 0).map(x => x.id); });
+  appr = await page.evaluate(async () => { const m = await import('/src/exhibits.js'); return m.EXHIBITS.filter(x => !x.first && m.exLevel(x) === 0).map(x => x.id); });
   check(ids.length === appr.length && ids.every(i => appr.includes(i)), `the free list: the Apprentice rooms only (${ids.length})`);
   await page.screenshot({ path: out + `6-pick-${W}.png` });
   await page.click(`.frpick[data-v="${ids[0]}"]`);
@@ -125,6 +134,28 @@ try {
   s = await save(page);
   check(s.pt.tour === 'done' && s.screen === 'exhibit' && s.pt.room === ids[0], 'Start painting: into the new room');
   await page.screenshot({ path: out + `9-room-${W}.png` });
+  await page.close();
+
+  // 4. the free pick not made yet: the gallery shows every room, Apprentice ones free, the rest locked
+  page = await browser.newPage({ viewport: { width: W, height: H } });
+  await setup(page, 3, { tour: 'done' });
+  await page.waitForSelector('.unl.free');
+  await page.click('[data-act="freelater"]');
+  await page.waitForTimeout(300);
+  const cards = await page.$$eval('.xcard.locked', b => b.map(x => ({ id: x.dataset.v, free: x.classList.contains('free'), t: x.textContent })));
+  check(cards.length > 6 && cards.filter(c => c.free).map(c => c.id).sort().join() === appr.slice().sort().join() && cards.every(c => c.free ? /Free/.test(c.t) : /Locked/.test(c.t)), 'before the free pick: Apprentice rooms free, the rest locked');
+  await page.screenshot({ path: out + `10-gallery-free-${W}.png`, fullPage: false });
+  const hard = cards.find(c => !c.free);
+  await page.click(`.xcard[data-v="${hard.id}"]`);
+  await page.waitForSelector('.unl.buy');
+  check(!(await page.$('.unl.buy [data-act="buyx"]')) && /free exhibit first/.test(await page.$eval('.unl.buy', e => e.textContent)), 'a harder room: no buying, pick the free one first');
+  await page.click('[data-act="buyno"]');
+  await page.click(`.xcard[data-v="${appr[0]}"]`);
+  await page.waitForSelector('.unl.buy [data-act="freepick"]');
+  await page.click('.unl.buy [data-act="freepick"]');
+  await page.waitForTimeout(600);
+  s = await save(page);
+  check(s.econ.open[appr[0]] && s.pt.freeRoom === appr[0] && s.econ.coins === 1000 && s.screen === 'exhibit', 'an Apprentice room from the gallery: open, free');
   await page.close();
 } finally { await browser.close(); server.close(); }
 console.log(fails ? `${fails} failed` : 'all ok');

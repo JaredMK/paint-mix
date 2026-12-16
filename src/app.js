@@ -438,6 +438,18 @@ let buyX = null;
 // Every hall has its eight: the next exhibit needs a new wing first (while there is one left to add).
 const needWing = () => hallsFull(S.hall, hallWings().length) && WINGS.some(([w]) => !Array.isArray(S.hall.areas[w]));
 function buyHtml(x) {
+  if (freeDue()) {   // before the free pick: an Apprentice room is free, the rest wait for it
+    const ok = exLevel(x) === 0, cover = paintingOf(x.cover) || x.paintings[0];
+    return `<div class="unl buy" role="dialog" aria-label="Open ${x.name}"><div class="unlcard">
+    <p class="xinw">${x.when}</p>
+    <p class="xinh">${x.long}</p>
+    <div class="unlpic">${paintingSvg(cover, [], { cls: 'thumb', label: x.long })}</div>
+    <p class="unlsay">${x.paintings.length} ${x.noun}s · ${x.who}</p>
+    ${peekRow(x)}
+    ${ok ? `<button class="big pmgo next" data-act="freepick" data-v="${x.id}">Open · Free</button><p class="outhave">Your first exhibit is free.</p>` : `<p class="unlsay">Pick your free exhibit first.</p><button class="big pmgo next" data-act="freeopen">See free exhibits</button>`}
+    <button class="unlnot" data-act="buyno">Not now</button>
+  </div></div>`;
+  }
   const can = S.econ.coins >= ECON.exhibit, cover = paintingOf(x.cover) || x.paintings[0];
   return `<div class="unl buy" role="dialog" aria-label="Open ${x.name}"><div class="unlcard">
     <p class="xinw">${x.when}</p>
@@ -478,7 +490,7 @@ const freeBanner = () => `<button class="frban" data-act="freeopen"><b>Pick a fr
 // ('there'), and done. A save from before skips it all ('done', in load()).
 const starters = () => PAINTINGS.filter(p => S.pt.done[p.id]);
 const museumOn = () => unlockAll() || (!!S.pt.tour && S.pt.tour !== 'hang');
-const TOUR_WALK = ['walk', 'seen', 'new', 'there'];
+const TOUR_WALK = ['walk', 'seen', 'soon', 'new', 'there'];
 const touring = () => TOUR_WALK.includes(S.pt.tour);
 function museumHtml(anim) {
   const three = starters().slice(-3);
@@ -489,12 +501,26 @@ function museumHtml(anim) {
     <button class="big pmgo next" data-act="hang3">Hang them ›</button>
   </div></div>`;
 }
+// In their own room the player looks round first: the next step comes after a few seconds, or once a painting
+// has been looked at close up and put down (Jared: "let them look around a little").
+const SEEN_MS = 7000;
+let seenTimer = 0, seenLook = false;
+function seenWait() { if (!seenTimer) seenTimer = setTimeout(tourSoon, SEEN_MS); }
+function tourSoon() {
+  clearTimeout(seenTimer); seenTimer = 0; seenLook = false;
+  if (S.pt.tour !== 'seen') return;
+  if (!freeDue()) return;
+  S.pt.tour = 'soon'; touch(); haptic('good');
+  if (S.screen === 'hall' && !cur) render();
+}
 // The bubble over the hall on the first walk: where to go next, and the step that takes the player on.
 function tourHtml() {
   const t = S.pt.tour, x = exhibitOf(S.pt.tourTo), flat = !h3On();
   const b = (h, small, btn) => `<div class="tourb" role="status"><p>${h}</p>${small ? `<small>${small}</small>` : ''}${btn || ''}</div>`;
   if (t === 'walk' && !flat) return b('Go see your paintings', 'Follow the gold marker.');
-  if (t === 'walk' || t === 'seen') return b(t === 'seen' ? 'Nice!' : 'Your paintings are up', 'Now open a new exhibit.', '<button class="big pmgo next" data-act="tourpick">Pick your next exhibit</button>');
+  if (t === 'seen' && !flat) { seenWait(); return b('Your paintings are up', 'Have a look around.'); }
+  if (t === 'soon' && !flat) return tourFree ? '' : b('Pick your next exhibit', 'Walk to the empty room and tap it.');
+  if (t === 'walk' || t === 'seen' || t === 'soon') return b(t === 'seen' ? 'Nice!' : 'Your paintings are up', 'Now open a new exhibit.', '<button class="big pmgo next" data-act="tourpick">Pick your next exhibit</button>');
   if (t === 'new' && x && !flat) return b(`${x.name} is open`, 'Go take a look.');
   if ((t === 'new' || t === 'there') && x) return b(t === 'there' ? `Welcome to ${x.name}` : `${x.name} is open`, '', '<button class="big pmgo next" data-act="tourpaint">Start painting ›</button>');
   return '';
@@ -862,8 +888,9 @@ function exhibitCard(x) {
   const art = paintingSvg(cover, open ? (r && r.cols.length ? r.cols : d ? d.cols : []) : [], { cls: 'thumb', label: x.long });
   const fresh = open && !S.pt.seen[x.id];
   const st = x.paintings.reduce((t, p) => t + (S.pt.done[p.id] ? starsOf(S.pt.done[p.id].avg) : 0), 0);
-  const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `${n} ${x.noun}s · ${coins(ECON.exhibit)}`;
-  return `<button class="xcard${open ? '' : ' locked'}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b>${levelChip(exLevel(x))}<small>${sub}</small></span>${fresh ? '<i class="pmnew">New</i>' : ''}</button>`;
+  const free = !open && freeDue() && exLevel(x) === 0;   // before the free pick: Apprentice rooms free, the rest locked
+  const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `${n} ${x.noun}s · ${free ? 'Free' : freeDue() ? 'Locked' : coins(ECON.exhibit)}`;
+  return `<button class="xcard${open ? '' : ' locked'}${free ? ' free' : ''}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open || free ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b>${levelChip(exLevel(x))}<small>${sub}</small></span>${fresh ? '<i class="pmnew">New</i>' : free ? '<i class="pmnew xfree">Free</i>' : ''}</button>`;
 }
 // The gallery: every exhibit as a card, the open ones before the locked, each group easiest first.
 function galleryHtml() {
@@ -1175,7 +1202,7 @@ function hallShare(p, d) {
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
 }
 function hallHtml() {
-  const tour = touring(), tb = tour ? tourHtml() : '', pick = tour && tourFree ? freeHtml() : '';
+  const tour = touring(), tb = tour ? tourHtml() : '', pick = tourFree && freeDue() ? freeHtml() : '';
   if (h3On()) return `<div class="scr hall h3${tour ? ' touring' : ''}"><div class="h3chip"><div class="h3top">${lvBadge()}${walletChip()}${GEAR_TOP}</div>${tour ? '' : mshareBtn() + decoBtn()}</div>${pick || tb}${curHtml()}${mshareHtml()}</div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
@@ -1200,7 +1227,7 @@ function h3Opts() {
   const pv = pvHall();
   return {
     exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: !touring() && (S.hall.v3 || 0) <= 3,
-    guide: S.pt.tour === 'walk' ? FIRST_ID : S.pt.tour === 'new' ? S.pt.tourTo : null,
+    guide: S.pt.tour === 'walk' ? FIRST_ID : S.pt.tour === 'soon' && !tourFree ? 'soon' : S.pt.tour === 'new' ? S.pt.tourTo : null,
     visits: { perDrop: HALL.perDrop, capH: HALL.capMs / 3600e3 },   // for the visitors' card (tap the count)
     order: S.hall.order, deco: pv.deco, centre: pv.centre, centres: pv.centres, areas: S.hall.areas, focus: h3Focus, enter: h3Enter,
     // decorating in the room: its spots show there; a tap picks one, a drag takes a piece to another of its kind
@@ -1220,11 +1247,11 @@ function h3Opts() {
     },
     pick: id => { if (cur || !EXHIBITS.some(e => e.id === id)) return; haptic('tap'); S.pt.room = id; fromHall = 'exhibit'; go('exhibit'); }, room: id => { curRoom = id; musicTune(); tourAt(id); }, area: id => { curArea = id || 'main'; musicTune(); },
     leave: () => { haptic('tap'); leaveHall(); },
-    soon: () => { if (cur) return; haptic('tap'); fromHall = 'gallery'; go('gallery'); },
+    soon: () => { if (cur) return; haptic('tap'); if (freeDue()) { tourFree = true; render(); return; } fromHall = 'gallery'; go('gallery'); },   // the free pick still to make: its list, here in the hall
     paint: id => { haptic('tap'); ptOpen(id); },
     repaint: id => { haptic('tap'); ptOpen(id, true); },
     view: id => { const p = paintingOf(id), d = p && S.pt.done[id]; if (!d || S.screen !== 'hall') return; haptic('tap'); viewPainting(p, d.cols); },
-    quick: id => { const p = id && paintingOf(id), d = p && S.pt.done[id]; hallPick = d ? id : null; if (d) hallShare(p, d); },
+    quick: id => { const p = id && paintingOf(id), d = p && S.pt.done[id]; hallPick = d ? id : null; if (d) hallShare(p, d); if (S.pt.tour === 'seen') { if (d) seenLook = true; else if (seenLook) { clearTimeout(seenTimer); seenTimer = setTimeout(tourSoon, 1200); } } },
     share: async id => {
       if (S.screen !== 'hall' || hallPick !== id) return; haptic('tap');
       const r = await shareNow(); track('share', { id, from: 'hall', r: r || 'ok' });
@@ -1240,7 +1267,7 @@ function tourAt(id) {
   if (t === 'walk' && id === FIRST_ID) on('seen');
   else if (t === 'new' && id && id === S.pt.tourTo) on('there');
 }
-function leaveHall() { if (touring()) { tourFree = false; S.pt.tour = 'done'; save(); } const x = hungRoom && exhibitOf(hungRoom); if (x && exhibitOpen(x, S.pt.done)) { S.pt.room = x.id; go('exhibit'); } else go('gallery'); }
+function leaveHall() { tourFree = false; if (touring()) { S.pt.tour = 'done'; save(); } const x = hungRoom && exhibitOf(hungRoom); if (x && exhibitOpen(x, S.pt.done)) { S.pt.room = x.id; go('exhibit'); } else go('gallery'); }
 // The hall opened on one painting: the 3D hall walks to it; the flat one opens its room.
 function hallFocus(id) { const p = paintingOf(id); if (!p || !S.pt.done[id]) return; h3Focus = id; if (p.ex) S.hall.wing = p.ex; }
 function h3Sync() {
@@ -1877,15 +1904,15 @@ const ACT = {
   wingfirst: () => { if (!hallAny(S.pt.done) && !hallWings().length) return; buyX = null; haptic('tap'); cur = { x: HALL_ROOM, tab: 'spot', sel: null, slot: null, sk: 'wall', fk: 'floor' }; curArea = 'main'; h3Enter = true; fromHall = 'gallery'; go('hall'); },
   freepick: el => {
     const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || x.first) return;
-    track('buy', { id: x.id, free: 1 }); S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id;
+    track('buy', { id: x.id, free: 1 }); buyX = null; S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id;
     if (touring() && S.screen === 'hall') { tourFree = false; S.pt.tourTo = x.id; S.pt.tour = 'new'; S.hall.wing = x.id; touch(); haptic('perfect'); render(); return; }   // on the first walk: stay in, and go see it
     if (touring()) S.pt.tour = 'done';
     touch(); haptic('perfect'); go('exhibit');
   },
   freelater: () => { if (tourFree) { tourFree = false; haptic('tap'); render(); return; } freeLater = true; haptic('tap'); render(); },
-  tourpick: () => { if (!touring() || S.screen !== 'hall' || !freeDue()) return; if (S.pt.tour === 'walk') S.pt.tour = 'seen'; tourFree = true; haptic('tap'); touch(); render(); },
+  tourpick: () => { if (!touring() || S.screen !== 'hall' || !freeDue()) return; if (S.pt.tour === 'walk' || S.pt.tour === 'seen') S.pt.tour = 'soon'; tourFree = true; haptic('tap'); touch(); render(); },
   tourpaint: () => { const x = exhibitOf(S.pt.tourTo); if (!touring() || !x) return; S.pt.tour = 'done'; S.pt.room = x.id; haptic('good'); go('exhibit'); },
-  freeopen: () => { freeLater = false; haptic('tap'); render(); },
+  freeopen: () => { freeLater = false; buyX = null; haptic('tap'); render(); },
   exinfo: () => { if (S.screen !== 'exhibit') return; card = true; haptic('tap'); render(); },
   exgo: () => {
     const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return;
