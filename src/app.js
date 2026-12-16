@@ -98,6 +98,9 @@ const PT_REAL = [
   // fewest1 (Dec 2026, Jared: as few paints game-wide as make the paintings well): 10 rooms swapped a paint for one
   // another room already has (37 paints to 27), and their paintings were refitted. The same rule.
   { key: 'fewest1', ids: [...FEWEST1.flatMap(x => exhibitOf(x).paintings.map(p => p.id))], rooms: FEWEST1 },
+  // split1 (Dec 2026, Jared): the first paintings' shadows and lights became colours of their own to mix, like a real
+  // painting's (paintings.js splitFirst). The same rule.
+  { key: 'split1', ids: ['boat', 'fruit', 'cat', 'lake', 'light', 'flowers', 'village', 'reef'] },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {

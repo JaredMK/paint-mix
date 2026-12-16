@@ -32,7 +32,7 @@ import { OFF_EX, OFF_PT } from './remote.js';
 // The first paintings: the eight starters as a room of their own, open from the start.
 export const FIRST_ID = 'first';
 const FIRST = {
-  id: FIRST_ID, first: true, name: 'First paintings', long: 'First paintings', when: 'Warm-up room', who: 'up to 20 colours', noun: 'painting',
+  id: FIRST_ID, first: true, name: 'First paintings', long: 'First paintings', when: 'Warm-up room', who: 'up to 38 colours', noun: 'painting',
   cover: PAINTINGS[0].id, keys: PAINTINGS[0].keys, after: null, paintings: PAINTINGS,
   card: {
     say: 'Every great artist started somewhere. This is where you start.',
