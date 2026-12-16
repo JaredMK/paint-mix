@@ -626,9 +626,15 @@ function refillAlert() {
   scheduleRefill(E.unlimited || E.b >= ECON.max ? null : fullIn(E, now));
 }
 
+// Endless's mix number (Jared, 2026-12-16): the mix being played, counted over every Endless mix ever, so it climbs for
+// good (thousands, with a comma). On the home screen it is the next mix's.
+const mixNo = n => `Mix #${n.toLocaleString('en-US')}`;
 function homeHtml() {
   const started = S.rounds > 0;
-  const sub = started ? `Best streak ${S.best}` : 'Match the colour';
+  const sub = started ? mixNo(S.rounds + 1) : 'Match the colour';
+  // Gallery's subtext: the paintings finished so far (Jared, 2026-12-16), none said before the first.
+  const pdone = [].concat(...EXHIBITS.map(x => x.paintings)).filter(p => S.pt.done[p.id]).length;
+  const psub = pdone ? `<small>${pdone.toLocaleString('en-US')} painting${pdone === 1 ? '' : 's'} completed</small>` : '';
   egg = { n: 0, a: 'r', b: 'y' };
   return `<div class="scr home">${topBar()}
     <div class="hero">
@@ -638,8 +644,8 @@ function homeHtml() {
     <div class="modes">${ptLocked()
     ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
       <button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
-    : `<button class="mode main" data-act="gallery"><b>Gallery</b>${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
-      <button class="mode alt practice" data-act="play"><b>Endless</b></button>`}
+    : `<button class="mode main" data-act="gallery"><b>Gallery</b>${psub}${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
+      <button class="mode alt practice" data-act="play"><b>Endless</b>${started ? `<small>${mixNo(S.rounds + 1)}</small>` : ''}</button>`}
     </div>
     <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
@@ -691,7 +697,7 @@ function playHtml(anim, justAdded, popKey, trial) {
   // they reach the next level, and "+N" stands by it while the result shows.
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const bNow = before && before.b != null ? before.b : S.econ.b, bD = !anim && res && res.fx ? res.db || 0 : 0;
-  const top = topBar({ back: backBtn('home'), title: 'Endless', lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
+  const top = topBar({ back: backBtn('home'), title: 'Endless', sub: mixNo(res ? S.rounds : S.rounds + 1), lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
   const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
