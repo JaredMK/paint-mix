@@ -252,6 +252,28 @@ function inSight(pos) {
   const s = seen(pos[0], pos[1], pos[2]);
   return !s.off && s.dist < 6.2 && s.x > s.w * 0.1 && s.x < s.w * 0.9 && s.y > s.h * 0.14 && s.y < s.h * 0.93;
 }
+// ---- the guide: on a new player's first walk (o.guide, an exhibit's id), a marker over that room's way in, or a chip
+// at the edge of the screen pointing the way; a tap walks there. Gone once stood in the room. ----
+function wingAt(id) {
+  const p = H.plan; if (!p || !id) return null;
+  for (const a of [p].concat(p.areas || [])) { const w = a.wings && a.wings.find(q => q.id === id); if (w) return { w, a }; }
+  return null;
+}
+function guidePlace() {
+  const g = H.guideEl; if (!g) return;
+  const id = H.o && H.o.guide, m = id && !H.deco && H.here !== id ? wingAt(id) : null;
+  if (!m || m.a !== H.nav.plan) { if (!g.hidden) { g.hidden = true; g.dataset.key = ''; } return; }
+  g.hidden = false;
+  const e = m.w.enter, s = seen(e.x, 1.7, e.z), w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight;
+  let key;
+  if (s.off || s.x < 30 || s.x > w - 30 || s.y < 120 || s.y > h - 60) { const side = s.off ? s.off : s.x < w / 2 ? -1 : 1; key = `edge ${side < 0 ? 'l' : 'r'}|translate(${side < 0 ? 34 : w - 34}px,${Math.round(h * 0.46)}px)`; }
+  else key = `on|translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) scale(${Math.max(0.7, Math.min(1.2, 5 / s.dist)).toFixed(3)})`;
+  if (key === g.dataset.key) return;
+  g.dataset.key = key;
+  const [cls, t] = key.split('|');
+  g.className = 'h3guide ' + cls; g.style.transform = t;
+  g.setAttribute('aria-label', 'Walk to ' + ((m.w.x && m.w.x.name) || 'the room'));
+}
 function spotsMake() {
   const box = H.spotBox, v = H.dv, p = H.plan, here = H.nav.plan;
   H.spots = [];
@@ -368,11 +390,13 @@ function make(o) {
   const canvas = document.createElement('canvas'); canvas.className = 'h3view';
   const ui = document.createElement('div'); ui.className = 'h3ui';
   const spotBox = document.createElement('div'); spotBox.className = 'h3spots';
-  root.append(canvas, ui, spotBox);
+  const guideEl = document.createElement('button'); guideEl.type = 'button'; guideEl.className = 'h3guide'; guideEl.hidden = true;
+  guideEl.innerHTML = '<i aria-hidden="true"></i>';
+  root.append(canvas, ui, spotBox, guideEl);
   const app = document.getElementById('app');
   document.body.insertBefore(root, app || null);
 
-  H = { root, canvas, spotBox, spots: [], dv: null, grab: null, o, gen: 0, sig: '', mark: null, raf: 0, shown: false, plan: null, atlasLong: SMALL };
+  H = { root, canvas, spotBox, guideEl, here: null, spots: [], dv: null, grab: null, o, gen: 0, sig: '', mark: null, raf: 0, shown: false, plan: null, atlasLong: SMALL };
   const world = H.world = new World(canvas, { hi: it => picture(it, HI) });
   const sound = H.sound = new Sound(!!o.sound);
   let quiet = true;
@@ -385,7 +409,7 @@ function make(o) {
     chat: who => H.ui && H.ui.chat(who),
     fade: on => H.ui && H.ui.fade(on),
     step: (v, floor) => sound.step(v, floor),
-    enter: (where, wing, was) => { sound.setSpace(wing ? 'room' : 'hall'); if (wing && was !== '' && !quiet) sound.chime(); if (H.o.room) H.o.room(wing ? wing.id : null); },
+    enter: (where, wing, was) => { H.here = wing ? wing.id : null; sound.setSpace(wing ? 'room' : 'hall'); if (wing && was !== '' && !quiet) sound.chime(); if (H.o.room) H.o.room(wing ? wing.id : null); },
     used: what => H.ui && H.ui.used(what),
     tap: () => !!H.deco || (!!H.ui && H.ui.tapped()),
     soon: () => { if (H.o.soon) H.o.soon(); else if (H.ui) H.ui.toast('Coming soon'); },
@@ -410,6 +434,7 @@ function make(o) {
     get canView() { return !!H.o.view; }
   });
   nav.attach(canvas);
+  guideEl.addEventListener('click', () => { const id = H.o && H.o.guide; if (id && wingAt(id)) nav.toRoom(id); });
   // decorating: a finger on a spot's ring, or on what stands there, picks it (a drag carries the piece off)
   root.addEventListener('pointerdown', e => {
     if (!H.deco || H.grab || !H.spots.length || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -462,6 +487,7 @@ function make(o) {
     if (H.door) doorStep(t);
     if (world.dirty) world.render();
     if (H.deco) spotsPlace();
+    guidePlace();
     if (H.ui.talker) H.ui.placeBub();
     if (live && step < STEPS.length - 1) {
       if (real < 0.4) times.push(real);
