@@ -4,6 +4,7 @@
 // perfect match is always possible. A painting starts as line art and each colour mixed fills its shapes.
 import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintMatch, paintSum } from './mix.js';
 import { n1, blob, stroke, dab, oval, poly, box } from './artkit.js';
+import { FIRST_SPLIT } from './first-split.js';
 export { n1 };
 
 export const PAPER = '#f6efdf';                   // bare canvas (a shade off white, so white paint shows)
@@ -308,7 +309,20 @@ export function buildPainting(p, more = {}) {
   const b = { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, art: p.art || '', w: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[0], h: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[1], by: p.by || '', year: p.year || '', title: p.title || '', orig: p.real ? p.real.colors.map(c => +c[0].slice(1)) : null, kept: null };
   return p.real ? mergeColours(b) : b;
 }
-export const PAINTINGS = RAW.map(p => buildPainting(p));
+// The first paintings as drawn: each colour with its shadows and lights as tones of it (one mix lit or shaded).
+export const FIRST_FLAT = RAW.map(p => buildPainting(p));
+// split1 (Dec 2026, Jared: like the real paintings, every shade its own colour to mix): tools/split-first.mjs gives each
+// tone of a colour its own recipe (the nearest the five paints make in the bowl), merged at MERGE_AT like a real painting,
+// and writes src/first-split.js. A shade that is the same mix as its colour, or too small to see, stays a tone of it.
+// to['i@t']: [the new colour, the tone left on the shape, whether it stays a detail].
+function splitFirst(b) {
+  const s = FIRST_SPLIT[b.id]; if (!s) return b;
+  const colors = s.colors.map(([name, rec]) => { const m = recipe(rec); return { name, m, c: paintMix(m), n: paintSum(m) }; });
+  const shapes = b.shapes.map(([i, el, t = 0, d = 0]) => { const x = s.to[`${i}@${t}`]; if (!x) throw new Error(`${b.id}: no split for ${i}@${t}`);
+    const [j, t2, keep] = x, d2 = keep ? d : 0; return t2 || d2 ? [j, el, t2, d2] : [j, el]; });
+  return { ...b, colors, shapes };
+}
+export const PAINTINGS = FIRST_FLAT.map(splitFirst);
 export const PM_ORDER = PM_KEYS;
 
 // ── Drawing ───────────────────────────────────────────────────────────────────────────────────────────────────────────
