@@ -1,0 +1,117 @@
+// A new player's way into the museum, in Chromium: before three starters the gallery is the first paintings alone; the third
+// says they belong in a museum and the three are hung; then the first walk: a gold marker to their room, the free pick there
+// (Apprentice rooms only), the marker to the new room, Start painting. A save from before skips it all.
+//   node test/tour.mjs [--size 390x844]
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
+
+const args = process.argv.slice(2), opt = { size: '390x844' };
+for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) opt[args[i].slice(2)] = args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : true;
+const [W, H] = opt.size.split('x').map(Number);
+const root = new URL('../../', import.meta.url).pathname, out = opt.out || new URL('../shots/tour/', import.meta.url).pathname;
+fs.mkdirSync(out, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+await new Promise(ok => server.listen(0, ok));
+const url = `http://localhost:${server.address().port}/`;
+const flags = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+let fails = 0;
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
+
+async function setup(page, n, extra) {
+  await page.goto(url);
+  await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
+  await page.evaluate(async ([n, extra]) => {
+    const { EXHIBITS } = await import('/src/exhibits.js');
+    const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
+    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = 1000; s.pt.seen.first = true;
+    EXHIBITS.find(x => x.first).paintings.slice(0, n).forEach((p, i) => {
+      const cols = p.colors.map(c => c.c);
+      s.pt.done[p.id] = { cols, pcts: cols.map(() => 90), avg: 90, pts: 10, at: now - i * 60e3, n: 1 };
+    });
+    Object.assign(s.pt, extra || {});
+    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+  }, [n, extra]);
+  await page.reload();
+  await page.waitForSelector('.gal');
+}
+
+const browser = await chromium.launch({ args: flags });
+try {
+  // 1. two starters done: no rooms to buy, no hall
+  let page = await browser.newPage({ viewport: { width: W, height: H } });
+  await setup(page, 2);
+  check(await page.$$eval('.xcard', b => b.length) === 1 && !(await page.$('.xcard.locked')), 'two starters: the gallery shows the first paintings alone');
+  check(!(await page.$('.hbanner')) && !(await page.$('.frban')) && !(await page.$('.unl.free')), 'two starters: no hall banner, no free pick');
+  await page.screenshot({ path: out + `1-gallery-two-${W}.png` });
+  await page.close();
+
+  // 2. a save from before (three done, no tour) skips it all
+  page = await browser.newPage({ viewport: { width: W, height: H } });
+  await setup(page, 3);
+  check((await save(page)).pt.tour === 'done' && !(await page.$('.tour3')) && await page.$('.xcard.locked') !== null, 'an old save with three done: no tour, rooms to buy as before');
+  await page.close();
+
+  // 3. the third starter: the museum card, the three hung, the walk
+  page = await browser.newPage({ viewport: { width: W, height: H } });
+  await setup(page, 3, { tour: 'hang' });
+  check(await page.$$eval('.tour3 .t3pic', b => b.length) === 3, 'three done: "Look at these!" with the three paintings');
+  check(!(await page.$('.xcard.locked')), 'still no rooms to buy behind it');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: out + `2-card-${W}.png` });
+  await page.click('[data-act="hang3"]');
+  await page.waitForSelector('.unl.cu.hang.three');
+  check((await page.$eval('.unl.cu.hang .cuh', e => e.textContent)) === 'Hang your first three', 'the room plan: "Hang your first three"');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: out + `3-hang-${W}.png` });
+  await page.click('[data-act="hanggo"]');
+  await page.waitForFunction(() => window.__hall && window.__hall.plan && document.querySelector('.tourb'), null, { timeout: 30000 });
+  let s = await save(page);
+  check(s.pt.tour === 'walk' && s.screen === 'hall', 'Hang them: in to the museum, the walk begins');
+  check(/Go see your paintings/.test(await page.$eval('.tourb', e => e.textContent)), 'the bubble: "Go see your paintings"');
+  check(!(await page.$('.h3chip .decobtn')), 'no Decorate on the walk');
+  await page.waitForTimeout(3000);
+  await page.waitForSelector('.h3guide:not([hidden])', { timeout: 10000 });
+  await page.screenshot({ path: out + `4-walk-${W}.png` });
+  await page.click('.h3guide');
+  await page.waitForFunction(() => /Nice/.test((document.querySelector('.tourb') || {}).textContent || ''), null, { timeout: 30000 });
+  check((await save(page)).pt.tour === 'seen', 'the marker walks there; stood in the room: "Nice!"');
+  check(!!(await page.$('.h3guide[hidden]')), 'the marker is gone in the room');
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: out + `5-seen-${W}.png` });
+  await page.click('[data-act="tourpick"]');
+  await page.waitForSelector('.unl.free');
+  const ids = await page.$$eval('.frpick', b => b.map(x => x.dataset.v));
+  const appr = await page.evaluate(async () => { const m = await import('/src/exhibits.js'); return m.EXHIBITS.filter(x => !x.first && m.exLevel(x) === 0).map(x => x.id); });
+  check(ids.length === appr.length && ids.every(i => appr.includes(i)), `the free list: the Apprentice rooms only (${ids.length})`);
+  await page.screenshot({ path: out + `6-pick-${W}.png` });
+  await page.click(`.frpick[data-v="${ids[0]}"]`);
+  await page.waitForFunction(() => /is open/.test((document.querySelector('.tourb') || {}).textContent || ''), null, { timeout: 15000 });
+  s = await save(page);
+  check(s.pt.tour === 'new' && s.econ.open[ids[0]] && s.screen === 'hall', 'picked: open, still in the hall, "… is open"');
+  await page.waitForTimeout(2500);
+  await page.waitForSelector('.h3guide:not([hidden])', { timeout: 10000 });
+  await page.screenshot({ path: out + `7-new-${W}.png` });
+  await page.click('.h3guide');
+  await page.waitForSelector('[data-act="tourpaint"]', { timeout: 30000 });
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: out + `8-there-${W}.png` });
+  await page.click('[data-act="tourpaint"]');
+  await page.waitForTimeout(800);
+  s = await save(page);
+  check(s.pt.tour === 'done' && s.screen === 'exhibit' && s.pt.room === ids[0], 'Start painting: into the new room');
+  await page.screenshot({ path: out + `9-room-${W}.png` });
+  await page.close();
+} finally { await browser.close(); server.close(); }
+console.log(fails ? `${fails} failed` : 'all ok');
+process.exit(fails ? 1 : 0);
