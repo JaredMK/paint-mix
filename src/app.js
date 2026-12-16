@@ -539,9 +539,12 @@ function lvBadge(xp = S.xp, from = null, plus = 0, up = false) {
 // wallet, any buttons of the screen's own (extra) and Settings. o.lv: lvBadge's arguments; o.wallet: the chip as drawn;
 // o.gear false on Settings itself, its room kept so nothing moves.
 function topBar(o = {}) {
+  // o.below: the title and its line go under the bar, over the screen's list (Gallery, an exhibit: Jared, 2026-12-16).
   const lv = o.lv || [], back = o.back === undefined ? '' : o.back;
-  return `<div class="top${back ? '' : ' noback'}">${back}<div class="lvl">${o.title ? `<b>${o.title}</b>` : ''}${o.sub ? `<small>${o.sub}</small>` : ''}</div>`
-    + `<div class="tright">${lvBadge(...lv)}${o.wallet || walletChip()}${o.extra || ''}${o.gear === false ? '<span class="tgear tgap"></span>' : GEAR_TOP}</div></div>`;
+  const words = `${o.title ? `<b>${o.title}</b>` : ''}${o.sub ? `<small>${o.sub}</small>` : ''}`;
+  return `<div class="top${back ? '' : ' noback'}">${back}<div class="lvl">${o.below ? '' : words}</div>`
+    + `<div class="tright">${lvBadge(...lv)}${o.wallet || walletChip()}${o.extra || ''}${o.gear === false ? '<span class="tgear tgap"></span>' : GEAR_TOP}</div></div>`
+    + (o.below && words ? `<div class="phead">${words}</div>` : '');
 }
 // ── Settings (the gear on the home screen, and at the right of every top bar) ─────────────────────────────────────────────────────────────────────────────
 // Each switch is a row: its name, a toggle. Brush alerts only in the app (the web has no local notifications).
@@ -818,7 +821,7 @@ function galleryHtml() {
   const head = t => `<h3 class="galh">${t}</h3>`;
   const body = (freeDue() && freeLater ? freeBanner() : '') + (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
-  return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: done ? `${done} of ${live.length} painted` : 'Pick an exhibit' })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
+  return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: done ? `${done} of ${live.length} painted` : 'Pick an exhibit', below: true })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater ? freeHtml() : ''}</div>`;
 }
 
 // The hall: a wing for each open exhibit (chips under the room), or one painting up close (hallPick).
@@ -1242,7 +1245,7 @@ function cardBtns(x) {
 function exhibitHtml() {
   const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
   const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
-  return `<div class="scr gal room">${topBar({ back: backBtn(fromHall === 'exhibit' ? 'tohall' : 'gallery'), title: x.name, sub: done ? `${done} of ${n} painted` : x.when, extra: info })}
+  return `<div class="scr gal room">${topBar({ back: backBtn(fromHall === 'exhibit' ? 'tohall' : 'gallery'), title: x.name, sub: done ? `${done} of ${n} painted` : x.when, extra: info, below: true })}
     <div class="galgrid scroll">${x.paintings.map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
 }
 

@@ -718,3 +718,9 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 @media (max-width: 369px) { .top .lvl b { font-size: 15px; } .lvb { width: 76px; } }
 .top { grid-template-columns: 52px minmax(0, 1fr) auto; } .top.noback { grid-template-columns: minmax(0, 1fr) auto; }
 @media (max-width: 429px) { .top { grid-template-columns: 42px minmax(0, 1fr) auto; } .top.noback { grid-template-columns: minmax(0, 1fr) auto; } }
+
+/* A list screen's title under the top bar (Gallery, an exhibit): Jared, 2026-12-16. */
+.phead { flex: none; text-align: center; padding: 0 12px; min-width: 0; }
+.phead b { display: block; font: 400 26px/1.05 var(--font-display); letter-spacing: .03em; overflow-wrap: anywhere; }
+.phead small { display: block; margin-top: 3px; font: 700 14px/1.2 var(--font-text); color: var(--muted); }
+@media (max-width: 369px) { .phead b { font-size: 22px; } }
