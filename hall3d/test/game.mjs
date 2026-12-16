@@ -66,7 +66,7 @@ async function run(gl) {
   await page.screenshot({ path: out + `1-hall-${W}.png` });
   const st = await page.evaluate(() => ({ items: window.__hall.plan.items.filter(i => i.d).length, wings: window.__hall.plan.wings.length }));
   check(st.items === 20 && st.wings >= 4, `plan: ${st.items} paintings hung, ${st.wings} rooms`);
-  // the atlas holds the player's own colours: sample a painted picture's cell on the shared sheet
+  // the atlas holds the player's own colors: sample a painted picture's cell on the shared sheet
   const lit = await page.evaluate(() => {
     const w = window.__hall.world, t = w.M && w.M.paint && w.M.paint.map;
     const img = t && t.image; if (!img || !img.getContext) return -1;

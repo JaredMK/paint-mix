@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/ps-bruant-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/ps-bruant-p.jpg and -m.jpg.
 export const PS_BRUANT = {
   colors: [["c0", "Charcoal 1", "k1"], ["c1", "Warm grey 1", "e2k1"], ["c2", "Warm grey 2", "e1k1"], ["c3", "Warm grey 3", "e1k2"], ["c4", "Warm grey 4", "e2k1"], ["c5", "Grey 1", "R2p3"], ["c6", "Charcoal 2", "k1R2p3"], ["c9", "Warm grey 5", "e2k5"], ["c8", "Grey 3", "e1k4"], ["c11", "Warm grey 6", "R2H1p5"], ["c7", "Grey 2", "e1k6"], ["c10", "Grey 4", "e1k6"]],
   size: [150, 215],

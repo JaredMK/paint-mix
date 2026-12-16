@@ -1,6 +1,6 @@
 // Paint Mix: the Fairy tales room. Edmund Dulac's plates for Hans Andersen's stories (London, 1911) and Ivan Bilibin's for
 // Russian folk tales (St Petersburg, 1899 to 1902), public domain (photographs from the Internet Archive and WikiArt),
-// split into colours by tools/segment.py and tools/export.py.
+// split into colors by tools/segment.py and tools/export.py.
 import { FT_SNOWQ } from './real-ft-snowq.js';
 import { FT_PEA } from './real-ft-pea.js';
 import { FT_OLDWOMAN } from './real-ft-oldwoman.js';
@@ -16,10 +16,10 @@ export const FAIRYTALES = {
   card: {
     say: "Painted for fairy-tale books in London and St Petersburg. Gold for the crowns, violet for the magic.",
     pots: {"w": "Chinese white", "k": "Indian ink", "D": "Shell gold", "T": "Burnt sienna", "V": "Ultramarine", "C": "Cobalt violet"},
-    about: { w: "A watercolour white, made from zinc.", k: "Black ink for the pen lines.", D: "Real gold ground fine, painted on like watercolour." },
+    about: { w: "A watercolor white, made from zinc.", k: "Black ink for the pen lines.", D: "Real gold ground fine, painted on like watercolor." },
     foot: "Six pots. One of them is gold.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'ft-snowq', name: "Snow Queen", cap: 8, by: "Edmund Dulac", year: '1911', title: "The Snow Queen", real: FT_SNOWQ },
     { id: 'ft-pea', name: "Princess & Pea", cap: 8, by: "Edmund Dulac", year: '1911', title: "The Princess and the Pea", real: FT_PEA },

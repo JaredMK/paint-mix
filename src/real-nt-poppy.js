@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/nt-poppy-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/nt-poppy-p.jpg and -m.jpg.
 export const NT_POPPY = {
   colors: [["c0", "Pale yellow", "e1"], ["c2", "Yellow 1", "e2M1J1p2"], ["c6", "Warm grey 4", "e2p1k2"], ["c5", "Warm grey 3", "e2p1k1"], ["c3", "Warm grey 1", "e2p2k3"], ["c9", "Warm grey 5", "e2p1k1"], ["c8", "Olive", "e1M1J1p3"], ["c10", "Orange 1", "e1k1"], ["c11", "Yellow 2", "e1J1p1k2"], ["c12", "Orange 2", "e1M1J1k2"], ["c4", "Warm grey 2", "e3k1"], ["c13", "Soft red 2", "e2M3J1k1"], ["c1", "Soft rose", "e5M2"], ["c7", "Soft red 1", "e3M2J1k1"]],
   size: [150, 210],

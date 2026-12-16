@@ -1,8 +1,8 @@
-// Splits the first paintings' shades into colours of their own (split1, Dec 2026, Jared) and writes src/first-split.js.
-// Each tone of a colour (a shadow or a light, paintings.js T/D) becomes its own colour: the nearest mix the five paints
-// make in the painting's bowl. Then, as a real painting's, colours that match at MERGE_AT are one (the bases first, in
-// their order, then each base's shades, darkest last and lights after). A shade that merges back into its own colour,
-// or that shows less than MIN_AREA of the picture, stays a tone of its colour as drawn.
+// Splits the first paintings' shades into colors of their own (split1, Dec 2026, Jared) and writes src/first-split.js.
+// Each tone of a color (a shadow or a light, paintings.js T/D) becomes its own color: the nearest mix the five paints
+// make in the painting's bowl. Then, as a real painting's, colors that match at MERGE_AT are one (the bases first, in
+// their order, then each base's shades, darkest last and lights after). A shade that merges back into its own color,
+// or that shows less than MIN_AREA of the picture, stays a tone of its color as drawn.
 // Run: node tools/split-first.mjs   (needs Playwright's Chromium to measure what each shade shows)
 import { FIRST_FLAT, MERGE_AT } from '../src/paintings.js';
 import { paintMix, paintMatch, emptyRecipe } from '../src/mix.js';
@@ -17,7 +17,7 @@ function allMixes(keys, cap) {
   (function go(i, left, cur) { if (i === keys.length) { const n = cur.reduce((a, b) => a + b, 0); if (n) out.push(cur.slice()); return; } for (let v = 0; v <= left; v++) { cur[i] = v; go(i + 1, left - v, cur); } cur[i] = 0; })(0, cap, keys.map(() => 0));
   return out.map(r => { const m = emptyRecipe(); keys.forEach((k, i) => { if (r[i]) m[k] = r[i]; }); return { rec: str(keys, r), n: r.reduce((a, b) => a + b, 0), c: paintMix(m) }; });
 }
-// What each tone of each colour shows of the picture (its share), drawn in order on a 400 by 300 canvas.
+// What each tone of each color shows of the picture (its share), drawn in order on a 400 by 300 canvas.
 async function areas(page, p) {
   const groups = [...new Set(p.shapes.map(([i, , t = 0]) => `${i}@${t}`))];
   const body = p.shapes.map(([i, el, t = 0]) => { const g = groups.indexOf(`${i}@${t}`) + 1; const c = `rgb(${g & 255},${(g >> 8) & 255},0)`; return el.replace('/>', ` fill="${c}" stroke="none"/>`); }).join('');
@@ -55,14 +55,14 @@ for (const p of FIRST_FLAT) {
     to[`${s.i}@${s.t}`] = [j, 0, s.t ? 0 : 1]; s.why = `into ${kept[j].name}`;
     if (!s.t) to[`${s.i}@0`] = [j, 0, 1];
   }
-  // a base merged into another colour (never at present) keeps its plain shapes plain: fix the flag
+  // a base merged into another color (never at present) keeps its plain shapes plain: fix the flag
   for (const k of Object.keys(to)) if (k.endsWith('@0')) to[k][2] = 1;
   OUT[p.id] = { colors: kept.map(s => [s.name, s.rec]), to };
   report.push(`${p.id}: ${p.colors.length} -> ${kept.length}` + list.filter(s => s.why).map(s => `\n  ${s.name} (${s.rec}, ${s.fit ?? 100}%, ${((s.area ?? 1) * 100).toFixed(2)}%): ${s.why}`).join(''));
 }
 await browser.close();
-const js = `// Written by tools/split-first.mjs: the first paintings' shades as colours of their own (paintings.js splitFirst).\n` +
-  `// colors: [name, recipe] in play order; to['i@t']: the drawn colour i's tone t -> [new colour, tone left, stays a detail].\n` +
+const js = `// Written by tools/split-first.mjs: the first paintings' shades as colors of their own (paintings.js splitFirst).\n` +
+  `// colors: [name, recipe] in play order; to['i@t']: the drawn color i's tone t -> [new color, tone left, stays a detail].\n` +
   `export const FIRST_SPLIT = {\n` + Object.entries(OUT).map(([id, o]) => `  ${JSON.stringify(id)}: {\n    colors: ${JSON.stringify(o.colors)},\n    to: ${JSON.stringify(o.to)},\n  },`).join('\n') + `\n};\n`;
 fs.writeFileSync(new URL('../src/first-split.js', import.meta.url), js);
 console.log(report.join('\n'));

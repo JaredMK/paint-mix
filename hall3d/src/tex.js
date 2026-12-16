@@ -14,7 +14,7 @@ const tex = (c, o = {}) => {
   t.anisotropy = o.aniso || 1;
   t.generateMipmaps = o.mip !== false;
   t.minFilter = o.mip === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-  if (o.data) t.colorSpace = THREE.NoColorSpace;      // a mask, not a colour
+  if (o.data) t.colorSpace = THREE.NoColorSpace;      // a mask, not a color
   t.needsUpdate = true;
   return t;
 };
@@ -47,7 +47,7 @@ function fbm(size, seed, layers) {
   return out;
 }
 
-// painted plaster: nearly white, it multiplies the wall's own colour
+// painted plaster: nearly white, it multiplies the wall's own color
 export function plaster(aniso) {
   const S = 256, c = canvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S);
   const n = fbm(S, 11, [[4, 0.5], [16, 0.3], [64, 0.35], [128, 0.3]]);
@@ -267,10 +267,10 @@ const wrapText = (x, text, font, size, maxW) => {
     if (s <= 20) return { s, rows: [text] };
   }
 };
-export const drawTitle = (name, lines, colour, font) => (x, w, h) => {
+export const drawTitle = (name, lines, color, font) => (x, w, h) => {
   const FONT_D = fam(font);
   const pad = 10, maxW = w - pad * 2, fontD = `400 %px ${FONT_D}`;
-  x.fillStyle = colour; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.fillStyle = color; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
   const subs = lines.filter(Boolean);
   const lay = cap => {
     // the name on one line, or on two if that lets its letters be a good deal bigger

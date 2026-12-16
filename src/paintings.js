@@ -1,7 +1,7 @@
-// Paint Mix: the paintings. Each is flat vector art drawn by hand for this game, colouring-book style: shapes with ink
-// outlines on a 200 by 150 canvas, in drawing order (back to front). Every shape belongs to one of the painting's colours,
-// and every colour is a recipe the bowl can really make (never more squirts than the painting's bowl holds), so a
-// perfect match is always possible. A painting starts as line art and each colour mixed fills its shapes.
+// Paint Mix: the paintings. Each is flat vector art drawn by hand for this game, coloring-book style: shapes with ink
+// outlines on a 200 by 150 canvas, in drawing order (back to front). Every shape belongs to one of the painting's colors,
+// and every color is a recipe the bowl can really make (never more squirts than the painting's bowl holds), so a
+// perfect match is always possible. A painting starts as line art and each color mixed fills its shapes.
 import { PM_ALL, PM_KEYS, emptyRecipe, paintMix, paintMatch, paintSum } from './mix.js';
 import { n1, blob, stroke, dab, oval, poly, box } from './artkit.js';
 import { FIRST_SPLIT } from './first-split.js';
@@ -10,7 +10,7 @@ export { n1 };
 export const PAPER = '#f6efdf';                   // bare canvas (a shade off white, so white paint shows)
 export const PT_W = 200, PT_H = 150;
 
-// ── Shapes: [colour key, an SVG element with no fill] ────────────────────────────────────────────────────────────────
+// ── Shapes: [color key, an SVG element with no fill] ────────────────────────────────────────────────────────────────
 export const P = (c, d) => [c, `<path d="${d}"/>`];
 export const C = (c, cx, cy, r) => [c, `<circle cx="${cx}" cy="${cy}" r="${r}"/>`];
 export const E = (c, cx, cy, rx, ry, rot) => [c, `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"${rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : ''}/>`];
@@ -33,11 +33,11 @@ export const l = d => `<path d="${d}"/>`;
 export const o = (cx, cy, r = 1.6) => `<circle class="dot" cx="${cx}" cy="${cy}" r="${r}"/>`;
 
 // ── Shading ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-// A shape's tone: the same mixed colour, shaded (t < 0, towards a deep blue shadow) or lit (t > 0, towards warm light),
-// so a painting has form without more colours to mix. A shape is [colour, element, tone]; the colours are in toned().
+// A shape's tone: the same mixed color, shaded (t < 0, towards a deep blue shadow) or lit (t > 0, towards warm light),
+// so a painting has form without more colors to mix. A shape is [color, element, tone]; the colors are in toned().
 export const T = (shape, t) => [shape[0], shape[1], t];
-// A detail: a shape that is not marked out on the bare canvas and comes with its colour (brush dabs, a shadow's edge).
-// Every colour needs at least one plain shape, so the player sees where it goes.
+// A detail: a shape that is not marked out on the bare canvas and comes with its color (brush dabs, a shadow's edge).
+// Every color needs at least one plain shape, so the player sees where it goes.
 export const D = (shape, t = 0) => [shape[0], shape[1], t, 1];
 // The shadow side of a ball or an oval: what is left of it when the same oval, moved s radii towards the light, is taken
 // away. a: which way the shadow lies (radians, 0 = right, PI / 2 = down).
@@ -54,8 +54,8 @@ export const pineR = (cx, ty, by, hw) => { const h = by - ty, a = ty + h * .36, 
 const house = (k, x, y, w, h, rk, ax, ay, x1, x2, ey) => [R(k, x, y, w, h), D(P(k, box(x + .2, ey, w - .4, 3.4)), -.2), D(P(k, box(x + .2, ey, 4.6, y + h - ey)), -.12), G(rk, `${x1},${ey} ${ax},${ay} ${x2},${ey}`), D(P(rk, poly([[ax, ay], [x1, ey], [ax, ey]])), -.22)];
 
 // ── The paintings, easiest first ─────────────────────────────────────────────────────────────────────────────────────
-// Each is lit from one side: its shading is details (sh) in a tone of the colour they lie on, so the bare drawing stays
-// clean and a colour brings its own shadows and lights with it. Ink is kept to small things (eyes, stalks, birds).
+// Each is lit from one side: its shading is details (sh) in a tone of the color they lie on, so the bare drawing stays
+// clean and a color brings its own shadows and lights with it. Ink is kept to small things (eyes, stalks, birds).
 const sh = (k, d, t) => D(P(k, d), t);
 const RAW = [
   {
@@ -280,41 +280,41 @@ const RAW = [
   },
 ];
 
-// ── Built once: each colour's recipe and the colour it mixes to ──────────────────────────────────────────────────────
+// ── Built once: each color's recipe and the color it mixes to ──────────────────────────────────────────────────────
 const RECIPE = new RegExp(`([${PM_ALL.join('')}])(\\d)`, 'g');
 const recipe = s => { const m = emptyRecipe(); s.replace(RECIPE, (_, k, n) => { m[k] = +n; }); return m; };
 // A painting from its drawing. `more` is what an exhibit adds (src/exhibits.js): keys (its pots, in their order; the five
 // where none are given) and ex (the exhibit's id). by, year and title are a print's own credits.
-// Two colours of a real painting that match at MERGE_AT% or better are one colour to mix (Dec 2026, Jared: every colour
-// the pots could mix was too many). paintMatch gives whole numbers, so 93 is 92.5% rounded up. Going through the colours
-// in play order, a colour that matches one already kept is dropped and its shapes take the kept colour; the brushwork
-// pictures and the drawing order stay as they were. kept: each colour's place in the play order before the merge (saves).
+// Two colors of a real painting that match at MERGE_AT% or better are one color to mix (Dec 2026, Jared: every color
+// the pots could mix was too many). paintMatch gives whole numbers, so 93 is 92.5% rounded up. Going through the colors
+// in play order, a color that matches one already kept is dropped and its shapes take the kept color; the brushwork
+// pictures and the drawing order stay as they were. kept: each color's place in the play order before the merge (saves).
 export const MERGE_AT = 93;
-function mergeColours(b) {
+function mergeColors(b) {
   const cc = b.colors.map(c => c.c);
   const kept = [], to = b.colors.map((c, i) => { const j = kept.findIndex(k => paintMatch(cc[k], cc[i]) >= MERGE_AT); if (j >= 0) return j; kept.push(i); return kept.length - 1; });
   return Object.assign(b, { colors: kept.map(i => b.colors[i]), shapes: b.shapes.map(([i, ...rest]) => [to[i], ...rest]), kept });
 }
 export function buildPainting(p, more = {}) {
-  // A real painting (tools/export.py): `real` holds its colours, each one's traced regions and, where it is not the
+  // A real painting (tools/export.py): `real` holds its colors, each one's traced regions and, where it is not the
   // usual 200 by 150, its own size (a tall print keeps its shape); the brushwork is two
-  // pictures in art/, laid over the mixed colours (see paintingSvg). tools/focal.py moves a colour to the end of the list
-  // without changing its id ("c12" stays "c12"), so `orig` (each colour's place as export.py listed it) carries saves over.
+  // pictures in art/, laid over the mixed colors (see paintingSvg). tools/focal.py moves a color to the end of the list
+  // without changing its id ("c12" stays "c12"), so `orig` (each color's place as export.py listed it) carries saves over.
   // The shapes are still drawn in export.py's order (by id): neighbouring paths overlap a little at their edges and the
   // brushwork pictures were made against that order, so only the play order changes, never the finished picture.
   if (p.real) p = { ...p, colors: p.real.colors.map((c, i) => [c[0], (p.names && p.names[i]) || c[1], c[2]]), shapes: p.real.paths.map((d, i) => [p.real.colors[i][0], `<path fill-rule="evenodd" d="${d}"/>`]).sort((a, b) => a[0].slice(1) - b[0].slice(1)), ink: '', art: p.id };
   const keys = p.colors.map(c => c[0]);
   const colors = p.colors.map(([, name, rec]) => { const m = recipe(rec); return { name, m, c: paintMix(m), n: paintSum(m) }; });
-  const shapes = p.shapes.map(([k, el, t, d]) => { const i = keys.indexOf(k); if (i < 0) throw new Error(`${p.id}: no colour ${k}`); return t || d ? [i, el, t || 0, d ? 1 : 0] : [i, el]; });
+  const shapes = p.shapes.map(([k, el, t, d]) => { const i = keys.indexOf(k); if (i < 0) throw new Error(`${p.id}: no color ${k}`); return t || d ? [i, el, t || 0, d ? 1 : 0] : [i, el]; });
   const b = { id: p.id, name: p.name, cap: p.cap, colors, shapes, ink: p.ink, keys: p.keys || more.keys || PM_KEYS, ex: more.ex || null, art: p.art || '', w: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[0], h: (p.real && p.real.size ? p.real.size : [PT_W, PT_H])[1], by: p.by || '', year: p.year || '', title: p.title || '', orig: p.real ? p.real.colors.map(c => +c[0].slice(1)) : null, kept: null };
-  return p.real ? mergeColours(b) : b;
+  return p.real ? mergeColors(b) : b;
 }
-// The first paintings as drawn: each colour with its shadows and lights as tones of it (one mix lit or shaded).
+// The first paintings as drawn: each color with its shadows and lights as tones of it (one mix lit or shaded).
 export const FIRST_FLAT = RAW.map(p => buildPainting(p));
-// split1 (Dec 2026, Jared: like the real paintings, every shade its own colour to mix): tools/split-first.mjs gives each
-// tone of a colour its own recipe (the nearest the five paints make in the bowl), merged at MERGE_AT like a real painting,
-// and writes src/first-split.js. A shade that is the same mix as its colour, or too small to see, stays a tone of it.
-// to['i@t']: [the new colour, the tone left on the shape, whether it stays a detail].
+// split1 (Dec 2026, Jared: like the real paintings, every shade its own color to mix): tools/split-first.mjs gives each
+// tone of a color its own recipe (the nearest the five paints make in the bowl), merged at MERGE_AT like a real painting,
+// and writes src/first-split.js. A shade that is the same mix as its color, or too small to see, stays a tone of it.
+// to['i@t']: [the new color, the tone left on the shape, whether it stays a detail].
 function splitFirst(b) {
   const s = FIRST_SPLIT[b.id]; if (!s) return b;
   const colors = s.colors.map(([name, rec]) => { const m = recipe(rec); return { name, m, c: paintMix(m), n: paintSum(m) }; });
@@ -327,12 +327,12 @@ export const PM_ORDER = PM_KEYS;
 
 // ── Drawing ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
-// A shape's tone: the same mixed colour, shaded (t < 0, towards a deep blue shadow) or lit (t > 0, towards warm light),
-// so a painting has form without more colours to mix. A shape is [colour, element, tone]; see T() above.
+// A shape's tone: the same mixed color, shaded (t < 0, towards a deep blue shadow) or lit (t > 0, towards warm light),
+// so a painting has form without more colors to mix. A shape is [color, element, tone]; see T() above.
 const SHADOW = [30, 38, 72], LIGHT = [255, 248, 228];
 const toned = (c, t) => (!c || !t ? c : c.map((v, k) => Math.round(v + ((t < 0 ? SHADOW : LIGHT)[k] - v) * Math.abs(t))));
-// A painting as an SVG. cols: the paint on each colour so far ([r, g, b], or nothing for bare canvas).
-// opts: cur (the colour being mixed now: its shapes pulse), fill (the colour being painted in: its shapes are drawn bare
+// A painting as an SVG. cols: the paint on each color so far ([r, g, b], or nothing for bare canvas).
+// opts: cur (the color being mixed now: its shapes pulse), fill (the color being painted in: its shapes are drawn bare
 // with the paint over them under the brush's mask, see app.js), cls, label.
 export function paintingSvg(p, cols, opts = {}) {
   const { cur = -1, fill = -1, cls = '', label = p.name } = opts;
@@ -342,13 +342,13 @@ export function paintingSvg(p, cols, opts = {}) {
   let body = '';
   for (const [i, el, t, det] of p.art ? [] : p.shapes) {
     const c = toned(cols[i], t);
-    if (det && !c) continue;                       // a detail (brushwork, shading) is only there once its colour is
+    if (det && !c) continue;                       // a detail (brushwork, shading) is only there once its color is
     if (i === fill && c) body += (det ? '' : el.replace('/>', ` fill="${PAPER}"/>`)) + el.replace('/>', ` fill="${rgb(c)}" mask="url(#ptmask)" stroke="${rgb(c)}" class="ptnew"/>`);
     else if (i === cur && !c) body += el.replace('/>', ` fill="${PAPER}" class="ptcur"/>`);
     else body += el.replace('/>', c ? ` fill="${rgb(c)}" stroke="${rgb(c)}" class="pton"/>` : ` fill="${PAPER}"/>`);
   }
   if (p.art) {
-    // A real painting: the paint lies under its brushwork (what is lighter than a region's own colour is added, what is
+    // A real painting: the paint lies under its brushwork (what is lighter than a region's own color is added, what is
     // darker taken away), and bare canvas lies over it, thin enough for the drawing to show through faintly.
     let on = '', bare = '';
     for (const [i, el] of p.shapes) {

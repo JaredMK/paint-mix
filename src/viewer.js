@@ -14,7 +14,7 @@ const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const noGesture = e => e.preventDefault();
 export const viewerOpen = () => !!V;
 
-// p: the painting, cols: its colours, o: { title, sub, onClose }
+// p: the painting, cols: its colors, o: { title, sub, onClose }
 export function openViewer(p, cols, o = {}) {
   if (V) closeViewer();
   const pw = p.w || 200, ph = p.h || 150;

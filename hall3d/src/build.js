@@ -24,7 +24,7 @@ const SHEETS = {
 const HI_KEEP = 22;        // full-size pictures kept ready at once
 
 export class World {
-  // pics.hi(item) -> a promise of a canvas: the picture at full size (the game draws it from the player's own colours)
+  // pics.hi(item) -> a promise of a canvas: the picture at full size (the game draws it from the player's own colors)
   constructor(canvas, pics) {
     this.canvas = canvas; this.pics = pics; this.atlasInfo = { rects: {} };
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance' });

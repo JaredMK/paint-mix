@@ -1,5 +1,5 @@
 // Paint Mix: the Animals room. Eight cats, dogs and horses, 1781 to 1911 (public domain; photographs from the Metropolitan
-// Museum of Art's open access, the National Gallery of Art, WikiArt and Wikimedia Commons), split into colours by
+// Museum of Art's open access, the National Gallery of Art, WikiArt and Wikimedia Commons), split into colors by
 // tools/segment.py and tools/export.py.
 import { AN_GIRLCAT } from './real-an-girlcat.js';
 import { AN_REDBOY } from './real-an-redboy.js';
@@ -18,7 +18,7 @@ export const ANIMALS = {
     pots: {"w": "White", "k": "Black", "o": "Yellow ochre", "T": "Burnt sienna", "B": "Cobalt blue", "M": "Carmine"},
     foot: "Fur is mostly brown, black and white. Look closer.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'an-girlcat', name: "Girl with Cat", cap: 8, by: "Théophile-Alexandre Steinlen", year: '1889', title: "Little Girl with Cat", real: AN_GIRLCAT },
     { id: 'an-redboy', name: "Red Boy", cap: 8, by: "Francisco Goya", year: '1787–88', title: "Manuel Osorio Manrique de Zuñiga", real: AN_REDBOY },

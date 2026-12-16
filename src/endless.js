@@ -92,8 +92,8 @@ export const clampLv = level => Math.max(1, Math.min(LEVELS.length, level));
 
 // What a new paint is for, shown as it is unlocked: a line, and a small sum (two paints and what they make).
 export const UNLOCK = {
-  w: { say: 'Makes any colour lighter', demo: ['r', 'w'] },
-  k: { say: 'Makes any colour darker', demo: ['b', 'k'] },
+  w: { say: 'Makes any color lighter', demo: ['r', 'w'] },
+  k: { say: 'Makes any color darker', demo: ['b', 'k'] },
 };
 
 // The paints a player has at a level, in the order of their pots: the three they start with, then any they already
@@ -126,8 +126,8 @@ export function firstTarget(n, keys) {
   return { m, c: paintMix(m) };
 }
 
-// A new target for a level from the paints in `keys`: { m: the recipe, c: its colour }, kept well apart from the recent
-// targets' colours. `must` is a paint the recipe has to hold (the one just unlocked); on the level that unlocks a paint
+// A new target for a level from the paints in `keys`: { m: the recipe, c: its color }, kept well apart from the recent
+// targets' colors. `must` is a paint the recipe has to hold (the one just unlocked); on the level that unlocks a paint
 // it is in most targets anyway.
 // `plain`: no leaning to the level's new paint (a practice set of an exhibit's paints, which the ladder knows nothing of).
 export function newTarget(level, keys, recent, must, rnd = Math.random, plain = false) {

@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/in-chelly-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/in-chelly-p.jpg and -m.jpg.
 export const IN_CHELLY = {
   colors: [["c0", "Grey 1", "k4e1v1O1"], ["c1", "Warm grey 1", "k3v1O2w1"], ["c2", "Charcoal", "k4v1"], ["c3", "Grey 2", "k3v1O2"], ["c4", "Warm grey 2", "k2e3v1O1w1"], ["c5", "Grey 3", "k4v1"], ["c7", "Grey 5", "k3v1O1"], ["c8", "Warm grey 3", "k2e2v1O1"], ["c9", "Warm grey 4", "k2v1O2w2"], ["c11", "Grey 6", "k3v1O1"], ["c12", "Warm grey 5", "k2e1v1O2w1"], ["c6", "Grey 4", "k2v1"], ["c10", "Pale yellow", "e1v1O2w2"]],
   size: [200, 147],

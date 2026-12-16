@@ -33,7 +33,7 @@ export function buildHall(plan, Z, sheets) {
     for (const a of [-fw, AH + 0.2]) strip(hall.geo('wall', M), [a, 0, -R], [1, 0, 0], fw - AH - 0.2, [0, 0, 1], 0, 0.3, 0.04, dim(S, 0.74), dim(S, 0.92));
 
     if (b.kind === 'wing') {
-      // the passage into a room is painted the room's own colour
+      // the passage into a room is painted the room's own color
       const ink = lin(w.color), len = r0 - R;
       tunnel(zone.geo('wall', M), { d0, d1: r0 + 0.035, col: (d, x, y) => dim(ink, (0.7 + 0.2 * Math.abs(2 * (d - R) / len - 1)) * (0.82 + 0.18 * smooth(y / 2.2))) });
       floorStrip(zone, b, R, r0, d => EDGE - 0.07 * Math.sin(Math.PI * (d - R) / len));
@@ -131,7 +131,7 @@ export function buildHall(plan, Z, sheets) {
   const fs = [0, 0.18, 0.4, 0.62, 0.8, 0.92, 1], lightAt = f => (plan.low ? ramp([[0, 0.94], [0.4, 0.9], [0.8, 0.84], [1, EDGE]], f) : ramp([[0, 1.05], [0.4, 1], [0.8, 0.9], [1, EDGE]], f));
   hall.geo('stone').net(fs.map(f => edge.map(p => ({ p: [p[0] * f, 0, p[2] * f], uv: [p[0] * f / SLAB, p[2] * f / SLAB], c: dim(C.white, lightAt(f)) }))), { face: UP });
 
-  // set into it: a band round the edge, a ring in the middle, and a star with one ray for every arch, each in its room's colour
+  // set into it: a band round the edge, a ring in the middle, and a star with one ray for every arch, each in its room's color
   const sh = hall.geo('shade'), y = 0.002;
   const pol = (r, a) => [-Math.sin(a) * r, y, -Math.cos(a) * r];
   for (let q = 0; q < N; q++) {

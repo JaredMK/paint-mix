@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/om-aristotle-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/om-aristotle-p.jpg and -m.jpg.
 export const OM_ARISTOTLE = {
   colors: [["c0", "Charcoal", "k1"], ["c2", "Deep brown 2", "k1"], ["c1", "Deep brown 1", "T1k6"], ["c3", "Dark brown 1", "T1k2"], ["c5", "Deep brown 4", "k1"], ["c4", "Deep brown 3", "k1"], ["c6", "Dark brown 2", "T1k2"], ["c7", "Dark brown 3", "T1o1k5"], ["c11", "Dark brown 5", "T1k2"], ["c9", "Dark brown 4", "T1o1k5"], ["c10", "Dark olive 2", "T1o1k5"], ["c8", "Dark olive 1", "o2k3"]],
   size: [150, 158],

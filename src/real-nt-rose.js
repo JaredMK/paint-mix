@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/nt-rose-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/nt-rose-p.jpg and -m.jpg.
 export const NT_ROSE = {
   colors: [["c0", "Pale yellow", "e1"], ["c1", "Yellow 1", "e2J1p1k3"], ["c4", "Dark olive 2", "e1M1J1p2k2"], ["c2", "Olive 1", "e1M1J1p2"], ["c3", "Dark olive 1", "M1J2p2k1"], ["c5", "Olive 2", "e1J1k5"], ["c7", "Yellow 2", "e1M1J1p2"], ["c6", "Soft rose 1", "e2M4k1"], ["c11", "Soft rose 3", "e3M2k1"], ["c12", "Dark olive 3", "J1k4"], ["c15", "Orange", "e2M1J1p1"], ["c19", "Dark olive 5", "M1J1p2"], ["c22", "Deep olive 2", "J1k6"], ["c20", "Red 1", "e2M2J1k2"], ["c23", "Dark olive 7", "M1J2p2k1"], ["c24", "Deep olive 3", "J1k6"], ["c21", "Dark olive 6", "M1J2p2k1"], ["c17", "Deep olive 1", "J1k6"], ["c25", "Red 2", "e1M4J1p1"], ["c18", "Dark olive 4", "J1k4"], ["c13", "Soft rose 4", "e3M3k1"], ["c14", "Soft rose 5", "e2M4k1"], ["c16", "Soft yellow", "e2M1J3k1"], ["c10", "Rose 2", "e1M2k1"], ["c8", "Rose 1", "e1M3k1"], ["c9", "Soft rose 2", "e2M4k1"]],
   size: [150, 224],

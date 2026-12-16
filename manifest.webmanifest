@@ -1,7 +1,7 @@
 {
   "name": "Perfect Palette",
   "short_name": "Palette",
-  "description": "Mix red, yellow, blue, black and white to match the colour.",
+  "description": "Mix red, yellow, blue, black and white to match the color.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

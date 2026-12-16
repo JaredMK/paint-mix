@@ -1,5 +1,5 @@
 // Paint Mix: the Klimt room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
-// colours to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
+// colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
 import { KL_KISS } from './real-kl-kiss.js';
 import { KL_ADELE } from './real-kl-adele.js';
 import { KL_MADA } from './real-kl-mada.js';
@@ -17,7 +17,7 @@ export const KLIMT = {
     pots: {"D": "Gold leaf", "V": "Ultramarine", "w": "White", "R": "Vermilion", "Z": "Viridian", "k": "Black"},
     foot: "Gold dulled with a touch of black makes his darker golds.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'kl-mada', name: "Mäda", cap: 8, by: "Gustav Klimt", year: '1912–13', title: "Mäda Primavesi", real: KL_MADA },
     { id: 'kl-knight', name: "Golden Knight", cap: 8, by: "Gustav Klimt", year: '1903', title: "The Golden Knight", real: KL_KNIGHT },

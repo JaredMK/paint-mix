@@ -14,10 +14,10 @@ const F = 38;                                          // a gilt frame's width
 const PW = (W - PAD * 2 - GAP - F * 4) / 2, PH = PW * 3 / 4;   // each painting's picture
 const PY = 236 + F;                                    // the pictures' top
 
-const WM = { '--pa': '#e5432a', '--pb': '#f7c21a', '--m1': '#ea6325', '--m2': '#f1851f', '--m3': '#f5a51c' };   // the wordmark's colours as home first shows them
+const WM = { '--pa': '#e5432a', '--pb': '#f7c21a', '--m1': '#ea6325', '--m2': '#f1851f', '--m3': '#f5a51c' };   // the wordmark's colors as home first shows them
 let made = null;                                       // { key, file: Promise<File|null> } for the screen on show
 
-// The page's colours and the painting rules from the stylesheet, so the card always matches the screen.
+// The page's colors and the painting rules from the stylesheet, so the card always matches the screen.
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const resolveVars = s => s.replace(/var\((--[\w-]+)(?:,\s*([^)]+))?\)/g, (m, n, d) => cssVar(n) || (d || '').trim());
 function paintingCss() {

@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/uk-kaji-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/uk-kaji-p.jpg and -m.jpg.
 export const UK_KAJI = {
   colors: [["c0", "Pale yellow", "i1e5"], ["c1", "Grey 1", "v1p2i1e2"], ["c3", "Soft teal 1", "v1p4e1"], ["c2", "Soft blue", "p1i1e1"], ["c4", "Pale grey", "i1e1"], ["c5", "Grey 2", "v1p1i1e2"], ["c6", "Grey 3", "v1p2i1e2"], ["c7", "Soft teal 2", "p1i2e2"], ["c9", "Blue", "p1i1e1"], ["c10", "Dark blue 2", "v1p4e1"], ["c8", "Dark blue 1", "v1p5"], ["c11", "Grey 4", "v1p4e1"], ["c15", "Grey 5", "v1p4e1"], ["c16", "Dark blue 5", "v1p4e1"], ["c14", "Dark teal", "n1y1p4"], ["c17", "Grey 6", "v1p1i3e1"], ["c18", "Grey 7", "v1p4e1"], ["c19", "Dark blue 6", "n1p2"], ["c13", "Dark blue 4", "v1p4e1"], ["c12", "Dark blue 3", "v1n1p4"]],
   size: [200, 132],

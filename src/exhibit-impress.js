@@ -1,5 +1,5 @@
 // Paint Mix: the Impressionists room. Eight paintings from the 1870s to 1906, each the painting itself: the Art Institute
-// of Chicago's photograph (released as public domain, CC0) split into the colours to mix by tools/segment.py and
+// of Chicago's photograph (released as public domain, CC0) split into the colors to mix by tools/segment.py and
 // tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js). Each keeps its own shape: none is cropped
 // (the Grande Jatte loses only its painted border). Seven pots of their own: no black, no ochre; midnight blue is the dark (src/mix.js).
 import { IM_WHEAT } from './real-im-wheat.js';
@@ -15,12 +15,12 @@ export const IMPRESS = {
   id: 'impress', name: 'Impressionists', long: 'The Impressionists', when: '1872 to 1906', who: 'Monet, Degas, Renoir and others', noun: 'painting',
   cover: 'im-lilies', keys: ['w', 'H', 'R', 'N', 'C', 'I', 'Z'], after: null,
   card: {
-    say: 'They painted outdoors, fast, in clean bright colour. Shadows are blue here, never brown. New on the shelf: <b>chrome yellow</b>, <b>cerulean</b> and <b>viridian</b>.',
+    say: 'They painted outdoors, fast, in clean bright color. Shadows are blue here, never brown. New on the shelf: <b>chrome yellow</b>, <b>cerulean</b> and <b>viridian</b>.',
     pots: { w: 'Lead white', H: 'Chrome yellow', R: 'Vermilion', N: "Blue black", C: 'Cobalt violet', I: 'Cerulean', Z: 'Viridian' },
     about: { I: "A soft sky blue.", N: "A black with blue in it, from burnt vine twigs. The darkest they kept." },
     foot: 'Their greys are never just black and white.',
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'im-wheat', name: 'Stacks of Wheat', cap: 8, by: 'Claude Monet', year: '1890–91', title: 'Stacks of Wheat (End of Day, Autumn)', real: IM_WHEAT },
     { id: 'im-lilies', name: 'Water Lilies', cap: 8, by: 'Claude Monet', year: '1906', title: 'Water Lilies', real: IM_LILIES },

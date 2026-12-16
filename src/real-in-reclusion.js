@@ -1,4 +1,4 @@
-// Made by tools/export.py (colour names by their mixed colour) from the painting itself: each colour's regions traced, the brushwork in art/in-reclusion-p.jpg and -m.jpg.
+// Made by tools/export.py (color names by their mixed color) from the painting itself: each color's regions traced, the brushwork in art/in-reclusion-p.jpg and -m.jpg.
 export const IN_RECLUSION = {
   colors: [["c0", "Pale yellow", "v1O4w3"], ["c3", "Warm grey 2", "k2v1O3w2"], ["c1", "Warm grey 1", "k2e2v1O2"], ["c2", "Grey 1", "k3v1O2w1"], ["c4", "Warm grey 3", "k1v1O3w2"], ["c5", "Grey 2", "k4e1O2"]],
   size: [110, 262],

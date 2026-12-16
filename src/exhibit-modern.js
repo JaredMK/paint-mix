@@ -1,5 +1,5 @@
 // Paint Mix: the Modern Art room. Two paintings from the years modern art began, each the painting itself (a
-// public-domain photograph of it) split into the colours to mix by tools/segment.py and tools/export.py, as the woodblock
+// public-domain photograph of it) split into the colors to mix by tools/segment.py and tools/export.py, as the woodblock
 // prints are (src/exhibit-woodblock.js). Only work that is public domain worldwide: painters who died before 1955,
 // pictures published before 1931. Seven pots: cadmium red, cadmium yellow, black, white, ultramarine, emerald and cobalt violet (src/mix.js).
 import { MD_HORSES } from './real-md-horses.js';
@@ -15,12 +15,12 @@ export const MODERN = {
   id: 'modern', name: 'Modern Art', long: 'Modern Art', when: '1909 to 1923', who: "Kandinsky and Franz Marc", noun: 'painting',
   cover: 'md-horses', keys: ['F', 'H', 'V', 'C', 'g', 'k', 'w'], after: null,
   card: {
-    say: 'Colour stopped having to match the world. Blue horses, floating circles. New on the shelf: <b>cobalt violet</b>.',
+    say: 'Color stopped having to match the world. Blue horses, floating circles. New on the shelf: <b>cobalt violet</b>.',
     pots: { F: 'Cadmium red', H: 'Cadmium yellow', V: 'Ultramarine', C: 'Cobalt violet', g: 'Emerald', k: 'Black', w: 'White' },
     about: { H: "A strong, pure yellow from the 1910s." },
-    foot: 'Pure colour, used loud.',
+    foot: 'Pure color, used loud.',
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'md-comp8', name: 'Composition VIII', cap: 8, by: 'Wassily Kandinsky', year: '1923', title: 'Composition VIII', real: MD_COMP8 },
     { id: 'md-cannons', name: "Cannons", cap: 8, by: "Wassily Kandinsky", year: '1913', title: "Improvisation No. 30 (Cannons)", real: MD_CANNONS },

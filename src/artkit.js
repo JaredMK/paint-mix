@@ -1,5 +1,5 @@
 // Perfect Palette: the drawing kit the later exhibits share. Everything returns SVG path data (a string) for
-// paintings.js's P(colour, d), so a picture is still a list of flat shapes; the kit only makes them less stiff:
+// paintings.js's P(color, d), so a picture is still a list of flat shapes; the kit only makes them less stiff:
 // smooth outlines through points, strokes with a body, brush dabs along a flow, and a seeded dice so a picture
 // is the same on every phone.
 // It imports nothing, so paintings.js can use it too.
@@ -56,5 +56,5 @@ export function oval(cx, cy, rx, ry, rot = 0) {
 }
 export const poly = pts => 'M' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
 export const box = (x, y, w, h) => `M${f(x)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}Z`;
-// Brushwork gathered by colour and tone: add(key, tone, d), then shapes() gives one detail shape per colour and tone.
+// Brushwork gathered by color and tone: add(key, tone, d), then shapes() gives one detail shape per color and tone.
 export const strokes = () => { const m = new Map(); return { add(k, t, d) { const id = k + '|' + t; m.set(id, (m.get(id) || '') + d); }, shapes() { return [...m].map(([id, d]) => { const [k, t] = id.split('|'); return [k, `<path d="${d}"/>`, +t, 1]; }); } }; };

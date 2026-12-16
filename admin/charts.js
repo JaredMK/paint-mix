@@ -1,5 +1,5 @@
 // Small SVG charts for the admin site: daily bars (one series or stacked), a hover tooltip on each day, a legend for
-// two or more series and a table view under each. Colours: the categorical slots in a fixed order (admin.css).
+// two or more series and a table view under each. Colors: the categorical slots in a fixed order (admin.css).
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nice = m => { if (m <= 5) return 5; const p = 10 ** Math.floor(Math.log10(m)), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
 const short = k => { const [, m, d] = k.split('-'); return `${+m}/${+d}`; };

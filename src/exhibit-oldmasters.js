@@ -1,5 +1,5 @@
 // Paint Mix: the Old Masters room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
-// colours to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
+// colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
 import { OM_BABEL } from './real-om-babel.js';
 import { OM_ADAM } from './real-om-adam.js';
 import { OM_HARVEST } from './real-om-harvest.js';
@@ -17,7 +17,7 @@ export const OLDMASTERS = {
     pots: {"V": "Ultramarine", "T": "Burnt sienna", "o": "Ochre", "k": "Bone black", "w": "Lead white"},
     foot: "Ultramarine cost more than gold. Use it well.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'om-aristotle', name: "Aristotle", cap: 8, by: "Rembrandt", year: '1653', title: "Aristotle with a Bust of Homer", real: OM_ARISTOTLE },
     { id: 'om-nightwatch', name: "Night Watch", cap: 8, by: "Rembrandt", year: '1642', title: "The Night Watch", real: OM_NIGHTWATCH },

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const s2l = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-// '#rrggbb' (as drawn on screen) -> linear [r, g, b], the space vertex colours live in
+// '#rrggbb' (as drawn on screen) -> linear [r, g, b], the space vertex colors live in
 export const lin = hex => {
   const n = parseInt(hex.replace('#', ''), 16);
   return [s2l(((n >> 16) & 255) / 255), s2l(((n >> 8) & 255) / 255), s2l((n & 255) / 255)];
@@ -101,7 +101,7 @@ export class Geo {
     return this;
   }
   // a flat sheet: origin o, unit directions U and V, breakpoints us and vs (metres along each),
-  // fn(u, v) -> { c, uv } gives each corner its colour (shared corners, so shading runs smoothly)
+  // fn(u, v) -> { c, uv } gives each corner its color (shared corners, so shading runs smoothly)
   grid(o, Ud, Vd, us, vs, fn, face) {
     let n = norm(cross(Ud, Vd));
     let flip = false;
@@ -171,7 +171,7 @@ export class Geo {
     return this;
   }
   // turn a profile ([[radius, y], ...] bottom to top) round the y axis; `parts` may hold several profiles (a new one = a sharp edge).
-  // o: x, y, z (where), sx, sz (squash), a0, a1 (how far round), c (a colour, or fn(k, point, angle, part)),
+  // o: x, y, z (where), sx, sz (squash), a0, a1 (how far round), c (a color, or fn(k, point, angle, part)),
   //    uv (fn(k, j, part) -> [u, v]), flip (seen from inside)
   lathe(parts, seg, o = {}) {
     const cx = o.x || 0, cy = o.y || 0, cz = o.z || 0, sx = o.sx || 1, sz = o.sz || 1;

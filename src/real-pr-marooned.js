@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/pr-marooned-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/pr-marooned-p.jpg and -m.jpg.
 export const PR_MAROONED = {
   colors: [["c0", "Olive 1", "w1o6Z1"], ["c1", "Yellow 1", "w1o2"], ["c2", "Brown 1", "R3o2Z1"], ["c3", "Olive 2", "w1o4Z1"], ["c4", "Olive 3", "w1o5Z1"], ["c5", "Orange 2", "w1o3"], ["c6", "Brown 5", "R3o3Z1"], ["c7", "Brown 2", "R4o2Z1"], ["c8", "Brown 3", "R3o4Z1"], ["c10", "Yellow 2", "k1o2"], ["c12", "Orange 1", "k1o3"], ["c11", "Brown 6", "R3o1Z1"], ["c9", "Orange 3", "k1o4"], ["c14", "Brown 4", "R4o1Z1"], ["c13", "Orange 4", "w1o5"], ["c16", "Olive 5", "w1o3Z1"], ["c17", "Orange 5", "k1R1o3"], ["c19", "Brown 7", "R4o3Z1"], ["c18", "Olive 4", "w2o4Z1"], ["c21", "Orange 7", "o1"], ["c23", "Olive 6", "o5Z1"], ["c26", "Yellow 4", "R2o2Z1"], ["c25", "Yellow 6", "R2o3Z1"], ["c22", "Dark warm grey 1", "k2R2Z1"], ["c15", "Yellow 3", "o7Z1"], ["c20", "Dark brown 1", "R2Z1"], ["c27", "Brown 11", "k1R3"], ["c24", "Dark brown 2", "k1R1"]],
   size: [200, 128],

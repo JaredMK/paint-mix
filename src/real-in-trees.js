@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/in-trees-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/in-trees-p.jpg and -m.jpg.
 export const IN_TREES = {
   colors: [["c0", "Pale yellow 1", "k1e6"], ["c1", "Warm grey 1", "k2e4O1"], ["c5", "Warm grey 2", "k2e1O1"], ["c8", "Grey 5", "k5O2"], ["c6", "Grey 3", "k4O3"], ["c7", "Grey 4", "k6O1"], ["c3", "Charcoal", "k6v1"], ["c2", "Grey 1", "k5e1O1"], ["c4", "Grey 2", "k6O1"], ["c9", "Warm grey 3", "k1e1O1"], ["c12", "Warm grey 4", "k2e3O1"], ["c13", "Grey 7", "k7e1"], ["c14", "Warm grey 5", "k1e1O1"], ["c11", "Grey 6", "k6O1"], ["c10", "Pale yellow 2", "k1e5w2"]],
   size: [200, 152],

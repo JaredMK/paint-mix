@@ -100,7 +100,7 @@ export function spotOf(k, n, sub) {
 }
 
 // A hall from above: round, with the way in at the foot and each of its rooms at its own arch (north at the top).
-// A room shows its wall colour and a painting of yours from it (its first letter until there is one). The great hall
+// A room shows its wall color and a painting of yours from it (its first letter until there is one). The great hall
 // also shows its four wings' doors, each where it is in the hall: one that is theirs opens its map (or takes the room
 // picked up); one that is not can be added. A wing shows the door back to the great hall the same way.
 // sel: the room picked up (its name in the middle of the hall); here: the room the sheet is on.

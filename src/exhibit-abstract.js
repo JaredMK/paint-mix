@@ -1,5 +1,5 @@
 // Paint Mix: the Abstract Art room. Eight of the best-known abstract paintings, each the painting itself (a
-// public-domain photograph of it) split into the colours to mix by tools/segment.py and tools/export.py, as the woodblock
+// public-domain photograph of it) split into the colors to mix by tools/segment.py and tools/export.py, as the woodblock
 // prints are (src/exhibit-woodblock.js). Only work that is public domain worldwide: painters who died before 1955,
 // pictures published before 1931. Seven pots, the modern primaries of the time: cadmium red, cadmium yellow, cobalt blue,
 // cobalt violet, burnt sienna, black and white (src/mix.js).
@@ -16,12 +16,12 @@ export const ABSTRACT = {
   id: 'abstract', name: 'Abstract Art', long: 'Abstract Art', when: '1913 to 1930', who: 'Kandinsky, Mondrian, Malevich', noun: 'painting',
   cover: 'ab-mondrian', keys: ['F', 'H', 'B', 'C', 'T', 'k', 'w'], after: null,
   card: {
-    say: 'No people, no places. Just shape and colour. New on the shelf: <b>cadmium red</b>, <b>cadmium yellow</b> and <b>cobalt blue</b>.',
+    say: 'No people, no places. Just shape and color. New on the shelf: <b>cadmium red</b>, <b>cadmium yellow</b> and <b>cobalt blue</b>.',
     pots: { F: 'Cadmium red', H: 'Cadmium yellow', B: 'Cobalt blue', C: 'Cobalt violet', T: 'Burnt sienna', k: 'Black', w: 'White' },
     about: { H: "A strong, pure yellow from the 1910s." },
     foot: 'Flat, bright and straight from the tube.',
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'ab-square', name: 'Black Square', cap: 8, by: 'Kazimir Malevich', year: '1915', title: 'Black Square', real: AB_SQUARE },
     { id: 'ab-mondrian', name: 'Composition II', cap: 8, by: 'Piet Mondrian', year: '1930', title: 'Composition II in Red, Blue and Yellow', real: AB_MONDRIAN },

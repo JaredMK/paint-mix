@@ -1,8 +1,8 @@
 // Paint Mix: the first exhibit, Japanese woodblock prints. Twelve famous prints by Hokusai and Hiroshige (1830s to 1850s,
 // long in the public domain), each the print itself: a museum's photograph of an impression (the Art Institute of
-// Chicago's, released as public domain, CC0) split into the colours to mix by tools/segment.py and tools/export.py, as
+// Chicago's, released as public domain, CC0) split into the colors to mix by tools/segment.py and tools/export.py, as
 // the Masterpieces are (src/exhibit-masters.js). The wide prints are 200 by 132, the tall ones 150 by 222: no print is cropped.
-// The exhibit has its own six pots: the printers' colours (src/mix.js). Every colour is a recipe of those six, no
+// The exhibit has its own six pots: the printers' colors (src/mix.js). Every color is a recipe of those six, no
 // bigger than its print's bowl, so each can be mixed exactly, and a print mixed exactly is the print as it hangs.
 import { UK_WAVE } from './real-uk-wave.js';
 import { UK_SNOW } from './real-uk-snow.js';
@@ -18,7 +18,7 @@ import { UK_CAT } from './real-uk-cat.js';
 import { UK_STORM } from './real-uk-storm.js';
 import { UK_GLORIES } from './real-uk-glories.js';
 
-// The first six, fewest colours first, then the six added after them, the same way (a room already painted keeps its order).
+// The first six, fewest colors first, then the six added after them, the same way (a room already painted keeps its order).
 const PRINTS = [
   { id: 'uk-wave', name: 'Great Wave', cap: 8, by: 'Hokusai', year: 'c. 1831', title: 'Under the Wave off Kanagawa', real: UK_WAVE },
   { id: 'uk-snow', name: 'Night Snow', cap: 8, by: 'Hiroshige', year: 'c. 1833', title: 'Evening Snow at Kanbara', real: UK_SNOW },
@@ -43,7 +43,7 @@ export const WOODBLOCK = {
   keys: ['v', 'n', 'y', 'p', 'i', 'e'],
   // The card that opens the exhibit: what to say, and a word under each pot.
   card: {
-    say: 'Every colour in these prints had its own carved block. In the 1830s a new blue arrived from Europe, <b>Prussian blue</b>, and Hokusai’s Great Wave made it famous. The reds are older: <b>bengara</b>, an iron red, and <b>beni</b>, pressed from safflowers.',
+    say: 'Every color in these prints had its own carved block. In the 1830s a new blue arrived from Europe, <b>Prussian blue</b>, and Hokusai’s Great Wave made it famous. The reds are older: <b>bengara</b>, an iron red, and <b>beni</b>, pressed from safflowers.',
     pots: { v: 'Bengara red', n: 'Beni rose', y: "Orpiment", p: 'Prussian blue', i: 'Indigo', e: 'Cream paper' },
     about: { y: "A yellow mineral the printers called sekiō." },
     foot: 'No white or black here. The paper is your white and indigo is your dark.',

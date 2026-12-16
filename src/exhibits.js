@@ -32,7 +32,7 @@ import { OFF_EX, OFF_PT } from './remote.js';
 // The first paintings: the eight starters as a room of their own, open from the start.
 export const FIRST_ID = 'first';
 const FIRST = {
-  id: FIRST_ID, first: true, name: 'First paintings', long: 'First paintings', when: 'Warm-up room', who: 'up to 38 colours', noun: 'painting',
+  id: FIRST_ID, first: true, name: 'First paintings', long: 'First paintings', when: 'Warm-up room', who: 'up to 38 colors', noun: 'painting',
   cover: PAINTINGS[0].id, keys: PAINTINGS[0].keys, after: null, paintings: PAINTINGS,
   card: {
     say: 'Every great artist started somewhere. This is where you start.',
@@ -70,16 +70,16 @@ export const opensAfter = room => EXHIBITS.filter(x => !x.first && x.after === (
 
 // Difficulty (Jared, 2026-12-16): every painting and room is Apprentice, Artisan or Master (score under 60, under 70, 70 and up), worked out from its
 // recipes; the gallery lists rooms and paintings easiest first. Rooms still open in any order: this is display only, the
-// data order (hall layouts, wall colours, saves by id) is left alone.
-// A colour's mix: distinct paints (1 to 5+) count two thirds, squirts (1 to 8) one third. A painting: two thirds its
-// colours' average mix, one third its length (3 colours 0, 80 colours 100, on a log scale). A room: its paintings' average.
+// data order (hall layouts, wall colors, saves by id) is left alone.
+// A color's mix: distinct paints (1 to 5+) count two thirds, squirts (1 to 8) one third. A painting: two thirds its
+// colors' average mix, one third its length (3 colors 0, 80 colors 100, on a log scale). A room: its paintings' average.
 // The cut-offs give 50 / 61 / 73 of the 184 paintings and 4 / 13 / 5 of the 22 rooms (2026-12-16).
 export const LEVEL_CUT = [60, 70];
 export const LEVELS = ['Apprentice', 'Artisan', 'Master'];
-const colourMix = c => { const used = Object.keys(c.m).filter(k => c.m[k]).length;
+const colorMix = c => { const used = Object.keys(c.m).filter(k => c.m[k]).length;
   return 100 * ((Math.min(Math.max(c.n, 1), 8) - 1) / 7 / 3 + 2 * (Math.min(Math.max(used, 1), 5) - 1) / 4 / 3); };
 const ptScoreOf = p => { const cs = p.colors; if (!cs.length) return 0;
-  const mix = cs.reduce((t, c) => t + colourMix(c), 0) / cs.length;
+  const mix = cs.reduce((t, c) => t + colorMix(c), 0) / cs.length;
   const len = Math.max(0, Math.min(100, 100 * Math.log(cs.length / 3) / Math.log(80 / 3)));
   return (2 * mix + len) / 3; };
 const SCORE = new Map(ALL_PAINTINGS.map(p => [p.id, ptScoreOf(p)]));

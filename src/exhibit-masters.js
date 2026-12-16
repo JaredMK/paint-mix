@@ -1,5 +1,5 @@
 // Perfect Palette: the Masterpieces exhibit. Famous paintings, all long in the public domain, each redrawn by hand
-// as flat shapes with brushwork and shading (paintings.js T and D: tones and details of the colour the player mixed).
+// as flat shapes with brushwork and shading (paintings.js T and D: tones and details of the color the player mixed).
 // Its pots: the five basics and midnight blue, the deep dark the basics cannot mix (ochre, then malachite before Dec 2026).
 import { P, T, D, l, o } from './paintings.js';
 import { MS_SCREAM } from './real-ms-scream.js';
@@ -288,7 +288,7 @@ export const MASTERS = {
   id: 'masters', name: 'Masterpieces', long: 'Masterpieces', when: '1434 to 1903', who: 'Van Eyck, Leonardo and others', noun: 'painting',
   cover: 'ms-mona', keys: ['r', 'y', 'b', 'k', 'w', 'N'], after: null,
   card: {
-    say: 'You’ve seen these before. The brushstrokes are theirs, the colours are up to you. New on the shelf: <b>midnight blue</b>, a blue so dark it’s nearly black.',
+    say: 'You’ve seen these before. The brushstrokes are theirs, the colors are up to you. New on the shelf: <b>midnight blue</b>, a blue so dark it’s nearly black.',
     pots: { r: 'Red', y: 'Yellow', b: 'Blue', k: 'Black', w: 'White', N: 'Midnight blue' },
     foot: 'Midnight blue makes the deep old shadows.',
   },

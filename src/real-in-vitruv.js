@@ -1,4 +1,4 @@
-// Made by tools/export.py (colour names by their mixed colour) from the painting itself: each colour's regions traced, the brushwork in art/in-vitruv-p.jpg and -m.jpg.
+// Made by tools/export.py (color names by their mixed color) from the painting itself: each color's regions traced, the brushwork in art/in-vitruv-p.jpg and -m.jpg.
 export const IN_VITRUV = {
   colors: [["c3", "Grey 4", "k2e1w1"], ["c2", "Grey 3", "k4e1w1"], ["c1", "Grey 2", "k3w2"], ["c0", "Grey 1", "k2w1"], ["c4", "Grey 5", "k2e1"], ["c7", "Grey 8", "k5w3"], ["c5", "Grey 6", "k6w1"], ["c6", "Grey 7", "k1w1"], ["c8", "Grey 9", "k4w1"], ["c9", "Warm grey", "k2w3"], ["c10", "Grey 10", "k3w1"], ["c12", "Grey 12", "k5e1"], ["c14", "Grey 13", "k5w1"], ["c11", "Grey 11", "k7e1"], ["c13", "Charcoal", "k5O1"]],
   size: [150, 205],

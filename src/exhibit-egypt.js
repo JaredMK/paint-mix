@@ -1,6 +1,6 @@
 // Paint Mix: the Ancient Egypt room. Eight pieces, each a different craft (a tomb wall, a papyrus, a coffin, a mask,
 // faience, jewellery, a painted wooden model and a mummy portrait), each a public-domain photograph from the Metropolitan
-// Museum of Art's open access collection (CC0), split into the colours to mix by tools/segment.py and tools/export.py.
+// Museum of Art's open access collection (CC0), split into the colors to mix by tools/segment.py and tools/export.py.
 // The shelf is the Egyptian painters' own: Egyptian blue, red and yellow ochre, carbon black, gypsum white.
 import { EG_PECTORAL } from './real-eg-pectoral.js';
 import { EG_NAUNY } from './real-eg-nauny.js';
@@ -15,12 +15,12 @@ export const EGYPT = {
   id: 'egypt', name: 'Ancient Egypt', long: 'Ancient Egypt', when: '1981 BC to 120 AD', who: 'Painters of the pharaohs', noun: 'piece',
   cover: 'eg-hippo', keys: ['I', 'T', 'o', 'k', 'w'], after: null,
   card: {
-    say: 'Thousands of years old and the colour is still there. New on the shelf: <b>Egyptian blue</b> and <b>red ochre</b>.',
+    say: 'Thousands of years old and the color is still there. New on the shelf: <b>Egyptian blue</b> and <b>red ochre</b>.',
     pots: { I: 'Egyptian blue', T: 'Red ochre', o: 'Yellow ochre', k: 'Carbon black', w: 'Gypsum white' },
     about: { T: "Red earth. Egypt’s painters used it for skin." },
-    foot: 'Five colours. That was the whole palette.',
+    foot: 'Five colors. That was the whole palette.',
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'eg-pectoral', name: 'Pectoral', cap: 8, by: 'a royal goldsmith', year: 'c. 1887 BC', title: 'Pectoral of Sithathoryunet', real: EG_PECTORAL },
     { id: 'eg-nauny', name: 'Book of Dead', cap: 8, by: 'a Theban scribe', year: 'c. 1050 BC', title: 'Book of the Dead of Nauny', real: EG_NAUNY },

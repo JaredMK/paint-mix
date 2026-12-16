@@ -1,18 +1,18 @@
-// What the hall's builders share: the colours, the arch every opening is cut to, and a few ways to lay wall.
+// What the hall's builders share: the colors, the arch every opening is cut to, and a few ways to lay wall.
 import * as THREE from 'three';
 import { K } from './plan.js';
 import { Geo, lin, mul } from './geo.js';
 
-// a colour made `f` times as bright as seen on screen (colours are kept linear)
+// a color made `f` times as bright as seen on screen (colors are kept linear)
 export const dim = (c, f) => mul(c, Math.pow(Math.max(0, f), 2.2));
 const s2l = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-// the colour of a patch of light or shade: what is behind it is multiplied by this much, as seen on screen
+// the color of a patch of light or shade: what is behind it is multiplied by this much, as seen on screen
 export const gain = (r, g = r, b = r) => [s2l(Math.max(0, r)), s2l(Math.max(0, g)), s2l(Math.max(0, b))];
 
 export const TILE = 1.7;     // metres of wall to one repeat of the plaster
 export const SLAB = 3.0;     // metres of stone floor to one repeat (2 x 2 slabs)
 export const UP = [0, 1, 0];
-// the two lit balls (tex.js) are darker than white, so colours drawn with them are lifted by this much
+// the two lit balls (tex.js) are darker than white, so colors drawn with them are lifted by this much
 export const CLAY = 2.0, GLOSS = 3.0;
 export const C = {
   stone: lin('#eadfc8'), trim: lin('#f4ecd8'), navy: lin('#1c2a4a'), parch: lin('#f2e6cc'), white: [1, 1, 1],
@@ -47,7 +47,7 @@ export const outline = (grow = 0) => {
 // All of these work in a bay's own frame: x to the right, y up, -z out from the hall's middle (so a point is [x, y, -dist]).
 
 // a wall across a bay at distance d, from x0 to x1 and up to y1, with the arch cut out of its middle.
-// face: 1 if it is seen from the hall's side, -1 from the far side. col(x, y) -> colour
+// face: 1 if it is seen from the hall's side, -1 from the far side. col(x, y) -> color
 export function archWall(g, o) {
   const { d, x0, x1, y1, col } = o, z = -d, face = [0, 0, o.face];
   const pt = (x, y) => ({ p: [x, y, z], uv: [x / TILE, y / TILE], c: col(x, y) });
@@ -82,7 +82,7 @@ export function archFill(g, o) {
   });
   g.net(rows, { face: [0, 0, o.face] });
 }
-// the inside of an arched passage from d0 to d1. col(d, x, y) -> colour
+// the inside of an arched passage from d0 to d1. col(d, x, y) -> color
 // ds: the distances it is cut at (else every `every`); lift(d): how far the whole arch is raised there (a passage that goes downstairs)
 export function tunnel(g, o) {
   const { d0, d1, col } = o, line = outline(0), acc = [0];
@@ -121,7 +121,7 @@ export function halo(g, o, Rd, Nd, lift, inner, outer, cIn, cOut) {
 export const srgb = hex => { const n = parseInt(hex.replace('#', ''), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 // a stain for the `shade` material: what is under it goes `k` of the way towards `hex`, then `f` times as bright
 export const stain = (hex, k = 1, f = 1) => { const c = srgb(hex); return gain((1 + (c[0] - 1) * k) * f, (1 + (c[1] - 1) * k) * f, (1 + (c[2] - 1) * k) * f); };
-// a soft round patch on the floor (for the `shade` or `light` material): `rings` = [[radius, colour], ...] from the middle out
+// a soft round patch on the floor (for the `shade` or `light` material): `rings` = [[radius, color], ...] from the middle out
 export function patch(g, x, z, y, rings, seg = 14, sx = 1, sz = 1, turn = 0) {
   const cs = Math.cos(turn), sn = Math.sin(turn);
   const P = (r, a) => { const px = Math.cos(a) * r * sx, pz = Math.sin(a) * r * sz; return [x + px * cs + pz * sn, y, z - px * sn + pz * cs]; };

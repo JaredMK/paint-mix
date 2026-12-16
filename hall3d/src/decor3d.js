@@ -1,5 +1,5 @@
 // What a room is furnished with (src/decor.js), as things in the hall: every piece is built round its own middle on
-// the floor, its front towards +z, and set down through a matrix. Colours are painted in as the shapes are made, as
+// the floor, its front towards +z, and set down through a matrix. Colors are painted in as the shapes are made, as
 // everywhere in the hall; a soft shadow goes on the floor under each.
 import * as THREE from 'three';
 import { lin, mul, clamp } from './geo.js';

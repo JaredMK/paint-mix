@@ -1,5 +1,5 @@
 // Paint Mix: the Van Gogh room. Nine pictures, each the picture itself (a public-domain photograph of it) split into the
-// colours to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
+// colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
 import { VG_SUNFLOWERS } from './real-vg-sunflowers.js';
 import { VG_CAFE } from './real-vg-cafe.js';
 import { VG_CYPRESS } from './real-vg-cypress.js';
@@ -19,7 +19,7 @@ export const VANGOGH = {
     about: { V: "Lapis blue made in a factory from 1828, cheap enough for his night skies." },
     foot: "His darks are deep blues, never black.",
   },
-  // Fewest colours first.
+  // Fewest colors first.
   paintings: [
     { id: 'vg-sunflowers', name: "Sunflowers", cap: 8, by: "Vincent van Gogh", year: '1888', title: "Sunflowers", real: VG_SUNFLOWERS },
     { id: 'vg-roses', name: "Roses", cap: 8, by: "Vincent van Gogh", year: '1890', title: "Roses", real: VG_ROSES },

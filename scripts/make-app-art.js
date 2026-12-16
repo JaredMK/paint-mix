@@ -123,7 +123,7 @@ const ICONS = {
       `<circle cx="${cx + 30}" cy="${cy + 2}" r="40" fill="rgb(234,99,37)"/>` +
       `<path d="M${cx - 160} ${cy - 150}q60-40 140-46" fill="none" stroke="${PANEL}" stroke-width="22" stroke-linecap="round" opacity=".75"/>`);
   },
-  // Red, yellow and blue as three overlapping blots, each overlap the colour they mix to (the old icon, redrawn flat).
+  // Red, yellow and blue as three overlapping blots, each overlap the color they mix to (the old icon, redrawn flat).
   blots: () => {
     const r = 230, a = [362, 400], b = [662, 400], c = [512, 660];
     const clip = (id, [x, y]) => `<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>`;

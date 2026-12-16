@@ -1,4 +1,4 @@
-# segment.py <picture> <pots> <bowl> <clusters> <name> [width height [paper-percentile]]: a picture split into colours the pots can mix
+# segment.py <picture> <pots> <bowl> <clusters> <name> [width height [paper-percentile]]: a picture split into colors the pots can mix
 # (recipes-<pots>-<bowl>.json from recipes.mjs). Writes <name>.npz and <name>-rec.json for export.py, and sheets to look at.
 # The woodblock prints: `segment.py crop-wave.png vnypie 6 16 wave 800 528 93` (tall ones 600 888).
 import sys, json, numpy as np
@@ -53,15 +53,15 @@ def show(painted):
 flat = Image.fromarray(rec[lbl].astype(np.uint8)); full = show(range(n)); bare = show([]); half = show(range(0, n, 2))
 for nm, img in [('orig', im), ('full', full), ('flat', flat), ('bare', bare), ('half', half)]: img.save(f'{name}-{nm}.png')
 err = np.abs(np.asarray(full).astype(np.float32) - O).mean()
-print(name, n, 'colours; mean abs diff from original', round(float(err), 1)); 
+print(name, n, 'colors; mean abs diff from original', round(float(err), 1)); 
 for i, (c, r) in enumerate(chosen): print(' ', r['r'], [int(v) for v in c], 'orig mean', [int(v) for v in means[i]], f"{(lbl == i).mean() * 100:.1f}%")
 # comparison sheet
 try: F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 26)
 except Exception: F = ImageFont.load_default()
 sheet = Image.new('RGB', (W * 2 + 60, H * 2 + 190 + 70), (240, 237, 230)); d = ImageDraw.Draw(sheet)
-for (nm, img, t), (x, y) in zip([('orig', im, 'The original'), ('full', full, f'In the game, finished ({n} mixed colours)'), ('bare', bare, 'Before painting'), ('half', half, 'Half painted')], [(20, 50), (W + 40, 50), (20, H + 110), (W + 40, H + 110)]):
+for (nm, img, t), (x, y) in zip([('orig', im, 'The original'), ('full', full, f'In the game, finished ({n} mixed colors)'), ('bare', bare, 'Before painting'), ('half', half, 'Half painted')], [(20, 50), (W + 40, 50), (20, H + 110), (W + 40, H + 110)]):
     d.text((x, y - 38), t, fill=(27, 42, 78), font=F); sheet.paste(img, (x, y))
 sw = (W * 2 + 20) // n
 for i, (c, r) in enumerate(chosen): d.rectangle([20 + i * sw, H * 2 + 150, 20 + (i + 1) * sw - 8, H * 2 + 220], fill=tuple(int(v) for v in c), outline=(27, 42, 78), width=3)
-d.text((20, H * 2 + 114), 'The colours to mix', fill=(27, 42, 78), font=F)
+d.text((20, H * 2 + 114), 'The colors to mix', fill=(27, 42, 78), font=F)
 sheet.save(f'{name}-sheet.png')

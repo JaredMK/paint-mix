@@ -2,18 +2,18 @@
 
     python3 tools/focal.py [src/real-<id>.js ...]     (none: every src/real-*.js)
 
-A painting is played colour by colour in the order of its `colors`. export.py lists them biggest first, so the picture
-looks finished after a few colours. This keeps that order for most of it, then moves the colours of its special part
-(the wave's crest, a face, the summit: tools/focal.json marks where it is, as boxes, or "rare" for the colours least
-like the rest) to the end, the most special last. A colour keeps its id ("c12" stays "c12" wherever it moves), so the
+A painting is played color by color in the order of its `colors`. export.py lists them biggest first, so the picture
+looks finished after a few colors. This keeps that order for most of it, then moves the colors of its special part
+(the wave's crest, a face, the summit: tools/focal.json marks where it is, as boxes, or "rare" for the colors least
+like the rest) to the end, the most special last. A color keeps its id ("c12" stays "c12" wherever it moves), so the
 app can carry saved progress over (app.js PT_ORDER). Running it again gives the same order.
 Needs: pip install opencv-python-headless; node (to mix the recipes)."""
 import json, math, os, re, subprocess, sys, glob
 import numpy as np, cv2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FRAC, AMAX, EACH, INBOX, LIFT = 0.22, 0.20, 0.06, 0.3, 1.6   # share of colours held back, their area at most, one at most;
-# a held colour has at least INBOX of itself inside the boxes, and LIFT times what an even spread would put there
+FRAC, AMAX, EACH, INBOX, LIFT = 0.22, 0.20, 0.06, 0.3, 1.6   # share of colors held back, their area at most, one at most;
+# a held color has at least INBOX of itself inside the boxes, and LIFT times what an even spread would put there
 S = 2
 
 def mixed(recipes):
@@ -50,7 +50,7 @@ def order(pid, cols, size, paths, spec):
         box = np.zeros((H, W), bool)
         for x0, y0, x1, y1 in spec: box[int(y0 * H):int(math.ceil(y1 * H)), int(x0 * W):int(math.ceil(x1 * W))] = True
         g = np.bincount(L[box & (L >= 0)], minlength=n) / np.maximum(1, np.bincount(L[L >= 0], minlength=n))
-        share = box.mean()                                   # a colour spread evenly has this much of itself inside
+        share = box.mean()                                   # a color spread evenly has this much of itself inside
         score, ok = g * (1 + dist / 120), g >= max(INBOX, LIFT * share)
     cand = sorted([i for i in range(n) if ok[i] and 0 < a[i] < EACH], key=lambda i: -score[i])
     if len(cand) < 2: cand += sorted([i for i in range(n) if i not in cand and 0 < a[i] < EACH], key=lambda i: -score[i])[:2 - len(cand)]
@@ -74,7 +74,7 @@ def run(path, focal):
     put = lambda k, v: t.replace(grab(k).group(0), '\n  %s: %s,\n' % (k, json.dumps(v, ensure_ascii=False)))
     t = put('colors', [cols[i] for i in new]); t = put('paths', [paths[i] for i in new])
     open(path, 'w').write(t)
-    print(f'{pid}: {len(cols)} colours, the last {len(held)} held back ({area:.0%} of the picture)')
+    print(f'{pid}: {len(cols)} colors, the last {len(held)} held back ({area:.0%} of the picture)')
 
 if __name__ == '__main__':
     focal = json.load(open(os.path.join(ROOT, 'tools/focal.json')))

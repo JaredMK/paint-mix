@@ -1,4 +1,4 @@
-// Made by tools/export.py from the painting itself: each colour's regions traced, the brushwork in art/in-rhino-p.jpg and -m.jpg.
+// Made by tools/export.py from the painting itself: each color's regions traced, the brushwork in art/in-rhino-p.jpg and -m.jpg.
 export const IN_RHINO = {
   colors: [["c0", "Warm grey 1", "k1e1w1"], ["c1", "Pale yellow 1", "e1"], ["c3", "Pale yellow 3", "k1O1w6"], ["c2", "Pale yellow 2", "e1"], ["c4", "Pale grey 1", "k3e1w2"], ["c7", "Grey 3", "k3w1"], ["c9", "Pale grey 2", "k3e1w1"], ["c6", "Grey 2", "k4e1"], ["c8", "Grey 4", "k6e1"], ["c10", "Warm grey 2", "k3e2w2"], ["c13", "Pale grey 4", "k1w1"], ["c12", "Grey 5", "k5w1"], ["c11", "Pale grey 3", "k4O1w2"], ["c15", "Pale yellow 4", "e1"], ["c17", "Grey 7", "k2e1"], ["c16", "Pale grey 5", "k2e1w1"], ["c19", "Warm grey 4", "k1e1"], ["c18", "Warm grey 3", "k2e1w1"], ["c20", "Pale grey 6", "k4e2w1"], ["c21", "Warm grey 5", "k2e1w1"], ["c23", "Pale grey 7", "k4e2w1"], ["c22", "Grey 8", "k7e1"], ["c24", "Grey 9", "k5e1"], ["c5", "Grey 1", "k4e1w1"], ["c14", "Grey 6", "k4w1"]],
   size: [200, 160],
