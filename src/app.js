@@ -715,8 +715,9 @@ function playHtml(anim, justAdded, popKey, trial) {
   // they reach the next level, and "+N" stands by it while the result shows.
   const stCls = !anim && res && res.flash ? (res.flash === 'up' ? ' bump' : ' drop') : '';
   const bNow = before && before.b != null ? before.b : S.econ.b, bD = !anim && res && res.fx ? res.db || 0 : 0;
-  const top = topBar({ back: backBtn('home'), title: 'Endless', sub: mixNo(res ? S.rounds : S.rounds + 1), lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
-  const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
+  const top = topBar({ back: backBtn('home'), lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
+  // The mix number sits with Streak and Best, not in the top bar (Jared, 2026-12-16).
+  const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st mixn" aria-label="${mixNo(res ? S.rounds : S.rounds + 1)}"><small>Mix</small><b>#${(res ? S.rounds : S.rounds + 1).toLocaleString('en-US')}</b></div><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
   const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the colour on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
@@ -803,7 +804,7 @@ const ptRound = () => (paintingOf(S.pt.open) ? S.pt.cur[S.pt.open] || null : nul
 function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.colors.length - 1), k = p.colors[i]; r.target = { m: k.m, c: k.c }; r.cap = p.cap; r.keys = p.keys; }
 
 // A painting's or room's difficulty: a small tag with one, two or three bars and its word (no score is ever shown).
-const levelChip = l => `<i class="lvl l${l}"><span aria-hidden="true"><u></u><u></u><u></u></span>${DIFF_NAMES[l]}</i>`;
+const levelChip = l => `<i class="dtag l${l}"><span aria-hidden="true"><u></u><u></u><u></u></span>${DIFF_NAMES[l]}</i>`;
 // A painting's tile in a gallery.
 function tile(p) {
   const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;

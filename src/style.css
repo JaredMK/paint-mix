@@ -726,13 +726,13 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 @media (max-width: 369px) { .phead b { font-size: 22px; } }
 
 /* Difficulty tags (Jared, 2026-12-16): Beginner, Intermediate, Advanced on every painting tile and exhibit card. */
-.lvl { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px 0 6px; border-radius: 999px; background: var(--panel); box-shadow: 1.5px 1.5px 0 var(--ink); color: var(--ink); font: 700 12px/20px var(--font-text); font-style: normal; white-space: nowrap; }
-.lvl span { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; }
-.lvl u { display: block; width: 3px; border-radius: 1px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
-.lvl u:nth-child(1) { height: 4px; } .lvl u:nth-child(2) { height: 7px; } .lvl u:nth-child(3) { height: 10px; }
-.lvl.l0 u:nth-child(1), .lvl.l1 u:nth-child(-n+2), .lvl.l2 u { background: var(--ink); }
-.lvl.l0 { background: #cfe8d4; } .lvl.l1 { background: #fbe3a0; } .lvl.l2 { background: #f6c3b6; }
-.xtxt .lvl { margin-top: 5px; }
-.xcard .lvl.l1 { background: var(--panel); }
+.dtag { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px 0 6px; border-radius: 999px; background: var(--panel); box-shadow: 1.5px 1.5px 0 var(--ink); color: var(--ink); font: 700 12px/20px var(--font-text); font-style: normal; white-space: nowrap; }
+.dtag span { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.dtag u { display: block; width: 3px; border-radius: 1px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.dtag u:nth-child(1) { height: 4px; } .dtag u:nth-child(2) { height: 7px; } .dtag u:nth-child(3) { height: 10px; }
+.dtag.l0 u:nth-child(1), .dtag.l1 u:nth-child(-n+2), .dtag.l2 u { background: var(--ink); }
+.dtag.l0 { background: #cfe8d4; } .dtag.l1 { background: #fbe3a0; } .dtag.l2 { background: #f6c3b6; }
+.xtxt .dtag { margin-top: 5px; }
+.xcard .dtag.l1 { background: var(--panel); }
 .tile { position: relative; }
-.tile > .lvl { position: absolute; z-index: 1; right: 4px; top: 4px; height: 18px; font-size: 11px; line-height: 18px; }
+.tile > .dtag { position: absolute; z-index: 1; right: 4px; top: 4px; height: 18px; font-size: 11px; line-height: 18px; }
