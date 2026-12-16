@@ -43,6 +43,7 @@ function icon(name, cls) {
 }
 const roomLine = x => (x.first ? x.when : x.who || x.when) || '';
 const dateOf = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const calmUI = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const coarse = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return true; } };
 
 export class UI {
@@ -59,7 +60,8 @@ export class UI {
     this.veil = el('div', 'veil');
 
     // the top: the way back (the game's own chip sits at the right)
-    this.backBtn = on(button('ib', 'Back', icon('back')), () => this.goBack());
+    this.backTxt = el('b', '', 'Leave hall');
+    this.backBtn = on(button('leave', 'Leave hall', icon('back'), this.backTxt), () => this.goBack());
     this.top = el('div', 'top', this.backBtn);
     // how many people are in the museum right now (the ones you can see walking it)
     this.visN = el('b', '', '0'); this.visT = el('span', '', 'visitors');
@@ -190,13 +192,17 @@ export class UI {
     if (this.open) { this[this.open].s.classList.remove(C('on')); this.scrim.classList.remove(C('on')); this.top.inert = this.foot.inert = false; this.open = ''; }
     this.hintStop(); this.day(false); this.hush(); this.visInfo(false);
     this.toastEl.classList.remove(C('on'));
-    this.app.nav.locked = false;
+    this.app.nav.locked = false; this.leaving = false;
   }
   // the way back always leaves the hall for the list of exhibits (a painting's card open: that is closed first)
+  // Leave hall: the visitor walks out to the doors, which swing open (Jared, 2026-12-16); a second press on the way leaves at once
   goBack() {
     if (this.visCard.classList.contains(C('on'))) { this.visInfo(false); return; }
     if (this.quick) { this.closeQuick(); return; }
-    this.app.leave();
+    const nav = this.app.nav;
+    if (this.leaving || nav.locked || calmUI()) { this.leaving = false; this.app.leave(); return; }
+    this.leaving = true; this.hintStop();
+    nav.toDoor({ brisk: true });
   }
   // how much of the screen the bars cover, so a picture is framed in what is left
   layout() {
@@ -209,7 +215,7 @@ export class UI {
   // ---- where the visitor is ----
   setCtx(c) {
     this.ctx = c;
-    this.backBtn.setAttribute('aria-label', this.guest() ? 'Leave the museum' : 'Back to the Gallery');
+    { const t = this.guest() ? 'Leave museum' : 'Leave hall'; this.backBtn.setAttribute('aria-label', t); this.backTxt.textContent = t; }
     this.caption(c);
     if (this.quick && !c.walking && c.item !== this.quick) this.closeQuick(false);
   }
@@ -297,6 +303,7 @@ export class UI {
   }
   // a tap on the hall itself: with a card up, it only puts the card away
   tapped() {
+    this.leaving = false;                 // a tap on the hall on the way out: walking somewhere else instead
     if (this.visCard.classList.contains(C('on'))) { this.visInfo(false); return true; }
     if (this.talker) this.hush();
     if (this.quick) { this.closeQuick(); return true; }
@@ -325,7 +332,7 @@ export class UI {
     this.top.inert = this.foot.inert = false;
     this.open = '';
     this.busy();
-    this.app.nav.locked = false;
+    this.app.nav.locked = false; this.leaving = false;
   }
   key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return false;

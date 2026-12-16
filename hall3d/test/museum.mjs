@@ -300,7 +300,8 @@ async function run(gl) {
     await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-8-hung-${W}.png` });
     const at = await page.evaluate(() => { const u = document.querySelector('.h3-cap .h3-txt b'); return u && u.textContent; });
     check(!!at, `3d: the hall opens on it (${at})`);
-    await page.click('.h3-top .h3-ib');
+    await page.click('.h3-top .h3-leave');
+    await page.waitForFunction(() => !document.body.classList.contains('h3on'), null, { timeout: 20000 });
     await page.waitForTimeout(400);
     // leaving the hall after hanging goes back to that painting's room (PR 119), and Back there to the list
     check(await page.$('.scr.gal.room') !== null && !(await page.evaluate(() => document.body.classList.contains('h3on'))), '3d: Back leaves the hall for the room of the painting just hung');
