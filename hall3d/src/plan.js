@@ -6,7 +6,7 @@
 //
 // Axes: y is up, the hall's middle is the origin. A direction is a yaw `psi`: 0 looks along -z, a positive yaw turns left.
 // Each bay has its own frame: `lx` to the right of its axis, `dist` out from the hall's middle.
-import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall } from '../../src/decor.js';
+import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, hallBays, slotTurn } from '../../src/decor.js';
 
 export const K = {
   eye: 1.56,            // the visitor's eye height
@@ -44,7 +44,7 @@ export const K = {
 // A second hall is reached by a passage from the great hall. Each end draws its own part of it:
 // a: the great hall's part, b: the other hall's (the least; it grows until the two halls' rooms clear each other).
 export const LINKS = { wing: { a: 5, b: 5 }, stairs: { a: 6.2, b: 3.4 } };
-export const SUBS = [['east', 'wing', 'East wing'], ['down', 'stairs', 'Downstairs']];   // the halls a player can add: id, how it is reached, its name
+export const SUBS = WINGS.map(([id, name]) => [id, 'wing', name]);   // the halls a player can add: id, how it is reached, its name (src/decor.js WINGS)
 export const MAIN_NAME = 'Great hall';
 export const FRAMES = ['plain', 'wood', 'silver', 'gold'];           // by the number of stars
 export const TIERS = [['wood', 70, 'Wood'], ['silver', 85, 'Silver'], ['gold', 92, 'Gold']];
@@ -66,7 +66,7 @@ export const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Ma
 export const yawTo = (x0, z0, x1, z1) => Math.atan2(-(x1 - x0), -(z1 - z0));
 
 // bays in the order they fill: straight ahead of the way in, then right, left, right, left...
-const slotYaw = (i, step) => (i === 0 ? 0 : (i % 2 ? -1 : 1) * step * Math.ceil(i / 2));
+const slotYaw = (i, step) => slotTurn(i) * step;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seedOf = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -90,13 +90,13 @@ export function seqOf(x, order) {
 // exhibits: the game's own list. save: { open: [exhibit ids], done: { paintingId: { avg, at } },
 //   order: { exhibitId: [painting ids in the round's order] }, deco: { exhibitId: { wall, fin, floor, rug, at } }, centre: piece id } (the last three may be left out)
 // spec: one hall of the museum. { id, name, rooms: [exhibit ids], links: [{ to, kind, name, own }] (the great hall's ways to
-//   the other halls), back: { to, kind, name, own } (another hall's way back to it), low }
+//   the other halls), back: { to, kind, name, own } (another hall's way back to it), low, centre: the piece in its middle }
 function makeArea(exhibits, save, spec) {
   // rooms keep the order they were opened in, so a new room never makes the others swap places
   const open = spec.rooms.map(id => exhibits.find(x => x.id === id)).filter(Boolean);
   const n = open.length, sub = !!spec.back, links = spec.links || [];
-  // another hall keeps the two sides by its way back bare, so its rooms never run back alongside the passage
-  let N = sub ? Math.max(6, n + 3) : Math.max(8, n + 2 + links.length); if (N % 2) N++;
+  // which arch is whose: src/decor.js hallBays (the map of the museum reads the same)
+  const lay = hallBays(n, sub), N = lay.N;
   const step = Math.PI * 2 / N, t = Math.tan(Math.PI / N);
   const hw = K.galW / 2, hwOut = hw + K.wallT, ah = K.archW / 2;
   let R = Math.max(K.hallMin, (K.archW + K.pier) / (2 * t));
@@ -110,14 +110,14 @@ function makeArea(exhibits, save, spec) {
   bays[N - 1].psi = Math.PI;
   if (sub) { bays[N - 1].kind = 'link'; bays[N - 1].link = spec.back; }
   else {
-    bays[N - 1].kind = 'entry'; bays[n].kind = 'rope';
-    links.forEach((l, j) => { bays[N - 2 - j].kind = 'link'; bays[N - 2 - j].link = l; });   // either side of the way in
+    bays[N - 1].kind = 'entry'; bays[lay.rope].kind = 'rope';
+    for (const l of links) { const b = bays[lay.wings[l.to]]; b.kind = 'link'; b.link = l; }   // each wing's passage on its own side
   }
   const linkBays = bays.filter(b => b.kind === 'link');
 
   const items = [], wings = [], people = [];
   open.forEach((x, k) => {
-    const bay = bays[k], psi = bay.psi;
+    const bay = bays[lay.rooms[k]], psi = bay.psi;
     const seq = seqOf(x, save.order && save.order[x.id]), nl = Math.ceil((seq.length - 1) / 2);
     const hero = seq[nl], rest = seq.filter(p => p !== hero);
     const dc = normDeco(save.deco && save.deco[x.id]), sideL = pieceOf(dc.at.wl), sideR = pieceOf(dc.at.wr);
@@ -252,7 +252,7 @@ function makeArea(exhibits, save, spec) {
   // where feet may go: the hall, each passage, each gallery, the way in
   const regions = [{ kind: 'disc', r: R - 0.8, where: 'hall' }];
   // what stands in the middle of the great hall, and the ground it takes
-  const cp = sub ? null : pieceOf(save.centre), centre = cp && cp.kind === 'centre' ? { id: cp.id, p: cp, r: cp.r || 0.6 } : null;
+  const cp = pieceOf(spec.centre), centre = cp && cp.kind === 'centre' ? { id: cp.id, p: cp, r: cp.r || 0.6 } : null;
   const block = centre ? Math.min(centre.r + 0.4, R - 2.2) : 0;
   for (const w of wings) {
     regions.push({ kind: 'rect', psi: w.psi, x0: -0.78, x1: 0.78, d0: R - 1.3, d1: r0 + 0.95, where: w.id, wing: w });
@@ -271,7 +271,7 @@ function makeArea(exhibits, save, spec) {
   }
   if (!sub) {
     air.push({ kind: 'rect', psi: entry.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + K.vest });
-    air.push({ kind: 'rect', psi: bays[n].psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
+    air.push({ kind: 'rect', psi: bays[lay.rope].psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
   }
   for (const b of linkBays) air.push({ kind: 'rect', psi: b.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + b.link.own + 0.7 });
 
@@ -289,7 +289,7 @@ function makeArea(exhibits, save, spec) {
     return 0;
   };
   return { id: spec.id, name: spec.name, sub, low: !!spec.low, N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start,
-    rope: sub ? null : bays[n], links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
+    rope: sub ? null : bays[lay.rope], links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
 }
 
 // a place in one hall's own frame -> another's: [x, z]; and a yaw
@@ -327,24 +327,27 @@ function meet(p, q) {
   return true;
 }
 
-// exhibits: the game's own list. save: as above, and areas: { east: [exhibit ids], down: [exhibit ids] }: the other halls the
-// player has added (there once its list is there, even an empty one) and the rooms moved into each. The great hall keeps the rest.
+// exhibits: the game's own list. save: as above, and areas: { north: [exhibit ids], east, south, west }: the wings the
+// player has added (there once its list is there, even an empty one) and the rooms moved into each; centres: { wing: the
+// piece in its middle }. The great hall keeps the rest. (An old save's `down` is the north wing.)
 // The plan returned is the great hall's; plan.areas lists every hall (each a plan of its own, laid out round its own middle,
 // with frame: where it sits and how it is turned against the great hall), plan.all every hall's rooms, pictures and people.
 export function makePlan(exhibits, save) {
-  const sv = save.areas || {}, subs = SUBS.filter(([id]) => Array.isArray(sv[id])), taken = new Set();
+  const sv = Object.assign({}, save.areas), cs = save.centres || {}; if (Array.isArray(sv.down) && !Array.isArray(sv.north)) sv.north = sv.down;
+  const subs = SUBS.filter(([id]) => Array.isArray(sv[id])), taken = new Set();
   const rooms = {};
   for (const [id] of subs) { rooms[id] = sv[id].filter(r => save.open.includes(r) && !taken.has(r)); rooms[id].forEach(r => taken.add(r)); }
   const main = makeArea(exhibits, save, {
-    id: 'main', name: MAIN_NAME, rooms: save.open.filter(r => !taken.has(r)),
+    id: 'main', name: MAIN_NAME, rooms: save.open.filter(r => !taken.has(r)), centre: save.centre,
     links: subs.map(([to, kind, name]) => ({ to, kind, name, own: LINKS[kind].a }))
   });
   main.root = main; main.areas = [main];
   for (const b of main.links) {
     const { to, kind, name } = b.link;
     let a = null;
-    for (let own = LINKS[kind].b, tries = 0; tries < 24; own += 2, tries++) {
-      a = makeArea(exhibits, save, { id: to, name, rooms: rooms[to], back: { to: 'main', kind, name: MAIN_NAME, own }, low: kind === 'stairs' });
+    for (let own = LINKS[kind].b, tries = 0; tries < 40; own += 2, tries++) {
+      a = makeArea(exhibits, save, { id: to, name, rooms: rooms[to], back: { to: 'main', kind, name: MAIN_NAME, own }, low: kind === 'stairs', centre: cs[to] });
+      a.clash = false;
       a.root = main;
       const D = main.R + b.link.own + own + a.R, c = at(b.psi, 0, 0, D);
       a.frame = { x: c[0], y: kind === 'stairs' ? -K.drop : 0, z: c[2], rot: b.psi };
@@ -352,6 +355,7 @@ export function makePlan(exhibits, save) {
       const clash = main.areas.some(o => ground(o).some(p => mine.some(q =>
         !(p.tag === joint && (q.tag === back || q.tag === 'hub')) && !(q.tag === back && p.tag === 'hub' && o === main) && meet(p, q))));
       if (!clash) break;
+      a.clash = true;
     }
     b.link.area = a; a.entry.link.area = main; a.via = b;
     main.areas.push(a);

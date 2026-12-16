@@ -8,21 +8,45 @@
 // Pure: the app hands in the save's hall (S.hall: wings, order, deco, hung) and the finished paintings; nothing here
 // writes the save. The 3D hall reads the same order and decor (hall3d/src/plan.js seqOf, beautyOf: kept in step).
 import { paintingSvg } from './paintings.js';
-import { DECOR, FINISHES, FLOORS, FONTS, SLOT_NAME, WALL_COST, delivery, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount } from './decor.js';
+import { WINGS, HALL_MAX, hallBays, slotTurn, hallKey, centreOf, DECOR, FINISHES, FLOORS, FONTS, SLOT_NAME, WALL_COST, delivery, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount } from './decor.js';
 
 // The prices, in drops (wall paints, pieces, finishes and floors: src/decor.js). pull: each point of a room's charm brings 8%
 // more visitors (src/decor.js charmOf, src/hall.js wingPull).
 export const CUR = { move: 0, wing: 40, hall: 300, pull: 0.08 };
-// The halls of the museum: the great hall, and the two a player can add to it (S.hall.areas: { east: [rooms], down: [rooms] },
-// a hall is theirs once its list is there). A room is in the great hall unless one of those lists names it.
-export const HALLS = [['main', 'Great hall'], ['east', 'East wing'], ['down', 'Downstairs']];
-export const hallOfRoom = (H, id) => { for (const [h] of HALLS) if (h !== 'main' && Array.isArray((H.areas || {})[h]) && H.areas[h].includes(id)) return h; return 'main'; };
+// The halls of the museum: the great hall, and up to four wings off it, north, east, south and west (S.hall.areas:
+// { north: [rooms], ... }, a wing is theirs once its list is there). A room is in the great hall unless one of those
+// lists names it. No hall holds more than HALL_MAX rooms: a museum grows by adding a wing.
+export const HALLS = [['main', 'Great hall'], ...WINGS];
+export const hallOfRoom = (H, id) => { for (const [h] of WINGS) if (Array.isArray((H.areas || {})[h]) && H.areas[h].includes(id)) return h; return 'main'; };
 // wings: the open rooms in spot order. -> the player's halls, each with its rooms in the order of their spots
 export function hallsOf(H, wings) {
   const A = H.areas || {};
   return HALLS.filter(([h]) => h === 'main' || Array.isArray(A[h])).map(([h, name]) => ({ id: h, name,
     rooms: h === 'main' ? wings.filter(w => hallOfRoom(H, w.id) === 'main') : A[h].map(id => wings.find(w => w.id === id)).filter((w, i, l) => w && l.indexOf(w) === i && hallOfRoom(H, w.id) === h) }));
 }
+// No hall over its eight rooms (open: the ids of the open rooms in spot order). The rooms past the eighth go to the first
+// wing with space; with none, the next wing opens for them (an old save, from before the limit, loses nothing).
+// -> true if anything moved.
+export function fitHalls(H, open) {
+  const A = H.areas; let moved = false;
+  if (Array.isArray(A.down)) { A.north = [...(Array.isArray(A.north) ? A.north : []), ...A.down]; moved = true; }   // the old downstairs is the north wing
+  if ('down' in A) { delete A.down; moved = true; }
+  const count = () => { const c = { main: 0 }; for (const [w] of WINGS) if (Array.isArray(A[w])) c[w] = 0; for (const id of open) c[hallOfRoom(H, id)]++; return c; };
+  const c = count(); if (Object.values(c).every(n => n <= HALL_MAX)) return moved;
+  const over = []; for (const h of Object.keys(c)) { const ids = open.filter(id => hallOfRoom(H, id) === h); if (ids.length > HALL_MAX) over.push(...ids.slice(HALL_MAX)); }
+  for (const id of over) {
+    const n = count(), to = WINGS.map(w => w[0]).find(w => n[w] < HALL_MAX) || WINGS.map(w => w[0]).find(w => !Array.isArray(A[w]));
+    if (!to) break;
+    for (const [w] of WINGS) if (Array.isArray(A[w])) A[w] = A[w].filter(r => r !== id);
+    A[to] = [...(A[to] || []), id]; moved = true;
+  }
+  return moved;
+}
+// Room for one more room? (open: how many are open now)
+export const hallsFull = (H, open) => open >= HALL_MAX * (1 + WINGS.filter(([w]) => Array.isArray((H.areas || {})[w])).length);
+// Each hall as a room of the sheet (its centrepiece, its song, the map): the great hall, then the wings that are theirs.
+export const HALL_ROOM = { id: 'hall', name: 'Great hall', hall: true, area: 'main', paintings: [] };
+export const hallRooms = H => [HALL_ROOM, ...WINGS.filter(([w]) => Array.isArray((H.areas || {})[w])).map(([w, name]) => ({ id: 'hall:' + w, name, hall: true, area: w, paintings: [] }))];
 // Wall paints: the game's own inks (no muted museum green). Each bought once, then free in any room.
 export const WALL_PAINTS = [['#b23a24', 'Vermilion'], ['#2a52b8', 'Cobalt'], ['#c9781c', 'Ochre'], ['#7a3f8c', 'Plum'], ['#26386a', 'Navy'], ['#3f8f5a', 'Leaf'], ['#a8455f', 'Rose'], ['#4d4a46', 'Slate'],
   ['#2f7a86', 'Teal'], ['#e6d8b8', 'Parchment'], ['#23252b', 'Ink black'], ['#b5532a', 'Terracotta']];
@@ -35,6 +59,7 @@ export function curFields(H) {
   if (!H.hung || typeof H.hung !== 'object') H.hung = {};
   if (!H.own || typeof H.own !== 'object') H.own = {};
   if (typeof H.centre !== 'string') H.centre = '';
+  if (!H.centres || typeof H.centres !== 'object' || Array.isArray(H.centres)) H.centres = {};
   if (!H.areas || typeof H.areas !== 'object' || Array.isArray(H.areas)) H.areas = {};
   return H;
 }
@@ -64,29 +89,41 @@ export function swapIn(x, order, a, b) {
 }
 
 // The way a spot of the hall lies from the way in: straight ahead, then right, left, right, left round the hall
-// (hall3d/src/plan.js slotYaw). Its name and the angle for its little arrow.
+// (src/decor.js hallBays, the 3D hall's own layout). Its name and the angle for its little arrow.
+// k: the room's place among its hall's rooms; n: how many rooms the hall has; sub: a wing (the great hall keeps an arch
+// for each wing, so its rooms skip those).
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
-export function spotOf(k, n) {
-  const N0 = Math.max(8, n + 2), N = N0 % 2 ? N0 + 1 : N0, step = 360 / N;
-  const yaw = k === 0 ? 0 : (k % 2 ? -1 : 1) * step * Math.ceil(k / 2);
-  const name = k === 0 ? 'Straight ahead' : `${ORD[Math.ceil(k / 2) - 1] || Math.ceil(k / 2) + 'th'} on the ${k % 2 ? 'right' : 'left'}`;
+export function spotOf(k, n, sub) {
+  const lay = hallBays(n, sub), t = slotTurn(lay.rooms[k]), yaw = t * 360 / lay.N;
+  const name = t === 0 ? 'Straight ahead' : `${ORD[Math.abs(t) - 1] || Math.abs(t) + 'th'} on the ${t < 0 ? 'right' : 'left'}`;
   return { yaw, name };
 }
 
-// The museum from above: the round hall with the way in at the foot and each open room at its own arch (straight
-// ahead at the top). A room shows its wall colour and a painting of yours from it (its first letter until there is one).
+// A hall from above: round, with the way in at the foot and each of its rooms at its own arch (north at the top).
+// A room shows its wall colour and a painting of yours from it (its first letter until there is one). The great hall
+// also shows its four wings' doors, each where it is in the hall: one that is theirs opens its map (or takes the room
+// picked up); one that is not can be added. A wing shows the door back to the great hall the same way.
 // sel: the room picked up (its name in the middle of the hall); here: the room the sheet is on.
+// o: { id (the hall), name, halls (hallsOf), coins }
 export function hallMap(wings, H, done, sel, here, o = {}) {
-  const n = wings.length, N0 = Math.max(8, n + 2), N = N0 % 2 ? N0 + 1 : N0, R = 41;
+  const sub = o.id && o.id !== 'main', n = wings.length, lay = hallBays(n, sub), N = lay.N, R = 41;
   const size = Math.min(19, 2 * R * Math.sin(Math.PI / N) * 0.8), hall = R - size / 2 - 3.5, picked = wings.find(w => w.id === sel);
+  const xy = t => { const a = t * 2 * Math.PI / N; return [50 - R * Math.sin(a), 50 - R * Math.cos(a), a]; };
   const rooms = wings.map((w, i) => {
-    const a = spotOf(i, n).yaw * Math.PI / 180, cx = 50 - R * Math.sin(a), cy = 50 - R * Math.cos(a);
+    const [cx, cy, a] = xy(slotTurn(lay.rooms[i]));
     const p = roomSeq(w, H.order[w.id]).find(q => done[q.id]) , d = p && done[p.id];
     const pic = d ? paintingSvg(p, d.cols, { cls: 'thumb', label: '' }) : `<b aria-hidden="true">${w.name[0]}</b>`;
-    return `<button class="cumaproom${w.id === sel ? ' on' : ''}${here && w.id === here.id ? ' here' : ''}" data-act="curspot" data-v="${w.id}" aria-label="${w.name}, ${spotOf(i, n).name.toLowerCase()}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%;width:${size.toFixed(2)}%;--wall:${normDeco(H.deco[w.id]).wall || roomWall(w, i)};--tilt:${(-a).toFixed(3)}rad">${pic}</button>`;
+    return `<button class="cumaproom${w.id === sel ? ' on' : ''}${here && w.id === here.id ? ' here' : ''}" data-act="curspot" data-v="${w.id}" aria-label="${w.name}, ${spotOf(i, n, sub).name.toLowerCase()}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%;width:${size.toFixed(2)}%;--wall:${normDeco(H.deco[w.id]).wall || roomWall(w, i)};--tilt:${(-a).toFixed(3)}rad">${pic}</button>`;
   }).join('');
-  const mid = picked ? `<b>${picked.name}</b><small>Tap where it goes</small>` : !n && o.name ? `<b>${o.name}</b><small>No rooms yet. Pick one up in another hall, then tap ${o.name}.</small>` : here && !here.hall && wings.includes(here) ? `<b>${here.name}</b><small>You are here</small>` : `<b>${o.name || 'Your hall'}</b>`;
-  return `<div class="cumap${sel ? ' picking' : ''}"><span class="cumaphall" style="width:${(hall * 2).toFixed(2)}%">${mid}</span><span class="cumapdoor">${o.door || 'Way in'}</span>${rooms}</div>`;
+  const halls = o.halls || [], full = h => { const q = halls.find(v => v.id === h); return !!q && q.rooms.length >= HALL_MAX; };
+  const doors = sub ? '' : WINGS.map(([w, name]) => {
+    const [cx, cy] = xy(slotTurn(lay.wings[w])), mine = halls.some(h => h.id === w), short = name.split(' ')[0];
+    return mine ? `<button class="cumapwing ${w}${full(w) ? ' full' : ''}" data-act="curhall" data-v="${w}" aria-label="${name}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%">${short}</button>`
+      : `<button class="cumapwing add ${w}" data-act="curaddhall" data-v="${w}" aria-label="Add a ${name.toLowerCase()}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%">+ ${short}</button>`;
+  }).join('');
+  const mid = picked ? `<b>${picked.name}</b>${halls.length > 1 ? '' : '<small>Tap the room it swaps with</small>'}` : !n && o.name ? `<b>${o.name}</b><small>No exhibits here yet</small>` : here && !here.hall && wings.includes(here) ? `<b>${here.name}</b><small>You are here</small>` : `<b>${o.name || 'Great hall'}</b>`;
+  const door = sub ? `<button class="cumapdoor back${full('main') ? ' full' : ''}" data-act="curhall" data-v="main">Great hall</button>` : `<span class="cumapdoor">Way in</span>`;
+  return `<div class="cumap${sel ? ' picking' : ''}${sub ? ' sub' : ''}"><span class="cumaphall" style="width:${(hall * 2).toFixed(2)}%">${mid}</span>${door}${doors}${rooms}</div>`;
 }
 
 // A painting on the room's plan: the painted one in small, one not painted yet as an empty frame. The frame keeps the
@@ -116,7 +153,7 @@ const ROWS = Math.ceil(DECOR.length / 8);
 export const thumb = p => `<i class="dthumb" style="background-size:800% ${ROWS * 100}%;background-position:${((p.i % 8) * 100 / 7).toFixed(2)}% ${(Math.floor(p.i / 8) * 100 / Math.max(1, ROWS - 1)).toFixed(2)}%" aria-hidden="true"></i>`;
 // What stands in a slot of a room ('centre': the middle of the great hall).
 export const pieceAt = (H, room, slot) => {
-  if (slot === 'centre') return pieceOf(H.centre);
+  if (slot === 'centre') return pieceOf(centreOf(H, hallKey(room) || 'main'));
   const dc = normDeco(H.deco[room]); return pieceOf(slot === 'rug' ? dc.rug : dc.at[slot]);
 };
 const FLOOR_HEX = Object.fromEntries(FLOORS.map(f => [f[0], f[3]]));
@@ -203,11 +240,11 @@ export const decorKinds = x => (x.hall ? ['centre'] : ['side', 'corner']);
 function decorTab(x, H, o) {
   const here = o.slot && pieceAt(H, x.id, o.slot), tr = o.try && o.try.k === 'piece' ? o.try : null;
   if (o.half) {
-    const say = tr ? (x.hall ? 'See how it looks, then buy it.' : 'Tap a glowing spot to move it there.') : here ? `<b>${here.name}</b>${x.hall ? '' : ` · ${SLOT_NAME[o.slot]}`}` : x.hall ? 'Something for the middle of your hall.' : 'Pick a piece, then tap a glowing spot.';
+    const say = tr ? (x.hall ? 'See how it looks, then buy it.' : 'Tap a glowing spot to move it there.') : here ? `<b>${here.name}</b>${x.hall ? '' : ` · ${SLOT_NAME[o.slot]}`}` : x.hall ? `Something for the middle of your ${x.area === 'main' ? 'hall' : x.name.toLowerCase()}.` : 'Pick a piece, then tap a glowing spot.';
     return `<div class="cukrow"><p class="cunow">${say}</p>${here && !tr ? '<button class="cutake" data-act="curtake">Take away</button>' : ''}</div>${tray(x, H, o.slot, o, decorKinds(x))}`;
   }
-  const c = pieceOf(H.centre), slot = o.slot || (x.hall ? 'centre' : '');
-  const left = x.hall ? `<button class="cuslot hallc${slot === 'centre' ? ' on' : ''}${c ? ' full' : ''}${tr ? ' try' : ''}" data-act="curslot" data-v="centre">${c ? thumb(c) : '<b>+</b>'}<span>Great hall</span></button>` : floorPlan(x, H, slot, tr);
+  const c = x.hall ? pieceAt(H, x.id, 'centre') : null, slot = o.slot || (x.hall ? 'centre' : '');
+  const left = x.hall ? `<button class="cuslot hallc${slot === 'centre' ? ' on' : ''}${c ? ' full' : ''}${tr ? ' try' : ''}" data-act="curslot" data-v="centre">${c ? thumb(c) : '<b>+</b>'}<span>${x.name}</span></button>` : floorPlan(x, H, slot, tr);
   return `<div class="cufurn"><div class="culeft">${left}</div>
     <div class="curight">${deliveryRow(o, decorKinds(x))}${slot ? tray(x, H, slot, o) : '<p class="cusay">Tap a spot to put something there.</p>'}</div></div>${buyBar(tr, o.coins)}`;
 }
@@ -218,8 +255,6 @@ function artStrip(x, H, done, sel) {
   return `<div class="custrip scroll${sel ? ' picking' : ''}" data-rk="art">${part('Left wall', seq.slice(0, nl))}${part('End wall', [seq[nl]])}${part('Right wall', seq.slice(nl + 1))}</div>`;
 }
 
-// The great hall as a room of the sheet: its centrepiece, its song, and the map of the rooms round it.
-export const HALL_ROOM = { id: 'hall', name: 'Great hall', hall: true, paintings: [] };
 export const curTabs = x => (x.hall ? [['decor', 'Decor'], ['music', 'Music'], ['spot', 'Map']] : [['art', 'Paintings'], ['wall', 'Walls'], ['decor', 'Decor'], ['floor', 'Floor'], ['music', 'Music'], ['spot', 'Map']]);
 
 // Trying something before buying it: what it is and its price, Buy or put it back. Nothing is spent until Buy.
@@ -234,7 +269,7 @@ const buyBar = (t, coins) => (t ? `<div class="cubuy"><span><b>${t.name}</b><sma
 //      H then already has it in place), sk (the dock's Style row: 'wall' | 'fin' | 'floor' | 'font'), half (the sheet takes the foot of the screen, the 3D room shows above it) }
 export function curateHtml(H, o) {
   const { x, wings, sel, done, coins } = o, tabsOf = curTabs(x), tab = tabsOf.some(t => t[0] === o.tab) ? o.tab : tabsOf[0][0];
-  const rooms = `<div class="curooms scroll">${[HALL_ROOM, ...wings].map(w => `<button class="cuchip${w.id === x.id ? ' on' : ''}${w.hall ? ' hall' : ''}" data-act="curroom" data-v="${w.id}">${w.name}</button>`).join('')}</div>`;
+  const rooms = `<div class="curooms scroll">${[...hallRooms(H), ...wings].map(w => `<button class="cuchip${w.id === x.id ? ' on' : ''}${w.hall ? ' hall' : ''}" data-act="curroom" data-v="${w.id}">${w.name}</button>`).join('')}</div>`;
   const tabs = tabsOf.map(([k, t]) => `<button class="cutab${tab === k ? ' on' : ''}" data-act="curtab" data-v="${k}">${t}</button>`).join('');
   let body = '';
   if (tab === 'art') {
@@ -244,13 +279,14 @@ export function curateHtml(H, o) {
   else if (tab === 'floor') body = floorTab(x, H, o);
   else if (tab === 'music') body = o.music || '';
   else {
-    const halls = hallsOf(H, wings), hv = halls.find(h => h.id === o.hallv) || halls.find(h => h.rooms.includes(x)) || halls[0];
-    const chips = HALLS.map(([h, name]) => {
-      const mine = halls.find(q => q.id === h);
-      return mine ? `<button class="cuhall${mine === hv ? ' on' : ''}" data-act="curhall" data-v="${h}">${name}</button>` : `<button class="cuhall add" data-act="curaddhall" data-v="${h}">+ ${name} ${price(CUR.hall, coins)}</button>`;
-    }).join('');
-    const say = o.spot ? (halls.length > 1 ? 'Tap the room it trades places with, or a hall to move it there.' : 'Now tap the room it trades places with.') : `Drag a room to a new spot, or tap two to swap. ${price(CUR.wing, coins)}`;
-    body = `<div class="cuhalls${o.spot ? ' picking' : ''}">${chips}</div><p class="cusay">${say}</p>${hallMap(hv.rooms, H, done, o.spot, x, { name: hv.id === 'main' ? '' : hv.name, door: hv.id === 'main' ? '' : hv.id === 'down' ? 'Stairs up' : 'Great hall' })}`;
+    const halls = hallsOf(H, wings), hv = halls.find(h => h.id === o.hallv) || halls.find(h => (x.hall ? h.id === x.area : h.rooms.includes(x))) || halls[0];
+    const picked = o.spot && wings.find(w => w.id === o.spot), from = picked && hallOfRoom(H, picked.id);
+    // the halls that are theirs: a tap shows that hall's map; with a room picked up, a tap (or a drop) moves it there
+    const chips = halls.length > 1 ? `<div class="cuhalls${picked ? ' picking' : ''}">${halls.map(h => `<button class="cuhall${h === hv ? ' on' : ''}${h.rooms.length >= HALL_MAX ? ' full' : ''}" data-act="curhall" data-v="${h.id}">${h.name}</button>`).join('')}</div>` : '';
+    const say = picked ? (halls.length > 1 ? `Move <b>${picked.name}</b> to:` : 'Now tap the room it swaps with.') : halls.length > 1 ? 'Tap an exhibit, then where it goes. Or drag it there.' : `Drag an exhibit to a new spot, or tap two to swap. ${price(CUR.wing, coins)}`;
+    const to = picked && halls.length > 1 ? `<div class="cumove">${halls.filter(h => h.id !== from).map(h => (h.rooms.length >= HALL_MAX ? `<button class="cumoveto" disabled>${h.name} <small>full</small></button>` : `<button class="cumoveto" data-act="curmove" data-v="${h.id}">${h.name} ${price(0, coins)}</button>`)).join('')}</div>` : '';
+    const foot = picked ? '' : `<p class="cunote">${halls.length < HALLS.length ? `Each hall holds ${HALL_MAX} exhibits. A new wing is ${coins(CUR.hall)}.` : `Each hall holds ${HALL_MAX} exhibits.`}</p>`;
+    body = `${chips}<p class="cusay">${say}</p>${to}${hallMap(hv.rooms, H, done, o.spot, x, { id: hv.id, name: hv.name, halls, coins })}${foot}`;
   }
   return `<div class="unl cu${o.half ? ' half' : ''} t-${tab} n${tabsOf.length}" role="dialog" aria-label="Arrange your museum"><div class="unlcard">
     <button class="shopx" data-act="curclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>

@@ -97,14 +97,14 @@ function thumb(it) {
   return c;
 }
 
-const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '') + '#' + (o.decoRoom || '') + '#' + JSON.stringify(o.areas || {});
+const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '') + JSON.stringify(o.centres || {}) + '#' + (o.decoRoom || '') + '#' + JSON.stringify(o.areas || {});
 
 function build(o) {
   if (H.door) doorShut();
   // built again while it is on show (the player moved something): stay in the same place in the same room
   const walking = !!(H.shown && H.deco && H.dv && (H.nav.walk || H.nav.tele));      // on the way to a spot: carry on to it after
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
-  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre, areas: o.areas });
+  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre, centres: o.centres, areas: o.areas });
   for (const a of plan.areas) {
     a.fx = o.fx || null;               // the piece just put down: built apart, so it can be seen to land
     a.deco = o.decoRoom || null;       // the room being done up: each of its pieces built apart, to be picked up
@@ -215,7 +215,7 @@ export function decoView(v) {
   if (far && far !== nav.plan) { nav.cross(far, () => { if (H.dv === v) { H.dv = null; decoView(v); } }); return; }
   const p = nav.plan;
   const fresh = !was || was.room !== v.room || (was.slot === 'centre') !== (v.slot === 'centre') || (was.look || '') !== (v.look || '') || (was.area || '') !== (v.area || '');
-  if (v.slot === 'centre' || v.room === 'hall') { if (fresh && p.sub) { const m = nav.midSpot(); go(m.x, m.z, { yaw: m.yaw }); } else if (fresh) { const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] }); } return; }
+  if (v.slot === 'centre' || v.room === 'hall' || String(v.room).startsWith('hall:')) { if (fresh && p.sub && v.slot !== 'centre') { const m = nav.midSpot(); go(m.x, m.z, { yaw: m.yaw }); } else if (fresh) { const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] }); } return; }
   const w = p.wings.find(q => q.id === v.room); if (!w) return;
   const lo = w.r0 + 0.45, hi = w.r1 - 0.9, cl = d => Math.max(lo, Math.min(hi, d));
   const to = (lx, d, look) => { const q = at(w.psi, lx, 0, d), pt = look.length === 3 && look.world ? look : at(w.psi, look[0], look[1], look[2]); go(q[0], q[2], { point: pt }); };
@@ -258,7 +258,7 @@ function spotsMake() {
   if (!box) return;
   const list = [];
   const kinds = (v && v.kinds) || [];                                    // only the spots the piece in hand can go
-  if (v && p && kinds.includes('centre')) { if (here === p) list.push({ slot: 'centre', pos: [0, 0, 0], full: !!p.centre }); }
+  if (v && p && kinds.includes('centre')) { const t = (v.area && areaOf(p, v.area)) || p; if (here === t) list.push({ slot: 'centre', pos: [0, 0, 0], full: !!t.centre }); }
   else if (v && p && kinds.length) {
     const w = here.wings.find(q => q.id === v.room);      // its spots are shown once stood in its own hall
     if (w) for (const s of ['c0', 'c1', 'wl', 'wr', 'c2', 'c3', 'rug']) {
@@ -390,7 +390,7 @@ function make(o) {
     tap: () => !!H.deco || (!!H.ui && H.ui.tapped()),
     soon: () => { if (H.o.soon) H.o.soon(); else if (H.ui) H.ui.toast('Coming soon'); },
     door: () => doorOut(),
-    area: a => { if (H.ui) H.ui.area(a); if (H.deco) spotsMake(); }
+    area: a => { if (H.ui) H.ui.area(a); if (H.deco) spotsMake(); if (H.o.area) H.o.area(a.id); }
   });
   H.ui = new UI(ui, {
     nav, sound,
@@ -486,7 +486,7 @@ export function openHall(o) {
   const sig = sigOf(o), first = !H.plan, again = !H.shown;
   if (sig !== H.sig) { H.sig = sig; build(o); }
   const focus = o.focus && H.plan.all.items.find(it => it.id === o.focus);
-  const home = () => { if (H.nav.plan !== H.plan) { H.nav.useArea(H.plan); H.world.setArea(H.plan); H.ui.area(H.plan); } };
+  const home = () => { if (H.nav.plan !== H.plan) { H.nav.useArea(H.plan); H.world.setArea(H.plan); H.ui.area(H.plan); if (o.area) o.area('main'); } };
   if (!again) { if (focus) H.nav.toItem(focus); return; }
   H.shown = true;
   H.root.hidden = false;
@@ -495,7 +495,7 @@ export function openHall(o) {
   H.fit();
   // come in from the list of exhibits (o.enter): always in at the door; back from a painting or Settings: where you stood
   const mark = !o.enter && H.mark && Date.now() - H.mark.at < KEEP_MS ? H.mark.b : null;
-  if (mark) { H.nav.restore(mark); H.ui.reset(); if (focus) H.nav.toItem(focus); }
+  if (mark) { H.nav.restore(mark); H.ui.reset(); if (o.area) o.area(H.nav.plan === H.plan ? 'main' : H.nav.plan.id); if (focus) H.nav.toItem(focus); }
   else if (focus) {
     // come to see a painting just hung: in at the door and straight to it
     const p = H.plan;

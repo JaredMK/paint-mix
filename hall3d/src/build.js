@@ -129,7 +129,8 @@ export class World {
         if (a.deco !== w.id) for (const who of w.people) addPerson(Z(w.id, w), who);      // the room being done up is cleared of visitors
       }
       for (const who of a.hallPeople) addPerson(Z('hall'), who);
-      if (a.centre) addPiece(Z(a.deco || (a.fx && a.fx.slot === 'centre') ? 'fx:centre' : 'hall'), new THREE.Matrix4(), a.centre.p, 7);
+      const mine = a.sub ? 'hall:' + a.id : 'hall';      // one hall's centrepiece at a time is built apart: the one being done up
+      if (a.centre) addPiece(Z(a.deco === mine || (a.fx && a.fx.slot === 'centre' && a.fx.room === mine) ? 'fx:centre' : 'hall'), new THREE.Matrix4(), a.centre.p, 7);
     }
 
     let tris = 0, meshes = 0;

@@ -28,10 +28,12 @@ export function packMuseum(hall, done, open, build) {
     if (!v || !Array.isArray(v.cols)) continue;
     d[id] = { c: v.cols.map(colHex).join(''), a: Math.round(v.avg || 0), t: v.at || 0 };
   }
-  return { v: 1, at: Date.now(), b: build || '', open: open.slice(), order: hall.order || {}, deco: hall.deco || {}, centre: hall.centre || '', areas: hall.areas || {}, done: d };
+  return { v: 1, at: Date.now(), b: build || '', open: open.slice(), order: hall.order || {}, deco: hall.deco || {}, centre: hall.centre || '', centres: hall.centres || {}, areas: hall.areas || {}, done: d };
 }
-// the other halls (east wing, downstairs) and the rooms off each: lists of exhibit ids, nothing else
-const areasOf = a => { const o = {}; if (a && typeof a === 'object' && !Array.isArray(a)) for (const k of ['east', 'down']) if (Array.isArray(a[k])) o[k] = a[k].filter(x => typeof x === 'string'); return o; };
+// the wings and the rooms off each: lists of exhibit ids, nothing else (a link from before: its downstairs is the north wing)
+const WINGS4 = ['north', 'east', 'south', 'west'];
+const areasOf = a => { const o = {}; if (a && typeof a === 'object' && !Array.isArray(a)) for (const k of [...WINGS4, 'down']) if (Array.isArray(a[k])) { const to = k === 'down' ? 'north' : k; o[to] = [...(o[to] || []), ...a[k].filter(x => typeof x === 'string')]; } return o; };
+const centresOf = c => { const o = {}; if (c && typeof c === 'object' && !Array.isArray(c)) for (const k of WINGS4) if (typeof c[k] === 'string' && c[k]) o[k] = c[k]; return o; };
 // ...and back: done entries as the hall draws them ({ cols, avg, at }).
 export function unpackMuseum(s) {
   if (!s || s.v !== 1 || !Array.isArray(s.open) || !s.done || typeof s.done !== 'object') return null;
@@ -46,7 +48,7 @@ export function unpackMuseum(s) {
     done[id] = { cols, avg: +v.a || 0, at: +v.t || 0 };
   }
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
-  return { open: s.open.filter(x => typeof x === 'string'), order: obj(s.order), deco: obj(s.deco), centre: typeof s.centre === 'string' ? s.centre : '', areas: areasOf(s.areas), done, at: +s.at || 0 };
+  return { open: s.open.filter(x => typeof x === 'string'), order: obj(s.order), deco: obj(s.deco), centre: typeof s.centre === 'string' ? s.centre : '', centres: centresOf(s.centres), areas: areasOf(s.areas), done, at: +s.at || 0 };
 }
 
 // Up to Firestore; the code back, or null (no connection, not set up, refused).
