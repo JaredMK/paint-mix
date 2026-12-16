@@ -60,6 +60,7 @@ const PT_ADDED = [
 // finished before stays finished with its score, and hangs as the real one; one under way starts again.
 // shelf2: the rooms got their own period paints (Dec 2026), so these paintings' colours are mixed from new pots: the same
 // rule, a finished one keeps its score and takes the new colours, one under way starts again.
+const FEWEST1 = ['ink', 'space', 'masters', 'storybook', 'modern', 'abstract', 'egypt', 'dinos', 'renaissance', 'impress'];
 const PT_REAL = [
   { key: 'uk-real', ids: ['uk-fuji', 'uk-wave', 'uk-plum', 'uk-snow', 'uk-rain', 'uk-fire'] },
   { key: 'shelf2', ids: ['om-babel', 'om-adam', 'im-wheat', 'im-lilies', 'im-paris', 'im-jatte', 'im-bedroom', 'im-sisters', 'vg-sunflowers', 'vg-cafe', 'kl-kiss', 'kl-adele', 'ps-zodiac', 'ps-goulue', 'sb-oz', 'sb-peter', 'nt-flamingo', 'nt-anemones', 'md-horses', 'md-comp8'],
@@ -94,6 +95,9 @@ const PT_REAL = [
   // palette1 (Dec 2026, Jared: each room the paints its artists really used): Van Gogh's midnight blue became French
   // ultramarine, Posters' cerulean the printers' Milori blue, Modern's red and yellow cadmiums. The same rule.
   { key: 'palette1', ids: [...['vangogh', 'posters', 'modern'].flatMap(x => exhibitOf(x).paintings.map(p => p.id))], rooms: ['vangogh', 'posters', 'modern'] },
+  // fewest1 (Dec 2026, Jared: as few paints game-wide as make the paintings well): 10 rooms swapped a paint for one
+  // another room already has (37 paints to 27), and their paintings were refitted. The same rule.
+  { key: 'fewest1', ids: [...FEWEST1.flatMap(x => exhibitOf(x).paintings.map(p => p.id))], rooms: FEWEST1 },
 ];
 function ptReal(pt) {
   for (const m of PT_REAL) {

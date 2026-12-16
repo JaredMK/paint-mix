@@ -13,10 +13,11 @@ import { RN_GIULIANO } from './real-rn-giuliano.js';
 
 export const RENAISSANCE = {
   id: 'renaissance', name: 'Renaissance', long: 'The Renaissance', when: '1434 to 1565', who: 'Van Eyck to Bruegel', noun: 'painting',
-  cover: 'rn-ermine', keys: ['V', 'R', 'L', 'q', 'k', 'w'], after: null,
+  cover: 'rn-ermine', keys: ['V', 'R', 'L', 'g', 'k', 'w'], after: null,
   card: {
     say: 'Every colour ground by hand from stone, metal and earth. New on the shelf: <b>verdigris</b>, a green made from copper.',
-    pots: { V: 'Ultramarine', R: 'Vermilion', L: 'Lead-tin yellow', q: 'Verdigris', k: 'Bone black', w: 'Lead white' },
+    pots: { V: 'Ultramarine', R: 'Vermilion', L: 'Lead-tin yellow', g: 'Verdigris', k: 'Bone black', w: 'Lead white' },
+    about: { g: "A blue-green scraped off copper left over vinegar." },
     foot: 'Six pots. Every one made by hand.',
   },
   // Fewest colours first.

@@ -3,7 +3,10 @@
 //   1. every painting colour is a mix of its room's pots that fits the painting's bowl
 //   2. no two colours in one painting are 93%+ alike (92.5%, rounded as the game's merge rounds it)
 //   3. every pot on a room's shelf is needed: some painting colour cannot be made 93%+ without it
-//   4. no pot can be mixed 93%+ from the room's other pots, and no two pots on a shelf are 93%+ alike
+//   4. no pot can be mixed 93%+ from the room's other pots, and no two pots on a shelf are 93%+ alike; nor from those
+//      pots plus white, black or cream off the shelf (Dec 2026: Ink's Silver leaf was white 2 + black 1, which the
+//      shelf-only test could not see, so the room carried a paint the game's common stand-ins already make)
+//      (listed as "to look at", not failed: each one is a swap for Jared to decide)
 globalThis.localStorage = { getItem: () => null, setItem() {} }; globalThis.window = globalThis;
 globalThis.self ??= globalThis;              // src/remote.js reads self (a page or worker) as it loads
 const { paintMix, paintMatch, PM_PAINT, PM_ABOUT } = await import('../src/mix.js');
@@ -11,6 +14,7 @@ const { EXHIBITS } = await import('../src/exhibits.js');
 const ALIKE = 93;
 const fails = [];
 const fail = s => { fails.push(s); };
+const warns = [];   // stand-in findings: listed for a decision, not a failure, until each is settled
 
 // every mix of `keys` of up to `cap` squirts
 function mixes(keys, cap) {
@@ -50,14 +54,18 @@ for (const x of EXHIBITS) {
       for (const c of p.colors) if (c.m[k]) { uses++; if (best(without, c.c) < ALIKE) lost++; }
     }
     const remake = best(mixes(rest, cap), PM_PAINT[k].c);
+    const plain = rest.concat(['w', 'k', 'e'].filter(q => q !== k && !rest.includes(q)));
+    const stand = plain.length > rest.length ? best(mixes(plain, cap), PM_PAINT[k].c) : remake;
     const twin = rest.reduce((b, q) => Math.max(b, paintMatch(PM_PAINT[q].c, PM_PAINT[k].c)), 0);
     if (!lost) fail(`rule 3  ${x.id}: ${PM_PAINT[k].name} is not needed (every colour can be made 93%+ without it)`);
     if (remake >= ALIKE) fail(`rule 4  ${x.id}: ${PM_PAINT[k].name} can be mixed ${remake}% from the other pots`);
+    if (stand >= ALIKE && remake < ALIKE) warns.push(`rule 4  ${x.id}: ${PM_PAINT[k].name} can be mixed ${stand}% with white, black or cream from off the shelf`);
     if (twin >= ALIKE) fail(`rule 4  ${x.id}: ${PM_PAINT[k].name} is ${twin}% like another pot`);
-    return `    ${PM_PAINT[k].name.padEnd(16)} in ${String(Math.round(100 * uses / colours)).padStart(3)}% of colours, ${String(lost).padStart(4)} need it | best remake ${remake}% | nearest pot ${twin}%`;
+    return `    ${PM_PAINT[k].name.padEnd(16)} in ${String(Math.round(100 * uses / colours)).padStart(3)}% of colours, ${String(lost).padStart(4)} need it | best remake ${remake}% (${stand}% with w/k/e) | nearest pot ${twin}%`;
   });
   console.log(`${x.id}: ${x.paintings.length} paintings, ${colours} colours, pots ${keys.join(' ')}, closest two colours in a painting ${closest}%`);
   console.log(rows.join('\n'));
 }
+if (warns.length) console.log(`\n${warns.length} to look at (a common paint off the shelf could stand in)\n` + warns.join('\n'));
 console.log(fails.length ? `\n${fails.length} FAILED\n` + fails.join('\n') : '\nAll four rules hold.');
 process.exit(fails.length ? 1 : 0);

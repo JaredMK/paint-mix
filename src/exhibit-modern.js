@@ -13,10 +13,11 @@ import { MD_MILL } from './real-md-mill.js';
 
 export const MODERN = {
   id: 'modern', name: 'Modern Art', long: 'Modern Art', when: '1909 to 1923', who: "Kandinsky and Franz Marc", noun: 'painting',
-  cover: 'md-horses', keys: ['F', 'G', 'V', 'C', 'g', 'k', 'w'], after: null,
+  cover: 'md-horses', keys: ['F', 'H', 'V', 'C', 'g', 'k', 'w'], after: null,
   card: {
     say: 'Colour stopped having to match the world. Blue horses, floating circles. New on the shelf: <b>cobalt violet</b>.',
-    pots: { F: 'Cadmium red', G: 'Cadmium yellow', V: 'Ultramarine', C: 'Cobalt violet', g: 'Emerald', k: 'Black', w: 'White' },
+    pots: { F: 'Cadmium red', H: 'Cadmium yellow', V: 'Ultramarine', C: 'Cobalt violet', g: 'Emerald', k: 'Black', w: 'White' },
+    about: { H: "A strong, pure yellow from the 1910s." },
     foot: 'Pure colour, used loud.',
   },
   // Fewest colours first.

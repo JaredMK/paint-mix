@@ -8,7 +8,7 @@ export const PM_KEYS = ['r', 'y', 'b', 'k', 'w'];
 export const PM_EXTRA = ['m', 'c'];
 export const PM_ENDLESS = PM_KEYS.concat(PM_EXTRA);
 // The pigments an exhibit brings with it (src/exhibits.js): they are only ever in that exhibit's pots.
-export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'Q', 'S', 'U', 'C', 'R', 'H', 'M', 'E', 'Z', 'A', 'O', 'X', 'J', 'T', 'F', 'G', 'B', 'N', 'I', 'Y', 'P', 'q'];
+export const PM_EXHIBIT = ['p', 'i', 'v', 'n', 'e', 'o', 'g', 'D', 'V', 'L', 'C', 'R', 'H', 'M', 'Z', 'O', 'J', 'T', 'F', 'B', 'N', 'I'];
 export const PM_ALL = PM_ENDLESS.concat(PM_EXHIBIT);
 // Each paint's own colour. Its strength in a mix is in SPEC, below.
 export const PM_PAINT = {
@@ -38,38 +38,24 @@ export const PM_PAINT = {
   V: { name: 'Ultramarine', c: [40, 52, 170] },
   // Their bright yellow before the 1700s: lead-tin yellow, pale and warm, for light on cloth and sky.
   L: { name: 'Lead-tin yellow', c: [236, 208, 118] },
-  // Space: NASA gives each gas its own colour in a Hubble picture: oxygen glows teal, sulphur red, and the stars and dust
-  // light up gold. Keys are capitals from here on: the small letters are nearly all taken.
-  Q: { name: 'Oxygen teal', c: [34, 156, 170] },
-  S: { name: 'Sulphur red', c: [200, 74, 44] },
-  U: { name: 'Star gold', c: [226, 176, 84] },
   // Modern Art: cobalt violet, the first true violet paint (1859), a favourite of the Fauves and Kandinsky.
   C: { name: 'Cobalt violet', c: [142, 62, 160] },
   // Each room's own period paints (Dec 2026).
   R: { name: 'Vermilion', c: [240, 58, 28] },       // mercury red: Old Masters, Impressionists, Klimt, posters
   H: { name: 'Chrome yellow', c: [252, 196, 20] },  // the 1800s' new deep yellow: Monet's and Van Gogh's
   M: { name: 'Carmine', c: [190, 30, 70] },         // the cochineal crimson lake of watercolourists and Renoir
-  E: { name: 'Cerulean', c: [40, 130, 190] },       // the Impressionists' sky blue (1860s)
   Z: { name: 'Viridian', c: [20, 110, 96] },         // cool chromium green, 1860s on
-  A: { name: 'Silver leaf', c: [196, 200, 206] },   // Klimt's silver; on no shelf since Dec 2026 (white and black remade it)
   O: { name: 'Olive tint', c: [150, 150, 96] },     // the grey-green tint ink of Paris posters
-  X: { name: 'Gamboge', c: [240, 184, 24] },        // the watercolour box's yellow resin
   J: { name: 'Indian yellow', c: [236, 162, 26] },  // the hand-colourists' glowing yellow
-  T: { name: 'Burnt sienna', c: [164, 74, 30] },    // roasted earth; on no shelf since Dec 2026 (carmine, yellow and black remade it)
+  T: { name: 'Burnt sienna', c: [164, 74, 30] },    // roasted earth; also the red ochre of Egypt and the Dinosaurs room
   // Abstract Art: the modern primaries. Cadmium red and cadmium yellow (sold widely from about 1910) and cobalt blue were
   // the clean, strong colours of Mondrian, Kandinsky and Malevich.
   F: { name: 'Cadmium red', c: [222, 16, 40] },
-  G: { name: 'Cadmium yellow', c: [255, 206, 0] },
   B: { name: 'Cobalt blue', c: [0, 72, 176] },
   N: { name: 'Midnight blue', c: [12, 16, 44] },     // the 1920s film poster's deep night-blue ink; Van Gogh's and the Impressionists' dark too
-  // Ancient Egypt: the painters' own shelf. Egyptian blue, the first man-made pigment (copper, sand and lime fired
-  // together), malachite ground from copper ore, and red ochre, the iron earth of men's skin and of the borders.
+  // Egyptian blue, the first man-made pigment (copper, sand and lime fired together). Also Space's oxygen blue and the
+  // Impressionists' cerulean: rooms keep their own names for a shared pigment (Dec 2026, fewest paints game-wide).
   I: { name: 'Egyptian blue', c: [20, 140, 200] },
-  Y: { name: 'Malachite', c: [70, 176, 120] },
-  P: { name: 'Red ochre', c: [176, 70, 46] },
-  // The Renaissance: verdigris, the copper green scraped off copper plates left over vinegar, glazed for cloth, leaves and
-  // the Ambassadors' and Giuliano's green drapes. Bluer and deeper than yellow and blue mix.
-  q: { name: 'Verdigris', c: [44, 132, 110] },
 };
 // A line about each paint for the paint guide on the mixing screens (the "i" in a painting's top bar): what it is, plainly.
 export const PM_ABOUT = {
@@ -90,28 +76,18 @@ export const PM_ABOUT = {
   D: 'Real gold, beaten thin and laid on the canvas.',
   V: 'A deep blue ground from lapis stone. Once dearer than gold.',
   L: 'A pale, warm yellow for light on cloth and sky.',
-  Q: 'How Hubble pictures show glowing oxygen.',
-  S: 'How Hubble pictures show glowing sulphur.',
-  U: 'The glow of stars and dust.',
   C: 'The first true violet paint, from 1859.',
   R: 'A hot orange-red, made from mercury.',
   H: 'A deep, bold yellow. Van Gogh’s sunflowers.',
   M: 'A deep crimson made from tiny insects.',
-  E: 'A soft sky blue.',
   Z: 'A cool, deep green.',
-  A: 'Real silver, beaten thin.',
   O: 'A grey-green ink from Paris posters.',
-  X: 'A bright yellow resin from a tree.',
   J: 'A glowing golden yellow.',
   T: 'Earth roasted to a warm brown.',
   F: 'A strong, pure red from the 1910s.',
-  G: 'A strong, pure yellow from the 1910s.',
   B: 'A clean, steady blue.',
   N: 'An almost-black blue. A night sky.',
   I: 'The first paint people ever made, about 5,000 years ago.',
-  Y: 'A green ground from copper stone.',
-  P: 'Red earth. Egypt’s painters used it for skin.',
-  q: 'A blue-green scraped off copper left over vinegar.',
 };
 // ms: a squirt going in (each), the pause before the swirl, the swirl, the bowl's slide to the target, the match counting up.
 export const PMT = { drop: 95, pre: 160, swirl: 760, slide: 380, count: 520 };
@@ -136,7 +112,7 @@ export const emptyRecipe = () => ({ r: 0, y: 0, b: 0, k: 0, w: 0 });
 // OKLab). No one strength a paint satisfies every pair, so a red with a yellow counts ten times in the fit: red and
 // yellow must read orange, not red (Jared's first complaint about the old mixing). A new paint needs its strength
 // fitted the same way, not guessed.
-const SPEC = { r: 1, y: 1.49, b: 1.6, k: 1.63, w: 2.05, m: 1.78, c: 1.37, p: 1.4, i: 1.39, v: 1.14, n: 1.45, e: 1.81, o: 1.72, g: 1.2, D: 1.73, V: 1.61, L: 1.82, Q: 1.26, S: 1.37, U: 1.56, C: 1.97, R: 1.07, H: 1.51, M: 1.08, E: 1.41, Z: 1.15, A: 1.74, O: 1.42, X: 1.46, J: 1.44, T: 1.31, F: 0.87, G: 1.72, B: 1.42, N: 1.87, I: 1.55, Y: 1.22, P: 1.57, q: 1.28 };
+const SPEC = { r: 1, y: 1.49, b: 1.6, k: 1.63, w: 2.05, m: 1.78, c: 1.37, p: 1.4, i: 1.39, v: 1.14, n: 1.45, e: 1.81, o: 1.72, g: 1.2, D: 1.73, V: 1.61, L: 1.82, C: 1.97, R: 1.07, H: 1.51, M: 1.08, Z: 1.15, O: 1.42, J: 1.44, T: 1.31, F: 0.87, B: 1.42, N: 1.87, I: 1.55 };
 let SP = null; const spMemo = new Map();
 // The colour a recipe mixes to: [r, g, b], whole numbers 0..255 (an empty bowl: its white enamel).
 export function paintMix(m) {

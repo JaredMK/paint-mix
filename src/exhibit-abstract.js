@@ -14,10 +14,11 @@ import { AB_COMP7 } from './real-ab-comp7.js';
 
 export const ABSTRACT = {
   id: 'abstract', name: 'Abstract Art', long: 'Abstract Art', when: '1913 to 1930', who: 'Kandinsky, Mondrian, Malevich', noun: 'painting',
-  cover: 'ab-mondrian', keys: ['F', 'G', 'B', 'C', 'T', 'k', 'w'], after: null,
+  cover: 'ab-mondrian', keys: ['F', 'H', 'B', 'C', 'T', 'k', 'w'], after: null,
   card: {
     say: 'No people, no places. Just shape and colour. New on the shelf: <b>cadmium red</b>, <b>cadmium yellow</b> and <b>cobalt blue</b>.',
-    pots: { F: 'Cadmium red', G: 'Cadmium yellow', B: 'Cobalt blue', C: 'Cobalt violet', T: 'Burnt sienna', k: 'Black', w: 'White' },
+    pots: { F: 'Cadmium red', H: 'Cadmium yellow', B: 'Cobalt blue', C: 'Cobalt violet', T: 'Burnt sienna', k: 'Black', w: 'White' },
+    about: { H: "A strong, pure yellow from the 1910s." },
     foot: 'Flat, bright and straight from the tube.',
   },
   // Fewest colours first.

@@ -13,10 +13,11 @@ import { EG_KHONSU } from './real-eg-khonsu.js';
 
 export const EGYPT = {
   id: 'egypt', name: 'Ancient Egypt', long: 'Ancient Egypt', when: '1981 BC to 120 AD', who: 'Painters of the pharaohs', noun: 'piece',
-  cover: 'eg-hippo', keys: ['I', 'P', 'o', 'k', 'w'], after: null,
+  cover: 'eg-hippo', keys: ['I', 'T', 'o', 'k', 'w'], after: null,
   card: {
     say: 'Thousands of years old and the colour is still there. New on the shelf: <b>Egyptian blue</b> and <b>red ochre</b>.',
-    pots: { I: 'Egyptian blue', P: 'Red ochre', o: 'Yellow ochre', k: 'Carbon black', w: 'Gypsum white' },
+    pots: { I: 'Egyptian blue', T: 'Red ochre', o: 'Yellow ochre', k: 'Carbon black', w: 'Gypsum white' },
+    about: { T: "Red earth. Egypt’s painters used it for skin." },
     foot: 'Five colours. That was the whole palette.',
   },
   // Fewest colours first.
