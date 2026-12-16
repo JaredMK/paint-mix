@@ -371,9 +371,12 @@ function guideHtml() {
   return `<div class="unl pguide" role="dialog" aria-label="Your paints"><div class="unlcard">
     <button class="shopx" data-act="guidex" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <p class="xinw">Your paints</p>
-    <div class="pgrows">${rows}</div>
+    <div class="pgrows">${rows}</div>${guideRoom() ? `<button class="big warmbtn" data-act="guidepractice">Practice paints in Endless</button>` : ''}
   </div></div>`;
 }
+// The room whose paints the guide shows, where they can be practised in Endless (Jared, 2026-12-16: the button the exhibit
+// card has): an open room of the player's own, never the first paintings.
+const guideRoom = () => { const x = roomNow(); return x && practiceSets().includes(x) ? x : null; };
 const guideBtn = () => `<button class="back xinfo" data-act="guide" aria-label="Your paints"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
 function openGuide() {
   if (guide || !guideKeys().length) return; guide = true; haptic('tap');
@@ -1882,6 +1885,14 @@ const ACT = {
   notifyask: async () => { haptic('tap'); const ok = await askNotify(); setPref('notif', ok); refillAlert(); render(); toast(ok ? 'You’ll get a note when they’re back' : 'Turn on notifications in iPhone Settings', 2600); },
   shopx: () => closeShop(),
   guide: () => openGuide(),
+  // Endless with the guide's room's paints (its Paints set picked), as the exhibit card's button. The painting keeps its place.
+  guidepractice: () => {
+    const x = guide && guideRoom(); if (!x) return;
+    guide = false; clearTimers(); autoWait = false; S.set = x.id; haptic('good');
+    const r = S.round;
+    if (!(r && r.res && (S.unlock || S.ptGift))) startRound();
+    go('play');
+  },
   guidex: () => closeGuide(),
   curtune: el => curTune(el.dataset.v),
   songpv: el => songPv(el.dataset.v),
