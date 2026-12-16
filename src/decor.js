@@ -105,7 +105,31 @@ export function normDeco(dc) {
   for (let j = 0; j < np; j++) if (!out.at['c' + j]) out.at['c' + j] = 'plant_bush';
   return out;
 }
-// every piece standing somewhere: [id, room or 'hall', slot]
+// The museum's halls: the great hall, and the four wings a player can add off it, each through its own passage on that
+// side of the great hall (the way in is at the south, so the south wing's passage is the arch beside it). A hall holds
+// HALL_MAX exhibits at most.
+export const WINGS = [['north', 'North wing'], ['east', 'East wing'], ['south', 'South wing'], ['west', 'West wing']];
+export const HALL_MAX = 8;
+// The arches round a hall, in the order they fill: straight ahead of the way in, then right, left, right, left. The angle
+// of arch i of N, in turns of step to the left (so times 2 pi / N).
+export const slotTurn = i => (i === 0 ? 0 : (i % 2 ? -1 : 1) * Math.ceil(i / 2));
+// Which arch is which, for a hall of n rooms. The great hall keeps an arch for each wing at its own side whether or not
+// the wing is there yet (so nothing moves when one is added), its last arch is the way in, and the first arch after its
+// rooms is roped off. A wing's last arch is its way back, and the two beside that stay bare.
+// -> { N, rooms: [arch of room k], rope, wings: { north, east, south, west } }
+export function hallBays(n, sub) {
+  if (sub) { let N = Math.max(6, n + 3); if (N % 2) N++; return { N, rooms: Array.from({ length: n }, (_, k) => k), rope: -1, wings: {} }; }
+  const N = Math.max(8, 4 * Math.ceil((n + 6) / 4)), m = N / 4;
+  const wings = { north: 0, east: 2 * m - 1, west: 2 * m, south: N - 2 }, kept = new Set(Object.values(wings));
+  const free = []; for (let i = 0; i < N - 1; i++) if (!kept.has(i)) free.push(i);
+  return { N, rooms: free.slice(0, n), rope: free[n], wings };
+}
+// a hall's row in the Decorate sheet is the room 'hall' (the great hall) or 'hall:<wing>': -> 'main', the wing, or null
+export const hallKey = room => (room === 'hall' ? 'main' : typeof room === 'string' && room.startsWith('hall:') ? room.slice(5) : null);
+// what stands in the middle of a hall (H.centre: the great hall's; H.centres: { wing: piece })
+export const centreOf = (H, area) => (!H ? '' : area === 'main' ? H.centre : (H.centres || {})[area]) || '';
+
+// every piece standing somewhere: [id, room or 'hall' or 'hall:<wing>', slot]
 export function placedAll(H) {
   const out = [];
   for (const room of Object.keys((H && H.deco) || {})) {
@@ -114,6 +138,7 @@ export function placedAll(H) {
     if (dc.rug) out.push([dc.rug, room, 'rug']);
   }
   if (H && BY[H.centre] && BY[H.centre].kind === 'centre') out.push([H.centre, 'hall', 'centre']);
+  for (const [w] of WINGS) { const c = H && H.centres && H.centres[w]; if (BY[c] && BY[c].kind === 'centre') out.push([c, 'hall:' + w, 'centre']); }
   return out;
 }
 export const placedCount = (H, id) => placedAll(H).filter(a => a[0] === id).length;

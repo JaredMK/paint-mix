@@ -27,28 +27,41 @@ const cases = {
     ex.forEach((x, i) => { s.deco[x.id] = { wall: '#2f7a86', fin: ['panel', 'stripe', ''][i % 3], floor: ['', 'walnut', 'bleach', 'stone', 'check'][i % 5], rug: rugs[i % rugs.length].id, at: { wl: side[i % side.length].id, wr: side[(i + 3) % side.length].id, c0: corner[i % corner.length].id, c1: corner[(i * 3 + 1) % corner.length].id, c2: corner[(i * 5 + 2) % corner.length].id, c3: corner[(i * 7 + 3) % corner.length].id } }; });
     return s;
   })(),
-  // an east wing and a downstairs, each with rooms of its own; and one of each bought but still empty
-  halls: Object.assign(mkSave(ex.map(x => x.id), () => 1, (p, i) => [96, 88, 74, 93][i % 4]), { areas: { east: ex.slice(3, 7).map(x => x.id), down: ex.slice(9, 12).map(x => x.id) } }),
-  empties: Object.assign(mkSave(ex.slice(0, 4).map(x => x.id), () => 1, () => 90), { areas: { east: [], down: [] } }),
+  // wings off the great hall, each with rooms of its own; and all four bought but still empty
+  halls: Object.assign(mkSave(ex.map(x => x.id), () => 1, (p, i) => [96, 88, 74, 93][i % 4]), { areas: { east: ex.slice(3, 7).map(x => x.id), north: ex.slice(9, 12).map(x => x.id) }, centres: { east: 'fountain' } }),
+  empties: Object.assign(mkSave(ex.slice(0, 4).map(x => x.id), () => 1, () => 90), { areas: { north: [], east: [], south: [], west: [] } }),
+  // an old save's downstairs is the north wing now
+  old: Object.assign(mkSave(ex.slice(0, 8).map(x => x.id), () => 1, () => 90), { areas: { down: ex.slice(4, 8).map(x => x.id) } }),
+  // the most a museum can hold: eight rooms in each of five halls (rooms repeated under new ids)
+  full: (() => {
+    const s = mkSave(ex.map(x => x.id), () => 1, () => 92), ids = [];
+    for (let i = 0; i < 40; i++) ids.push(i < ex.length ? ex[i].id : ex[i % ex.length].id + '~' + i);
+    s.open = ids; s.areas = { north: ids.slice(8, 16), east: ids.slice(16, 24), south: ids.slice(24, 32), west: ids.slice(32, 40) };
+    return s;
+  })(),
 };
 const tanV = Math.tan(39 * Math.PI / 180 / 1), aspect = 390 / 844;
 let bad = 0;
 for (const [name, save] of Object.entries(cases)) {
   const t0 = performance.now();
-  const root = makePlan(ex, save);
+  const exs = name === 'full' ? save.open.map(id => Object.assign({}, ex.find(x => x.id === id.split('~')[0]), { id })) : ex;
+  const root = makePlan(exs, save);
   const t1 = performance.now();
   if (save.areas) {
-    const got = root.areas.map(a => a.id).sort().reverse().join();
-    if (got !== 'main,east,down') { bad++; console.log('  HALLS', got); }
+    const want = ['main', ...['north', 'east', 'south', 'west'].filter(k => save.areas[k] || (k === 'north' && save.areas.down))].join();
+    const got = root.areas.map(a => a.id).sort().join(), _w = want.split(',').sort().join();
+    if (got !== _w) { bad++; console.log('  HALLS', got, want); }
+    for (const a of root.areas) { if (a.wings.length > 8) { bad++; console.log('  HALL over eight', a.id, a.wings.length); } if (a.sub && a.clash) { bad++; console.log('  HALL overlaps another', a.id); } }
+    if (save.centres) for (const a of root.areas) if (a.sub && !!save.centres[a.id] !== !!a.centre) { bad++; console.log('  CENTRE', a.id); }
     if (root.all.wings.length !== save.open.length) { bad++; console.log('  ROOMS lost between halls', root.all.wings.length); }
     for (const a of root.areas) if (a.sub) {
-      if (a.wings.map(w => w.id).join() !== save.areas[a.id].join()) { bad++; console.log('  ROOMS not in their hall', a.id); }
+      if (a.wings.map(w => w.id).join() !== (save.areas[a.id] || save.areas.down).join()) { bad++; console.log('  ROOMS not in their hall', a.id); }
       // the passage is one way through: its far end, told in either hall's frame, is the same place
       const b = a.via, e = a.entry, d = root.R + b.link.own + 0.5;
       const q = xf(root, a, -Math.sin(b.psi) * d, -Math.cos(b.psi) * d), back = Math.hypot(q[0], q[1]);
       if (Math.abs(back - (a.R + e.link.own - 0.5)) > 0.02 || !walkable(a, q[0], q[1], 0.1)) { bad++; console.log('  PASSAGE does not join', a.id, back.toFixed(2), (a.R + e.link.own).toFixed(2)); }
       if (!walkable(root, -Math.sin(b.psi) * (d - 0.2), -Math.cos(b.psi) * (d - 0.2), 0.1)) { bad++; console.log('  PASSAGE not walkable', a.id); }
-      if ((a.frame.y !== 0) !== (b.link.kind === 'stairs')) { bad++; console.log('  DROP', a.id, a.frame.y); }
+      if (a.frame.y !== 0) { bad++; console.log('  DROP', a.id, a.frame.y); }
     }
   }
   for (const plan of root.areas) {

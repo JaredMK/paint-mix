@@ -22,8 +22,8 @@ import { remote, setArea, startRemote, track } from './remote.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
 import { closeViewer, openViewer, viewerOpen } from './viewer.js';
-import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
-import { FINISHES, FLOORS, FONTS, SLOT_NAME, SLOTS, WALL_COST, dayKey, delivery, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, slotKind, spareCount } from './decor.js';
+import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, fitHalls, hallRooms, hallsFull, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
+import { FINISHES, FLOORS, FONTS, HALL_MAX, SLOT_NAME, SLOTS, WALL_COST, WINGS, centreOf, hallKey, dayKey, delivery, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, slotKind, spareCount } from './decor.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -167,8 +167,9 @@ function ptMend(pt) {
 // exhibit's room last looked at), n and got (the notes collected and their drops, for the hidden stats).
 // v3: visits to the 3D hall (its hint shows on the first few). The museum as the player arranged it (src/curate.js):
 // wings (rooms in spot order), order (each room's paintings), deco (each room's wall, finish, floor, rug and pieces:
-// src/decor.js), hung (paintings hung once), own (pieces and styles bought), centre (the great hall's centrepiece).
-const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '', areas: {} });
+// src/decor.js), hung (paintings hung once), own (pieces and styles bought), centre (the great hall's centrepiece),
+// areas (the wings that are theirs and the rooms in each: north, east, south, west), centres (each wing's centrepiece).
+const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '', centres: {}, areas: {} });
 const fresh = () => ({ v: 1, e: 4, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, set: null, setGood: {}, pt: freshPt(), econ: freshEcon(Date.now()), hall: freshHall(), hallGift: false, tunes: { main: DEFAULT_SONG } });
 // A save from before the pieces: its benches and plants become pieces the player owns, the wall paint in use is theirs.
 function decoMend(H) {
@@ -415,6 +416,8 @@ function outHtml() {
 }
 // An exhibit not open yet: it is bought with coins (every room but the first paintings, in any order).
 let buyX = null;
+// Every hall has its eight: the next exhibit needs a new wing first (while there is one left to add).
+const needWing = () => hallsFull(S.hall, hallWings().length) && WINGS.some(([w]) => !Array.isArray(S.hall.areas[w]));
 function buyHtml(x) {
   const can = S.econ.coins >= ECON.exhibit, cover = paintingOf(x.cover) || x.paintings[0];
   return `<div class="unl buy" role="dialog" aria-label="Open ${x.name}"><div class="unlcard">
@@ -423,7 +426,7 @@ function buyHtml(x) {
     <div class="unlpic">${paintingSvg(cover, [], { cls: 'thumb', label: x.long })}</div>
     <p class="unlsay">${x.paintings.length} ${x.noun}s · ${x.who}</p>
     ${peekRow(x)}
-    <button class="big pmgo next" data-act="buyx">Open · ${coins(ECON.exhibit)}</button>
+    ${needWing() ? `<p class="unlsay">Your halls are full. Each holds ${HALL_MAX} exhibits.</p><button class="big pmgo next" data-act="wingfirst">Add a wing first</button>` : `<button class="big pmgo next" data-act="buyx">Open · ${coins(ECON.exhibit)}</button>`}
     <p class="outhave">${can ? `You have ${coins(S.econ.coins)}` : `You have ${coins(S.econ.coins)} · need ${ECON.exhibit}`}</p>
     <button class="unlnot" data-act="buyno">Not now</button>
   </div></div>`;
@@ -562,18 +565,22 @@ function settingsHtml() {
 // ── Songs: which plays where ─────────────────────────────────────────────────────────────────────────────────────────
 // S.tunes: { main: the hall's song, [exhibit id]: that room's song }. Songs play only in the gallery hall (Jared,
 // 2026-12-12): its lobby plays `main`, a room its own or else `main`. Everywhere else the calm tracks shuffle (CALM).
-const songAt = spot => { const id = S.tunes[spot]; return ownsSong(S.econ, id) ? id : ownsSong(S.econ, S.tunes.main) ? S.tunes.main : DEFAULT_SONG; };
-const tuneSpot = () => (S.screen === 'hall' ? curRoom || 'main' : null);
+// A wing can have its own song ('hall:north'): its rooms without one play it, and it plays the great hall's without one.
+const hallTune = h => (h === 'main' ? 'main' : 'hall:' + h);
+const tuneUp = spot => (spot === 'main' || spot.startsWith('hall:') ? 'main' : hallTune(hallOfRoom(S.hall, spot)));     // where a spot's song comes from when it has none
+const songAt = spot => { for (let k = spot, i = 0; i < 3; i++, k = tuneUp(k)) { if (ownsSong(S.econ, S.tunes[k])) return S.tunes[k]; if (k === 'main') break; } return DEFAULT_SONG; };
+const tuneKey = x => (x.hall ? hallTune(x.area || 'main') : x.id);
+const tuneSpot = () => (S.screen === 'hall' ? curRoom || hallTune(curArea) : null);
 function musicTune() { const at = tuneSpot(); musicSong(at ? songOf(songAt(at)).file : null); }
 // The Music tab of the museum sheet (Jared 2026-12-13: songs are sold in the gallery's store, beside the plants and
 // benches, never in Settings or the main shop). cur.scope: 'room' sets the room open in the sheet, 'hall' the hall's
 // song (its lobby and every room without its own). Each song: its 15-second preview, its price, Use, or ✓ In use on the one chosen (one pair of words everywhere: Jared 2026-12-15).
 function curMusicHtml(x) {
-  const scope = x.hall ? 'hall' : 'room', set = S.tunes[x.id];
-  const roomOwn = ownsSong(S.econ, set), hallName = songOf(songAt('main')).name;
-  const now = scope === 'hall' ? songAt('main') : roomOwn ? set : '';
-  const say = scope === 'hall' ? `The whole hall plays <b>${hallName}</b>, unless a room has its own.` : `${x.name} plays <b>${roomOwn ? songOf(set).name : hallName}</b>${roomOwn ? '' : ', the hall’s song'}.`;
-  const same = scope === 'room' ? `<div class="ssong"><span></span><span class="ssn"><b>Same as the hall</b><small>${hallName}</small></span>${roomOwn ? `<button class="sown cuplay" data-act="curtune" data-v="">Use</button>` : `<button class="sown cuon" disabled>✓ In use</button>`}</div>` : '';
+  const key = tuneKey(x), top = key === 'main', set = S.tunes[key], own = !top && ownsSong(S.econ, set);
+  const up = top ? '' : songOf(songAt(tuneUp(key))).name, upName = top ? '' : tuneUp(key) === 'main' ? 'the great hall' : 'its wing';
+  const now = top ? songAt('main') : own ? set : '';
+  const say = top ? `Your great hall plays <b>${songOf(now).name}</b>. So does anywhere without its own song.` : `${x.name} plays <b>${own ? songOf(set).name : up}</b>${own ? '' : `, the same as ${upName}`}.`;
+  const same = top ? '' : `<div class="ssong"><span></span><span class="ssn"><b>Same as ${upName}</b><small>${up}</small></span>${own ? `<button class="sown cuplay" data-act="curtune" data-v="">Use</button>` : `<button class="sown cuon" disabled>✓ In use</button>`}</div>`;
   const rows = SONGS.map(g => {
     const own = ownsSong(S.econ, g.id), on = pvId === g.id;
     const btn = !own ? `<button class="sbuy" data-act="songbuy" data-v="${g.id}">${coins(g.price)}</button>`
@@ -585,7 +592,7 @@ function curMusicHtml(x) {
 }
 function curTune(id) {
   if (!cur) return;
-  const spot = cur.x.hall ? 'main' : cur.x.id;
+  const spot = tuneKey(cur.x);
   if (id && !ownsSong(S.econ, id)) return;
   if (id) S.tunes[spot] = id; else delete S.tunes[spot];
   save(); haptic('tap'); musicTune(); paintCur();
@@ -611,8 +618,8 @@ function songBuy(id) {
   confirmBuy({ title: `Buy “${g.name}”?`, sub: 'Yours to play in your hall or any of its rooms.', cost: g.price, run: () => {
     if (!pay(g.price)) return;
     S.econ.songs[id] = true;
-    if (cur) S.tunes[cur.x.hall ? 'main' : cur.x.id] = id;
-    save(); musicTune(); paintCur(); toast(cur && !cur.x.hall ? `Now playing in ${cur.x.name}` : 'Now playing in your hall', 2200);
+    if (cur) S.tunes[tuneKey(cur.x)] = id;
+    save(); musicTune(); paintCur(); toast(cur && tuneKey(cur.x) !== 'main' ? `Now playing in ${cur.x.name}` : 'Now playing in your hall', 2200);
   } });
 }
 async function setNotif(on) {
@@ -819,10 +826,12 @@ let hallPick = null;                               // the painting up close
 let hallNote = null;                               // the visitors' note to show: { people, drops }
 const NOTE_ON = ['home', 'gallery', 'exhibit', 'hall'];        // never over a painting under way
 // the open rooms, in the order of their spots in the hall (the player can move them: src/curate.js)
-const hallWings = () => { const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)); return wingOrder(S.hall, open.map(x => x.id)).map(id => open.find(x => x.id === id)); };
+// No hall holds more than eight: an old save's extra rooms go to a wing (fitHalls), a new room to the first hall with space.
+const hallWings = () => { const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), ids = wingOrder(S.hall, open.map(x => x.id)); if (fitHalls(S.hall, ids)) save(); return ids.map(id => open.find(x => x.id === id)); };
+hallWings();   // an old save is put right as it loads, whichever screen opens first
 // Arranging the museum: the sheet over the hall (cur: { x, tab, sel }) and, on a painting just finished, where to hang it
 // (hang: { id }). Every change costs drops (CUR), but a painting's first hanging.
-let cur = null, hang = null, curRoom = null, h3Focus = null, h3Enter = false;
+let cur = null, hang = null, curRoom = null, curArea = 'main', h3Focus = null, h3Enter = false;
 const DECO_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1"/></svg>`;
 const decoBtn = () => `<button class="decobtn" data-act="cur" aria-label="Decorate your museum">${DECO_IC}<span>Decorate</span></button>`;
 // Sharing the museum by link (src/museum.js, src/visit.js): a friend walks through it as it is now, read only.
@@ -899,7 +908,7 @@ const curWings = () => hallWings();
 const giftEarned = id => { const x = EXHIBITS.find(e => e.id === id); return !!x && x.paintings.filter(p => S.pt.done[p.id]).length >= Math.ceil(x.paintings.length / 2); };
 // What stands in a slot ('' takes it away: back to the storeroom, still the player's).
 function setSlot(room, slot, id) {
-  if (slot === 'centre') { S.hall.centre = id || ''; return; }
+  if (slot === 'centre') { const k = hallKey(room) || 'main'; if (k === 'main') S.hall.centre = id || ''; else S.hall.centres[k] = id || ''; return; }
   const dc = normDeco(S.hall.deco[room]);
   if (slot === 'rug') dc.rug = id || ''; else if (id) dc.at[slot] = id; else delete dc.at[slot];
   S.hall.deco[room] = dc;
@@ -937,7 +946,7 @@ function putPiece(p) {
 }
 // A free slot of a piece's kind in a room (for a piece bought from the delivery), or null.
 function freeSlot(room, p) {
-  if (p.kind === 'centre') return S.hall.centre ? null : 'centre';
+  if (p.kind === 'centre') return centreOf(S.hall, hallKey(room) || 'main') ? null : 'centre';
   if (p.kind === 'rug') return normDeco(S.hall.deco[room]).rug ? null : 'rug';
   const dc = normDeco(S.hall.deco[room]);
   return SLOTS.find(s => slotKind(s) === p.kind && !dc.at[s]) || null;
@@ -947,7 +956,7 @@ function freeSlot(room, p) {
 function pvHall() {
   const t = cur && cur.try; if (!t) return S.hall;
   const H = Object.assign({}, S.hall, { deco: Object.assign({}, S.hall.deco) });
-  if (t.k === 'piece' && t.slot === 'centre') { H.centre = t.id; return H; }
+  if (t.k === 'piece' && t.slot === 'centre') { const k = hallKey(cur.x.id) || 'main'; if (k === 'main') H.centre = t.id; else H.centres = Object.assign({}, S.hall.centres, { [k]: t.id }); return H; }
   const dc = normDeco(H.deco[cur.x.id]);
   if (t.k !== 'piece') dc[t.k] = t.v; else if (t.slot === 'rug') dc.rug = t.id; else dc.at[t.slot] = t.id;
   H.deco[cur.x.id] = dc;
@@ -1016,19 +1025,19 @@ function swapPlan(x, a, b) {
 function moveRoom(id, to) {
   const from = hallOfRoom(S.hall, id), halls = hallsOf(S.hall, curWings()), T = halls.find(h => h.id === to);
   if (!cur || !T || from === to) return;
-  if (from === 'main' && halls[0].rooms.length < 2) { haptic('miss'); toast('Your great hall keeps one room'); return; }
+  if (from === 'main' && halls[0].rooms.length < 2) { haptic('miss'); toast('Your great hall keeps one exhibit'); return; }
+  if (T.rooms.length >= HALL_MAX) { haptic('miss'); toast(`${T.name} is full`); return; }
   if (from !== 'main') S.hall.areas[from] = S.hall.areas[from].filter(r => r !== id);
   if (to !== 'main') S.hall.areas[to] = [...S.hall.areas[to].filter(r => r !== id), id];
   else S.hall.wings = [...curWings().map(w => w.id).filter(r => r !== id), id];
   cur.spot = null; cur.hallv = to; touch(); haptic('good', 'ok'); paintCur();
 }
-// A new hall off the great hall: an east wing through a passage, or a downstairs by the stairs (asked first: it costs drops).
+// A new wing off the great hall, through a passage (asked first: it costs drops). A room picked up stays picked up, to go there next.
 function addHall(id) {
-  const row = HALLS.find(h => h[0] === id); if (!cur || !row || id === 'main' || Array.isArray(S.hall.areas[id])) return;
-  const down = id === 'down';
-  confirmBuy({ title: down ? 'Add a downstairs?' : 'Add an east wing?', sub: down ? 'Stairs lead down from your great hall to a new hall for your rooms.' : 'A passage leads from your great hall to a new hall for your rooms.', cost: CUR.hall, run: () => {
+  const row = WINGS.find(h => h[0] === id); if (!cur || !row || Array.isArray(S.hall.areas[id])) return;
+  confirmBuy({ title: `Add ${/^[aeiou]/i.test(row[1]) ? 'an' : 'a'} ${row[1].toLowerCase()}?`, sub: 'A passage leads from your great hall to a new hall for your exhibits.', cost: CUR.hall, run: () => {
     if (Array.isArray(S.hall.areas[id]) || !pay(CUR.hall)) return;
-    S.hall.areas[id] = []; if (cur) { cur.spot = null; cur.hallv = id; }
+    S.hall.areas[id] = []; track('wing', { id });
     touch(); haptic('perfect', 'coin'); paintCur(); toast(`${row[1]} added`);
   } });
 }
@@ -1076,8 +1085,8 @@ app.addEventListener('pointermove', e => {
   e.preventDefault();
   drag.ghost.style.left = (e.clientX - drag.ox) + 'px'; drag.ghost.style.top = (e.clientY - drag.oy) + 'px';
   const t = document.elementFromPoint(e.clientX, e.clientY), slot = t && t.closest('.cuplan :is(.cul, .cur, .cuend)');
-  const over = !t ? null : drag.room ? t.closest('.cumap .cumaproom') : drag.slot ? t.closest('.cufloor .cuslot') : t.closest('.cuplan .cucell') || (slot && slot.querySelector('.cucell'));
-  const ok = over && over !== drag.c && (!drag.slot || slotKind(over.dataset.v) === slotKind(drag.id)) ? over : null;
+  const over = !t ? null : drag.room ? t.closest('.cumap .cumaproom, .cumap .cumapwing:not(.add), .cumap .cumapdoor.back, .cuhalls .cuhall, .cumove .cumoveto') : drag.slot ? t.closest('.cufloor .cuslot') : t.closest('.cuplan .cucell') || (slot && slot.querySelector('.cucell'));
+  const ok = over && over !== drag.c && !(drag.room && !over.classList.contains('cumaproom') && (over.disabled || over.classList.contains('full') || over.dataset.v === hallOfRoom(S.hall, drag.id))) && (!drag.slot || slotKind(over.dataset.v) === slotKind(drag.id)) ? over : null;
   if (ok !== drag.over) { if (drag.over) drag.over.classList.remove('over'); drag.over = ok; if (ok) { ok.classList.add('over'); haptic('tap'); } }
 }, { passive: false });
 function dragEnd(e, drop) {
@@ -1088,7 +1097,7 @@ function dragEnd(e, drop) {
   dragClick = Date.now();
   if (!drop || !d.over) return;
   const to = d.over.dataset.v;
-  if (d.room) { if (cur) { cur.spot = null; swapRooms(d.id, to); } return; }
+  if (d.room) { if (cur) { cur.spot = null; if (d.over.classList.contains('cumaproom')) swapRooms(d.id, to); else moveRoom(d.id, to); } return; }
   if (d.slot) {                                                            // the piece to that spot; what stood there comes back to this one
     if (!cur) return; const a = pieceAt(S.hall, cur.x.id, d.id), b = pieceAt(S.hall, cur.x.id, to); if (!a) return;
     setSlot(cur.x.id, to, a.id); setSlot(cur.x.id, d.id, b ? b.id : ''); cur.try = null; cur.slot = to; placed(to);
@@ -1136,7 +1145,7 @@ function h3Opts() {
   const pv = pvHall();
   return {
     exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: (S.hall.v3 || 0) <= 3,
-    order: S.hall.order, deco: pv.deco, centre: pv.centre, areas: S.hall.areas, focus: h3Focus, enter: h3Enter,
+    order: S.hall.order, deco: pv.deco, centre: pv.centre, centres: pv.centres, areas: S.hall.areas, focus: h3Focus, enter: h3Enter,
     // decorating in the room: its spots show there; a tap picks one, a drag takes a piece to another of its kind
     decoRoom: curHalf() ? cur.x.id : null, trySlot: cur && cur.try && cur.try.k === 'piece' ? cur.try.slot : null,
     spot: slot => {
@@ -1152,7 +1161,7 @@ function h3Opts() {
       const a = pieceAt(S.hall, cur.x.id, from), b = pieceAt(S.hall, cur.x.id, to); if (!a) return;
       setSlot(cur.x.id, to, a.id); setSlot(cur.x.id, from, b ? b.id : ''); cur.try = null; cur.slot = to; placed(to);
     },
-    pick: id => { if (cur || !EXHIBITS.some(e => e.id === id)) return; haptic('tap'); S.pt.room = id; fromHall = 'exhibit'; go('exhibit'); }, room: id => { curRoom = id; musicTune(); },
+    pick: id => { if (cur || !EXHIBITS.some(e => e.id === id)) return; haptic('tap'); S.pt.room = id; fromHall = 'exhibit'; go('exhibit'); }, room: id => { curRoom = id; musicTune(); }, area: id => { curArea = id || 'main'; musicTune(); },
     leave: () => { haptic('tap'); leaveHall(); },
     soon: () => { if (cur) return; haptic('tap'); fromHall = 'gallery'; go('gallery'); },
     paint: id => { haptic('tap'); ptOpen(id); },
@@ -1189,8 +1198,9 @@ function decoSync() {
   const half = S.screen === 'hall' && curHalf();
   document.body.classList.toggle('h3deco', half); document.body.classList.toggle('cutall', half && cur.tab === 'spot');
   if (!h3 || !h3Shown) { decoOn = false; return; }
-  const far = half && cur.tab === 'spot' && cur.hallv && cur.hallv !== 'main' && Array.isArray(S.hall.areas[cur.hallv]) ? cur.hallv : null;   // the map is on another hall: stood in it
-  if (far) { decoOn = true; h3.decoView({ room: 'hall', area: far, kinds: [] }); }
+  const map = half && cur.tab === 'spot' ? cur.hallv || (cur.x.hall ? cur.x.area : null) : null, far = map && (map === 'main' || Array.isArray(S.hall.areas[map])) ? map : null;   // the map is on a hall: stood in it
+  if (far) { decoOn = true; h3.decoView(far === 'main' ? { room: 'hall', kinds: [] } : { room: 'hall:' + far, area: far, kinds: [] }); }
+  else if (half && cur.x.hall && cur.x.area !== 'main') { decoOn = true; h3.decoView({ room: cur.x.id, area: cur.x.area, slot: curPieces() ? cur.slot : null, kinds: curKinds() }); }
   else if (half) { decoOn = true; h3.decoView({ room: cur.x.id, slot: curPieces() ? cur.slot : null, kinds: curKinds(), look: cur.tab === 'wall' && cur.sk === 'font' ? 'title' : '' }); }
   else if (decoOn) { decoOn = false; h3.decoView(null); }
 }
@@ -1681,7 +1691,7 @@ const ACT = {
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
   room: toRoom,
-  hall: () => { if (!hallAny(S.pt.done)) return; haptic('tap'); h3Enter = true; go('hall'); },   // in from the exhibits: seen walking in at the door
+  hall: () => { if (!hallAny(S.pt.done)) return; haptic('tap'); h3Enter = true; curArea = 'main'; go('hall'); },   // in from the exhibits: seen walking in at the door
   hallgo: () => { if (!S.hallGift) return; S.hallGift = false; if (!hallAny(S.pt.done)) { save(); render(); return; } haptic('good'); hallFocus(S.pt.open); go('hall'); },
   // the museum by link (src/museum.js)
   mshare: () => { if (!VISIT_ON || S.screen !== 'hall' || cur || (mshare && mshare.busy)) return; haptic('tap'); makeMuseumLink(); },
@@ -1696,11 +1706,11 @@ const ACT = {
   // the museum: arranging it (src/curate.js)
   cur: () => {
     if (S.screen !== 'hall') return; const ws = curWings(); if (!ws.length) return;
-    const x = ws.find(w => w.id === curRoom) || (h3On() ? HALL_ROOM : ws.find(w => w.id === S.hall.wing) || ws[0]);
+    const x = ws.find(w => w.id === curRoom) || (h3On() ? hallRooms(S.hall).find(r => r.area === curArea) || HALL_ROOM : ws.find(w => w.id === S.hall.wing) || ws[0]);
     cur = { x, tab: curTabs(x)[0][0], sel: null, slot: null, sk: 'wall', fk: 'floor' }; cur.slot = tabSlot(); haptic('tap'); render();
   },
   curclose: () => { if (!cur) return; pvStop(); cur = null; askClose(); haptic('tap'); render(); },
-  curroom: el => { const x = cur && [HALL_ROOM, ...curWings()].find(w => w.id === el.dataset.v); if (!x || x.id === cur.x.id) return; pvStop(); cur.x = x; cur.hallv = null; if (!curTabs(x).some(t => t[0] === cur.tab)) cur.tab = curTabs(x)[0][0]; cur.sel = null; cur.try = null; cur.slot = tabSlot(); haptic('tap'); paintCur(); },
+  curroom: el => { const x = cur && [...hallRooms(S.hall), ...curWings()].find(w => w.id === el.dataset.v); if (!x || x.id === cur.x.id) return; pvStop(); cur.x = x; cur.hallv = null; if (!curTabs(x).some(t => t[0] === cur.tab)) cur.tab = curTabs(x)[0][0]; cur.sel = null; cur.try = null; cur.slot = tabSlot(); haptic('tap'); paintCur(); },
   curtab: el => { if (!cur) return; pvStop(); cur.tab = el.dataset.v; cur.hallv = null; cur.sel = null; cur.spot = null; cur.try = null; cur.slot = tabSlot(); haptic('tap'); paintCur(); },
   // moving paintings within a room: free, no asking
   curpic: el => {
@@ -1755,7 +1765,8 @@ const ACT = {
     cur.try = { k, v, name: k === 'floor' ? `${row[1]} floor` : k === 'font' ? `${row[1]} lettering` : `${row[1]} walls`, sub: 'For this exhibit', cost }; haptic('tap'); paintCur();
   },
   // the museum map: a room tapped is picked up, the next one tapped trades places with it (a drag does the same)
-  curhall: el => { if (!cur) return; const id = el.dataset.v; if (cur.spot) { moveRoom(cur.spot, id); return; } cur.hallv = id; haptic('tap'); paintCur(); },
+  curhall: el => { if (!cur) return; const id = el.dataset.v; if (cur.spot && hallOfRoom(S.hall, cur.spot) !== id) { moveRoom(cur.spot, id); return; } cur.spot = null; cur.hallv = id; haptic('tap'); paintCur(); },
+  curmove: el => { if (cur && cur.spot) moveRoom(cur.spot, el.dataset.v); },
   curaddhall: el => addHall(el.dataset.v),
   curspot: el => {
     if (!cur) return; const id = el.dataset.v;
@@ -1791,6 +1802,8 @@ const ACT = {
     if (!exhibitOpen(x, S.pt.done)) { buyX = x.id; haptic('tap'); render(); return; }
     S.pt.room = x.id; haptic('tap'); go('exhibit');
   },
+  // the halls are full: to the museum's map, where a wing is added
+  wingfirst: () => { if (!hallAny(S.pt.done) && !hallWings().length) return; buyX = null; haptic('tap'); cur = { x: HALL_ROOM, tab: 'spot', sel: null, slot: null, sk: 'wall', fk: 'floor' }; curArea = 'main'; h3Enter = true; fromHall = 'gallery'; go('hall'); },
   freepick: el => {
     const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || x.first) return;
     track('buy', { id: x.id, free: 1 }); S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id; touch(); haptic('perfect'); go('exhibit');
@@ -1868,7 +1881,7 @@ const ACT = {
   songpv: el => songPv(el.dataset.v),
   songbuy: el => songBuy(el.dataset.v),
   pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },
-  buyx: () => { const x = buyX && exhibitOf(buyX); if (x && !exhibitOpen(x, S.pt.done) && S.econ.coins < ECON.exhibit) { short(); return; } if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } track('buy', { id: x.id }); S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
+  buyx: () => { const x = buyX && exhibitOf(buyX); if (x && !exhibitOpen(x, S.pt.done) && needWing()) { haptic('miss'); return; } if (x && !exhibitOpen(x, S.pt.done) && S.econ.coins < ECON.exhibit) { short(); return; } if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } track('buy', { id: x.id }); S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
   buyno: () => { buyX = null; haptic('tap'); render(); },
   copy: () => copyText(statsText()),
 };
