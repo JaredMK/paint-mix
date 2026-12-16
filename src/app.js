@@ -10,7 +10,7 @@ import { WORDMARK } from './wordmark.js';
 import { BUILD } from './build.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, setLevel, unlockAt, xpOfGood, xpOfOld } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
-import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf } from './exhibits.js';
+import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf, LEVELS as DIFF_NAMES, ptLevel, exLevel, paintingsByLevel, exhibitsByLevel } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { autoMix, canFill, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
@@ -434,7 +434,7 @@ function buyHtml(x) {
 // The first real exhibit is free: after a few starter paintings the player picks any one of them from a scrolling list (Jared's ask).
 const FREE_AFTER = 3;
 let freeLater = false;                                 // "Later" for this visit; a banner in the gallery brings it back
-const freeChoices = () => EXHIBITS.filter(x => !x.first);
+const freeChoices = () => exhibitsByLevel(EXHIBITS.filter(x => !x.first));
 function freeDue() {
   if (!S || S.pt.freeRoom || unlockAll() || !freeChoices().length) return false;
   if (EXHIBITS.some(x => !x.first && S.econ.open[x.id])) return false;           // already has a room of their own
@@ -795,12 +795,14 @@ const ptRound = () => (paintingOf(S.pt.open) ? S.pt.cur[S.pt.open] || null : nul
 // The round's target and bowl, from the painting (worked out on the way in, never trusted from the save).
 function ptTarget(p, r) { const i = Math.min(r.res ? r.res.i : r.cols.length, p.colors.length - 1), k = p.colors[i]; r.target = { m: k.m, c: k.c }; r.cap = p.cap; r.keys = p.keys; }
 
+// A painting's or room's difficulty: a small tag with one, two or three bars and its word (no score is ever shown).
+const levelChip = l => `<i class="lvl l${l}"><span aria-hidden="true"><u></u><u></u><u></u></span>${DIFF_NAMES[l]}</i>`;
 // A painting's tile in a gallery.
 function tile(p) {
   const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;
   const cols = under ? r.cols : d ? d.cols : [];
   const sub = under ? `<small>${d ? `best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${p.by || ''}</small>`;
-  return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
+  return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${levelChip(ptLevel(p))}${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
 }
 const LOCK = '<svg class="xlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
 // An exhibit's card in the gallery: its cover, its name and how far along it is; locked, what opens it.
@@ -812,12 +814,12 @@ function exhibitCard(x) {
   const fresh = open && !S.pt.seen[x.id];
   const st = x.paintings.reduce((t, p) => t + (S.pt.done[p.id] ? starsOf(S.pt.done[p.id].avg) : 0), 0);
   const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `${n} ${x.noun}s · ${coins(ECON.exhibit)}`;
-  return `<button class="xcard${open ? '' : ' locked'}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b><small>${sub}</small></span>${fresh ? '<i class="pmnew">New</i>' : ''}</button>`;
+  return `<button class="xcard${open ? '' : ' locked'}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b>${levelChip(exLevel(x))}<small>${sub}</small></span>${fresh ? '<i class="pmnew">New</i>' : ''}</button>`;
 }
-// The gallery: every exhibit as a card, the first paintings at the top, the open ones before the locked.
+// The gallery: every exhibit as a card, the open ones before the locked, each group easiest first.
 function galleryHtml() {
   const live = [].concat(...EXHIBITS.map(x => x.paintings)), done = live.filter(p => S.pt.done[p.id]).length;
-  const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), shut = EXHIBITS.filter(x => !exhibitOpen(x, S.pt.done));
+  const rooms = exhibitsByLevel(EXHIBITS), open = rooms.filter(x => exhibitOpen(x, S.pt.done)), shut = rooms.filter(x => !exhibitOpen(x, S.pt.done));
   const head = t => `<h3 class="galh">${t}</h3>`;
   const body = (freeDue() && freeLater ? freeBanner() : '') + (hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
@@ -1247,7 +1249,7 @@ function exhibitHtml() {
   const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
   const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
   return `<div class="scr gal room">${topBar({ back: backBtn(fromHall === 'exhibit' ? 'tohall' : 'gallery'), title: x.name, sub: done ? `${done} of ${n} painted` : x.when, extra: info, below: true })}
-    <div class="galgrid scroll">${x.paintings.map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
+    <div class="galgrid scroll">${paintingsByLevel(x).map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
 }
 
 // A painting under way. While mixing, the box holds the painting (the part being painted pulsing) over the table (the
@@ -1317,9 +1319,9 @@ function hallGiftHtml(p, cols, anim) {
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
 // { x } an open exhibit with something left to paint (the ones this room opens first); else nothing.
 function nextStop(p) {
-  const q = roomOf(p).find(o => o.id !== p.id && !S.pt.done[o.id]); if (q) return { p: q };
+  const q = (exhibitOf(p.ex) ? paintingsByLevel(exhibitOf(p.ex)) : roomOf(p)).find(o => o.id !== p.id && !S.pt.done[o.id]); if (q) return { p: q };
   const left = x => exhibitOpen(x, S.pt.done) && x.id !== p.ex && x.paintings.some(o => !S.pt.done[o.id]);
-  const x = opensAfter(p.ex).find(left) || EXHIBITS.find(left);
+  const x = exhibitsByLevel(opensAfter(p.ex)).find(left) || exhibitsByLevel(EXHIBITS).find(left);
   return x ? { x } : EXHIBITS.some(e => !exhibitOpen(e, S.pt.done)) ? { g: true } : null;   // { g }: rooms to buy in the gallery
 }
 // Back to the room a painting hangs in.
@@ -1824,7 +1826,7 @@ const ACT = {
   expaint: () => {
     const x = exhibitOf(S.pt.room); if (S.screen !== 'exhibit' || !x) return;
     S.pt.seen[x.id] = true; card = false; touch(); haptic('good');
-    const p = x.paintings.find(q => S.pt.cur[q.id]) || x.paintings.find(q => !S.pt.done[q.id]);
+    const ps = paintingsByLevel(x), p = ps.find(q => S.pt.cur[q.id]) || ps.find(q => !S.pt.done[q.id]);
     if (p) ptOpen(p.id); else render();
   },
   // Endless with this room's paints (its Paints dropdown set to the room).
