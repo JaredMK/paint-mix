@@ -721,7 +721,7 @@ function refillAlert() {
 const mixNo = n => `Mix #${n.toLocaleString('en-US')}`;
 function homeHtml() {
   const started = S.rounds > 0;
-  const sub = started ? mixNo(S.rounds + 1) : 'Match the color';
+  const sub = started ? mixNo(S.rounds + 1) : '';   // nothing before the first mix: the play screen says it (Jared, 2026-12-17)
   // Gallery's subtext: the paintings finished so far (Jared, 2026-12-16), none said before the first.
   const pdone = [].concat(...EXHIBITS.map(x => x.paintings)).filter(p => S.pt.done[p.id]).length;
   const psub = pdone ? `<small>${pdone.toLocaleString('en-US')} painting${pdone === 1 ? '' : 's'} completed</small>` : '';
@@ -732,8 +732,8 @@ function homeHtml() {
       <div class="shelf"><div class="jars">${INK.map(k => `<button class="jar" data-act="jar" data-v="${k}" aria-label="${INK_NAME[k]} paint">${tin(rgb(PM_PAINT[k].c))}</button>`).join('')}</div><i class="plank"></i></div>
     </div>
     <div class="modes">${ptLocked()
-    ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b><small>${sub}</small></button>
-      <button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL} in Endless"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} in Endless to unlock</small></button>`
+    ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b>${sub ? `<small>${sub}</small>` : ''}</button>
+      <button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL}"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} to unlock</small></button>`
     : `<button class="mode main" data-act="gallery"><b>Gallery</b>${psub}${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
       <button class="mode alt practice" data-act="play"><b>Endless</b>${started ? `<small>${mixNo(S.rounds + 1)}</small>` : ''}</button>`}
     </div>
@@ -789,11 +789,14 @@ function playHtml(anim, justAdded, popKey, trial) {
   const bNow = before && before.b != null ? before.b : S.econ.b, bD = !anim && res && res.fx ? res.db || 0 : 0;
   const top = topBar({ back: backBtn('home'), lv: [xp, !anim && res && res.fx && res.pts > 0 ? res.before.xp : null, !anim && res ? res.pts : 0, res && res.lvUp], wallet: walletChip(bNow, bD) });
   // The mix number sits with Streak and Best, not in the top bar (Jared, 2026-12-16).
-  const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak"><div class="st mixn" aria-label="${mixNo(res ? S.rounds : S.rounds + 1)}"><small>Mix</small><b>#${(res ? S.rounds : S.rounds + 1).toLocaleString('en-US')}</b></div><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
+  // A new player's first two mixes show no counters, no score key and no ghost pot (Jared, 2026-12-17): they keep
+  // their room, so nothing moves when they come in at mix 3 (the ghost at level 2).
+  const early = (res ? S.rounds - 1 : S.rounds) < 2;
+  const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak${early ? ' hid' : ''}"${early ? ' aria-hidden="true"' : ''}><div class="st mixn" aria-label="${mixNo(res ? S.rounds : S.rounds + 1)}"><small>Mix</small><b>#${(res ? S.rounds : S.rounds + 1).toLocaleString('en-US')}</b></div><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
-  const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the color on the card' : '', keys: r.keys, bands: EBANDS, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
-    ghost: nx ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
+  const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the color on the card' : '', keys: r.keys, bands: EBANDS, hideKey: early, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
+    ghost: nx && r.lv >= 2 ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>`;
   return `<div class="scr play" style="${M.vars}">${top}${stats}<div class="pmbox">${table(r, anim, justAdded, false, trial)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
@@ -841,7 +844,7 @@ function mixerParts(r, anim, o = {}) {
     const live = anim || res.fx, t0 = anim ? T.say : -LAND_MS;
     if (live && res.exact) burst += `<div class="burst ace" style="--t:${t0}ms"><i class="bray"></i><div class="bdrops">${Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36 + 8}deg;--d:${(i % 5) * 40}ms;background:${rgb(res.c)}"></b>`).join('')}</div><span>${band.word}<small>100%</small></span></div>`;
     else if (live && res.band === 0) burst += `<div class="burst" style="--t:${t0}ms"><span>${band.word}</span></div>`;
-  } else if (preOf(r) && r.seq.length === preOf(r)) line = `<p class="pmline note">${r.seq.length < r.cap ? 'Add more, then Mix and Finish' : 'Bowl full: Mix and Finish'}</p>`;
+  } else if (preOf(r) && r.seq.length === preOf(r)) line = `<p class="pmline note">${r.seq.length < r.cap ? 'Add more or finish' : 'Bowl full'}</p>`;
   else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
   const pk = res ? null : mixerPeek(r, seqOf(r.target.m, o.order), counts(r.seq));   // debug mode: the recipe, the match so far
   if (pk) { recipe = pk.recipe || recipe; line = pk.line || line; }
@@ -849,7 +852,7 @@ function mixerParts(r, anim, o = {}) {
   // the Streak and Best counters carry in the top bar. The pill under GOOD scores too but stays plain. Paintings has no streak, so no flames.
   const keeps = b => !!o.bands && b.at >= GOOD;
   const pill = (b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}${keeps(b) ? ' title="Keeps your streak"' : ''}>${keeps(b) ? FLAME : ''}<b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`;
-  const key = o.noPts ? '' : `<div class="pmlegend k${list.length}${list.some(keeps) ? ' stk' : ''}" aria-label="${list.some(keeps) ? `Scoring: ${GOOD}% or better keeps your streak` : 'Scoring'}">${list.map(pill).join('')}</div>`;
+  const key = o.noPts ? '' : `<div class="pmlegend k${list.length}${list.some(keeps) ? ' stk' : ''}${o.hideKey ? ' hid' : ''}"${o.hideKey ? ' aria-hidden="true"' : ''} aria-label="${list.some(keeps) ? `Scoring: ${GOOD}% or better keeps your streak` : 'Scoring'}">${list.map(pill).join('')}</div>`;
   const m = counts(r.seq), can = !res && r.seq.length < r.cap;
   const keys = o.keys || PM_KEYS;
   // Where to tap: an empty bowl waiting for paint sets the pots hopping in a wave now and then ('idle'); the very first
@@ -857,7 +860,7 @@ function mixerParts(r, anim, o = {}) {
   const handAt = o.first && !r.seq.length && !res ? Math.max(0, keys.findIndex(k => r.target.m[k])) : -1;
   const cue = res || !can ? '' : !r.seq.length ? (o.first ? ' cue first' : ' cue') : '';
   const pots = `<div class="pmpots n${keys.length + (o.ghost ? 1 : 0)}${cue}${dealt ? ' deal' : ''}">${keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt)).join('')}${o.ghost || ''}</div>`;
-  const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre ? 'Mix and Finish' : 'Try mix';
+  const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre ? 'Finish' : 'Mix';
   const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && r.seq.length > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && r.seq.length > pre ? '' : ' disabled'}>Clear</button>${go}</div>`;
   const vars = T ? `--tm:${T.mixAt}ms;--tw:${PMT.swirl}ms;--tc:${T.col}ms;--tl:${PMT.slide}ms;--ts:${T.side}ms` : '';
@@ -1875,7 +1878,7 @@ const ACT = {
   play: () => { go('play'); if (S.unlock && S.round && !S.round.res && !S.round.gift) { S.round.gift = true; haptic('perfect'); render(); } },
   home: () => go('home'),
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
-  gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} in Endless`); return; } go('gallery'); },
+  gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} to unlock`); return; } go('gallery'); },
   room: toRoom,
   hall: () => { if (!museumOn() || !hallAny(S.pt.done)) return; haptic('tap'); h3Enter = true; curArea = 'main'; go('hall'); },   // in from the exhibits: seen walking in at the door
   hallgo: () => { if (!S.hallGift) return; S.hallGift = false; if (!hallAny(S.pt.done)) { save(); render(); return; } haptic('good'); hallFocus(S.pt.open); go('hall'); },
