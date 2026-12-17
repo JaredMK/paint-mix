@@ -304,8 +304,8 @@ export function hangHtml(H, o) {
   const { x, p, sel, done, coins, three } = o;
   return `<div class="unl cu hang${three ? ' three' : ''}" role="dialog" aria-label="Choose where to hang"><div class="unlcard">
     ${three ? '' : '<button class="shopx" data-act="hangclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'}
-    <p class="cuh">${three ? 'Hang your first three' : 'Choose where to hang'}</p><p class="cusay">${three ? 'Tap one, then a spot. Or drag.' : 'Drag it or tap a spot.'} ${price(0, coins)}</p>
-    ${roomPlan(x, H, done, sel, p.id, 'hangpic')}
-    <button class="big pmgo next" data-act="hanggo">${three ? 'Hang them ›' : 'Hang it ›'}</button>
+    <p class="cuh">${three ? 'Hang your first three' : 'Choose where to hang'}</p><p class="cusay">${three ? 'Drag to rearrange' : `Drag it or tap a spot. ${price(0, coins)}`}</p>
+    ${three ? roomPlan(x, H, done, sel, p.id, 'hangpic').replace('>Way in<', '><') : roomPlan(x, H, done, sel, p.id, 'hangpic')}
+    <button class="big pmgo next" data-act="hanggo">${three ? 'Done' : 'Hang it ›'}</button>
   </div></div>`;
 }
