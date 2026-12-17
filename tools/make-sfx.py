@@ -65,6 +65,8 @@ OPTIONS = {
     'marF3': ('inst/mar_F3.wav', 2.0, 0.6, 0.9), 'marC4': ('inst/mar_C4.wav', 1.6, 0.5, 0.9), 'marG4': ('inst/mar_G4.wav', 1.4, 0.5, 0.9),
     'marB4': ('inst/mar_B4.wav', 1.2, 0.4, 0.9), 'marF5': ('inst/mar_F5.wav', 1.0, 0.4, 0.9), 'marC6': ('inst/mar_C6.wav', 0.8, 0.3, 0.9),
     # the upright piano played softly: A3, C#4, F4, A4, C#5, F5
+    'harpC3': ('inst/harp_C3.wav', 3.0, 0.7, 0.9),
+    'pnoA2': ('inst/pno_012.wav', 3.2, 1.2, 0.9), 'pnoCs3': ('inst/pno_014.wav', 3.2, 1.2, 0.9), 'pnoF3': ('inst/pno_016.wav', 3.0, 1.2, 0.9),
     'pnoA3': ('inst/pno_018.wav', 3.0, 1.2, 0.9), 'pnoCs4': ('inst/pno_020.wav', 3.0, 1.2, 0.9), 'pnoF4': ('inst/pno_022.wav', 3.0, 1.2, 0.9),
     'pnoA4': ('inst/pno_024.wav', 2.8, 1.2, 0.9), 'pnoCs5': ('inst/pno_026.wav', 2.6, 1.0, 0.9), 'pnoF5': ('inst/pno_028.wav', 2.4, 1.0, 0.9),
 }
