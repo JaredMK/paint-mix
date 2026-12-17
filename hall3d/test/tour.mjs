@@ -132,6 +132,8 @@ try {
   await page.waitForSelector('.h3guide:not([hidden])', { timeout: 10000 });
   await page.screenshot({ path: out + `5b-soon-${W}.png` });
   await page.click('.h3guide');
+  // the walk stops back from the bay: keep the last look at it before the list opens
+  for (let i = 0; i < 60 && !(await page.$('.unl.free')); i++) { await page.screenshot({ path: out + `5c-bay-${W}.png` }); await page.waitForTimeout(350); }
   await page.waitForSelector('.unl.free', { timeout: 30000 });
   check((await save(page)).screen === 'hall', 'one tap on the arrow: walks to the empty room and the free list opens in the hall');
   const ids = await page.$$eval('.frpick', b => b.map(x => x.dataset.v));
