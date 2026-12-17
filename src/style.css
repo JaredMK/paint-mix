@@ -804,3 +804,8 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dustage .dustars { display: flex; justify-content: center; align-items: center; min-height: 62px; }
 .dustage .dustars .stars { gap: 10px; }
 .dustage .dustars .star { width: 48px; height: 48px; }
+/* Duet, side by side: TikTok's left/right duet keeps each video at the standard 9:16. */
+.dustage.lr { aspect-ratio: 9 / 16; grid-template-rows: auto 1fr auto auto; padding: 24px 10px 20px; }
+.dustage.lr .duwm { width: 64%; margin-bottom: 12px; }
+.dustage.lr .pmline { font-size: 28px; margin: 12px 0 8px; }
+.dustage.lr .pmpots { margin-bottom: 16px; }
