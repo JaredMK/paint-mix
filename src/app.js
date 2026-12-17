@@ -764,7 +764,7 @@ function galleryUnlockHtml() {
     <p class="unlh">Unlocked!</p>
     <div class="unlart"><div class="unlrays"></div><div class="unldrops">${drops}</div><div class="unlpic">${paintingSvg(p, p.colors.map(c => c.c), { cls: 'thumb', label: p.name })}</div></div>
     <p class="unlname">The Gallery</p>
-    <p class="unlsay">Mix colors to watch your painting come to life and open exhibits of real art.</p>
+    <p class="unlsay">Now paint with what you mix.</p>
     <button class="big pmgo next" data-act="ptgo">Visit the Gallery ›</button>
   </div></div>`;
 }
@@ -845,8 +845,7 @@ function mixerParts(r, anim, o = {}) {
     const live = anim || res.fx, t0 = anim ? T.say : -LAND_MS;
     if (live && res.exact) burst += `<div class="burst ace" style="--t:${t0}ms"><i class="bray"></i><div class="bdrops">${Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36 + 8}deg;--d:${(i % 5) * 40}ms;background:${rgb(res.c)}"></b>`).join('')}</div><span>${band.word}<small>100%</small></span></div>`;
     else if (live && res.band === 0) burst += `<div class="burst" style="--t:${t0}ms"><span>${band.word}</span></div>`;
-  } else if (preOf(r) && r.seq.length === preOf(r)) line = `<p class="pmline note">${r.seq.length < r.cap ? 'Add more or finish' : 'Bowl full'}</p>`;
-  else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
+  } else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
   const pk = res ? null : mixerPeek(r, seqOf(r.target.m, o.order), counts(r.seq));   // debug mode: the recipe, the match so far
   if (pk) { recipe = pk.recipe || recipe; line = pk.line || line; }
   // Endless's key also says which matches keep the streak (GOOD or better): a flame in each of those pills, the same flame
@@ -886,7 +885,7 @@ function tile(p) {
   const r = S.pt.cur[p.id], d = S.pt.done[p.id], n = p.colors.length, under = r && r.cols.length > 0;
   const cols = under ? r.cols : d ? d.cols : [];
   const sub = under ? `<small>${d ? `best ${d.avg}%` : ''}</small>` : d ? `<small>${stars(starsOf(d.avg), 'sm')} ${d.avg}%</small>` : `<small>${p.by || ''}</small>`;
-  return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${levelChip(ptLevel(p))}${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
+  return `<button class="tile${d ? ' done' : ''}${under ? ' under' : ''}" data-act="open" data-v="${p.id}">${exhibitOf(p.ex) && !exhibitOf(p.ex).first ? levelChip(ptLevel(p)) : ''}${paintingSvg(p, cols, { cls: 'thumb' })}<b>${p.name}</b>${sub}</button>`;
 }
 const LOCK = '<svg class="xlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
 // An exhibit's card in the gallery: its cover, its name and how far along it is; locked, what opens it.
@@ -1324,9 +1323,7 @@ let card = false;                                  // the card reopened from the
 function exhibitCardHtml(x) {
   const pots = x.keys.map(k => `<span class="xpot"><i style="background:${rgb(PM_PAINT[k].c)}"></i>${(x.card.pots && x.card.pots[k]) || PM_PAINT[k].name}</span>`).join('');
   return `<div class="unl xin" role="dialog" aria-label="${x.long}"><div class="unlcard">
-    <p class="xinw">${S.pt.seen[x.id] ? 'Exhibit' : 'New exhibit'}</p>
     <p class="xinh">${x.long}</p>
-    <p class="xind">${x.when} · ${x.who}</p>
     <p class="xinsay">${x.card.say}</p>
     <div class="xpots">${pots}</div>
     ${cardBtns(x)}
@@ -1342,7 +1339,7 @@ function cardBtns(x) {
 function exhibitHtml() {
   const x = exhibitOf(S.pt.room), n = x.paintings.length, done = x.paintings.filter(p => S.pt.done[p.id]).length;
   const info = `<button class="back xinfo" data-act="exinfo" aria-label="About this exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="2.2" fill="#1c2a4a"/><path d="M12 10.5v9" fill="none" stroke="#1c2a4a" stroke-width="3.6" stroke-linecap="round"/></svg></button>`;
-  return `<div class="scr gal room">${topBar({ back: backBtn(fromHall === 'exhibit' ? 'tohall' : 'gallery'), title: x.name, sub: done ? `${done} of ${n} painted` : x.when, extra: info, below: true })}
+  return `<div class="scr gal room">${topBar({ back: backBtn(fromHall === 'exhibit' ? 'tohall' : 'gallery'), title: x.name, sub: done ? `${done} of ${n} painted` : x.first ? '' : x.when, extra: info, below: true })}
     <div class="galgrid scroll">${paintingsByLevel(x).map(tile).join('')}</div>${!S.pt.seen[x.id] || card ? exhibitCardHtml(x) : ''}</div>`;
 }
 
@@ -1356,7 +1353,7 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nudge: STAR_AT[2], nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '', note: S.pt.colors === 0 ? 'Match the color to paint the picture' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nudge: STAR_AT[2], nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '' });
 
   // A mix that reached a level: "Level N!" over the painting once its paint is on (the result at rest), which waits a little longer for it (PT_LV).
   const lvB = res && res.lvUp && art && !o.fill && !o.anim && !res.bfx ? `<div class="burst lv"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>` : '';
@@ -1380,14 +1377,14 @@ const SHARE_BTN = `<button class="back share" data-act="share" aria-label="Share
 function doneHtml(anim) {
   const p = paintingOf(S.pt.open), L = S.pt.last && S.pt.last.id === p.id ? S.pt.last : null, d = L || S.pt.done[p.id], best = S.pt.done[p.id];
   const n = p.colors.length, st = starsOf(d.avg), nx = nextStop(p), gift = nx && nx.x && !S.pt.seen[nx.x.id];
-  const note = L ? (L.first ? 'Finished!' : L.best ? 'New best!' : `Best ${best.avg}%`) : `Painted ${best.n} time${best.n === 1 ? '' : 's'}`;
+  const note = L ? (L.first ? '' : L.best ? 'New best!' : `Best ${best.avg}%`) : `Painted ${best.n} time${best.n === 1 ? '' : 's'}`;
   const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
   const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : nx && nx.g ? 'Gallery ›' : 'Next ›'}</button>`;
   // Just finished: what it added to the level, the level's bar filling by it ("+N" beside it, a gold "Level N" where it reached one).
   let lvl = '';
   if (L && L.xp > 0) {
     const now = levelAt(S.xp), was = levelAt(Math.max(0, S.xp - L.xp)), up = now.lv > was.lv, pc = (n, of) => `${(100 * n / of).toFixed(2)}%`;
-    lvl = `<div class="dlv${anim ? ' late' : ''}" style="--t:900ms"><b${up ? ' class="up"' : ''}>Level ${now.lv}</b><div class="lvbar${now.need <= 24 ? ' tk' : ''}${anim ? (up ? ' grow up' : ' grow') : ''}" style="--n:${now.need};--from:${pc(up ? 0 : was.into, now.need)};--to:${pc(now.into, now.need)};animation-delay:900ms" role="img" aria-label="${now.into} of ${now.need} points to level ${now.lv + 1}"><i style="animation-delay:900ms"></i></div><em class="lvplus in">+${L.xp}</em></div>`;
+    lvl = `<div class="dlv${anim ? ' late' : ''}" style="--t:900ms"><b${up ? ' class="up"' : ''}>Level ${now.lv}</b><div class="lvbar${now.need <= 24 ? ' tk' : ''}${anim ? (up ? ' grow up' : ' grow') : ''}" style="--n:${now.need};--from:${pc(up ? 0 : was.into, now.need)};--to:${pc(now.into, now.need)};animation-delay:900ms" role="img" aria-label="${now.into} of ${now.need} points to level ${now.lv + 1}"><i style="animation-delay:900ms"></i></div><em class="lvplus in">+${L.xp} XP</em></div>`;
   }
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
@@ -1397,7 +1394,7 @@ function doneHtml(anim) {
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}${must ? ' must' : ''}">${topBar({ back: must ? '<span class="back nob"></span>' : backBtn('room'), title: p.name, sub: note, below: true, extra: must ? '' : SHARE_BTN })}
     <div class="dpair"><figure class="frame ${FRAMES[st]} zoomable" data-act="view" data-v="yours" role="button" aria-label="See yours full screen">${yours}${ZBADGE}<figcaption>Yours</figcaption></figure><figure class="frame plain zoomable" data-act="view" data-v="orig" role="button" aria-label="See the original full screen">${orig}${ZBADGE}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
-    ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Exhibit</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id && !hang.three ? hangSheet(p) : !must && S.hallGift && museumOn() && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
+    ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Back to room</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id && !hang.three ? hangSheet(p) : !must && S.hallGift && museumOn() && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
 }
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
