@@ -830,7 +830,7 @@ function mixerParts(r, anim, o = {}) {
     const band = hit >= 0 ? list[hit] : null, word = band ? (o.noPts ? band.word : `${band.word} +${res.pts}`) : 'Miss';
     const pct = anim ? `<b class="cnt" data-delay="${T.side}" data-ms="${PMT.count}">${res.pct}</b>` : `<b>${res.pct}</b>`;
     // Endless's 100% has its splash and its lit pill: no line too. A 0% is just "Miss" (Jared, 2026-12-17).
-    if (res.exact && o.bands) line = '<p class="pmline" role="status" aria-label="100% match"></p>';
+    if (res.exact && o.bands && !o.keepLine) line = '<p class="pmline" role="status" aria-label="100% match"></p>';
     else if (!res.pct) line = `<p ${anim ? late('pmline no', T.say) : 'class="pmline no"'} role="status">Miss</p>`;
     else line = `<p ${anim ? late('pmline ' + (res.pts ? 'ok' : 'no'), T.side) : `class="pmline ${res.pts ? 'ok' : 'no'}"`} role="status">${pct}% match <span ${anim ? late('pmtail', T.say) : 'class="pmtail"'}>· ${word}</span></p>`;
     // The recipe is on the match card (table), Endless and practice alone. A painting never shows it (Jared, 2026-12-11:
@@ -1550,16 +1550,17 @@ function duetTarget(hex) {
 }
 function duetHtml(o = {}) {
   const D = duet, r = D.r, res = r.res, anim = !!o.anim;
-  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: D.keys });
+  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: D.keys, keepLine: true });   // duet: the % stays said at 100% too
   const pre = preOf(r), n = r.seq.length;
   const st = res ? `<span ${anim ? late('dustars', M.T.say) : 'class="dustars"'}>${stars(starsOf(res.pct))}</span>` : '';   // the stars, as a finished painting gives them (Jared: % and stars after Finish); they take the pots' row, empty by then
   const line = res ? M.line : '<p class="pmline note">Match this color</p>';   // no % before Finish (Jared, 2026-12-17)
-  const stage = `<div class="dustage"><i class="ducrop" aria-hidden="true"></i><div class="duwm">${WORDMARK}</div><div class="pmbox">${table(r, anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>${line}${res ? st : M.pots}</div>`;
+  const stage = `<div class="dustage${D.frame === 'lr' ? ' lr' : ''}"><i class="ducrop" aria-hidden="true"></i><div class="duwm">${WORDMARK}</div><div class="pmbox">${table(r, anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>${line}${res ? st : M.pots}</div>`;
   const btns = `<div class="pmbtns dubtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && n > pre ? '' : ' disabled'}>Clear</button><button class="big" data-act="mix"${!res && n > pre ? '' : ' disabled'}>Mix</button><button class="big pmgo" data-act="duetfin"${!res && n ? '' : ' disabled'}>Finish</button></div>`;
   const B = D.best, dots = B ? seqOf(B.m, D.keys).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('') : '';
   const chips = PM_ALL.map(k => `<button class="duk${D.keys.includes(k) ? ' on' : ''}" data-act="duetkey" data-v="${k}" style="--c:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"><i></i>${PM_PAINT[k].name}</button>`).join('');
   const setup = D.set ? `<div class="duset">
     <label class="durow">Target <input type="color" data-duet="pick" value="${D.hex.toLowerCase()}"><input type="text" data-duet="hex" value="${D.hex}" maxlength="7" spellcheck="false" autocomplete="off"></label>
+    <div class="durow">Frame <button class="dusz${D.frame !== 'lr' ? ' on' : ''}" data-act="duetframe" data-v="tb">Top/bottom 9:8</button><button class="dusz${D.frame === 'lr' ? ' on' : ''}" data-act="duetframe" data-v="lr">Side by side 9:16</button></div>
     <div class="durow">Bowl ${DUET_CAPS.map(c => `<button class="dusz${c === D.cap ? ' on' : ''}" data-act="duetcap" data-v="${c}">${c}</button>`).join('')}</div>
     <div class="dubest">Best these paints make: <b>${B.pct}%</b> <span class="recipe">${dots}</span>${B.pct < 100 ? ' <button class="dusz" data-act="duetsnap">Use it as the target</button>' : ''}</div>
     <div class="dukeys"><small>Paints (up to ${DUET_MAX_KEYS})</small>${chips}</div></div>` : '';
@@ -1586,6 +1587,7 @@ const DUET_ACT = {
   duetagain: () => { if (!duet) return; duetRound(); haptic('tap', 'clear'); render(); },
   duetback: () => go('home'),
   duetset: () => { duet.set = !duet.set; render(); },
+  duetframe: el => { duet.frame = el.dataset.v; render(); },   // TikTok's left/right duet uses the standard 9:16 (Jared)
   duetcap: el => { duet.cap = +el.dataset.v; duetSetup(); render(); },
   duetsnap: () => { const B = duet.best; duet.hex = rgbHex(B.c); duet.c = B.c; duetSetup(); render(); },
   duetkey: el => {
