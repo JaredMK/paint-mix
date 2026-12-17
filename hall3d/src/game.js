@@ -451,10 +451,10 @@ function make(o) {
   nav.attach(canvas);
   guideEl.addEventListener('click', () => {
     const id = H.o && H.o.guide; if (!id) return;
-    // one tap: to the rope and its list, or into the room and up to its first picture
+    // one tap: to the rope and its list, or into the room and up to its first hung picture
     if (id === 'soon') { const e = ropeAt(); if (!e) return; if (Math.hypot(nav.x - e.x, nav.z - e.z) < 4.6) { if (H.o.soon) H.o.soon(); } else nav.toRope(() => { if (H.o && H.o.guide === 'soon' && H.o.soon) H.o.soon(); }); return; }
     const m = wingAt(id); if (!m) return;
-    const it = m.w.items && m.w.items[0];
+    const it = m.w.items && (m.w.items.find(q => q.d) || m.w.items[0]);   // a hung picture, wherever it was moved to
     if (it && m.a === nav.plan) nav.toItem(it); else nav.toRoom(id);
   });
   // decorating: a finger on a spot's ring, or on what stands there, picks it (a drag carries the piece off)
