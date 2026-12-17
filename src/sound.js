@@ -145,10 +145,10 @@ function play(name, { at = 0, vol = 0.3, rate = 1, from = 0, len = null, lp = 0,
 }
 // An instrument: a few recorded notes; the notes between are the nearest one played up or down a few semitones.
 const st = n => 2 ** (n / 12);
-const HARP = { G3: ['harpG3', 0], C4: ['harpD4', -2], D4: ['harpD4', 0], E4: ['harpD4', 2], G4: ['harpA4', -2], A4: ['harpA4', 0], C5: ['harpC5', 0], D5: ['harpC5', 2],
+const HARP = { C3: ['harpC3', 0], E3: ['harpC3', 4], G3: ['harpG3', 0], C4: ['harpD4', -2], D4: ['harpD4', 0], E4: ['harpD4', 2], G4: ['harpA4', -2], A4: ['harpA4', 0], C5: ['harpC5', 0], D5: ['harpC5', 2],
   E5: ['harpE5', 0], G5: ['harpG5', 0], A5: ['harpG5', 2], C6: ['harpD6', -2], D6: ['harpD6', 0], E6: ['harpD6', 2], G6: ['harpA6', -2], A6: ['harpA6', 0] };
 const MAR = { G3: ['marF3', 2], C4: ['marC4', 0], E4: ['marG4', -3], G4: ['marG4', 0], A4: ['marG4', 2], C5: ['marB4', 1], E5: ['marF5', -1], G5: ['marF5', 2], C6: ['marC6', 0], E6: ['marC6', 4] };
-const PNO = { G3: ['pnoA3', -2], A3: ['pnoA3', 0], C4: ['pnoCs4', -1], E4: ['pnoF4', -1], G4: ['pnoA4', -2], A4: ['pnoA4', 0], C5: ['pnoCs5', -1], E5: ['pnoF5', -1], G5: ['pnoF5', 2] };
+const PNO = { A2: ['pnoA2', 0], C3: ['pnoCs3', -1], E3: ['pnoF3', -1], G3: ['pnoA3', -2], A3: ['pnoA3', 0], C4: ['pnoCs4', -1], E4: ['pnoF4', -1], G4: ['pnoA4', -2], A4: ['pnoA4', 0], C5: ['pnoCs5', -1], E5: ['pnoF5', -1], G5: ['pnoF5', 2] };
 const note = (T, n, at = 0, vol = 0.28) => play(T[n][0], { at, vol: vol * rnd(0.92, 1), rate: st(T[n][1]) });
 const harp = (n, at, vol) => note(HARP, n, at, vol);
 const runOf = (T, notes, gap, vol, at = 0) => notes.forEach((n, i) => note(T, n, at + i * gap + rnd(0, 0.012), vol));   // one after another, never machine-even
@@ -177,43 +177,72 @@ const tiers = (T, lo, vol, gap, top) => ({
   perfect: () => runOf(T, lo, gap, vol),
   exact: () => { runOf(T, lo, gap, vol); if (top) top(lo.length * gap); },
 });
+// A squirt cut short and played low: only the first moment of the recording, slowed, dying away at once.
+function quick(set, k, at, vol, rate, len, lp) {
+  let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === last['q' + set[0]]) i = (i + 1) % set.length; last['q' + set[0]] = i;
+  play(set[i], { at, vol: vol * rnd(0.85, 1), rate: rate * (1 + (rateOf(k) - 1) * 0.4) * rnd(0.97, 1.03), len, lp,
+    shape: (g, t, v, d) => { g.linearRampToValueAtTime(v, t + 0.004); g.exponentialRampToValueAtTime(0.0001, t + d); } });
+}
+// The mix, as the bowl plays it (times from app.js's times(m), in ms): each squirt goes back in (pops), the bowl swirls
+// (real water, stirred: it swells and dies away), and the mixed color arrives on low harp strings (end).
+const mixOf = (pops, end) => (seq, T, swirlMs, drop) => {
+  if (pops) { const sq = chosen('squirt').fn; seq.forEach((k, i) => sq(k, (i * drop) / 1000, 0.2)); }
+  const a = T.mixAt / 1000, w = swirlMs / 1000 + 0.15, room = SFX_MAP.water ? SFX_MAP.water[1] : 0;
+  if (room > 0.5) {
+    const len = Math.min(w, room - 0.3);
+    play('water', { at: a, vol: 0.2, from: rnd(0.25, Math.max(0.25, room - len)), len, lp: 2600,
+      shape: (g, t, v, d) => { g.linearRampToValueAtTime(v * 0.6, t + d * 0.2); g.linearRampToValueAtTime(v, t + d * 0.65); g.linearRampToValueAtTime(0.0001, t + d); } });
+  }
+  if (end === 'harp') { harp('C4', T.col / 1000, 0.13); harp('G4', T.col / 1000 + 0.05, 0.1); }
+  if (end === 'low') harp('C3', T.col / 1000, 0.12);
+};
 // Every sound and the recordings it can be: the first of each is the game's own. `say` is the picker page's label.
 const SLOTS = {
   squirt: { say: 'Paint going into the bowl', opts: {
     plop: { say: 'Plops (now)', fn: (k, at = 0, vol = 0.3) => turn(PLOPS, k, at, vol) },
-    scoop: { say: 'Soft scoop', fn: (k, at = 0, vol = 0.3) => turn(['scoop1', 'scoop2', 'scoop3', 'scoop4'], k, at, vol * 1.1, 0.5) },
-    scrape: { say: 'Wet scrape', fn: (k, at = 0, vol = 0.3) => turn(['scrape1', 'scrape2', 'scrape3', 'scrape4'], k, at, vol * 1.1, 0.5) },
-    squish: { say: 'Thick squish', fn: (k, at = 0, vol = 0.3) => turn(['squish1', 'squish2', 'squish3'], k, at, vol * 0.9, 0.5) },
-    pop: { say: 'Small pops', fn: (k, at = 0, vol = 0.3) => turn(['pop1', 'pop2', 'pop3', 'pop4'], k, at, vol) },
-    bubble: { say: 'Bubbles', fn: (k, at = 0, vol = 0.3) => turn(['bub1', 'bub2', 'bub3'], k, at, vol) } } },
+    qplop: { say: 'Quick low plop', fn: (k, at = 0, vol = 0.3) => quick(PLOPS, k, at, vol * 1.2, 0.7, 0.09, 2600) },
+    qdeep: { say: 'Quicker, deeper plop', fn: (k, at = 0, vol = 0.3) => quick(PLOPS, k, at, vol * 1.4, 0.52, 0.06, 1600) },
+    qscrape: { say: 'Quick low scrape', fn: (k, at = 0, vol = 0.3) => quick(['scrape1', 'scrape2', 'scrape3', 'scrape4'], k, at, vol * 1.3, 0.68, 0.1, 2400) },
+    qscoop: { say: 'Quick low scoop', fn: (k, at = 0, vol = 0.3) => quick(['scoop1', 'scoop2', 'scoop3', 'scoop4'], k, at, vol * 1.3, 0.68, 0.09, 2400) },
+    qpop: { say: 'Quick low pop', fn: (k, at = 0, vol = 0.3) => quick(['pop1', 'pop2', 'pop3', 'pop4'], k, at, vol * 1.1, 0.6, 0.07, 2600) },
+    qbub: { say: 'Quick low bubble', fn: (k, at = 0, vol = 0.3) => quick(['bub3', 'blup'], k, at, vol * 1.1, 0.6, 0.08, 2200) },
+    qtick: { say: 'Soft low tick', fn: (k, at = 0, vol = 0.3) => quick(['woodLow', 'woodMid'], k, at, vol * 0.6, 0.7, 0.07, 1800) } } },
+  mix: { say: 'Mixing', opts: {
+    all: { say: 'Paint sounds, swirl, harp at the end (now)', fn: mixOf(true, 'harp') },
+    noDing: { say: 'Paint sounds and swirl, no note at the end', fn: mixOf(true, null) },
+    noPops: { say: 'Swirl and the harp at the end, no paint sounds', fn: mixOf(false, 'harp') },
+    swirl: { say: 'Swirl only', fn: mixOf(false, null) },
+    low: { say: 'Swirl, then one very low harp note', fn: mixOf(false, 'low') } } },
   result: { say: 'Your score lands', kinds: ['ok', 'good', 'perfect', 'exact'], opts: {
     harp: { say: 'Harp (now)', fn: { ...tiers(HARP, ['C5', 'E5', 'G5', 'C6'], 0.3, 0.09), ok: () => harp('E5', 0, 0.22), good: () => run(['E5', 'G5'], 0.11, 0.26),
       exact: () => { run(['C5', 'E5', 'G5', 'C6', 'E6'], 0.08, 0.3); ['C6', 'G6', 'C7'].forEach((n, i) => glock(n, 0.42 + i * 0.1, 0.09)); } } },
-    harpLow: { say: 'Low, slow harp', fn: tiers(HARP, ['C4', 'G4', 'C5', 'E5'], 0.2, 0.16) },
-    marimba: { say: 'Marimba', fn: tiers(MAR, ['C4', 'G4', 'C5', 'E5'], 0.24, 0.13) },
-    marLow: { say: 'Low marimba, two notes at most', fn: { ok: () => note(MAR, 'C4', 0, 0.2), good: () => note(MAR, 'G4', 0, 0.2),
-      perfect: () => runOf(MAR, ['C4', 'G4'], 0.18, 0.22), exact: () => runOf(MAR, ['C4', 'G4', 'C5'], 0.18, 0.22) } },
-    piano: { say: 'Soft piano', fn: tiers(PNO, ['C4', 'G4', 'C5', 'E5'], 0.3, 0.15) },
-    pianoOne: { say: 'One soft piano note', fn: { ok: () => note(PNO, 'C4', 0, 0.24), good: () => note(PNO, 'E4', 0, 0.26),
-      perfect: () => note(PNO, 'G4', 0, 0.28), exact: () => { note(PNO, 'C4', 0, 0.24); note(PNO, 'G4', 0.02, 0.24); note(PNO, 'E5', 0.04, 0.22); } } },
-    off: { say: 'No sound', fn: { ok: () => {}, good: () => {}, perfect: () => {}, exact: () => {} } } } },
+    harpLow: { say: 'Low, slow harp (your pick so far)', fn: tiers(HARP, ['C4', 'G4', 'C5', 'E5'], 0.2, 0.16) },
+    harpLower: { say: 'A little lower', fn: tiers(HARP, ['G3', 'C4', 'G4', 'C5'], 0.22, 0.17) },
+    harpLowest: { say: 'Lower still, slower', fn: tiers(HARP, ['C3', 'G3', 'C4', 'G4'], 0.24, 0.2) },
+    harpTwo: { say: 'Low harp, two notes at most', fn: { ok: () => harp('C4', 0, 0.18), good: () => harp('G3', 0, 0.2),
+      perfect: () => run(['G3', 'C4'], 0.2, 0.22), exact: () => run(['C3', 'G3', 'C4'], 0.2, 0.24) } },
+    harpStrum: { say: 'One soft low strum', fn: { ok: () => harp('C4', 0, 0.18), good: () => run(['C4', 'G4'], 0.04, 0.18),
+      perfect: () => run(['G3', 'C4', 'G4'], 0.04, 0.2), exact: () => run(['C3', 'G3', 'C4', 'G4'], 0.045, 0.22) } } } },
   miss: { say: 'A miss', opts: {
     harp: { say: 'Two falling harp notes (now)', fn: () => { harp('A4', 0, 0.17); harp('E4', 0.2, 0.17); } },
-    marimba: { say: 'Two low marimba notes', fn: () => { note(MAR, 'G4', 0, 0.18); note(MAR, 'C4', 0.2, 0.18); } },
-    piano: { say: 'One low piano note', fn: () => note(PNO, 'A3', 0, 0.24) },
-    wood: { say: 'A soft wooden knock', fn: () => play('woodLow', { vol: 0.2, rate: 0.9 }) },
-    off: { say: 'No sound', fn: () => {} } } },
+    wood: { say: 'A soft wooden knock (your pick so far)', fn: () => play('woodLow', { vol: 0.2, rate: 0.9 }) },
+    woodLower: { say: 'Lower knock', fn: () => play('woodLow', { vol: 0.24, rate: 0.68, lp: 2400 }) },
+    woodTwo: { say: 'Two soft knocks', fn: () => { play('woodLow', { vol: 0.18, rate: 0.85 }); play('woodLow', { at: 0.16, vol: 0.14, rate: 0.7 }); } },
+    knock: { say: 'Dull, deeper knock', fn: () => play('knock', { vol: 0.2, rate: 0.8, lp: 2400 }) } } },
   coin: { say: 'Paint drops earned', opts: {
     glock: { say: 'Glockenspiel (now)', fn: () => { glock('G6', 0, 0.09); glock('C7', 0.09, 0.08); } },
-    marimba: { say: 'Marimba', fn: () => { note(MAR, 'G5', 0, 0.2); note(MAR, 'C6', 0.1, 0.2); } },
-    harp: { say: 'High harp', fn: () => { harp('G5', 0, 0.2); harp('C6', 0.1, 0.2); } },
-    piano: { say: 'Soft piano', fn: () => { note(PNO, 'E5', 0, 0.24); note(PNO, 'G5', 0.1, 0.24); } },
-    pop: { say: 'Two pops', fn: () => { play('pop2', { vol: 0.2, rate: 1.1 }); play('pop3', { at: 0.1, vol: 0.2, rate: 1.3 }); } } } },
+    marimba: { say: 'Marimba (your pick so far)', fn: () => { note(MAR, 'G5', 0, 0.2); note(MAR, 'C6', 0.1, 0.2); } },
+    marLower: { say: 'Marimba, a little lower', fn: () => { note(MAR, 'C5', 0, 0.2); note(MAR, 'G5', 0.1, 0.2); } },
+    marLow: { say: 'Marimba, lower', fn: () => { note(MAR, 'G4', 0, 0.22); note(MAR, 'C5', 0.11, 0.22); } },
+    marLowest: { say: 'Marimba, lowest', fn: () => { note(MAR, 'C4', 0, 0.24); note(MAR, 'G4', 0.12, 0.24); } },
+    marOne: { say: 'One low marimba note', fn: () => note(MAR, 'C5', 0, 0.22) } } },
   level: { say: 'Level up, painting finished', opts: {
     harp: { say: 'Harp sweep with a bell (now)', fn: () => { run(['C4', 'E4', 'G4', 'C5', 'E5', 'G5', 'C6', 'E6'], 0.065, 0.26); glock('C7', 0.6, 0.07); } },
-    harpSlow: { say: 'Slower harp, no bell', fn: () => run(['C4', 'G4', 'C5', 'E5', 'G5', 'C6'], 0.13, 0.22) },
-    marimba: { say: 'Marimba run', fn: () => runOf(MAR, ['C4', 'E4', 'G4', 'C5', 'E5', 'G5', 'C6'], 0.09, 0.22) },
-    piano: { say: 'Soft piano', fn: () => runOf(PNO, ['C4', 'G4', 'C5', 'E5', 'G5'], 0.14, 0.28) } } },
+    piano: { say: 'Soft piano (your pick so far)', fn: () => runOf(PNO, ['C4', 'G4', 'C5', 'E5', 'G5'], 0.14, 0.28) },
+    pianoLower: { say: 'Piano, a little lower', fn: () => runOf(PNO, ['G3', 'C4', 'G4', 'C5', 'E5'], 0.15, 0.28) },
+    pianoLow: { say: 'Piano, an octave lower', fn: () => runOf(PNO, ['C3', 'G3', 'C4', 'E4', 'G4'], 0.16, 0.3) },
+    pianoSlow: { say: 'Low piano, slower, four notes', fn: () => runOf(PNO, ['C3', 'G3', 'C4', 'G4'], 0.22, 0.3) },
+    pianoChord: { say: 'One low piano chord', fn: () => runOf(PNO, ['C3', 'G3', 'E4'], 0.035, 0.3) } } },
   open: { say: 'Something opens', opts: {
     harp: { say: 'Harp (now)', fn: () => run(['G4', 'C5', 'E5'], 0.075, 0.22) },
     marimba: { say: 'Marimba', fn: () => runOf(MAR, ['G4', 'C5', 'E5'], 0.1, 0.2) },
@@ -261,11 +290,11 @@ export function sfx(kind, arg) {
 // For the picker page: the list, one option played, a pick kept (null: back to the game's own).
 export function sfxSlots() { optAsked = true; quiet = true; if (ctx) loadOpt(); return Object.entries(SLOTS).map(([id, S]) => ({ id, say: S.say, kinds: S.kinds || null, pick: S.opts[picks[id]] ? picks[id] : Object.keys(S.opts)[0], opts: Object.entries(S.opts).map(([oid, o]) => ({ id: oid, say: o.say })) })); }
 export function sfxTry(slot, id, kind) {
-  optAsked = true; quiet = true; unlock(); const S = SLOTS[slot]; if (!ready() || (slot !== 'mix' && (!S || !S.opts[id]))) return false;
+  optAsked = true; quiet = true; unlock(); const S = SLOTS[slot]; if (!ready() || !S || !S.opts[id]) return false;
   if (!opt) loadOpt();
   if (!(kit && opt)) return false;   // still loading: the page asks again
   try {
-    if (slot === 'mix') { mixSound(['r', 'y', 'b'], { mixAt: 760, col: 2100 }, 1200, 220); return true; }
+    if (slot === 'mix') { S.opts[id].fn(['r', 'y', 'b'], { mixAt: 760, col: 2100 }, 1200, 220); return true; }
     if (slot === 'squirt') ['r', 'y', 'b'].forEach((k, i) => S.opts[id].fn(k, i * 0.22, 0.3)); else fire(slot, S.opts[id], kind || (S.kinds || [])[0], S.arg);
   } catch (e) { return false; }
   return true;
@@ -277,21 +306,9 @@ export function sfxPick(slot, id) {
 }
 export const sfxPicks = () => ({ ...picks });
 
-// The mix, as the bowl plays it (times from app.js's times(m), in ms): each squirt goes back in, the bowl swirls (real
-// water, stirred: it swells and dies away), and the mixed color arrives on two low harp strings.
 export function mixSound(seq, T, swirlMs, drop) {
   if (!prefs.sfx || !ready()) return;
-  try {
-    const sq = chosen('squirt').fn;
-    seq.forEach((k, i) => sq(k, (i * drop) / 1000, 0.2));
-    const a = T.mixAt / 1000, w = swirlMs / 1000 + 0.15, room = SFX_MAP.water ? SFX_MAP.water[1] : 0;
-    if (room > 0.5) {
-      const len = Math.min(w, room - 0.3);
-      play('water', { at: a, vol: 0.2, from: rnd(0.25, Math.max(0.25, room - len)), len, lp: 2600,
-        shape: (g, t, v, d) => { g.linearRampToValueAtTime(v * 0.6, t + d * 0.2); g.linearRampToValueAtTime(v, t + d * 0.65); g.linearRampToValueAtTime(0.0001, t + d); } });
-    }
-    harp('C4', T.col / 1000, 0.13); harp('G4', T.col / 1000 + 0.05, 0.1);
-  } catch (e) { /* no sound this time */ }
+  try { chosen('mix').fn(seq, T, swirlMs, drop); } catch (e) { /* no sound this time */ }
 }
 
 // ── Music ────────────────────────────────────────────────────────────────────────────────────────────────────────────

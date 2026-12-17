@@ -40,7 +40,7 @@
 <body>
 <main>
   <h1>Sounds</h1>
-  <p class="sub">Tap ▶ to hear a sound. Tap Use to pick it. Your picks play in the game on this phone or computer right away.</p>
+  <p class="sub">Round 2. Tap ▶ to hear a sound. Tap Use to pick it. Your picks play in the game on this phone or computer right away.</p>
   <p id="note" role="status"></p>
   <div id="list"></div>
 </main>
@@ -65,7 +65,7 @@ function draw() {
       : `<button class="play" type="button" data-s="${s.id}" data-o="${o.id}" aria-label="Play ${esc(o.say)}">▶</button>`;
     const on = o.id === s.pick;
     return `<div class="opt${on ? ' on' : ''}"><span class="name">${esc(o.say)}</span><span class="plays">${plays}</span><button class="use" type="button" data-use="${s.id}" data-o="${o.id}" aria-pressed="${on}">${on ? '✓ In use' : 'Use'}</button></div>`;
-  }).join('')}</section>${i === 0 ? `<section><h2>Mixing</h2><div class="opt"><span class="name kept">Staying as it is. Plays with the paint sound you picked above.</span><span class="plays"><button class="play" type="button" data-s="mix" aria-label="Play the mixing sound">▶</button></span></div></section>` : ''}`).join('');
+  }).join('')}</section>`).join('');
   const n = slots.filter(s => s.pick !== s.opts[0].id).length;
   document.getElementById('count').textContent = n ? `${n} changed` : 'Nothing changed yet';
 }
@@ -88,7 +88,7 @@ list.addEventListener('click', e => {
 });
 
 function summary() {
-  return 'My sound picks\n' + slots.map(s => { const o = s.opts.find(x => x.id === s.pick); return `${s.say}: ${o.say.replace(' (now)', '')}${s.pick === s.opts[0].id ? ' (no change)' : ''}`; }).join('\n');
+  return 'My sound picks\n' + slots.map(s => { const o = s.opts.find(x => x.id === s.pick); return `${s.say}: ${o.say.replace(/ \((now|your pick so far)\)/, '')}${s.pick === s.opts[0].id ? ' (no change)' : ''}`; }).join('\n');
 }
 document.getElementById('copy').addEventListener('click', async () => {
   const t = summary(), out = document.getElementById('out');
