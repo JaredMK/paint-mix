@@ -451,8 +451,11 @@ function make(o) {
   nav.attach(canvas);
   guideEl.addEventListener('click', () => {
     const id = H.o && H.o.guide; if (!id) return;
-    if (id === 'soon') { const e = ropeAt(); if (!e) return; if (Math.hypot(nav.x - e.x, nav.z - e.z) < 4.6) { if (H.o.soon) H.o.soon(); } else nav.toRope(); return; }
-    if (wingAt(id)) nav.toRoom(id);
+    // one tap: to the rope and its list, or into the room and up to its first picture
+    if (id === 'soon') { const e = ropeAt(); if (!e) return; if (Math.hypot(nav.x - e.x, nav.z - e.z) < 4.6) { if (H.o.soon) H.o.soon(); } else nav.toRope(() => { if (H.o && H.o.guide === 'soon' && H.o.soon) H.o.soon(); }); return; }
+    const m = wingAt(id); if (!m) return;
+    const it = m.w.items && m.w.items[0];
+    if (it && m.a === nav.plan) nav.toItem(it); else nav.toRoom(id);
   });
   // decorating: a finger on a spot's ring, or on what stands there, picks it (a drag carries the piece off)
   root.addEventListener('pointerdown', e => {
@@ -561,6 +564,9 @@ export function openHall(o) {
   H.loop();
   if (first) document.documentElement.dataset.hall3d = '1';
 }
+
+// walk into a room (the app's doing: the new exhibit on the first walk)
+export function hallGo(id) { if (H && H.shown && H.nav && wingAt(id)) H.nav.toRoom(id); }
 
 export function closeHall() {
   if (!H || !H.shown) return;
