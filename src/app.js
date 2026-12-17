@@ -5,7 +5,7 @@
 // The debug tools (src/debug.js, Settings' "Debug tools") change the real save in place, after keeping a backup.
 // Everything lives in localStorage. The admin site's switches and an anonymous play log go over the network
 // (src/remote.js), when there is one.
-import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_ABOUT, PM_PAINT, paintMix, nudgeOf, paintScore, paintSum } from './mix.js';
+import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_ABOUT, PM_PAINT, paintMix, nudgeOf, paintDist, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
 import { BUILD } from './build.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, setLevel, unlockAt, xpOfGood, xpOfOld } from './endless.js';
@@ -547,12 +547,14 @@ function table(r, anim, justAdded, secret = false, trial = false) {
   // Two-step mixing: the squirts already mixed lie in the bowl as one color (base), the ones added after it on top.
   const res = r.res, pre = res ? res.pre || 0 : preOf(r), base = pre ? (res ? res.preC : preColor(r)) : null;
   const all = res ? (pre ? res.add : seqOf(res.m)) : r.seq, n = res ? paintSum(res.m) : r.seq.length, cap = r.cap;
-  const seq = res ? all : trial ? r.seq.slice(0, pre) : r.seq.slice(pre), sn = seq.length, off = res || trial ? 0 : pre;
+  // pp (Duet mode's repeat mixing): the squirts mixed by the try before this one stay as one color under the new ones.
+  const pp = trial && !res ? Math.min(r.pp || 0, pre) : 0, under = pp ? paintMix(counts(r.seq.slice(0, pp))) : null;
+  const seq = res ? all : trial ? r.seq.slice(pp, pre) : r.seq.slice(pre), sn = seq.length, off = res ? 0 : trial ? pp : pre;
   const mixed = res ? res.c : null;
   // Each used mark is filled with the paint that went in at that squirt (an ink ring, so white still shows on the rim).
   const used = !res ? r.seq : r.seq && r.seq.length === n ? r.seq : seqOf(res.m);
   const marks = Array.from({ length: cap }, (_, i) => { const ang = Math.PI * (0.5 + (i - (cap - 1) / 2) * (cap > 6 ? 0.17 : 0.2)), x = BOWL.x + Math.cos(ang) * 43, y = BOWL.y + Math.sin(ang) * 43, k = i < n ? used[i] : null; return `<circle class="pmmk${i < n ? ' on' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.9"${k && PM_PAINT[k] ? ` style="fill:${rgb(PM_PAINT[k].c)}"` : ''}/>`; }).join('');
-  const blobs = (base && !trial ? `<circle class="pmbase" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}" fill="${rgb(base)}"/>` : '') + seq.map((k, i) => { const [x, y, rr] = slot(i, sn); return `<circle class="pmblob${anim ? ' late' : ''}${!res && justAdded && i + off === n - 1 ? ' nw' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${rgb(PM_PAINT[k].c)}"${anim ? ` style="--t:${i * PMT.drop}ms"` : ''}/>`; }).join('');
+  const blobs = (base && !trial || under ? `<circle class="pmbase" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}" fill="${rgb(under || base)}"/>` : '') + seq.map((k, i) => { const [x, y, rr] = slot(i, sn); return `<circle class="pmblob${anim ? ' late' : ''}${!res && justAdded && i + off === n - 1 ? ' nw' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${rgb(PM_PAINT[k].c)}"${anim ? ` style="--t:${i * PMT.drop}ms"` : ''}/>`; }).join('');
   // the newest blob's flecks: little drops of its paint splashing out as it lands
   const nk = !res && !trial && justAdded && sn ? seq[sn - 1] : null, nx = nk ? slot(sn - 1, sn) : null;
   const flecks = nk ? [0, 1, 2, 3, 4].map(j => `<circle class="pmspl" cx="${nx[0].toFixed(1)}" cy="${nx[1].toFixed(1)}" r="${(2.4 - (j % 2) * 0.8).toFixed(1)}" fill="${rgb(PM_PAINT[nk].c)}" style="--a:${j * 72 + 20}deg;--r:${(nx[2] + 6 + (j % 3) * 2).toFixed(1)}px"/>`).join('') : '';
@@ -1504,6 +1506,92 @@ function warmNext() {
   S.pt.warmed[W.x] = true; S.pt.room = W.x; S.warm = null; haptic('good'); go('exhibit'); toast('Ready to paint!');
 }
 
+// ── Duet mode (debug tools): a screen to film for a TikTok duet ────────────────────────────────────────────────────────
+// The top of the screen is a 9:8 stage (the half of a duet: 1080x960), holding the wordmark, the target chip and the bowl,
+// and the match. Everything below it (the pots, the buttons, the setup) is cropped away. The target is any color typed or
+// picked; Mix can be pressed again and again (each try mixes what is in the bowl and keeps it), Finish scores it with the
+// 100% splash. Nothing is saved and nothing counts: no brushes, points, XP or stats.
+const DUET_HEX = '#714A5F', DUET_CAPS = [8, 12, 16], DUET_MAX_KEYS = 7, DUET_EVALS = 150000;
+let duet = null;
+const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec((h || '').trim()); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const rgbHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+// The nearest mix the chosen paints can make within the bowl: every recipe up to the largest total that keeps the search
+// under DUET_EVALS mixes (spectral mixing goes by the ratios, so smaller totals already cover most colors).
+function duetBest(c, keys, cap) {
+  const comb = (n, k) => { let v = 1; for (let i = 1; i <= k; i++) v = v * (n - k + i) / i; return v; };
+  let top = cap; while (top > 1 && comb(top + keys.length, keys.length) > DUET_EVALS) top--;
+  let best = null, bd = Infinity;
+  const m = {}, walk = (i, left) => {
+    if (i === keys.length) { const n = top - left; if (!n) return; const d = paintDist(paintMix(m), c); if (d < bd - 1e-9) { bd = d; best = { ...m }; } return; }
+    for (let q = 0; q <= left; q++) { m[keys[i]] = q; walk(i + 1, left - q); }
+    delete m[keys[i]];
+  };
+  walk(0, top);
+  for (const k of Object.keys(best)) if (!best[k]) delete best[k];
+  const bc = paintMix(best);
+  return { m: best, c: bc, pct: paintScore(bc, c).pct, top };
+}
+function duetRound() {
+  const D = duet;
+  D.r = { target: { m: D.best ? D.best.m : {}, c: D.c }, seq: [], res: null, cap: D.cap, keys: D.keys, pre: 0, pp: 0, tp: null };
+}
+function duetSetup() { duet.best = duetBest(duet.c, duet.keys, duet.cap); duetRound(); }
+function duetOpen() {
+  if (!duet) { duet = { hex: DUET_HEX, c: hexRgb(DUET_HEX), keys: PM_KEYS.slice(), cap: 12, set: true }; duetSetup(); }
+  S.screen = 'duet'; render();
+}
+function duetTarget(hex) {
+  const c = hexRgb(hex); if (!c) { toast('Type a color like #714A5F'); render(); return; }
+  duet.hex = rgbHex(c); duet.c = c; duetSetup(); render();
+}
+function duetHtml(o = {}) {
+  const D = duet, r = D.r, res = r.res, anim = !!o.anim;
+  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: D.keys });
+  const pre = preOf(r), n = r.seq.length;
+  const line = res ? M.line : r.tp != null ? `<p class="pmline ${r.tp >= GOOD ? 'ok' : ''}"><b>${r.tp}</b>% match</p>` : '<p class="pmline note">Match this color</p>';
+  const stage = `<div class="dustage"><i class="ducrop" aria-hidden="true"></i><div class="duwm">${WORDMARK}</div><div class="pmbox">${table(r, anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>${line}</div>`;
+  const btns = `<div class="pmbtns dubtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && n > pre ? '' : ' disabled'}>Clear</button><button class="big" data-act="mix"${!res && n > pre ? '' : ' disabled'}>Mix</button><button class="big pmgo" data-act="duetfin"${!res && n ? '' : ' disabled'}>Finish</button></div>`;
+  const B = D.best, dots = B ? seqOf(B.m, D.keys).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('') : '';
+  const chips = PM_ALL.map(k => `<button class="duk${D.keys.includes(k) ? ' on' : ''}" data-act="duetkey" data-v="${k}" style="--c:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"><i></i>${PM_PAINT[k].name}</button>`).join('');
+  const setup = D.set ? `<div class="duset">
+    <label class="durow">Target <input type="color" data-duet="pick" value="${D.hex.toLowerCase()}"><input type="text" data-duet="hex" value="${D.hex}" maxlength="7" spellcheck="false" autocomplete="off"></label>
+    <div class="durow">Bowl ${DUET_CAPS.map(c => `<button class="dusz${c === D.cap ? ' on' : ''}" data-act="duetcap" data-v="${c}">${c}</button>`).join('')}</div>
+    <div class="dubest">Best these paints make: <b>${B.pct}%</b> <span class="recipe">${dots}</span>${B.pct < 100 ? ' <button class="dusz" data-act="duetsnap">Use it as the target</button>' : ''}</div>
+    <div class="dukeys"><small>Paints (up to ${DUET_MAX_KEYS})</small>${chips}</div></div>` : '';
+  return `<div class="scr duet" style="${M.vars}">${stage}<div class="ductl scroll">${M.pots}${btns}<div class="durow dufoot"><button class="dusz" data-act="duetback">‹ Back</button><button class="dusz" data-act="duetagain">Start over</button><button class="dusz${D.set ? ' on' : ''}" data-act="duetset">Setup</button></div>${setup}</div></div>`;
+}
+// Mix: mixes everything in the bowl, keeps it mixed and shows how close it is. Can be pressed again after more paint.
+function duetTry() {
+  const r = duet && duet.r; if (!r || r.res || r.seq.length <= preOf(r)) return;
+  r.pp = preOf(r); r.pre = r.seq.length;
+  const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
+  mixHaptic(0, T, PMT.drop); mixSound([], T, PMT.swirl, PMT.drop);
+  render({ trial: true });
+  later(() => { r.tp = paintScore(preColor(r), r.target.c).pct; render(); }, T.col + 120);
+}
+function duetFinish() {
+  const r = duet && duet.r; if (!r || r.res || !r.seq.length) return;
+  const m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), exact = sc.pct >= EXACT.at, p2 = preOf(r);
+  r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts: sc.pts, band: sc.band, exact, fx: 1 };
+  mixFeel(r, m); render({ anim: true });
+  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); r.res.fx = 0; render({ keepTimers: true }); }, times(m).say + LAND_MS);
+}
+const DUET_ACT = {
+  duetfin: () => duetFinish(),
+  duetagain: () => { if (!duet) return; duetRound(); haptic('tap', 'clear'); render(); },
+  duetback: () => go('home'),
+  duetset: () => { duet.set = !duet.set; render(); },
+  duetcap: el => { duet.cap = +el.dataset.v; duetSetup(); render(); },
+  duetsnap: () => { const B = duet.best; duet.hex = rgbHex(B.c); duet.c = B.c; duetSetup(); render(); },
+  duetkey: el => {
+    const k = el.dataset.v, on = duet.keys.includes(k);
+    if (on && duet.keys.length <= 1) return;
+    if (!on && duet.keys.length >= DUET_MAX_KEYS) { toast(`Up to ${DUET_MAX_KEYS} paints`); return; }
+    duet.keys = on ? duet.keys.filter(x => x !== k) : PM_ALL.filter(x => x === k || duet.keys.includes(x));
+    duetSetup(); render();
+  },
+};
+
 // ── Render ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 let peek = false;                                  // Paintings: the box swapped (the painting while mixing, the table after)
 function render(opts = {}) {
@@ -1513,6 +1601,7 @@ function render(opts = {}) {
   if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && ptReleased(p.id) && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
   if (S.screen === 'done' && !(paintingOf(S.pt.open) && ptReleased(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
   if (S.screen === 'warm' && !(S.warm && S.warm.round && exhibitOf(S.warm.x) && exhibitOpen(exhibitOf(S.warm.x), S.pt.done))) { S.warm = null; S.screen = 'gallery'; }
+  if (S.screen === 'duet' && !duet) S.screen = 'home';
   if (S.screen === 'exhibit' && !(exhibitOf(S.pt.room) && exhibitOpen(exhibitOf(S.pt.room), S.pt.done))) S.screen = 'gallery';
   const was = app.querySelector('.galgrid'), keep = was && was.dataset.scr === S.screen + (S.screen === 'exhibit' ? S.pt.room : '') ? was.scrollTop : 0;
   if (S.screen !== 'stats') resetArmed = false;
@@ -1522,7 +1611,7 @@ function render(opts = {}) {
   if (S.screen !== 'done' && !(hang && hang.three)) hang = null;
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
-    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
   if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
   setArea(shop ? 'shop' : areaOf(S.screen));
@@ -1744,7 +1833,7 @@ function brush(ms) {
 }
 
 // ── Input ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.round);      // the round the pots and buttons act on
+const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.screen === 'duet' ? (duet && duet.r) : S.round);      // the round the pots and buttons act on
 // Debug mode: the bowl filled with the target's recipe (the recipe's tap, and auto-mix).
 const recipeSeq = r => { const p = S.screen === 'paint' ? paintingOf(S.pt.open) : null; return seqOf(r.target.m, (p && p.keys) || r.keys || PM_KEYS).slice(0, r.cap); };
 function dbgFill() { const r = round(); if (!r || r.res || !r.target) return; r.seq = recipeSeq(r); r.pre = 0; peek = false; touch(); haptic('tap'); render(); }
@@ -1959,8 +2048,9 @@ const ACT = {
   clear: () => { const r = round(); if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq = r.seq.slice(0, preOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
   dbgfill: () => { if (canFill()) dbgFill(); },
-  mix: () => (tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
+  mix: () => (S.screen === 'duet' ? duetTry() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
   next: () => (S.screen === 'paint' ? ptNext() : S.screen === 'warm' ? warmNext() : next()),
+  ...DUET_ACT,
   got,
   reset,
   // Brushes and coins: a full set for coins (the out card); an exhibit opened early for coins (the gallery's card).
@@ -2034,6 +2124,8 @@ app.addEventListener('click', e => {
   if (Date.now() - dragClick < 400 && el.closest('.cuplan')) return;
   const f = ACT[el.dataset.act]; if (f) f(el);
 });
+// Duet mode's target color: the color picker or the hex typed (applied when it is done: Enter, or the field left).
+app.addEventListener('change', e => { const el = e.target.closest('[data-duet]'); if (el && duet) setTimeout(() => duetTarget(el.value)); });
 async function copyText(text) {
   try { await platformCopy(text); toast('Copied'); return; } catch (e) { /* the old way below */ }
   const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
@@ -2078,7 +2170,9 @@ initDebug({
   reload: () => { S = load(); S.screen = 'home'; peek = false; card = false; render(); },
   rooms: () => EXHIBITS.map(x => (x.first ? Object.assign({}, x, { name: 'the first paintings' }) : x)), painting: paintingOf,
   locks: true, locked: x => !exhibitFree(x) && !S.econ.open[x.id],
+  duet: duetOpen,
 });
+if (/^#duet\b/.test(location.hash)) duetOpen();
 // The admin site: its switches downloaded for next time, the anonymous play log started (src/remote.js).
 startRemote(() => ({ lv: level(), drops: S.econ.coins, done: Object.keys(S.pt.done).length, rooms: Object.keys(S.econ.open || {}).length, two: twoOn() ? 1 : 0 }));
 registerServiceWorker();

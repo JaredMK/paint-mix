@@ -131,6 +131,8 @@ function html() {
       ${restore}
       ${act('reset', 'Reset the whole game: start as a new player', 'warn', '', 'Wipe everything? Tap again (a backup is kept)')}`;
   }
+  // Duet mode (src/app.js): a screen to film beside a TikTok duet; touches no save, so it is here with debug off too.
+  if (api.duet) body += `<h4>Promo</h4>${act('duet', 'Duet mode (film a TikTok duet)')}`;
   // The admin site's numbers: this phone can be left out of them (its events are marked, still sent).
   body += `<h4>Admin stats · phone ${deviceId().slice(0, 8)}</h4>
       <button class="dbgsw${excluded() ? ' on' : ''}" data-dbg="mine" role="switch" aria-checked="${excluded()}"><span>Leave this phone out of the stats</span><i>${excluded() ? 'On' : 'Off'}</i></button>`;
@@ -206,6 +208,7 @@ const DO = {
   mine: () => setExcluded(!excluded()),
   two: () => { setPref('one', !prefs.one); api.render(); },   // a player's pref, not a DBG switch: kept when debug is turned off
   close,
+  duet: () => { close(); api.duet(); },
   sw: v => { if (v === 'on') turn(!DBG.on); else if (v in DBG) { DBG[v] = !DBG[v]; keep(); if (v === 'auto' && DBG.auto) open = false; api.render(); } },
   lv: v => toLevel(+v),
   lvup: () => toLevel(levelAt(S().xp).lv + 1),
