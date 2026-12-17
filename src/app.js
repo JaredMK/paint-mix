@@ -1553,7 +1553,7 @@ function duetHtml(o = {}) {
   const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: D.keys });
   const pre = preOf(r), n = r.seq.length;
   const st = res ? `<span ${anim ? late('dustars', M.T.say) : 'class="dustars"'}>${stars(starsOf(res.pct))}</span>` : '';   // the stars, as a finished painting gives them (Jared: % and stars after Finish); they take the pots' row, empty by then
-  const line = res ? M.line : r.tp != null ? `<p class="pmline ${r.tp >= GOOD ? 'ok' : ''}"><b>${r.tp}</b>% match</p>` : '<p class="pmline note">Match this color</p>';
+  const line = res ? M.line : '<p class="pmline note">Match this color</p>';   // no % before Finish (Jared, 2026-12-17)
   const stage = `<div class="dustage"><i class="ducrop" aria-hidden="true"></i><div class="duwm">${WORDMARK}</div><div class="pmbox">${table(r, anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>${line}${res ? st : M.pots}</div>`;
   const btns = `<div class="pmbtns dubtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && n > pre ? '' : ' disabled'}>Clear</button><button class="big" data-act="mix"${!res && n > pre ? '' : ' disabled'}>Mix</button><button class="big pmgo" data-act="duetfin"${!res && n ? '' : ' disabled'}>Finish</button></div>`;
   const B = D.best, dots = B ? seqOf(B.m, D.keys).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('') : '';
