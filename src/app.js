@@ -342,10 +342,11 @@ const DROP = '<svg class="pdi" viewBox="0 0 24 24" aria-hidden="true"><path clas
 const coins = n => `<span class="pds">${DROP}<b>${n}</b></span>`;   // an amount of paint drops (the code and the save still call them coins: E.coins)
 const brushN = () => (S.econ.unlimited ? '∞' : String(S.econ.b));
 // The wallet in every top bar: the brushes over the coins, one button that opens the shop. b: the brush count to show
-// (before a result lands); d: as a result lands a brush broken (shake, "−1") or given back (bump, "+1").
+// (before a result lands); d: as a result lands a brush broken (the brush snaps, the old count shakes and turns into
+// the new one; no "−1", Jared, 2026-12-17) or given back (bump, "+1").
 function walletChip(b = S.econ.b, d = 0) {
   const E = S.econ, n = E.unlimited ? '∞' : b, low = !E.unlimited && b <= 2;
-  return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" aria-label="${n} brush${b === 1 ? '' : 'es'}, ${E.coins} paint drops: the shop"><span class="wcb">${brushSvg(false)}<b>${n}</b>${d ? `<em class="brd">${d < 0 ? '−1' : '+1'}</em>` : ''}</span><span class="wcc">${DROP}<b>${E.coins}</b></span></button>`;
+  return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" aria-label="${n} brush${b === 1 ? '' : 'es'}, ${E.coins} paint drops: the shop"><span class="wcb">${d < 0 ? `<i class="brsw">${brushSvg(true)}${brushSvg(false)}</i>` : brushSvg(false)}<b${d < 0 && !E.unlimited ? ` class="wsw" data-was="${b + 1}"` : ''}>${n}</b>${d > 0 ? '<em class="brd">+1</em>' : ''}</span><span class="wcc">${DROP}<b>${E.coins}</b></span></button>`;
 }
 // The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes and a refill for coins, then
 // the coin packs the App Store version will sell (SHOP in src/econ.js, not on sale yet), then the ways to earn coins free.
@@ -535,9 +536,6 @@ const peekRow = x => `<div class="buypeek">${x.paintings.slice(0, 4).map(p => pa
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
 const preColor = r => paintMix(counts(r.seq.slice(0, preOf(r))));
 const twoOn = () => remote.twoStep !== false && !prefs.one;   // two-step mixing is the default; the admin site can switch it off for everyone, the debug tools on one phone
-// Two-step mixing: a 100% without using the try mix earns ONE_GO extra level points (Jared, 2026-12-14: an extra notch).
-const ONE_GO = 2;
-const oneGo = (r, exact) => (twoOn() && exact && !preOf(r) ? ONE_GO : 0);
 const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 
 // The table: the target on a paint chip at the left, the bowl at the right with a measure mark for every squirt it holds.
@@ -831,7 +829,10 @@ function mixerParts(r, anim, o = {}) {
   if (res) {
     const band = hit >= 0 ? list[hit] : null, word = band ? (o.noPts ? band.word : `${band.word} +${res.pts}`) : 'Miss';
     const pct = anim ? `<b class="cnt" data-delay="${T.side}" data-ms="${PMT.count}">${res.pct}</b>` : `<b>${res.pct}</b>`;
-    line = `<p ${anim ? late('pmline ' + (res.pts ? 'ok' : 'no'), T.side) : `class="pmline ${res.pts ? 'ok' : 'no'}"`} role="status">${pct}% match <span ${anim ? late('pmtail', T.say) : 'class="pmtail"'}>· ${word}</span></p>`;
+    // Endless's 100% has its splash and its lit pill: no line too. A 0% is just "Miss" (Jared, 2026-12-17).
+    if (res.exact && o.bands) line = '<p class="pmline" role="status" aria-label="100% match"></p>';
+    else if (!res.pct) line = `<p ${anim ? late('pmline no', T.say) : 'class="pmline no"'} role="status">Miss</p>`;
+    else line = `<p ${anim ? late('pmline ' + (res.pts ? 'ok' : 'no'), T.side) : `class="pmline ${res.pts ? 'ok' : 'no'}"`} role="status">${pct}% match <span ${anim ? late('pmtail', T.say) : 'class="pmtail"'}>· ${word}</span></p>`;
     // The recipe is on the match card (table), Endless and practice alone. A painting never shows it (Jared, 2026-12-11:
     // the % alone, so a painting played again can't be copied to 100%). o.recipeRow: a row of dots too. o.nudge: in its place
     // one gentle hint (Jared, the same day: to get a little better without being fed the answer), only under o.nudge %
@@ -1459,7 +1460,7 @@ function statsHtml() {
 
 // The first brush ever broken says what happened (once).
 let firstBreak = false;
-function brokeSay() { if (!firstBreak) return; firstBreak = false; toast(`A miss breaks a brush. It comes back in ${Math.round(ECON.regenMs / 60000)} min.`, 3200, true); }   // at the top, clear of the pots and Mix (Jared)
+function brokeSay() { if (!firstBreak) return; firstBreak = false; toast(`That broke a brush. You have ${S.econ.b} left and get a new one in ${Math.round(ECON.regenMs / 60000)} mins.`, 4600, true); app.querySelectorAll('.wchip').forEach(c => c.classList.add('tell')); }   // at the top, clear of the pots and Mix (Jared)
 // The countdowns on screen tick each second; a brush coming back redraws a screen that waits on it (home, the out card).
 let clockT = 0, clockB = -1;
 function clocks() {
@@ -1696,7 +1697,7 @@ function mix() {
   if (!canMix(S.econ, Date.now())) { render(); return; }
   const s = session(), m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), lvBefore = level();
   const before = { xp: S.xp, streak: S.streak, best: S.best, b: S.econ.b };
-  const good = sc.pct >= GOOD, exact = sc.pct >= EXACT.at, pts = (exact ? EXACT.pts : sc.pts) + oneGo(r, exact);
+  const good = sc.pct >= GOOD, exact = sc.pct >= EXACT.at, pts = exact ? EXACT.pts : sc.pts;   // no bonus for a 100% without a try mix (Jared, 2026-12-17: the key says 5)
   S.rounds++; S.points += pts; S.xp += pts; if (sc.band === 0) S.perfect++; if (exact) S.exact = (S.exact || 0) + 1;
   if (good) { S.good++; S.streak++; } else S.streak = 0;
   if (good && r.set) { S.setGood = S.setGood || {}; S.setGood[r.set] = (S.setGood[r.set] || 0) + 1; }   // the set's own level climbs
@@ -1767,7 +1768,7 @@ function ptMix() {
   // A painting's mix also counts toward the level (Jared, 2026-12-09), the points an Endless mix would earn for the same
   // match (100% = 5). The streak stays Endless's own. A level reached here gives its drops at once; a paint it unlocks
   // waits for its moment in Practice (the first one reached, if two are).
-  const xp = (sc.pct >= EXACT.at ? EXACT.pts : sc.pts) + oneGo(r, sc.pct >= EXACT.at), lvBefore = level();
+  const xp = sc.pct >= EXACT.at ? EXACT.pts : sc.pts, lvBefore = level();
   S.xp += xp; r.xp = (r.xp || 0) + xp;
   const lvUp = level() > lvBefore ? level() : 0, lvCoins = lvUp ? earn(S.econ, ECON.level * (level() - lvBefore), 'level') : 0;
   if (lvUp && !S.unlock) S.unlock = unlockAt(lvUp, S.own);
