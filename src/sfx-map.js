@@ -1,4 +1,4 @@
-// Where each sound effect sits in assets/sfx/sfx.mp3: [start, length] in seconds. Written by tools/make-sfx.py.
+// Where each sound sits in assets/sfx/sfx.mp3: [start, length] in seconds. Written by tools/make-sfx.py.
 export const SFX_FILE = 'assets/sfx/sfx.mp3';
 export const SFX_MAP = {
   "plop1": [0.12, 0.22],
