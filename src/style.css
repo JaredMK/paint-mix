@@ -777,3 +777,15 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pmbtns.dubtns { grid-template-columns: 1fr 1fr 1fr 1.25fr; gap: 6px; }
 .pmbtns.dubtns .big { min-width: 0; padding: 0 4px; font-size: 20px; }
 .scr.duet .duwm { width: 48%; }
+/* Duet: the paint pots sit inside the filmed 9:8 area too (Jared: viewers see every paint going in). */
+.dustage { grid-template-rows: auto 1fr auto auto; padding-bottom: 4px; }
+.scr.duet .duwm { width: 38%; }
+.dustage .pmpots { padding-top: 0; }
+.dustage .pmpots { padding-bottom: 0; }
+.dustage .pmpots::after { display: none; }
+.dustage .pmpot { height: 62px; }
+.dustage .pmline { font-size: 24px; min-height: 1.2em; }
+/* Duet: the stars after Finish, in the pots' row of the filmed area. */
+.dustage .dustars { display: flex; justify-content: center; align-items: center; min-height: 62px; }
+.dustage .dustars .stars { gap: 10px; }
+.dustage .dustars .star { width: 48px; height: 48px; }

@@ -1548,8 +1548,9 @@ function duetHtml(o = {}) {
   const D = duet, r = D.r, res = r.res, anim = !!o.anim;
   const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: D.keys });
   const pre = preOf(r), n = r.seq.length;
+  const st = res ? `<span ${anim ? late('dustars', M.T.say) : 'class="dustars"'}>${stars(starsOf(res.pct))}</span>` : '';   // the stars, as a finished painting gives them (Jared: % and stars after Finish); they take the pots' row, empty by then
   const line = res ? M.line : r.tp != null ? `<p class="pmline ${r.tp >= GOOD ? 'ok' : ''}"><b>${r.tp}</b>% match</p>` : '<p class="pmline note">Match this color</p>';
-  const stage = `<div class="dustage"><i class="ducrop" aria-hidden="true"></i><div class="duwm">${WORDMARK}</div><div class="pmbox">${table(r, anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>${line}</div>`;
+  const stage = `<div class="dustage"><i class="ducrop" aria-hidden="true"></i><div class="duwm">${WORDMARK}</div><div class="pmbox">${table(r, anim, !!o.justAdded, true, !!o.trial)}${M.burst}</div>${line}${res ? st : M.pots}</div>`;
   const btns = `<div class="pmbtns dubtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && n > pre ? '' : ' disabled'}>Clear</button><button class="big" data-act="mix"${!res && n > pre ? '' : ' disabled'}>Mix</button><button class="big pmgo" data-act="duetfin"${!res && n ? '' : ' disabled'}>Finish</button></div>`;
   const B = D.best, dots = B ? seqOf(B.m, D.keys).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('') : '';
   const chips = PM_ALL.map(k => `<button class="duk${D.keys.includes(k) ? ' on' : ''}" data-act="duetkey" data-v="${k}" style="--c:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"><i></i>${PM_PAINT[k].name}</button>`).join('');
@@ -1558,7 +1559,7 @@ function duetHtml(o = {}) {
     <div class="durow">Bowl ${DUET_CAPS.map(c => `<button class="dusz${c === D.cap ? ' on' : ''}" data-act="duetcap" data-v="${c}">${c}</button>`).join('')}</div>
     <div class="dubest">Best these paints make: <b>${B.pct}%</b> <span class="recipe">${dots}</span>${B.pct < 100 ? ' <button class="dusz" data-act="duetsnap">Use it as the target</button>' : ''}</div>
     <div class="dukeys"><small>Paints (up to ${DUET_MAX_KEYS})</small>${chips}</div></div>` : '';
-  return `<div class="scr duet" style="${M.vars}">${stage}<div class="ductl scroll">${M.pots}${btns}<div class="durow dufoot"><button class="dusz" data-act="duetback">‹ Back</button><button class="dusz" data-act="duetagain">Start over</button><button class="dusz${D.set ? ' on' : ''}" data-act="duetset">Setup</button></div>${setup}</div></div>`;
+  return `<div class="scr duet" style="${M.vars}">${stage}<div class="ductl scroll">${btns}<div class="durow dufoot"><button class="dusz" data-act="duetback">‹ Back</button><button class="dusz" data-act="duetagain">Start over</button><button class="dusz${D.set ? ' on' : ''}" data-act="duetset">Setup</button></div>${setup}</div></div>`;
 }
 // Mix: mixes everything in the bowl, keeps it mixed and shows how close it is. Can be pressed again after more paint.
 function duetTry() {
