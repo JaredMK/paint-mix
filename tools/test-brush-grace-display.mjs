@@ -126,6 +126,8 @@ async function check(width, height) {
     await wallet(page).click();
     await shop(page).waitFor();
     await checkCountdown(shop(page), 60000);
+    await page.clock.setFixedTime(new Date(END - 30000));
+    await page.waitForFunction(() => document.querySelector('.shop [data-clock="grace"]')?.textContent === '0:30');
     await page.clock.setFixedTime(new Date(END));
     await grace(shop(page)).waitFor({ state: 'detached' });
     assert.equal((await state(page)).econ.graceUntil, null, 'expiry is saved without any player tap');
