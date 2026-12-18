@@ -25,7 +25,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
   3. Every pot in a room is needed by its paintings.
   4. No pots overlap: no two similar shades, and no pot the room's other pots can mix.
   5. A color that is plainly green, blue, red, yellow or violet uses the room's pot of that color when a mix with it is 95%+ of the old color and merges don't change.
-- A new pot must not be mixable from red, yellow, blue, black and white.
+- A new pot must not be mixable from red, yellow, blue, black and white. Existing Indigo, Ochre, Gold leaf and Olive tint may be approximated from those five off-shelf paints but are indispensable on their actual shelves. The audit distinguishes off-shelf advisories from within-palette failures, checks original recipes and enumerates exact RGB witnesses for every target. Run `node tools/test-paint-mixing.mjs` and `node tools/test-paint-display.mjs` for mix hue, ratio progression, pot colors, two-step swirl and practice names. Practice uses the exhibit’s own pigment names; disabled pots retain their actual paint color.
 - Each room's pots are its period's real pigments, with room-specific names (`card.pots[k]`, `card.about[k]`). Don't borrow pots from other rooms just to make a palette work.
 
 ## Scoring

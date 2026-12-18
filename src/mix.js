@@ -62,7 +62,7 @@ export const PM_ABOUT = {
   r: 'A clean, warm red. Orange with yellow, purple with blue.',
   y: 'A sunny yellow. Green with blue, orange with red.',
   b: 'A true blue. Green with yellow, purple with red.',
-  k: 'Darkens and dulls any color.',
+  k: 'Softens bright colors and deepens shadows.',
   w: 'Lightens any color into a softer tint.',
   m: 'A pink-purple. Rich pinks and violets.',
   c: 'A bright sky blue. Fresh, clean greens.',
@@ -117,7 +117,7 @@ let SP = null; const spMemo = new Map();
 // The color a recipe mixes to: [r, g, b], whole numbers 0..255 (an empty bowl: its white enamel).
 export function paintMix(m) {
   if (!SP) { SP = {}; for (const k of PM_ALL) { const c = new Color(PM_PAINT[k].c); c.tintingStrength = SPEC[k] || 1; SP[k] = c; } }
-  const parts = [], key = PM_ALL.map(k => m[k] || 0).join('');
+  const parts = [], key = PM_ALL.map(k => m[k] || 0).join(','); // Duet allows two-digit counts.
   if (spMemo.has(key)) return spMemo.get(key).slice();
   for (const k of PM_ALL) if (m[k]) parts.push([SP[k], Math.sqrt(m[k])]);
   if (!parts.length) return [244, 241, 232];

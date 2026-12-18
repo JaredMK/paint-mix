@@ -323,9 +323,13 @@ const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' 
 const pot = (k, n, on, tag, i = 0, hand = false) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}" aria-label="${pname(k)}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${tin(rgb(PM_PAINT[k].c))}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
 // A pot's name under its tin. The longest word may break where marked (a soft hyphen); fitNames shrinks any name still too wide.
 const potName = k => pname(k).replace(/(ultra)(marine)/i, '$1&shy;$2');
-// The room on screen (a painting's, or Meet the paints'), whose own names and lines its pots take: Woodblock's yellow is
-// orpiment, Posters' blue is the printers' Milori blue. Endless and the home screen: none, so the paints' plain names.
-const roomNow = () => (S.screen === 'paint' && S.pt.open && paintingOf(S.pt.open) ? exhibitOf(paintingOf(S.pt.open).ex) : S.screen === 'warm' && S.warm ? exhibitOf(S.warm.x) : null);
+// Practice keeps the room's pot names. Use the round on screen, since the next set can already be queued.
+function roomNow() {
+  if (S.screen === 'paint' && S.pt.open) { const p = paintingOf(S.pt.open); return p && exhibitOf(p.ex); }
+  if (S.screen === 'warm' && S.warm) return exhibitOf(S.warm.x);
+  if (S.screen === 'play' && S.round && S.round.set) return exhibitOf(S.round.set);
+  return null;
+}
 const pname = k => { const x = roomNow(); return (x && x.card && x.card.pots && x.card.pots[k]) || PM_PAINT[k].name; };
 const pabout = k => { const x = roomNow(); return (x && x.card && x.card.about && x.card.about[k]) || PM_ABOUT[k] || ''; };
 function fitNames() {
@@ -564,9 +568,13 @@ function table(r, anim, justAdded, secret = false, trial = false) {
   const nk = !res && !trial && justAdded && sn ? seq[sn - 1] : null, nx = nk ? slot(sn - 1, sn) : null;
   const flecks = nk ? [0, 1, 2, 3, 4].map(j => `<circle class="pmspl" cx="${nx[0].toFixed(1)}" cy="${nx[1].toFixed(1)}" r="${(2.4 - (j % 2) * 0.8).toFixed(1)}" fill="${rgb(PM_PAINT[nk].c)}" style="--a:${j * 72 + 20}deg;--r:${(nx[2] + 6 + (j % 3) * 2).toFixed(1)}px"/>`).join('') : '';
   const fin = res ? `<circle class="pmfin${anim ? ' go' : ''}" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}" fill="${rgb(mixed)}"/>` : trial ? `<circle class="pmfin go" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}" fill="${rgb(base)}"/>` : '';
-  const am = res ? res.m : trial ? counts(r.seq.slice(0, pre)) : null;
-  const arms = anim || trial ? PM_ALL.filter(k => am[k]) : [], arm = `M${BOWL.x} ${BOWL.y}m0-5a5 5 0 0 1 5 5a10 10 0 0 1-10 10a16 16 0 0 1-16-16a23 23 0 0 1 23-23a30 30 0 0 1 30 30`;
-  const swirl = anim || trial ? `<g class="pmswl" clip-path="url(#pmwellc)"><g class="pmarms">${arms.map((k, i) => `<path d="${arm}" stroke="${rgb(PM_PAINT[k].c)}" transform="rotate(${Math.round(360 * i / arms.length)} ${BOWL.x} ${BOWL.y})"/>`).join('')}</g></g>` : '';
+  // A previous mix swirls as one color. Only fresh drops still have their pot colors.
+  const pooled = trial ? under : base;
+  const colors = pooled ? [rgb(pooled)] : [];
+  if (anim || trial) for (const k of seq) colors.push(rgb(PM_PAINT[k].c));
+  const arms = [...new Set(colors)];
+  const arm = `M${BOWL.x} ${BOWL.y}m0-5a5 5 0 0 1 5 5a10 10 0 0 1-10 10a16 16 0 0 1-16-16a23 23 0 0 1 23-23a30 30 0 0 1 30 30`;
+  const swirl = anim || trial ? `<g class="pmswl" clip-path="url(#pmwellc)"><g class="pmarms">${arms.map((color, i) => `<path d="${arm}" stroke="${color}" transform="rotate(${Math.round(360 * i / arms.length)} ${BOWL.x} ${BOWL.y})"/>`).join('')}</g></g>` : '';
   const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"${trial ? ` style="--tm:${PMT.pre}ms;--tw:${PMT.swirl}ms"` : ''}><circle class="pmoff" cx="${BOWL.x + 3}" cy="${BOWL.y + 3}" r="${BOWL.rim}"/><circle class="pmrim" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.rim}"/><circle class="pmwell" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/><g class="pmblobs${res ? (anim ? ' go' : ' gone') : trial ? ' go' : ''}">${blobs}${flecks}</g>${swirl}${fin}<circle class="pmedge" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>${marks}</g>`;
   const top = CHIP.h - CHIP.strip, R = CHIP.rx;
   const dab = res ? `<g clip-path="url(#pmclip)"><circle class="pmdab${anim ? ' go' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${CHIP.y + top / 2}" r="25" fill="${rgb(mixed)}"/></g>`
