@@ -194,7 +194,9 @@ const mixOf = (pops, end) => (seq, T, swirlMs, drop) => {
       shape: (g, t, v, d) => { g.linearRampToValueAtTime(v * 0.6, t + d * 0.2); g.linearRampToValueAtTime(v, t + d * 0.65); g.linearRampToValueAtTime(0.0001, t + d); } });
   }
   if (end === 'harp') { harp('C4', T.col / 1000, 0.13); harp('G4', T.col / 1000 + 0.05, 0.1); }
-  if (end === 'low') harp('C3', T.col / 1000, 0.12);
+  if (end === 'low') harp('C3', T.col / 1000, 0.28);   // 0.12 sat at the swirl's own level and went unheard (Jared, 2026-12-18)
+  if (end === 'g3') harp('G3', T.col / 1000, 0.24);
+  if (end === 'c4') harp('C4', T.col / 1000, 0.22);
 };
 // Every sound and the recordings it can be: the first of each is the game's own (Jared's picks by ear, 2026-12-18). `say` is the picker page's label.
 const SLOTS = {
@@ -209,10 +211,12 @@ const SLOTS = {
     qtick: { say: 'Soft low tick', fn: (k, at = 0, vol = 0.3) => quick(['woodLow', 'woodMid'], k, at, vol * 0.6, 0.7, 0.07, 1800) } } },
   mix: { say: 'Mixing', opts: {
     low: { say: 'Swirl, then one very low harp note (now)', fn: mixOf(false, 'low') },
+    g3: { say: 'Swirl, then one low harp note (a little higher)', fn: mixOf(false, 'g3') },
+    c4: { say: 'Swirl, then one middle harp note', fn: mixOf(false, 'c4') },
     swirl: { say: 'Swirl only', fn: mixOf(false, null) },
     all: { say: 'Paint sounds, swirl, harp at the end', fn: mixOf(true, 'harp') },
     noDing: { say: 'Paint sounds and swirl, no note at the end', fn: mixOf(true, null) },
-    noPops: { say: 'Swirl and the harp at the end, no paint sounds', fn: mixOf(false, 'harp') } } },
+    noPops: { say: 'Swirl, then the two harp notes from before', fn: mixOf(false, 'harp') } } },
   result: { say: 'Your score lands', kinds: ['ok', 'good', 'perfect', 'exact'], opts: {
     harpTwo: { say: 'Low harp, two notes at most (now)', fn: { ok: () => harp('C4', 0, 0.18), good: () => harp('G3', 0, 0.2),
       perfect: () => run(['G3', 'C4'], 0.2, 0.22), exact: () => run(['C3', 'G3', 'C4'], 0.2, 0.24) } },
