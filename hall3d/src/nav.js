@@ -85,6 +85,7 @@ export class Nav {
   setPlan(plan, here = plan) {
     this.root = plan;
     this.useArea(here);
+    this.last.x = NaN;                 // the floor may have changed even at the same x/z bookmark
     this.walk = null; this.hold = null; this.tele = null; this.fling = false;
     this.ctx = { where: '', wing: null, item: null, bay: null, canBack: false, walking: false };
   }
@@ -159,38 +160,40 @@ export class Nav {
   spaceAt(x, z, out = {}) {
     const p = this.plan, b = this.bayAt.get(this.slot(Math.atan2(-x, -z)));
     const [lx, d] = into(b.psi, x, z);
-    out.bay = b; out.lx = lx; out.d = d;
+    out.bay = b; out.lx = lx; out.d = d; out.floor = 0;
     if (d <= p.R) { out.kind = 'hall'; out.top = p.H + K.corniceH; return out; }
     const ax = Math.abs(lx), w = b.wing;
     if (w && d > p.r0) { if (ax > w.hw || d > w.r1) return null; out.kind = 'room'; out.top = K.galH; return out; }
     const deep = w ? p.r0 : b.kind === 'entry' ? p.R + K.vest : b.kind === 'rope' ? p.R + ROPE_DEEP : b.kind === 'link' ? p.R + b.link.own + 0.6 : p.R + 0.4;
     if (ax > AH || d > deep) return null;
-    out.kind = 'tunnel'; out.top = SP + Math.sqrt(AH * AH - lx * lx);
+    out.kind = 'tunnel'; out.floor = p.floorY(x, z); out.top = out.floor + SP + Math.sqrt(AH * AH - lx * lx);
     return out;
   }
   // follow a line of sight from o along d (a unit vector) until it meets the floor, a wall or a roof
   cast(o, d) {
-    const A = this._a, tf = d[1] < -1e-4 ? -o[1] / d[1] : Infinity, end = Math.min(tf, 80);
+    const A = this._a, end = 80;
     if (!this.spaceAt(o[0], o[2], A)) return null;
     let t0 = 0, fk = A.kind, fb = A.bay;
+    // Test the local floor as well as the vault at every point: a flight may rise into
+    // a horizontal ray or a descending ray may continue below the main rotunda's floor.
     for (let t = 0.1; ; t += 0.1) {
-      const tt = Math.min(t, end);
+      const tt = Math.min(t, end), y = o[1] + d[1] * tt;
       const s = this.spaceAt(o[0] + d[0] * tt, o[2] + d[2] * tt, A);
-      if (!s || o[1] + d[1] * tt > s.top) {
+      if (!s || y > s.top || y <= s.floor) {
         let lo = t0, hi = tt;
-        for (let i = 0; i < 7; i++) {
-          const m = (lo + hi) / 2, q = this.spaceAt(o[0] + d[0] * m, o[2] + d[2] * m, A);
-          if (q && o[1] + d[1] * m <= q.top) { lo = m; fk = q.kind; fb = q.bay; } else hi = m;
+        for (let i = 0; i < 9; i++) {
+          const m = (lo + hi) / 2, q = this.spaceAt(o[0] + d[0] * m, o[2] + d[2] * m, A), yy = o[1] + d[1] * m;
+          if (q && yy <= q.top && yy > q.floor) { lo = m; fk = q.kind; fb = q.bay; } else hi = m;
         }
-        const x = o[0] + d[0] * hi, y = o[1] + d[1] * hi, z = o[2] + d[2] * hi;
+        const x = o[0] + d[0] * hi, yy = o[1] + d[1] * hi, z = o[2] + d[2] * hi;
         const q = this.spaceAt(x, z, A);
-        return { kind: 'wall', t: hi, x, y, z, from: fk, bay: fb, roof: !!q && y > q.top };
+        if (q && yy <= q.floor) return { kind: 'floor', t: hi, x, y: q.floor, z, from: q.kind, bay: q.bay };
+        return { kind: 'wall', t: hi, x, y: yy, z, from: fk, bay: fb, roof: !!q && yy > q.top };
       }
       fk = s.kind; fb = s.bay; t0 = tt;
       if (tt >= end) break;
     }
-    if (tf > 80) return null;
-    return { kind: 'floor', t: tf, x: o[0] + d[0] * tf, y: 0, z: o[2] + d[2] * tf, from: fk, bay: fb };
+    return null;
   }
   sees(it) {
     const o = [this.x, this.z];
@@ -240,7 +243,7 @@ export class Nav {
   deepIn(w) { return into(w.psi, this.x, this.z)[1] > this.plan.r0 + 0.2; }
   // what a tap at (px, py) means
   pick(px, py, slop = 6) {
-    const o = [this.x, K.eye, this.z], d = this.ray(px, py);
+    const o = [this.x, K.eye + this.plan.floorY(this.x, this.z), this.z], d = this.ray(px, py);
     const pp = this.pickPerson(o, d, slop);
     if (pp) return { kind: 'person', who: pp.who };
     const it = this.pickItem(o, d, slop);
@@ -398,7 +401,7 @@ export class Nav {
     this.zoomT = 1; this.fling = false; this.tele = null;
     const end = { yaw: null, pitch: null };
     if (o.item) { const it = o.item; end.yaw = it.yaw; end.pitch = this.pitchFor(it, Math.max(0.5, (x - it.pos[0]) * it.nrm[0] + (z - it.pos[2]) * it.nrm[2])); }
-    else if (o.point) { end.yaw = yawTo(x, z, o.point[0], o.point[2]); end.pitch = clamp(Math.atan2(o.point[1] - K.eye, Math.hypot(o.point[0] - x, o.point[2] - z)), -0.5, 0.6); }
+    else if (o.point) { end.yaw = yawTo(x, z, o.point[0], o.point[2]); end.pitch = clamp(Math.atan2(o.point[1] - K.eye - p.floorY(x, z), Math.hypot(o.point[0] - x, o.point[2] - z)), -0.5, 0.6); }
     else if (o.yaw != null) { end.yaw = wrap(o.yaw); end.pitch = o.pitch || 0; }
     else if (o.keep) end.pitch = o.level ? 0 : null;
     else end.pitch = 0;
@@ -521,7 +524,7 @@ export class Nav {
     if (w.point && rem > 6) { A.yaw = this.ahead(w); A.pitch = 0; A.tau = 0.28; return A; }   // a long way off: watch the way first
     if (w.point) {
       A.yaw = yawTo(this.x, this.z, w.point[0], w.point[2]);
-      A.pitch = clamp(Math.atan2(w.point[1] - K.eye, Math.hypot(w.point[0] - this.x, w.point[2] - this.z)), -0.5, 0.6); A.tau = 0.3;
+      A.pitch = clamp(Math.atan2(w.point[1] - K.eye - this.plan.floorY(this.x, this.z), Math.hypot(w.point[0] - this.x, w.point[2] - this.z)), -0.5, 0.6); A.tau = 0.3;
       return A;
     }
     A.yaw = w.end.yaw != null && rem < Math.min(1.8, 0.45 * w.path.len) ? w.end.yaw : this.ahead(w);

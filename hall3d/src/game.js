@@ -233,7 +233,7 @@ function doorShut() {
 
 // ---- decorating: the game's dock takes the foot of the screen and the hall shows the room being done up ----
 // v: null (done), or { room, slot, look } (slot: one of the room's spots, 'centre' for the middle of the great hall, or
-// none; look: 'title', 'ceiling', 'door', 'lighting' or 'chandelier'). The room is seen whole, from its door or from its far end, and the view
+// none; look: 'title', 'ceiling', 'door', 'height', 'lighting' or 'chandelier'). The room is seen whole, from its door or from its far end, and the view
 // only moves when the spot picked is out of sight. The hall's own controls are put away; a drag still looks round.
 export function decoView(v) {
   if (!H || !H.plan) return;
@@ -244,11 +244,20 @@ export function decoView(v) {
   if (!on || !H.shown) return;
   const nav = H.nav, go = (x, z, o) => nav.goTo(x, z, Object.assign({ brisk: true }, o));
   // a room in another hall: walked to first, through the passage or down the stairs
-  const far = v.area ? areaOf(H.plan, v.area) || H.plan : v.slot === 'centre' || v.room === 'hall' ? H.plan : areaOf(H.plan, (H.plan.all.wings.find(q => q.id === v.room) || {}).area);
+  const far = v.look === 'height' ? H.plan : v.area ? areaOf(H.plan, v.area) || H.plan : v.slot === 'centre' || v.room === 'hall' ? H.plan : areaOf(H.plan, (H.plan.all.wings.find(q => q.id === v.room) || {}).area);
   if (far && far !== nav.plan) { nav.cross(far, () => { if (H.dv === v) { H.dv = null; decoView(v); } }); return; }
   const p = nav.plan;
   const fresh = !was || was.room !== v.room || (was.slot === 'centre') !== (v.slot === 'centre') || (was.look || '') !== (v.look || '') || (was.area || '') !== (v.area || '');
   const hub = v.room === 'hall' || v.room.startsWith('hall:');
+  if (hub && v.look === 'height') {
+    // View the wing from the main hall: the change in elevation stays in front of the camera.
+    const bay = p.links.find(b => b.link.to === v.area || 'hall:' + b.link.to === v.room);
+    if (fresh && bay) {
+      const q = at(bay.psi, 0, 0, p.R - 0.1);
+      go(q[0], q[2], { yaw: bay.psi, pitch: -0.46 });
+    }
+    return;
+  }
   if (hub && v.look === 'ceiling') {
     if (fresh) {
       // Across the dome, with the skylight just above center and the cornice still in view.

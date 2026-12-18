@@ -66,9 +66,9 @@ export function hallFinish(id, color) {
 
   // The arch's developed length runs up one wall, over the vault and down
   // the other. Both halves of a link share a texture origin at their join.
-  function passage(zone, M, d0, d1, light, back) {
+  function passage(zone, M, d0, d1, light, back, join = d1) {
     tunnel(zone.geo(material, M), {
-      d0, d1, uv: map && ((d, u, total) => back ? uv(d1 - d, total - u) : uv(d - d1, u)),
+      d0, d1, uv: map && ((d, u, total) => back ? uv(join - d, total - u) : uv(d - join, u)),
       col: (d, x, y) => dim(paint, light(y))
     });
     for (const s of [-1, 1]) trim(zone, M, [s * AH, 0, -d0], [0, 0, -1], [-s, 0, 0], d1 - d0, SP);

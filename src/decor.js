@@ -117,6 +117,10 @@ export const MOODS = [
 export const FIXTURES = [
   ['', 'As built', 0], ['sconces', 'Brass sconces', 150], ['spots', 'Picture spotlights', 250], ['chandelier', 'Crystal chandelier', 600]
 ];
+// Height is independent for each compass wing. Its connection to the great hall follows this choice.
+export const HEIGHTS = [
+  ['', 'Level', 0], ['raised', 'Raised', 300], ['lowered', 'Lowered', 300]
+];
 export const FLOORS = [
   ['', 'Oak', 0, '#a5763f'],
   ['bleach', 'Pale oak', 50, '#d9c39a'],
@@ -146,12 +150,13 @@ export const fontFamily = k => (FONTS.find(f => f[0] === k) || [])[3] || '';
 
 // A room's decoration as kept (any older shape mended: { wall, bench: n, plant: n } from before the pieces).
 export function normDeco(dc) {
-  const out = { wall: '', fin: '', floor: '', ceiling: '', mood: '', fixture: '', font: '', rug: '', at: {} };
+  const out = { wall: '', fin: '', floor: '', ceiling: '', height: '', mood: '', fixture: '', font: '', rug: '', at: {} };
   if (!dc || typeof dc !== 'object') return out;
   if (typeof dc.wall === 'string') out.wall = dc.wall;
   if (FINISHES.some(f => f[0] === dc.fin)) out.fin = dc.fin;
   if (FLOORS.some(f => f[0] === dc.floor)) out.floor = dc.floor;
   if (CEILINGS.some(f => f[0] === dc.ceiling)) out.ceiling = dc.ceiling;
+  if (HEIGHTS.some(f => f[0] === dc.height)) out.height = dc.height;
   if (MOODS.some(f => f[0] === dc.mood)) out.mood = dc.mood;
   if (FIXTURES.some(f => f[0] === dc.fixture)) out.fixture = dc.fixture;
   if (FONTS.some(f => f[0] === dc.font)) out.font = dc.font;

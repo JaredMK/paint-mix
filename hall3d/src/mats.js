@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { HALL_MAPS, wallMap, plaster, stone, checkedStone, oak, terrazzo, parquet, coffer, glass, matcaps } from './tex.js';
 
+const STEP_FLOORS = ['stone', 'check', 'oak', 'terrazzo', 'parquet'];
+
 // a polished floor: it lets the upside-down copy of the room under it show through, more at a low angle
 function floorMat(map, r0, r1) {
   const m = new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, depthWrite: false });
@@ -58,6 +60,8 @@ export function makeMats(renderer, atlas) {
     radiance: decal(THREE.OneFactor, THREE.OneFactor),
     light: decal(THREE.DstColorFactor, THREE.OneFactor)
   };
+  // Treads share the selected floor map but must write depth to hide the risers behind them.
+  for (const id of STEP_FLOORS) M['step:' + id] = basic({ map: T[id] });
   // Draw each finish only on first use, then share the same map between all exhibits.
   for (const id of Object.keys(HALL_MAPS)) {
     let material;
@@ -83,6 +87,7 @@ export function makeMats(renderer, atlas) {
 
 // which meshes get an upside-down twin under the floor, and the order the see-through ones are drawn in
 export const BUCKETS = {
+  ...Object.fromEntries(STEP_FLOORS.map(id => ['step:' + id, {}])),
   ...Object.fromEntries(Object.keys(HALL_MAPS).map(id => [id, { twin: true }])),
   wall: { twin: true }, flat: { twin: true }, dome: { twin: true }, glow: { twin: true }, paint: { twin: true },
   plaque: { twin: true }, gloss: { twin: true }, clay: { twin: true }, label: {},

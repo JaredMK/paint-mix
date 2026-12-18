@@ -23,7 +23,7 @@ import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtm
 import { hallPicture } from './hallpics.js';
 import { closeViewer, openViewer, viewerOpen } from './viewer.js';
 import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, fitHalls, hallRooms, hallsFull, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
-import { CEILINGS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HALL_MAX, MOODS, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
+import { CEILINGS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HALL_MAX, HEIGHTS, MOODS, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -1408,7 +1408,7 @@ function decoSync() {
   if (far) { decoOn = true; h3.decoView(far === 'main' ? { room: 'hall', kinds: [] } : { room: 'hall:' + far, area: far, kinds: [] }); }
   else if (half) {
     const { x, tab, sk } = cur;
-    const look = ['door', 'ceiling'].includes(tab) || (x.hall && ['wall', 'floor'].includes(tab)) ? tab
+    const look = ['door', 'ceiling', 'height'].includes(tab) || (x.hall && ['wall', 'floor'].includes(tab)) ? tab
       : tab === 'wall' && sk === 'font' ? 'title'
         : tab === 'lighting' ? (cur.lk === 'fixture' && normDeco(pvHall().deco[x.id]).fixture === 'chandelier' ? 'chandelier' : 'lighting') : '';
     decoOn = true;
@@ -2061,9 +2061,9 @@ const ACT = {
   // the room first
   curstyle: el => {
     if (!cur) return; const x = cur.x, k = el.dataset.k, v = el.dataset.v || '';
-    const styles = { wall: WALL_PAINTS, fin: FINISHES, floor: FLOORS, font: FONTS, ceiling: CEILINGS, door: DOORS, mood: MOODS, fixture: FIXTURES };
+    const styles = { wall: WALL_PAINTS, fin: FINISHES, floor: FLOORS, font: FONTS, ceiling: CEILINGS, door: DOORS, height: HEIGHTS, mood: MOODS, fixture: FIXTURES };
     if (!Object.hasOwn(styles, k)) return;
-    const allowed = x.hall ? ['wall', 'fin', 'ceiling'].includes(k) || k === (x.area === 'main' ? 'door' : 'floor') : k !== 'door';
+    const allowed = x.hall ? ['wall', 'fin', 'ceiling'].includes(k) || (x.area === 'main' ? k === 'door' : ['floor', 'height'].includes(k)) : !['door', 'height'].includes(k);
     if (!allowed) return;
     const row = k === 'wall' && !v ? ['', 'As built', 0] : styles[k].find(f => f[0] === v);
     if (!row) return;
