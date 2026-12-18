@@ -1,4 +1,4 @@
-// node tools/test-paint-display.mjs — browser regressions for the bowl, swatches and practice sets.
+// node tools/test-paint-display.mjs — browser regressions for two-step mixing, swatches and practice sets.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -24,16 +24,40 @@ async function check(width, height) {
     const s = JSON.parse(localStorage.getItem('paintmix.v1'));
     s.screen = 'play';
     for (const x of sets) s.econ.open[x.id] = true;
-    return { save: JSON.stringify(s), rooms: sets.map(x => ({ id: x.id, keys: x.keys, pots: x.card.pots })) };
+    return { save: s, rooms: sets.map(x => ({ id: x.id, keys: x.keys, pots: x.card.pots })) };
   });
   // The outgoing page saves the brush timer when hidden. Seed the new document after that save.
-  await page.addInitScript(s => localStorage.setItem('paintmix.v1', s), save);
+  await page.addInitScript(s => {
+    if (location.search === '?gallery') {
+      s.screen = 'exhibit';
+      s.pt.room = 'first';
+      s.pt.seen.first = true;
+      s.xp = 200;
+    }
+    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+  }, save);
   await page.reload();
   const add = key => page.locator(`.pmpot[data-v="${key}"]`).click();
   const mix = () => page.locator('[data-act="mix"]').click();
   const fill = selector => page.locator(selector).evaluate(el => getComputedStyle(el).fill);
+  async function finishUnchanged(pct) {
+    assert.equal(await page.locator('[data-act="mix"]').innerText(), 'Finish');
+    await mix();
+    // Check the first result render. Waiting for the score could hide an extra swirl.
+    assert.equal(await page.locator('.pmswl, .pmblobs.go').count(), 0);
+    assert.deepEqual(await page.locator('.pmline:not(.late) b:not(.cnt)').allTextContents(), [String(pct)]);
+  }
   const blue = rgb(PM_PAINT.b.c), orange = rgb(paintMix({ r: 1, y: 1 }));
   assert.equal(await fill('.pmchip rect[clip-path]'), orange);
+  await add('r');
+  await mix();
+  assert.equal(await page.locator('.pmswl').count(), 1);
+  await page.waitForSelector('.pmbase');
+  await finishUnchanged(41);
+  assert.equal(await fill('.pmfin'), rgb(PM_PAINT.r.c));
+
+  // Repeat the first target, this time adding fresh paint after the trial.
+  await page.reload();
   await add('r');
   await add('b');
   await mix();
@@ -59,6 +83,22 @@ async function check(width, height) {
     assert.deepEqual(clipped, [], x.id);
     assert.deepEqual(names, x.keys.map(k => x.pots[k] || PM_PAINT[k].name), x.id);
   }
+
+  // Undo returns Sailboat's Sky to the trial color. Only the brush stroke should play.
+  await page.goto('https://palette.test/?gallery');
+  await page.locator('[data-act="open"][data-v="boat"]').click();
+  await add('b');
+  await mix();
+  await page.waitForSelector('.pmbase');
+  await add('w');
+  await page.locator('[data-act="undo"]').click();
+  await finishUnchanged(26);
+  await page.waitForFunction(() => {
+    const path = document.querySelector('#ptbrush');
+    const left = Number(path?.getAttribute('stroke-dashoffset'));
+    return left > 0 && left < path.getTotalLength();
+  });
+  assert.equal(await page.locator('.pmbox.art .pton').first().evaluate(el => getComputedStyle(el).fill), blue);
   assert.deepEqual(errors, []);
   await page.close();
   console.log(`Passed at ${width}×${height} including ${rooms.length} practice sets.`);

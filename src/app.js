@@ -31,7 +31,14 @@ const SOUND_OF = { tap: 'tap', good: 'open', perfect: 'level', exact: 'exact', m
 function haptic(kind, snd, arg) { hap(kind); sfx(snd === undefined ? SOUND_OF[kind] : snd, arg); }
 const resultSound = (sc, exact) => (exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.band === 1 ? 'good' : sc.pts ? 'ok' : 'miss');
 // The Mix tap, heard and felt: the squirts dropping back in, the swirl, the color blooming.
-function mixFeel(r, m) { const T = times(m); mixHaptic(paintSum(m), T, PMT.drop); mixSound(r.seq.slice(), T, PMT.swirl, PMT.drop); }
+// The score is ready immediately if every squirt is already mixed.
+function playMix(r, m) {
+  if (r.seq.length === preOf(r)) return 0;
+  const T = times(m);
+  mixHaptic(paintSum(m), T, PMT.drop);
+  mixSound(r.seq.slice(), T, PMT.swirl, PMT.drop);
+  return T.say;
+}
 import { ECON, SHOP, packBonus, afterMix, canMix, clock, clockHM, earn, freshEcon, fullIn, graceRemaining, hasGrace, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
 const KEY = 'paintmix.v1';
@@ -1509,6 +1516,7 @@ const SHARE_BTN = `<button class="back share" data-act="share" aria-label="Share
 // A finished painting: yours over the original, the average match and its stars. Just finished (S.pt.last) it is that
 // version; opened from the gallery, the best one kept.
 const lastResult = id => S.screen === 'done' && S.pt.last?.id === id ? S.pt.last : null;
+const canHangResult = p => !!(p && lastResult(p.id) && S.pt.done[p.id] && exhibitOf(p.ex)) && museumOn() && S.pt.tour !== 'hang' && !touring();
 function doneHtml(anim) {
   const p = paintingOf(S.pt.open), L = lastResult(p.id), d = L || S.pt.done[p.id], best = S.pt.done[p.id];
   const n = p.colors.length, st = starsOf(d.avg), nx = nextStop(p), gift = nx && nx.x && !S.pt.seen[nx.x.id];
@@ -1524,12 +1532,11 @@ function doneHtml(anim) {
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
   prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', painting: p, cols: d.cols, stars: st, frame: FRAMES[st], avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
-  // Just finished (and hangable): hanging it is required, so Hang it is the only way on, with Share beside it (Jared).
-  const must = !!(L && best && exhibitOf(p.ex)) && museumOn() && !touring();
-  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}${must ? ' must' : ''}">${topBar({ back: must ? '<span class="back nob"></span>' : backBtn('room'), title: p.name, sub: note, below: true, extra: must ? '' : SHARE_BTN })}
+  const canHang = canHangResult(p);
+  return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}">${topBar({ back: canHang ? '<span class="back nob"></span>' : backBtn('room'), title: p.name, sub: note, below: true, extra: SHARE_BTN })}
     <div class="dpair"><figure class="frame ${FRAMES[st]} zoomable" data-act="view" data-v="yours" role="button" aria-label="See yours full screen">${yours}${ZBADGE}<figcaption>Yours</figcaption></figure><figure class="frame plain zoomable" data-act="view" data-v="orig" role="button" aria-label="See the original full screen">${orig}${ZBADGE}<figcaption>Original</figcaption></figure></div>
     <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}${L?.first && p.ex === FIRST_ID && museumPreview() ? '<p class="dmuseum">One more painting to open your museum.</p>' : ''}</div>
-    ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Back to room</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id && !hang.intro ? hangSheet(p) : !must && S.hallGift && museumOn() && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
+    ${canHang ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button><button class="big pmgo next" data-act="hangnext">Choose next painting</button></div>` : `<div class="pmbtns three"><button class="big" data-act="room">Back to room</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id && !hang.intro ? hangSheet(p) : !canHang && S.hallGift && museumOn() && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
 }
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
@@ -1552,6 +1559,13 @@ function nextStop(p) {
 }
 // Back to the room a painting hangs in.
 function toRoom() { const p = paintingOf(S.pt.open); if (p && p.ex) { S.pt.room = p.ex; go('exhibit'); } else go('gallery'); }
+function hangFinished(p) {
+  S.hall.hung[p.id] = true;
+  hang = null;
+  if (S.pt.last?.id === p.id) S.pt.last = null;
+  S.hallGift = false;
+  haptic('good');
+}
 
 function statsText() {
   const d = t => new Date(t);
@@ -1647,8 +1661,10 @@ function warmMix() {
   const p2 = preOf(r);
   r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts: sc.pts, band: sc.band, fx: 1 };
   track('mix', { m: 'w', pct: sc.pct, ex: W.x });
-  save(); mixFeel(r, m); render({ anim: true });
-  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, false)); r.res.fx = 0; save(); render({ keepTimers: true }); }, times(m).say + LAND_MS);
+  save();
+  const delay = playMix(r, m);
+  render({ anim: !!delay });
+  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, false)); r.res.fx = 0; save(); render({ keepTimers: true }); }, delay ? delay + LAND_MS : 0);
 }
 function warmNext() {
   const W = S.warm; if (!W || !W.round.res) return;
@@ -1725,8 +1741,9 @@ function duetFinish() {
   const r = duet && duet.r; if (!r || r.res || !r.seq.length) return;
   const m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), exact = sc.pct >= EXACT.at, p2 = preOf(r);
   r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts: sc.pts, band: sc.band, exact, fx: 1 };
-  mixFeel(r, m); render({ anim: true });
-  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); r.res.fx = 0; render({ keepTimers: true }); }, times(m).say + LAND_MS);
+  const delay = playMix(r, m);
+  render({ anim: !!delay });
+  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); r.res.fx = 0; render({ keepTimers: true }); }, delay ? delay + LAND_MS : 0);
 }
 const DUET_ACT = {
   duetfin: () => duetFinish(),
@@ -1864,10 +1881,9 @@ function mix() {
   track('mix', r.set ? { m: 'e', pct: sc.pct, set: r.set, two: twoOn() ? 1 : 0 } : { m: 'e', pct: sc.pct, two: twoOn() ? 1 : 0 }); if (lvUp) track('lvl', { lv: lvUp });
   r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts, band: sc.band, exact, before, lvUp, db, coins: got, fx: 1, flash: good ? (S.streak > 0 ? 'up' : '') : (before.streak > 0 ? 'down' : '') };
   save();
-  mixFeel(r, m);
-  render({ anim: true });
-  const T = times(m);
-  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); if (db < 0) sfx('snap'); if (got) later(() => sfx('coin'), 700); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); brokeSay(); refillAlert(db < 0); }, T.say + LAND_MS);
+  const delay = playMix(r, m);
+  render({ anim: !!delay });
+  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); if (db < 0) sfx('snap'); if (got) later(() => sfx('coin'), 700); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); brokeSay(); refillAlert(db < 0); }, delay ? delay + LAND_MS : 0);
 }
 function next() {
   const r = S.round; if (!r || !r.res) return;
@@ -1933,11 +1949,22 @@ function ptMix() {
   if (!s.p) s.p = { n: 0, scores: [], done: 0, names: [] };
   s.p.n++; s.p.scores.push(sc.pct);
   peek = false; save();
-  mixFeel(r, m);
-  render({ anim: true });
-  const T = times(m), at = T.say + FILL.wait;
-  later(() => { haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, sc.pct >= EXACT.at)); if (db < 0) sfx('snap'); if (lvCoins) later(() => sfx('coin'), 700); render({ keepTimers: true, fill: true }); brush(FILL.ms); sfx('stroke', FILL.ms); brokeSay(); refillAlert(db < 0); }, at);
-  later(() => { r.res.bfx = 0; save(); render(); }, at + FILL.ms + 120);              // the last timer: a plain render, so none is left pending
+  const delay = playMix(r, m);
+  const applyPaint = () => {
+    haptic(sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, sc.pct >= EXACT.at));
+    if (db < 0) sfx('snap');
+    if (lvCoins) later(() => sfx('coin'), 700);
+    render({ keepTimers: true, fill: true });
+    brush(FILL.ms); sfx('stroke', FILL.ms); brokeSay(); refillAlert(db < 0);
+    later(() => { r.res.bfx = 0; save(); render(); }, FILL.ms + 120);
+  };
+  if (delay) {
+    render({ anim: true });
+    later(applyPaint, delay + FILL.wait);
+  } else {
+    clearTimers();
+    applyPaint();
+  }
 }
 function ptNext() {
   const p = paintingOf(S.pt.open), r = ptRound(); if (!p || !r || !r.res) return;
@@ -2012,7 +2039,7 @@ function autoKick() {
 }
 // Two-step mixing (Jared, 2026-12-13; the default for everyone 2026-12-15, one step only from the debug tools): the first Mix only mixes what is in the bowl and shows its color
 // (in the bowl and beside the target, no score, no brush). Those squirts stay mixed (Undo and Clear stop at them); more
-// paint may go in up to the bowl's cap, and the second press (Finish) is the real mix, scored as ever.
+// paint may go in up to the bowl's cap. Finish scores the result and only mixes again if there are fresh squirts.
 function tryMix() {
   const r = round();
   if (!twoOn() || !r || r.res || !r.seq.length || preOf(r)) return false;
@@ -2127,7 +2154,15 @@ const ACT = {
     swapRooms(cur.spot, id);
   },
   // hanging a painting just finished: free, as often as wanted
-  hang: () => { const p = paintingOf(S.pt.open); if (S.screen !== 'done' || !p || !S.pt.done[p.id] || !exhibitOf(p.ex)) return; hang = { id: p.id }; haptic('tap'); render(); },
+  hang: () => { const p = paintingOf(S.pt.open); if (!canHangResult(p)) return; hang = { id: p.id }; haptic('tap'); render(); },
+  hangnext: () => {
+    const p = paintingOf(S.pt.open);
+    if (!canHangResult(p)) return;
+    // Every painting already has a frame in its exhibit. Keep its spot and any custom room order.
+    hangFinished(p);
+    if (exhibitOf(p.ex).paintings.some(q => !S.pt.done[q.id])) toRoom();
+    else go('gallery');
+  },
   hangclose: () => { if (!hang || hang.intro) return; hang = null; haptic('tap'); render(); },
   hangpic: el => {
     const p = hang && paintingOf(hang.id), x = p && exhibitOf(p.ex); if (!x || el.dataset.v === p.id) return;
@@ -2138,7 +2173,7 @@ const ACT = {
   hangintro: () => { const p = starters().slice(-1)[0]; if (S.pt.tour !== 'hang' || !p) return; hang = { id: p.id, intro: true }; haptic('tap'); render(); },
   hanggo: () => { const p = hang && paintingOf(hang.id); if (!p) return;
     if (hang.intro) { starters().forEach(q => { S.hall.hung[q.id] = true; }); hang = null; S.pt.last = null; S.hallGift = false; S.hall.at = Date.now(); S.pt.tour = 'walk'; S.pt.room = FIRST_ID; tourFree = false; haptic('good'); h3Enter = true; curArea = 'main'; hungRoom = null; go('hall'); return; }
-    S.hall.hung[p.id] = true; hang = null; if (S.pt.last && S.pt.last.id === p.id) S.pt.last = null; S.hallGift = false; haptic('good'); hallFocus(p.id); go('hall'); hungRoom = p.ex; },
+    hangFinished(p); hallFocus(p.id); go('hall'); hungRoom = p.ex; },
   askyes: () => { const o = ask; askClose(); if (o) o.run(); },
   askno: () => { askClose(); haptic('tap'); },
   hallwing: el => { if (S.screen !== 'hall' || !hallWings().some(x => x.id === el.dataset.v)) return; S.hall.wing = el.dataset.v; haptic('tap'); touch(); render(); },
