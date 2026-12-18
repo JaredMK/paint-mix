@@ -60,6 +60,9 @@ async function loadCfg() {
   const s = await getDoc(doc(db, 'config', 'live'));
   const c = Object.assign({}, DEFAULTS, s.exists() ? s.data() : {});
   cfg = { twoStep: c.twoStep !== false, debugRow: c.debugRow !== false, offEx: new Set(c.offEx || []), offPt: new Set(c.offPt || []), at: c.at && c.at.toDate ? c.at.toDate().getTime() : 0 };
+  const first = EXHIBITS_ALL.find(x => x.first);
+  cfg.offEx.delete(first.id);
+  first.paintings.forEach(p => cfg.offPt.delete(p.id));
   cfgSaved = JSON.stringify(cfgOut());
 }
 const cfgOut = () => ({ twoStep: cfg.twoStep, debugRow: cfg.debugRow, offEx: [...cfg.offEx].sort(), offPt: [...cfg.offPt].sort() });
@@ -161,7 +164,7 @@ function switchesHtml() {
   const ex = EXHIBITS_ALL.map(x => {
     const on = x.first || !cfg.offEx.has(x.id), offN = x.paintings.filter(p => cfg.offPt.has(p.id)).length;
     return `<details class="ex${on ? '' : ' off'}"><summary>${x.first ? `<span class="exname"><b>${esc(x.name)}</b><small>Always released</small></span>` : sw(on, `data-ex="${x.id}"`, esc(x.name), `${x.paintings.length - offN} of ${x.paintings.length} paintings released`)}</summary>
-      <div class="pts">${x.paintings.map(p => sw(!cfg.offPt.has(p.id), `data-pt="${p.id}"`, esc(p.name), esc([p.by, p.year].filter(Boolean).join(', ')))).join('')}</div></details>`;
+      <div class="pts">${x.paintings.map(p => x.first ? `<span class="exname">${esc(p.name)}</span>` : sw(!cfg.offPt.has(p.id), `data-pt="${p.id}"`, esc(p.name), esc([p.by, p.year].filter(Boolean).join(', ')))).join('')}</div></details>`;
   }).join('');
   return `<div class="savebar${dirty ? ' dirty' : ''}"><span>${dirty ? 'Unsaved changes' : cfg.at ? `Saved ${when(cfg.at)}` : 'Not saved yet: the game uses its built-in defaults'}</span><button class="btn small" data-a="cfgundo"${dirty ? '' : ' disabled'}>Undo</button><button class="btn primary small" data-a="cfgsave"${dirty ? '' : ' disabled'}>Save</button></div>
     ${card('Game', sw(cfg.twoStep, 'data-k="twoStep"', 'Two-step mix', 'Off: one Mix scores at once, for everyone') + sw(cfg.debugRow, 'data-k="debugRow"', 'Debug tools row in Settings', 'Off: hidden from Settings. The hidden gestures still open it on your phone'))}

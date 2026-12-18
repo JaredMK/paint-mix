@@ -2,14 +2,7 @@
 // public-domain photograph of it) split into the colors to mix by tools/segment.py and tools/export.py, as the woodblock
 // prints are (src/exhibit-woodblock.js). Only work that is public domain worldwide: painters who died before 1955,
 // pictures published before 1931. Seven pots: cadmium red, cadmium yellow, black, white, ultramarine, emerald and cobalt violet (src/mix.js).
-import { MD_HORSES } from './real-md-horses.js';
-import { MD_COMP8 } from './real-md-comp8.js';
-import { MD_CANNONS } from './real-md-cannons.js';
-import { MD_GREEN } from './real-md-green.js';
-import { MD_MURNAU } from './real-md-murnau.js';
-import { MD_POPLARS } from './real-md-poplars.js';
-import { MD_TROIKA } from './real-md-troika.js';
-import { MD_MILL } from './real-md-mill.js';
+import { MD_HORSES, MD_COMP8, MD_CANNONS, MD_GREEN, MD_MURNAU, MD_POPLARS, MD_TROIKA, MD_MILL } from './catalog.js';
 
 export const MODERN = {
   id: 'modern', name: 'Modern Art', long: 'Modern Art', when: '1909 to 1923', who: "Kandinsky and Franz Marc", noun: 'painting',

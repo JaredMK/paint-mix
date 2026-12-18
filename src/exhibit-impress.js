@@ -2,14 +2,7 @@
 // of Chicago's photograph (released as public domain, CC0) split into the colors to mix by tools/segment.py and
 // tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js). Each keeps its own shape: none is cropped
 // (the Grande Jatte loses only its painted border). Seven pots of their own: no black, no ochre; midnight blue is the dark (src/mix.js).
-import { IM_WHEAT } from './real-im-wheat.js';
-import { IM_LILIES } from './real-im-lilies.js';
-import { IM_PARIS } from './real-im-paris.js';
-import { IM_JATTE } from './real-im-jatte.js';
-import { IM_BEDROOM } from './real-im-bedroom.js';
-import { IM_SISTERS } from './real-im-sisters.js';
-import { IM_SUNRISE } from './real-im-sunrise.js';
-import { IM_DANCE } from './real-im-dance.js';
+import { IM_WHEAT, IM_LILIES, IM_PARIS, IM_JATTE, IM_BEDROOM, IM_SISTERS, IM_SUNRISE, IM_DANCE } from './catalog.js';
 
 export const IMPRESS = {
   id: 'impress', name: 'Impressionists', long: 'The Impressionists', when: '1872 to 1906', who: 'Monet, Degas, Renoir and others', noun: 'painting',

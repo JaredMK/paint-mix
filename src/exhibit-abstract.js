@@ -3,14 +3,7 @@
 // prints are (src/exhibit-woodblock.js). Only work that is public domain worldwide: painters who died before 1955,
 // pictures published before 1931. Seven pots, the modern primaries of the time: cadmium red, cadmium yellow, cobalt blue,
 // cobalt violet, burnt sienna, black and white (src/mix.js).
-import { AB_SQUARE } from './real-ab-square.js';
-import { AB_MONDRIAN } from './real-ab-mondrian.js';
-import { AB_AIRPLANE } from './real-ab-airplane.js';
-import { AB_CIRCLES } from './real-ab-circles.js';
-import { AB_POPOVA } from './real-ab-popova.js';
-import { AB_SUNMOON } from './real-ab-sunmoon.js';
-import { AB_CASTLE } from './real-ab-castle.js';
-import { AB_COMP7 } from './real-ab-comp7.js';
+import { AB_SQUARE, AB_MONDRIAN, AB_AIRPLANE, AB_CIRCLES, AB_POPOVA, AB_SUNMOON, AB_CASTLE, AB_COMP7 } from './catalog.js';
 
 export const ABSTRACT = {
   id: 'abstract', name: 'Abstract Art', long: 'Abstract Art', when: '1913 to 1930', who: 'Kandinsky, Mondrian, Malevich', noun: 'painting',

@@ -1,13 +1,6 @@
 // Paint Mix: the Poster Art room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
 // colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
-import { PS_ZODIAC } from './real-ps-zodiac.js';
-import { PS_GOULUE } from './real-ps-goulue.js';
-import { PS_BODIN } from './real-ps-bodin.js';
-import { PS_BRUANT } from './real-ps-bruant.js';
-import { PS_DIVAN } from './real-ps-divan.js';
-import { PS_AVRIL } from './real-ps-avril.js';
-import { PS_GLACE } from './real-ps-glace.js';
-import { PS_SAXO } from './real-ps-saxo.js';
+import { PS_ZODIAC, PS_GOULUE, PS_BODIN, PS_BRUANT, PS_DIVAN, PS_AVRIL, PS_GLACE, PS_SAXO } from './catalog.js';
 
 export const POSTERS = {
   id: 'posters', name: "Poster Art", long: "Paris posters", when: '1891 to 1896', who: "Lautrec, Chéret and Mucha", noun: 'poster',

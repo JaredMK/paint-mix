@@ -1,14 +1,7 @@
 // Paint Mix: the Christmas and winter room. Skating, snow and Christmas at home, c. 1608 to 1896 (public domain; photographs
 // from the Metropolitan Museum of Art's open access, the Rijksmuseum, WikiArt and Wikimedia Commons), split into colors by
 // tools/segment.py and tools/export.py.
-import { WN_JOHANSEN } from './real-wn-johansen.js';
-import { WN_MORNING } from './real-wn-morning.js';
-import { WN_CENTRAL } from './real-wn-central.js';
-import { WN_AVERCAMP } from './real-wn-avercamp.js';
-import { WN_MAGPIE } from './real-wn-magpie.js';
-import { WN_LARSSON } from './real-wn-larsson.js';
-import { WN_HOMESTEAD } from './real-wn-homestead.js';
-import { WN_LARSSON2 } from './real-wn-larsson2.js';
+import { WN_JOHANSEN, WN_MORNING, WN_CENTRAL, WN_AVERCAMP, WN_MAGPIE, WN_LARSSON, WN_HOMESTEAD, WN_LARSSON2 } from './catalog.js';
 
 export const WINTER = {
   id: 'winter', name: "Winter", long: "Christmas and winter", when: 'c. 1608 to 1896', who: "Avercamp to Carl Larsson", noun: 'painting',

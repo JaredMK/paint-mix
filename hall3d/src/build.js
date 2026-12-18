@@ -66,8 +66,15 @@ export class World {
   }
   // the pictures changed (a painting finished or painted again): let go of every full-size copy
   forget() {
-    for (const t of this.hiTex.values()) if (t.tex) t.tex.dispose();
-    this.hiTex.clear();
+    for (const src of this.hiTex.keys()) this.dropHi(src);
+  }
+  dropHi(src) {
+    const { tex } = this.hiTex.get(src);
+    this.hiTex.delete(src);
+    if (tex) {
+      tex.dispose();
+      tex.image.width = 0;       // release the canvas backing store too
+    }
   }
   get maxTex() { return this.renderer.capabilities.maxTextureSize || 4096; }
 
@@ -289,8 +296,13 @@ export class World {
     let t = this.hiTex.get(src);
     if (!t) {
       t = { tex: null, at: 0 };
-      t.ready = this.pics.hi(it).then(im => { t.tex = imageTexture(im, this.aniso); return t.tex; });
-      t.ready.catch(() => { this.hiTex.delete(src); });
+      t.ready = this.pics.hi(it).then(im => {
+        // A room change or repaint can replace this request before the drawing finishes.
+        if (this.hiTex.get(src) !== t) { im.width = 0; return null; }
+        t.tex = imageTexture(im, this.aniso);
+        return t.tex;
+      });
+      t.ready.catch(() => { if (this.hiTex.get(src) === t) this.hiTex.delete(src); });
       this.hiTex.set(src, t);
     }
     t.at = ++this.stamp;
@@ -304,24 +316,22 @@ export class World {
       if (o.mesh) { o.mesh.parent.remove(o.mesh); o.mesh.material.dispose(); this.dirty = true; }
       this.overlays.delete(id);
     }
+    // Reserve space for this room before drawing. Pending requests count against the same limit.
+    const used = new Set([...want.values()].map(it => it.src));
+    const spare = [...this.hiTex].filter(([src]) => !used.has(src)).sort((a, b) => b[1].at - a[1].at);
+    for (const [src] of spare.slice(HI_KEEP - used.size)) this.dropHi(src);
     for (const [id, it] of want) {
       if (this.overlays.has(id)) { const t = this.hiTex.get(it.src); if (t) t.at = ++this.stamp; continue; }
       const o = { mesh: null };
       this.overlays.set(id, o);
       this.hi(it).then(tex => {
-        if (this.gen !== gen || this.overlays.get(id) !== o) return;
+        if (!tex || this.gen !== gen || this.overlays.get(id) !== o) return;
         const mesh = new THREE.Mesh(this.quad, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
         mesh.matrixAutoUpdate = false;
         mesh.matrix.copy(itemMatrix(it)).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.0128)).multiply(new THREE.Matrix4().makeScale(it.w, it.h, 1));
         this.groups.get(it.wing.area).over.add(mesh); mesh.updateMatrixWorld(true);
         o.mesh = mesh; this.dirty = true;
-      }, () => {});
-    }
-    // let go of the full-size files that have not been wanted for longest
-    if (this.hiTex.size > HI_KEEP + 8) {
-      const used = new Set([...want.values()].map(it => it.src));
-      const old = [...this.hiTex].filter(([src, t]) => !used.has(src) && t.tex).sort((a, b) => a[1].at - b[1].at);
-      for (const [src, t] of old.slice(0, this.hiTex.size - HI_KEEP)) { t.tex.dispose(); this.hiTex.delete(src); }
+      }, () => { if (this.overlays.get(id) === o) this.overlays.delete(id); });
     }
   }
 

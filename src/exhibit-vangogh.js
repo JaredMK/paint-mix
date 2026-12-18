@@ -1,14 +1,6 @@
 // Paint Mix: the Van Gogh room. Nine pictures, each the picture itself (a public-domain photograph of it) split into the
 // colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
-import { VG_SUNFLOWERS } from './real-vg-sunflowers.js';
-import { VG_CAFE } from './real-vg-cafe.js';
-import { VG_CYPRESS } from './real-vg-cypress.js';
-import { VG_IRISES } from './real-vg-irises.js';
-import { VG_STRAW } from './real-vg-straw.js';
-import { VG_ROSES } from './real-vg-roses.js';
-import { VG_PLANE } from './real-vg-plane.js';
-import { VG_POPLARS } from './real-vg-poplars.js';
-import { MS_STARRY } from './real-ms-starry.js';   // moved here from Masterpieces (Dec 2026); its id stays, so saves keep it
+import { VG_SUNFLOWERS, VG_CAFE, VG_CYPRESS, VG_IRISES, VG_STRAW, VG_ROSES, VG_PLANE, VG_POPLARS, MS_STARRY } from './catalog.js';
 
 export const VANGOGH = {
   id: 'vangogh', name: "Van Gogh", long: "Vincent van Gogh", when: '1887 to 1890', who: "Vincent van Gogh", noun: 'painting',
@@ -27,6 +19,7 @@ export const VANGOGH = {
     { id: 'vg-straw', name: "Straw Hat", cap: 8, by: "Vincent van Gogh", year: '1887', title: "Self-Portrait with a Straw Hat", real: VG_STRAW },
     { id: 'vg-plane', name: "Plane Trees", cap: 8, by: "Vincent van Gogh", year: '1889', title: "The Large Plane Trees", real: VG_PLANE },
     { id: 'vg-cypress', name: "Cypresses", cap: 8, by: "Vincent van Gogh", year: '1889', title: "Wheat Field with Cypresses", real: VG_CYPRESS },
+    // Moved here from Masterpieces (Dec 2026). Its id stays, so saves keep it.
     { id: 'ms-starry', name: 'Starry Night', cap: 8, by: "Vincent van Gogh", year: '1889', title: 'The Starry Night', real: MS_STARRY },
     { id: 'vg-cafe', name: "Café Terrace", cap: 8, by: "Vincent van Gogh", year: '1888', title: "Café Terrace at Night", real: VG_CAFE },
     { id: 'vg-poplars', name: "Two Poplars", cap: 8, by: "Vincent van Gogh", year: '1889', title: "Two Poplars in the Alpilles", real: VG_POPLARS },

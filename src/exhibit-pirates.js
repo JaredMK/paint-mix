@@ -1,13 +1,6 @@
 // Paint Mix: the Pirates room. Eight book and magazine paintings by Howard Pyle and his student N. C. Wyeth, 1900 to 1911
 // (public domain; photographs from WikiArt and Wikimedia Commons), split into colors by tools/segment.py and tools/export.py.
-import { PR_MAROONED } from './real-pr-marooned.js';
-import { PR_SILVER } from './real-pr-silver.js';
-import { PR_BONES } from './real-pr-bones.js';
-import { PR_TREASURE } from './real-pr-treasure.js';
-import { PR_GALLEON } from './real-pr-galleon.js';
-import { PR_BUCCANEER } from './real-pr-buccaneer.js';
-import { PR_PEW } from './real-pr-pew.js';
-import { PR_DUTCHMAN } from './real-pr-dutchman.js';
+import { PR_MAROONED, PR_SILVER, PR_BONES, PR_TREASURE, PR_GALLEON, PR_BUCCANEER, PR_PEW, PR_DUTCHMAN } from './catalog.js';
 
 export const PIRATES = {
   id: 'pirates', name: "Pirates", long: "Pirates and adventure", when: '1900 to 1911', who: "Howard Pyle and N. C. Wyeth", noun: 'painting',

@@ -1,14 +1,7 @@
 // Paint Mix: the Animals room. Eight cats, dogs and horses, 1781 to 1911 (public domain; photographs from the Metropolitan
 // Museum of Art's open access, the National Gallery of Art, WikiArt and Wikimedia Commons), split into colors by
 // tools/segment.py and tools/export.py.
-import { AN_GIRLCAT } from './real-an-girlcat.js';
-import { AN_REDBOY } from './real-an-redboy.js';
-import { AN_CHATNOIR } from './real-an-chatnoir.js';
-import { AN_STUBBS } from './real-an-stubbs.js';
-import { AN_HORSEFAIR } from './real-an-horsefair.js';
-import { AN_KITTENS } from './real-an-kittens.js';
-import { AN_MARCDOG } from './real-an-marcdog.js';
-import { AN_CASSATT } from './real-an-cassatt.js';
+import { AN_GIRLCAT, AN_REDBOY, AN_CHATNOIR, AN_STUBBS, AN_HORSEFAIR, AN_KITTENS, AN_MARCDOG, AN_CASSATT } from './catalog.js';
 
 export const ANIMALS = {
   id: 'animals', name: "Animals", long: "Animals we love", when: '1781 to 1911', who: "Stubbs to Franz Marc", noun: 'painting',

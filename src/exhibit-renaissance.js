@@ -2,14 +2,7 @@
 // public-domain photograph (National Gallery of Art, Washington, open access CC0; the National Gallery, London; Wikimedia
 // Commons and the Web Gallery of Art) split into the colors to mix by tools/segment.py and tools/export.py.
 // The shelf is the period's own: ultramarine, vermilion, lead-tin yellow, verdigris, bone black and lead white.
-import { RN_GINEVRA } from './real-rn-ginevra.js';
-import { RN_ERMINE } from './real-rn-ermine.js';
-import { RN_ANNUNC } from './real-rn-annunc.js';
-import { RN_AMBASSADORS } from './real-rn-ambassadors.js';
-import { RN_SANROMANO } from './real-rn-sanromano.js';
-import { RN_HARE } from './real-rn-hare.js';
-import { RN_HUNTERS } from './real-rn-hunters.js';
-import { RN_GIULIANO } from './real-rn-giuliano.js';
+import { RN_GINEVRA, RN_ERMINE, RN_ANNUNC, RN_AMBASSADORS, RN_SANROMANO, RN_HARE, RN_HUNTERS, RN_GIULIANO } from './catalog.js';
 
 export const RENAISSANCE = {
   id: 'renaissance', name: 'Renaissance', long: 'The Renaissance', when: '1434 to 1565', who: 'Van Eyck to Bruegel', noun: 'painting',

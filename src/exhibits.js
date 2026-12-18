@@ -49,19 +49,21 @@ export const EXHIBITS_ALL = [FIRST].concat(RAW.map(x => Object.assign({}, x, { a
 export const ALL_PAINTINGS = [].concat(...EXHIBITS_ALL.map(x => x.paintings));
 // The ones released (the admin site's switches, src/remote.js; worked out once as the game loads). The first paintings
 // are always there; an exhibit left with no painting is off; its cover moves to its first painting still on.
-export const ptReleased = id => !OFF_PT.has(id) && !OFF_EX.has((ALL_PAINTINGS.find(p => p.id === id) || {}).ex);
 export const EXHIBITS = EXHIBITS_ALL.filter(x => x.first || !OFF_EX.has(x.id)).map(x => {
-  const ps = x.paintings.filter(p => !OFF_PT.has(p.id) || (x.first && x.paintings.every(q => OFF_PT.has(q.id))));
+  if (x.first) return x;
+  const ps = x.paintings.filter(p => !OFF_PT.has(p.id));
   if (ps.length === x.paintings.length) return x;
   return Object.assign({}, x, { paintings: ps, cover: ps.some(p => p.id === x.cover) ? x.cover : (ps[0] || {}).id });
 }).filter(x => x.first || x.paintings.length);
+const released = new Set(EXHIBITS.flatMap(x => x.paintings.map(p => p.id)));
+export const ptReleased = id => released.has(id);
 export const findPainting = id => ALL_PAINTINGS.find(p => p.id === id) || null;
 export const exhibitOf = id => EXHIBITS.find(x => x.id === id) || null;
 // The room a painting hangs in: its exhibit's paintings.
 export const roomOf = p => (p && exhibitOf(p.ex) ? exhibitOf(p.ex).paintings : PAINTINGS);
 // The paintings that used to open an exhibit for free (none for the first paintings), and whether a save had them all
 // (done: the finished ones, by id): the rooms a save from before buying earned stay open (app.js load, mig.buy).
-export const neededFor = x => (x.first ? [] : (exhibitOf(x.after) || EXHIBITS[0]).paintings);
+export const neededFor = x => (x.first ? [] : (EXHIBITS_ALL.find(e => e.id === x.after) || FIRST).paintings);
 export const exhibitEarnedOld = (x, done) => neededFor(x).every(p => done[p.id]);
 // Open without buying: the first paintings alone.
 export const exhibitOpen = x => !!x.first;

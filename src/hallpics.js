@@ -1,7 +1,7 @@
 // The player's own version of a painting, drawn onto a canvas for the 3D hall (src/hall3d.js) to hang on its walls.
 // It looks exactly as paintingSvg draws it (src/paintings.js), from the colors the player mixed (S.pt.done[id].cols).
 // A real painting is drawn by hand: an SVG drawn as an image may not load the brushwork pictures it points to.
-import { PAPER, paintingSvg } from './paintings.js';
+import { PAPER, paintingSvg, loadArtwork } from './paintings.js';
 
 const rgb = c => (c ? `rgb(${c[0]},${c[1]},${c[2]})` : PAPER);
 const imgs = new Map(), paths = new Map();
@@ -34,7 +34,7 @@ function canvasFor(p, px) {
 
 // A real painting: paper, each region in its mixed color, then the brushwork (lighter added, darker taken away).
 async function real(p, cols, px) {
-  const [pi, mi] = await Promise.all([load(`art/${p.art}-p.jpg`), load(`art/${p.art}-m.jpg`)]);
+  const [pi, mi] = await Promise.all([load(`art/${p.art}-p.jpg`), load(`art/${p.art}-m.jpg`), loadArtwork(p)]);
   const { cv, x, W, H } = canvasFor(p, px);
   x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
   x.lineWidth = 0.6; x.lineJoin = 'round'; x.lineCap = 'round';

@@ -1,13 +1,6 @@
 // Paint Mix: the Storybook room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
 // colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
-import { SB_OZ } from './real-sb-oz.js';
-import { SB_PETER } from './real-sb-peter.js';
-import { SB_BENJAMIN } from './real-sb-benjamin.js';
-import { SB_NUTKIN } from './real-sb-nutkin.js';
-import { SB_JEMIMA } from './real-sb-jemima.js';
-import { SB_SCARECROW } from './real-sb-scarecrow.js';
-import { SB_LANDS } from './real-sb-lands.js';
-import { SB_READER } from './real-sb-reader.js';
+import { SB_OZ, SB_PETER, SB_BENJAMIN, SB_NUTKIN, SB_JEMIMA, SB_SCARECROW, SB_LANDS, SB_READER } from './catalog.js';
 
 export const STORYBOOK = {
   id: 'storybook', name: "Storybook", long: "Storybook pictures", when: '1900 to 1908', who: "Potter, Denslow and Smith", noun: 'picture',

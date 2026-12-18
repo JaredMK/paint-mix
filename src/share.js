@@ -6,6 +6,7 @@
 // sheet straight from a tap, and the wait for the pictures to load could use that up. So a tap shares the PNG made
 // beforehand; only if it is not ready yet does the tap wait for it (and if the sheet then refuses, the next tap works).
 
+import { loadArtwork, paintingSvg } from './paintings.js';
 import { APP_STORE_URL, nativeShareFile } from './platform.js';
 
 const W = 1600, H = 900;                               // the card, in pixels (16:9: two 4:3 paintings side by side)
@@ -118,7 +119,7 @@ export function frameUrl(f = 80, tier = 'gold') {
   const c = document.createElement('canvas'); c.width = c.height = f * 4;
   giltFrame(c.getContext('2d'), f, f, f * 2, f * 2, f, tier); return c.toDataURL('image/png');
 }
-// d: { name, credit, yours, original (both SVG strings), stars, frame (yours: plain, wood, silver or gold), avg, line, wordmark (SVG string) }. Resolves a PNG Blob.
+// d: { name, credit, painting, cols, stars, frame (yours: plain, wood, silver or gold), avg, line, wordmark (SVG string) }. Resolves a PNG Blob.
 async function drawCard(d) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), ink = cssVar('--ink'), panel = cssVar('--panel'), muted = cssVar('--muted');
@@ -126,8 +127,12 @@ async function drawCard(d) {
   await Promise.all([`76px ${display}`, `700 34px ${text}`, `800 30px ${text}`].map(f => document.fonts.load(f).catch(() => {})));
   // a painting of another shape than 4 by 3 is as big as fits the same place
   const ar = d.ar || 4 / 3, pw = Math.round(ar > PW / PH ? PW : PH * ar), ph = Math.round(ar > PW / PH ? PW / ar : PH);
+  // A share card may be requested before a restored painting has appeared on screen.
+  const p = d.painting;
+  await loadArtwork(p);
   const [mine, orig, wm, bg] = await Promise.all([
-    paintingImage(d.yours, pw, ph), paintingImage(d.original, pw, ph),
+    paintingImage(paintingSvg(p, d.cols, { cls: 'lg' }), pw, ph),
+    paintingImage(paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg' }), pw, ph),
     svgImg(d.wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\((--[\w-]+)\)/g, (m, n) => WM[n] || cssVar('--ink'))),
     (async () => { const m = /url\("?(data:image\/svg[^")]+)"?\)/.exec(getComputedStyle(document.body).backgroundImage || ''); return m ? loadImg(m[1]).catch(() => null) : null; })(),
   ]);
@@ -172,7 +177,14 @@ export function prepShare(key, data) {
 // because the card took too long: the next tap works), or 'failed'.
 export async function shareNow() {
   if (!made) return 'failed';
-  const { data } = made, file = await made.file;
+  const card = made, { data } = card;
+  let file = await card.file;
+  // A transient artwork download failure must not cache an empty card for every future tap.
+  if (!file && made === card) {
+    made = null;
+    prepShare(card.key, data);
+    file = await made.file;
+  }
   if (!file) return 'failed';
   const text = `I painted ${data.name} in Perfect Palette: ${data.avg}% match, ${data.stars} of 3 stars` + (APP_STORE_URL ? ` ${APP_STORE_URL}` : '');
   const native = await nativeShareFile(file, text);           // the app: the system share sheet (src/platform.js)

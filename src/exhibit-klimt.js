@@ -1,13 +1,6 @@
 // Paint Mix: the Klimt room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
 // colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
-import { KL_KISS } from './real-kl-kiss.js';
-import { KL_ADELE } from './real-kl-adele.js';
-import { KL_MADA } from './real-kl-mada.js';
-import { KL_KNIGHT } from './real-kl-knight.js';
-import { KL_FRITZA } from './real-kl-fritza.js';
-import { KL_SUNFLOWERS } from './real-kl-sunflowers.js';
-import { KL_POPPY } from './real-kl-poppy.js';
-import { KL_KAMMER } from './real-kl-kammer.js';
+import { KL_KISS, KL_ADELE, KL_MADA, KL_KNIGHT, KL_FRITZA, KL_SUNFLOWERS, KL_POPPY, KL_KAMMER } from './catalog.js';
 
 export const KLIMT = {
   id: 'klimt', name: "Klimt", long: "Gustav Klimt", when: '1903 to 1913', who: "Gustav Klimt", noun: 'painting',

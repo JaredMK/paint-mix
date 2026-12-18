@@ -11,6 +11,8 @@ const KEEP = ['index.html', 'manifest.webmanifest', 'src', 'art', 'icons', 'asse
 const swV = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/const VERSION = '([^']+)'/) || [])[1];
 const bV = (fs.readFileSync(path.join(ROOT, 'src/build.js'), 'utf8').match(/BUILD = '([^']+)'/) || [])[1];
 if (!swV || swV !== bV) { console.error(`build-app: src/build.js BUILD (${bV}) must equal sw.js VERSION (${swV})`); process.exit(1); }
+// Check the same committed metadata shipped by GitHub Pages before packaging the offline copy.
+require('node:child_process').execFileSync(process.execPath, [path.join(ROOT, 'tools/catalog.mjs'), '--check'], { stdio: 'inherit' });
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
 for (const f of KEEP) fs.cpSync(path.join(ROOT, f), path.join(OUT, f), { recursive: true });
