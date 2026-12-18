@@ -27,8 +27,8 @@ export const K = {
   minL: 6.5,            // a gallery's least length
   hang: 1.55,           // a picture's middle above the floor
   low: 0.6,             // a frame's bottom never hangs lower
-  dado: 0.86,           // a panelled wall's panelling reaches up to here, its rail 0.05 over it
-  overDado: 1.0,        // in a panelled room a frame's bottom never hangs lower (clear of the rail)
+  dado: 0.86,           // the lower wall finish reaches up to here, its rail 0.05 over it
+  overDado: 1.0,        // a frame clears the rail of the lower wall finish
   FA: 0.13,             // room kept for a frame's moulding on each side
   titleW: 1.9,          // the room's name on its right wall
   benchL: 1.4, benchD: 0.46, benchOut: 0.42,   // a bench: its length, its depth, its middle out from the wall
@@ -160,7 +160,7 @@ function makeArea(exhibits, save, spec) {
     wing.spots = { rug: [0, r0 + L / 2], wl: [-(hw - K.benchOut), r0 + (sideL ? benchL.along : L / 2)], wr: [hw - K.benchOut, r0 + (sideR ? benchR.along : L / 2)] };
     PL.forEach(([sd, d], j) => { wing.spots['c' + j] = [sd * (hw - K.plantOut), d]; });
     bay.kind = 'wing'; bay.wing = wing;
-    const low = dc.fin === 'panel' ? K.overDado : K.low;
+    const low = dc.fin === 'panel' || dc.fin === 'tile' ? K.overDado : K.low;
     const yc = it => Math.max(K.hang, low + K.FA + it.h / 2);
     const fin = (it, lx, dist, yaw, maxBack) => {
       it.wing = wing; it.yaw = wrap(yaw); it.cy = yc(it);

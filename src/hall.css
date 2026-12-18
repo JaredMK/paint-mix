@@ -235,6 +235,32 @@ button.hspot:active .hfr { filter: brightness(1.1); }
     linear-gradient(90deg, #fff4 1px, transparent 1px) 0 0 / 14px 9px,
     repeating-linear-gradient(0deg, #fff4 0 1px, #fff1 1px 3px, #0001 8px 9px), var(--c);
 }
+.cusw.fin-walnut i {
+  background: repeating-linear-gradient(0deg, #311b12 0 1px, #a7744c 1px 2px, transparent 3px 15px, #321c14 15px 17px),
+    repeating-linear-gradient(90deg, #341d13 0 1px, #b8875c 1px 2px, #71492e 3px 4px, transparent 4px 14px, #432819 14px 16px),
+    repeating-linear-gradient(92deg, #5b3622 0 1px, #865139 2px 3px, #6a422b 4px 6px);
+}
+.cusw.fin-venetian i {
+  background: radial-gradient(ellipse at 20% 24%, #fff8, transparent 60%),
+    radial-gradient(ellipse at 75% 70%, #2a1d204d, transparent 58%),
+    radial-gradient(ellipse at 70% 12%, #fff6, transparent 50%),
+    repeating-linear-gradient(133deg, transparent 0 4px, #fff2 6px, transparent 11px 17px), var(--c);
+}
+.cusw.fin-damask i {
+  background: radial-gradient(ellipse at 50% 20%, #fff5 0 12%, transparent 15%) 0 0 / 17px 19px,
+    radial-gradient(ellipse at 50% 80%, #fff5 0 12%, transparent 15%) 0 0 / 17px 19px,
+    radial-gradient(ellipse at 30% 50%, #fff5 0 16%, transparent 19%) 0 0 / 17px 19px,
+    radial-gradient(ellipse at 70% 50%, #fff5 0 16%, transparent 19%) 0 0 / 17px 19px,
+    radial-gradient(ellipse at 50% 50%, #fff9 0 7%, transparent 10%) 0 0 / 17px 19px,
+    repeating-linear-gradient(90deg, #0001 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 80%, #000));
+}
+.cusw.fin-marble i {
+  background: repeating-linear-gradient(75deg, transparent 0 12px, #a79b9366 13px, #7d777466 14px, transparent 15px 26px),
+    repeating-linear-gradient(156deg, transparent 0 10px, #b0a59f70 11px, transparent 12px 19px),
+    radial-gradient(ellipse at 78% 14%, #d7c7b8, transparent 55%),
+    linear-gradient(130deg, #f8f5ed, #ded8ce 55%, #f7f2e9);
+}
 .cusw.flr-oak i, .cusw.flr-walnut i, .cusw.flr-bleach i { background: repeating-linear-gradient(0deg, var(--c) 0 8px, color-mix(in srgb, var(--c) 82%, #000) 8px 9px); }
 .cusw.flr-stone i { background: linear-gradient(90deg, transparent 49%, rgba(0,0,0,.18) 49% 51%, transparent 51%) 0 0 / 18px 18px, linear-gradient(0deg, transparent 49%, rgba(0,0,0,.18) 49% 51%, transparent 51%) 0 0 / 18px 18px, var(--c); }
 .cusw.flr-check i { background: conic-gradient(#2a2c33 25%, #e8e1d2 0 50%, #2a2c33 0 75%, #e8e1d2 0) 0 0 / 18px 18px; }
@@ -274,17 +300,13 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cutrh b { font: 400 18px/1 var(--font-display); } .cutrh span { font: 700 13px/1.1 var(--font-text); color: var(--muted); text-align: right; }
 .cutake { align-self: flex-start; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); font: 800 13px/1 var(--font-text); cursor: pointer; }
 .cutake:active { translate: 2px 2px; box-shadow: none; }
-.cupieces, .cudrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.cupieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .cupiece { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 3px 7px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); cursor: pointer; }
 .cupiece:active { translate: 2px 2px; box-shadow: none; }
 .cupiece > b { font: 800 12px/1.1 var(--font-text); text-align: center; min-height: 2.2em; display: grid; place-items: center; }
 .cupiece span { flex-wrap: wrap; justify-content: center; text-align: center; }
-.cupiece s { color: var(--muted); font-weight: 700; }
 .cupiece span small { font: 700 11px/1.15 var(--font-text); }
 .cupiece.here { outline: 3px solid var(--ink); }
-.cupiece em { position: absolute; top: -7px; left: 50%; translate: -50% 0; padding: 2px 7px; border-radius: 999px; background: var(--red); color: #fff; font: 400 11px/1.1 var(--font-display); font-style: normal; letter-spacing: .03em; }
-.cudeliv { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 35%, var(--panel)); }
-.cudeliv .cush { margin: 0; }
 
 /* ---- Furnish: the room's plan beside what can go in the spot picked; trying before buying (the buy bar) ---- */
 .cufurn { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; width: 100%; align-items: start; }
@@ -304,15 +326,6 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cuslot.hallc .dthumb { width: 32px; height: 32px; }
 .cuslot.hallc > b { font-size: 20px; width: 32px; text-align: center; }
 .cuslot.hallc span { font: 400 15px/1 var(--font-display); }
-.cudeliv { gap: 9px; padding: 9px 8px 8px; }
-.cudeliv .cush { font-size: 15px; line-height: 1.1; }
-.cudrow { gap: 6px; }
-.cudeal { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 2px 5px; border: 0; border-radius: 10px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); cursor: pointer; }
-.cudeal:active { translate: 2px 2px; box-shadow: none; }
-.cudeal .dthumb { width: 40px; height: 40px; }
-.cudeal span { font: 800 12px/1 var(--font-text); display: flex; align-items: center; gap: 2px; }
-.cudeal .pds b { font-size: 13px; color: var(--ink); } .cudeal .pdi { width: 13px; height: 13px; }
-.cudeal em { position: absolute; top: -6px; left: 50%; translate: -50% 0; padding: 1px 6px; border-radius: 999px; background: var(--red); color: #fff; font: 400 10px/1.1 var(--font-display); font-style: normal; letter-spacing: .03em; }
 .cutray { padding: 8px 0 6px 8px; gap: 2px; }
 .cutrh { align-items: center; min-height: 30px; padding-right: 8px; }
 .cutrh b { font-size: 17px; }
@@ -320,7 +333,7 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cupieces { display: flex; grid-template-columns: none; gap: 8px; overflow-x: auto; padding: 9px 8px 5px 1px; scrollbar-width: none; }
 .cupiece { flex: 0 0 84px; }
 .cupiece .dthumb { width: 46px; height: 46px; }
-:is(.cupiece, .cudeal, .cuwall, .cusw).try { outline: 3px dashed var(--ink); outline-offset: -1px; background: color-mix(in srgb, var(--gold) 50%, var(--panel)); }
+:is(.cupiece, .cuwall, .cusw).try { outline: 3px dashed var(--ink); outline-offset: -1px; background: color-mix(in srgb, var(--gold) 50%, var(--panel)); }
 .cubuy { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--ink); color: var(--panel); text-align: left; animation: cubuy .2s cubic-bezier(.3, 1.3, .5, 1) both; }
 .cubuy > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .cubuy > span b { font: 400 17px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -353,7 +366,6 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.cu.half .cuwall i { height: 26px; } .unl.cu.half .cusw i { height: 28px; }
 .unl.cu.half.t-style .cubody { gap: 8px; }
 .cuslot.hallc span { font-size: 14px; white-space: nowrap; } .cuslot.hallc > b { width: 22px; }
-@media (max-height: 720px) { .unl.cu.half .cufurn:has(+ .cubuy) .cudeliv { display: none; } }
 
 /* ---- The dock (decorating in the 3D room, 2026-12-14): the room shows its own spots, so the sheet is slim: what kind
    of spot or style, one row of things to try, and the Buy bar floating over the room ---- */

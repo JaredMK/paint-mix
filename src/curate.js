@@ -8,7 +8,7 @@
 // Pure: the app hands in the save's hall (S.hall: wings, order, deco, hung) and the finished paintings; nothing here
 // writes the save. The 3D hall reads the same order and decor (hall3d/src/plan.js seqOf, beautyOf: kept in step).
 import { paintingSvg } from './paintings.js';
-import { WINGS, HALL_MAX, hallBays, slotTurn, hallKey, centreOf, CEILINGS, DECOR, DOORS, FINISHES, FLOORS, FONTS, SLOT_NAME, WALL_COST, delivery, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount } from './decor.js';
+import { WINGS, HALL_MAX, hallBays, slotTurn, hallKey, centreOf, CEILINGS, DECOR, DOORS, FINISHES, FLOORS, FONTS, SLOT_NAME, WALL_COST, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount } from './decor.js';
 
 // The prices, in drops (wall paints, pieces, finishes and floors: src/decor.js). pull: each point of a room's charm brings 8%
 // more visitors (src/decor.js charmOf, src/hall.js wingPull).
@@ -180,36 +180,25 @@ function floorPlan(x, H, sel, tr) {
 // The tray orders the saved room's pieces first, followed by the catalog.
 // Previewing a piece marks its card without changing its position or availability.
 function tray(x, H, slot, o, kinds) {
-  const dc = normDeco(H.deco[x.id]), ks = kinds || [slotKind(slot)], here = slot ? pieceAt(H, x.id, slot) : null, day = o.day, cards = [], tr = o.try && o.try.k === 'piece' ? o.try.id : '';
-  const deals = delivery(day);
+  const dc = normDeco(H.deco[x.id]), ks = kinds || [slotKind(slot)], here = slot ? pieceAt(H, x.id, slot) : null, cards = [], tr = o.try && o.try.k === 'piece' ? o.try.id : '';
   for (const p of DECOR) {
     if (!ks.includes(p.kind)) continue;
-    const spare = spareCount(H, p.id, o.earned), own = ownCount(H, p.id, o.earned), cost = priceOf(p.id, day);
-    const deal = deals.find(d => d.id === p.id), trying = tr === p.id;
-    if (!kinds && here && here.id === p.id && spare <= 0 && cost == null) continue;
+    const spare = spareCount(H, p.id, o.earned), own = ownCount(H, p.id, o.earned), cost = priceOf(p.id);
+    const trying = tr === p.id;
     const inRoom = x.hall ? pieceAt(H, x.id, 'centre') === p : dc.rug === p.id || Object.values(dc.at).includes(p.id);
-    const move = own > 0 && (p.room || cost == null);
+    const move = own > 0 && p.room;
     let tag;
     if (spare > 0) tag = '<b class="free">Yours</b>';
     else if (move) tag = '<b class="free">Move here</b>';
-    else if (cost != null) tag = `${deal && deal.was ? `<s>${deal.was}</s> ` : ''}${o.coins(cost)}`;
+    else if (cost != null) tag = o.coins(cost);
     else continue;
-    const rank = inRoom ? -1 : cost == null ? 3 : (deal ? 0.8 : 1) + cost / 1000;
-    cards.push([rank, `<button class="cupiece${trying ? ' try' : here && here.id === p.id ? ' here' : ''}" data-act="curput" data-v="${p.id}" data-kind="${p.kind}">${deal && !inRoom && spare <= 0 && !move ? `<em>${p.rare ? 'Rare' : 'Today'}</em>` : ''}${thumb(p)}<b>${p.name}</b><span>${tag}</span></button>`]);
+    const rank = inRoom ? -1 : 1 + cost / 1000;
+    cards.push([rank, `<button class="cupiece${trying ? ' try' : here && here.id === p.id ? ' here' : ''}" data-act="curput" data-v="${p.id}" data-kind="${p.kind}">${thumb(p)}<b>${p.name}</b><span>${tag}</span></button>`]);
   }
   cards.sort((a, b) => a[0] - b[0]);
   if (o.half) return `<div class="cupieces scroll" data-rk="${ks.join('')}">${cards.map(c => c[1]).join('')}</div>`;
   return `<div class="cutray"><p class="cutrh"><b>${slot === 'rug' ? 'Rugs' : SLOT_NAME[slot]}</b>${here && !tr ? `<button class="cutake" data-act="curtake">Take away</button>` : ''}</p>
     <div class="cupieces scroll">${cards.map(c => c[1]).join('')}</div></div>`;
-}
-
-// Today's delivery: three pieces, the same all day, one of them never sold in the shop. A tap tries one in the room.
-function deliveryRow(o, kinds) {
-  const deals = delivery(o.day).filter(d => kinds.includes(pieceOf(d.id).kind)); if (!deals.length) return '';
-  return `<div class="cudeliv"><p class="cush">Today's delivery</p><div class="cudrow">${deals.map(d => {
-    const p = pieceOf(d.id);
-    return `<button class="cudeal${o.try && o.try.id === p.id ? ' try' : ''}" data-act="curdeliv" data-v="${p.id}" aria-label="${p.name}">${p.rare ? '<em>Rare</em>' : ''}${thumb(p)}<span>${o.coins(d.cost)}</span></button>`;
-  }).join('')}</div></div>`;
 }
 
 // Wall paint, finish, lettering, flooring and ceiling: each bought for the room it goes in. One not owned yet is tried on
@@ -272,7 +261,7 @@ function decorTab(x, H, o) {
   const c = x.hall ? pieceAt(o.preview, x.id, 'centre') : null, slot = o.slot || (x.hall ? 'centre' : '');
   const left = x.hall ? `<button class="cuslot hallc${slot === 'centre' ? ' on' : ''}${c ? ' full' : ''}${tr ? ' try' : ''}" data-act="curslot" data-v="centre">${c ? thumb(c) : '<b>+</b>'}<span>${x.name}</span></button>` : floorPlan(x, o.preview, slot, tr);
   return `<div class="cufurn"><div class="culeft">${left}</div>
-    <div class="curight">${deliveryRow(o, decorKinds(x))}${slot ? tray(x, H, slot, o) : '<p class="cusay">Tap a spot to put something there.</p>'}</div></div>${buyBar(tr, o.coins)}`;
+    <div class="curight">${slot ? tray(x, H, slot, o) : '<p class="cusay">Tap a spot to put something there.</p>'}</div></div>${buyBar(tr, o.coins)}`;
 }
 // A room's paintings in a row, in the order they hang (the dock of the 3D room, which shows the walls themselves).
 function artStrip(x, H, done, sel) {
@@ -291,7 +280,7 @@ const buyBar = (t, coins) => (t ? `<div class="cubuy"><span><b>${t.name}</b><sma
 // What a tap on a cost does is ask first (the app's confirm card); the sheet only shows the price.
 // The museum sheet for one room: its rooms to pick from, then what can be done to it, one tab at a time.
 // o: { x (the room), wings ([exhibits] in spot order), tab, sel, slot, done, coins (the wallet's drawing), have (drops),
-//      day (today, src/decor.js dayKey), earned (room -> its gift is theirs),
+//      earned (room -> its gift is theirs),
 //      music (the Music tab's body: the song store, drawn by app.js, which owns the songs),
 //      asBuiltWall (the base wall color for this exhibit in the active hall view),
 //      try (what is being tried before buying: { k: 'piece' | 'wall' | 'fin' | 'floor' | 'ceiling' | 'font', id or v, slot, name, sub, cost };

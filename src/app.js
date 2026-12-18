@@ -23,7 +23,7 @@ import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtm
 import { hallPicture } from './hallpics.js';
 import { closeViewer, openViewer, viewerOpen } from './viewer.js';
 import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, fitHalls, hallRooms, hallsFull, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
-import { CEILINGS, DOORS, FINISHES, FLOORS, FONTS, HALL_MAX, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, dayKey, delivery, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount } from './decor.js';
+import { CEILINGS, DOORS, FINISHES, FLOORS, FONTS, HALL_MAX, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount } from './decor.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -1052,19 +1052,18 @@ function putPiece(p) {
   const was = cur.try; cur.try = null;
   const here = pieceAt(S.hall, x.id, slot); if (here && here.id === p.id) { if (was) { haptic('tap'); paintCur(); } return; }
   if (spareCount(S.hall, p.id, giftEarned) > 0) { setSlot(x.id, slot, p.id); placed(slot); return; }
-  const cost = priceOf(p.id, dayKey());
-  if ((p.room || cost == null) && ownCount(S.hall, p.id, giftEarned) > 0) {
+  const cost = priceOf(p.id);
+  if (p.room && ownCount(S.hall, p.id, giftEarned) > 0) {
     const at = placedAll(S.hall).find(a => a[0] === p.id); if (at) setSlot(at[1], at[2], '');
     setSlot(x.id, slot, p.id); placed(slot); return;
   }
   if (cost != null) {
-    const deal = delivery(dayKey()).some(q => q.id === p.id);
-    cur.try = { k: 'piece', id: p.id, slot, name: p.name, sub: !deal ? 'Yours to move any time' : p.rare ? 'Only in today\'s delivery' : 'A quarter off today', cost };
+    cur.try = { k: 'piece', id: p.id, slot, name: p.name, sub: 'Yours to move any time', cost };
     haptic('tap'); paintCur({ room: x.id, slot }); return;
   }
   if (was) paintCur();
 }
-// A free slot of a piece's kind in a room (for a piece bought from the delivery), or null.
+// A free slot of a piece's kind in a room, or null.
 function freeSlot(room, p) {
   if (p.kind === 'centre') return centreOf(S.hall, hallKey(room) || 'main') ? null : 'centre';
   if (p.kind === 'rug') return normDeco(S.hall.deco[room]).rug ? null : 'rug';
@@ -1114,7 +1113,7 @@ const curHtml = () => {
   </div></div>`;
   const wings = curWings(), half = curHalf(), index = wings.findIndex(x => x.id === cur.x.id);
   const asBuiltWall = cur.x.hall ? '#eadfc8' : half ? roomWall(cur.x, Math.max(0, index)) : flatHallWall(cur.x)[0];
-  const h = curateHtml(S.hall, { x: cur.x, wings, preview: pvHall(), asBuiltWall, tab: cur.tab, sel: cur.sel, spot: cur.spot, hallv: cur.hallv, slot: cur.slot, sk: cur.sk, fk: cur.fk, try: cur.try, half, done: S.pt.done, coins, have: S.econ.coins, day: dayKey(), earned: giftEarned, music: cur.tab === 'music' ? curMusicHtml(cur.x) : '' });
+  const h = curateHtml(S.hall, { x: cur.x, wings, preview: pvHall(), asBuiltWall, tab: cur.tab, sel: cur.sel, spot: cur.spot, hallv: cur.hallv, slot: cur.slot, sk: cur.sk, fk: cur.fk, try: cur.try, half, done: S.pt.done, coins, have: S.econ.coins, earned: giftEarned, music: cur.tab === 'music' ? curMusicHtml(cur.x) : '' });
   return cur.shown ? h.replace('class="unl cu', 'class="unl cu stay') : h;
 };
 const hangSheet = p => { const h = hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins, three: !!hang.three }); return hang.shown ? h.replace('class="unl cu hang', 'class="unl cu stay hang') : h; };
@@ -2003,16 +2002,10 @@ const ACT = {
   // a piece into the slot picked: one of the player's own is free; one in another room moves here; one of the shop's is
   // tried in the room first, and the buy bar buys it
   curput: el => { if (cur) putPiece(pieceOf(el.dataset.v)); },
-  // from today's delivery: into the spot picked if it fits there, else a free spot of its kind
-  curdeliv: el => {
-    if (!cur) return; const x = cur.x, p = pieceOf(el.dataset.v); if (!p || !delivery(dayKey()).some(q => q.id === p.id)) return;
-    if (!cur.slot || slotKind(cur.slot) !== p.kind) cur.slot = freeSlot(x.id, p) || (p.kind === 'centre' ? 'centre' : p.kind === 'rug' ? 'rug' : SLOTS.find(s => slotKind(s) === p.kind));
-    putPiece(p);
-  },
   curbuy: () => {
     const t = cur && cur.try; if (!t) return; const x = cur.x;
     if (t.k === 'piece') {
-      const cost = priceOf(t.id, dayKey()); if (cost == null) { cur.try = null; paintCur(); return; }
+      const cost = priceOf(t.id); if (cost == null) { cur.try = null; paintCur(); return; }
       if (cost !== t.cost) { putPiece(pieceOf(t.id)); return; }
       if (!pay(cost)) return;
       track('deco', { id: t.id, ex: x.id, cost }); S.hall.own[t.id] = (S.hall.own[t.id] | 0) + 1; setSlot(x.id, t.slot, t.id); cur.try = null; placed(t.slot, false);

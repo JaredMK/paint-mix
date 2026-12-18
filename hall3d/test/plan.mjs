@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import assert from 'node:assert/strict';
 import { makePlan, K, xf, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
 import { DECOR } from '../../src/decor.js';
 const data = JSON.parse(fs.readFileSync(new URL('./exhibits.json', import.meta.url)));
@@ -8,6 +9,24 @@ const mkSave = (openIds, frac, avgOf) => {
   for (const x of ex) if (openIds.includes(x.id)) x.paintings.forEach((p, i) => { if (i < Math.ceil(x.paintings.length * frac(x))) done[p.id] = { avg: avgOf(p, i), at: Date.now() }; });
   return { open: openIds, done };
 };
+// Lower finishes clear their trim; full-height premium finishes use the usual hanging plane.
+const finishRoom = fin => {
+  const save = mkSave(['ukiyoe'], () => 1, (_, i) => [97, 88, 74, 93][i % 4]);
+  save.deco = { ukiyoe: { fin } };
+  return makePlan(ex, save).wings[0];
+};
+const plainRoom = finishRoom(''), panelRoom = finishRoom('panel'), glazedRoom = finishRoom('tile');
+const heights = room => room.items.map(it => it.cy);
+assert.deepEqual(heights(glazedRoom), heights(panelRoom), 'Glazed tile hangs paintings at the same height as Panelled');
+assert(glazedRoom.items.every(it => it.cy - it.oh / 2 >= K.overDado - 1e-8), 'Glazed tile clears every frame above the rail');
+assert(glazedRoom.items.some((it, i) => it.cy > plainRoom.items[i].cy), 'Glazed tile raises tall paintings');
+for (const fin of ['walnut', 'venetian', 'damask', 'marble']) {
+  const room = finishRoom(fin);
+  assert.equal(room.fin, fin, 'premium finish is retained by the plan');
+  assert.deepEqual(heights(room), heights(plainRoom), 'premium finish keeps the regular hanging height');
+}
+console.log('Wall finish and hanging height checks passed.');
+
 const cases = {
   fresh: mkSave(['first'], () => 0, () => 0),
   few: mkSave(['first', 'ukiyoe', 'masters', 'impress', 'vangogh', 'klimt'], x => ({ first: 1, ukiyoe: 0.58, masters: 0.75, impress: 0.5, vangogh: 0.5, klimt: 0 })[x.id], (p, i) => [96, 88, 74, 93, 86, 99, 71, 90][i % 8]),

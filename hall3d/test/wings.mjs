@@ -117,7 +117,7 @@ if (opt['last-room']) {
     await getStyle('floor', 'parquet');
     await page.click('[data-act="curbuy"]');
     const floor = await save();
-    check(floor.hall.deco['hall:east'].floor === 'parquet' && floor.econ.coins === after.econ.coins - 450,
+    check(floor.hall.deco['hall:east'].floor === 'parquet' && floor.econ.coins === after.econ.coins - 150,
       'Parquet is bought and equipped for East wing');
     check(await page.evaluate(() => ['hall', 'hall@east'].every(zone => window.__hall.world.byZone.get(zone)
       .some(mesh => mesh.userData.bucket === 'parquet'))), 'both halves of the passage use the wing floor');

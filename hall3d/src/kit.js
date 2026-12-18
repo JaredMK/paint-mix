@@ -62,7 +62,7 @@ export const outline = (grow = 0) => {
 // face: 1 if it is seen from the hall's side, -1 from the far side. col(x, y) -> color
 export function archWall(g, o) {
   const { d, x0, x1, y1, col } = o, z = -d, face = [0, 0, o.face];
-  const pt = (x, y) => ({ p: [x, y, z], uv: [x / TILE, y / TILE], c: col(x, y) });
+  const pt = (x, y) => ({ p: [x, y, z], uv: o.uv ? o.uv(x, y) : [x / TILE, y / TILE], c: col(x, y) });
   const ts = [0, 0.34, 0.67, 1];
   const ys = [...LEG, ...ts.slice(1).map(t => SP + t * (y1 - SP))];
   for (const [a, b] of [[x0, -AH], [AH, x1]]) {
