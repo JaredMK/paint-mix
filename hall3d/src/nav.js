@@ -162,6 +162,7 @@ export class Nav {
     const [lx, d] = into(b.psi, x, z);
     out.bay = b; out.lx = lx; out.d = d; out.floor = 0;
     if (d <= p.R) { out.kind = 'hall'; out.top = p.H + K.corniceH; return out; }
+    if (b.kind === 'wall') return null;
     const ax = Math.abs(lx), w = b.wing;
     if (w && d > p.r0) { if (ax > w.hw || d > w.r1) return null; out.kind = 'room'; out.top = K.galH; return out; }
     const deep = w ? p.r0 : b.kind === 'entry' ? p.R + K.vest : b.kind === 'rope' ? p.R + ROPE_DEEP : b.kind === 'link' ? p.R + b.link.own + 0.6 : p.R + 0.4;

@@ -19,7 +19,7 @@ export const baseFov = aspect => clamp(2 * Math.atan(Math.tan(39 * DEG) / aspect
 const SHEETS = {
   // [sheet width, cell width, cell height, how many cells the plan needs, options]
   label: p => [p.all.items.length > 160 ? 4096 : 2048, 384, 128, p.all.items.length, {}],
-  plaque: p => [2048, 682, 150, p.all.wings.length + 2 + 2 * p.areas.length, {}],
+  plaque: p => [2048, 682, 150, p.areas.reduce((n, a) => n + a.bays.filter(b => b.wing || b.link || b.reserved || b === a.rope).length, 0), {}],
   title: p => [2560, 640, 480, p.all.wings.length, { mask: true }]
 };
 const HI_KEEP = 22;        // full-size pictures kept ready at once

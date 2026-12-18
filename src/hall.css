@@ -465,7 +465,7 @@ body.cutall { --cuhh: min(calc(74svh + var(--sab, 0px)), calc(520px + var(--sab,
 .unl.cu.t-spot .cumap:not(.sub) { margin-top: 32px; }
 .cumapwing.add:is(.east, .west) { width: 84px; white-space: normal; }
 .cumapwing.north { translate: -50% calc(-100% - 20px); }
-.cumapwing.south { translate: -65% -25%; }
+.cumapwing.south { translate: -100% 0; }
 .cumapdoor:not(.back) { translate: 10% 0; }
 
 /* ---- Halls on the map (great hall, east wing, downstairs): a chip each, a dashed one for a hall you can add ---- */
@@ -480,14 +480,11 @@ body.cutall { --cuhh: min(calc(74svh + var(--sab, 0px)), calc(520px + var(--sab,
 .cumapwing.add { background: #fffaf0; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); border-radius: 999px; }
 /* Keep the map door centered while pressed. The toolbar's .back:active would shift it past the tap. */
 button.cumapdoor.back { translate: -50% 0; border: 0; height: 34px; width: max-content; cursor: pointer; }
-.cumap.picking .cumapwing:not(.add):not(.full), .cumap.picking .cumapdoor.back:not(.full) { background: var(--gold); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.cumap.picking .cumapwing:not(.add), .cumap.picking .cumapdoor.back { background: var(--gold); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
 .cumapwing.over, .cumapdoor.back.over, .cuhall.over, .cumoveto.over { outline: 3px dashed #b23a24; outline-offset: 2px; scale: 1.1; }
-.cumapwing.full, .cumapdoor.back.full { opacity: .55; }
 .cumove { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; justify-content: center; }
 .cumoveto { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--gold); box-shadow: 2px 2px 0 var(--ink); color: var(--ink); font: 800 13.5px/1 var(--font-text); cursor: pointer; }
 .cumoveto:active { box-shadow: none; translate: 2px 2px; }
-.cumoveto:disabled { background: var(--panel-2); box-shadow: none; color: var(--muted); cursor: default; }
-.cumoveto small { font: 700 12px/1 var(--font-text); }
 .cunote { margin: 0; color: var(--muted); font: 700 12.5px/1.3 var(--font-text); text-align: center; }
 .cunote .pds { vertical-align: -2px; }
 /* Share the museum by link (src/museum.js): beside Decorate */

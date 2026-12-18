@@ -29,6 +29,14 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
 
 async function setup(page, n, extra) {
+  // Apply fixtures after the previous document's visibility-change save has run.
+  await page.addInitScript(() => {
+    const fixture = localStorage.getItem('tour-test-fixture');
+    if (!fixture) return;
+    localStorage.setItem('paintmix.v1', fixture);
+    localStorage.removeItem('tour-test-fixture');
+  });
+  await page.route('https://firestore.googleapis.com/**', route => route.fulfill({ json: { fields: {} } }));
   await page.goto(url);
   await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
   await page.evaluate(async ([n, extra]) => {
@@ -40,7 +48,7 @@ async function setup(page, n, extra) {
       s.pt.done[p.id] = { cols, pcts: cols.map(() => 90), avg: 90, pts: 10, at: now - i * 60e3, n: 1 };
     });
     Object.assign(s.pt, extra || {});
-    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+    localStorage.setItem('tour-test-fixture', JSON.stringify(s));
   }, [n, extra]);
   await page.reload();
   await page.waitForSelector('.gal');
@@ -61,7 +69,7 @@ try {
   page = await browser.newPage({ viewport: { width: W, height: H } });
   await setup(page, 3, { tour: 'hang' });
   await page.evaluate(async () => { const { EXHIBITS } = await import('/src/exhibits.js'); const s = JSON.parse(localStorage.getItem('paintmix.v1'));
-    s.screen = 'done'; s.pt.open = EXHIBITS.find(x => x.first).paintings[2].id; localStorage.setItem('paintmix.v1', JSON.stringify(s)); });
+    s.screen = 'done'; s.pt.open = EXHIBITS.find(x => x.first).paintings[2].id; localStorage.setItem('tour-test-fixture', JSON.stringify(s)); });
   await page.reload(); await page.waitForSelector('[data-act="hang3"]'); await page.waitForTimeout(1800);
   await page.click('[data-act="hang3"]'); await page.waitForSelector('.unl.cu.hang.three'); await page.waitForTimeout(500);
   check(await page.$$eval('.unl.cu', e => e.length) === 1 && !(await page.$('.unl.cu.hang .shopx')), 'from the finished painting: one hang sheet, no X');
@@ -154,7 +162,7 @@ try {
   await animated;
   s = await save(page);
   check(s.econ.open[ids[0]] && s.screen === 'hall' && !(await page.$('.tourb')), 'picked: the rope and sign move while still in the hall');
-  await page.waitForFunction(({ bay, id }) => window.__hall.plan.bays[bay.i].wing?.id === id, { bay, id: ids[0] });
+  await page.waitForFunction(({ bay, id }) => !window.__hall.plan.rope && window.__hall.plan.bays[bay.i].wing?.id === id, { bay, id: ids[0] });
   check(await page.evaluate(({ x, z, yaw, pitch }) => {
     const { nav } = window.__hall;
     return !nav.walk && Math.hypot(nav.x - x, nav.z - z) < 0.05 && Math.abs(nav.yaw - yaw) < 0.05

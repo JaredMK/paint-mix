@@ -1,7 +1,7 @@
 // More halls than one, in Chromium (software WebGL): a save with an east wing, the walk through the passage, Arrange exhibits
-// (see a hall, add a wing, move a room into it by tap and by drag), a wing's own centrepiece and song, eight rooms a hall
-// (an old save's extra rooms and its downstairs, the exhibit that needs a wing first). Shots go to shots/wings.
-//   node test/wings.mjs [--size 390x844] [--last-room]
+// (see a hall, add a wing, move a room into it by tap and by drag), a wing's own centrepiece and song,
+// an old save's downstairs, and opening exhibits past eight without buying a wing. Shots go to shots/wings.
+//   node test/wings.mjs [--size 390x844] [--last-room | --uncapped]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,7 +27,14 @@ let fails = 0;
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block', reducedMotion: opt.uncapped ? 'reduce' : 'no-preference' });
+// Apply fixtures after the previous document's visibility-change save has run.
+await page.addInitScript(() => {
+  const fixture = localStorage.getItem('wings-test-fixture');
+  if (!fixture) return;
+  localStorage.setItem('paintmix.v1', fixture);
+  localStorage.removeItem('wings-test-fixture');
+});
 // Use the game's default remote settings and keep browser-fixture events out of Firestore.
 await page.route('https://firestore.googleapis.com/**', route => route.fulfill({ json: { fields: {} } }));
 const errors = [];
@@ -39,6 +46,79 @@ const settle = async (ms = 15000) => { const t = Date.now(); await page.waitForT
 
 await page.goto(url);
 await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
+async function uncappedRooms() {
+  // An old save: the downstairs becomes the north wing and existing exhibits stay in their halls.
+  const all = await page.evaluate(async () => {
+    const { EXHIBITS } = await import('/src/exhibits.js');
+    const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
+    s.xp = 2000; s.pt.mig.buy = true; s.pt.tour = 'done'; s.econ.open = {};
+    const rooms = EXHIBITS.filter(x => !x.first).slice(0, 12).map(x => x.id);
+    for (const id of rooms) s.econ.open[id] = true;
+    for (const x of EXHIBITS) if (x.first || rooms.includes(x.id)) (x.paintings || []).slice(0, 3).forEach(p => { s.pt.done[p.id] = { cols: p.colors.map(c => c.c), pcts: p.colors.map(() => 90), avg: 90, pts: 10, at: now, n: 1 }; s.pt.seen[x.id] = true; s.pt.warmed[x.id] = true; if (x.first) s.hall.hung[p.id] = true; });
+    s.hall.wings = []; s.hall.centres = {}; s.hall.areas = { down: rooms.slice(0, 2) }; s.screen = 'gallery'; s.econ.coins = 1000;
+    localStorage.setItem('wings-test-fixture', JSON.stringify(s));
+    return rooms;
+  });
+  await page.reload();
+  await page.waitForSelector('[data-act="hall"]');
+  {
+    const { hall: { areas: A } } = await save();
+    check(Object.keys(A).join() === 'north' && A.north.join() === all.slice(0, 2).join() && all.length - A.north.length + 1 > 8, 'an old save keeps the downstairs exhibits in North wing and the other exhibits in the Great Hall');
+  }
+  // Start with eight exhibits and no wings. Buying a ninth charges only the exhibit price and places it in the Great Hall.
+  await page.evaluate(async keep => {
+    const { EXHIBITS } = await import('/src/exhibits.js');
+    const s = JSON.parse(localStorage.getItem('paintmix.v1'));
+    s.econ.open = Object.fromEntries(keep.map(id => [id, true]));
+    s.hall.areas = {}; s.hall.wings = [];
+    for (const exhibit of EXHIBITS) if (!exhibit.first && !keep.includes(exhibit.id)) {
+      for (const painting of exhibit.paintings) delete s.pt.done[painting.id];
+    }
+    localStorage.setItem('wings-test-fixture', JSON.stringify(s));
+  }, all.slice(0, 7));
+  await page.reload();
+  const locked = page.locator('.xcard.locked').first();
+  const next = await locked.getAttribute('data-v');
+  const beforeBuy = await save();
+  const price = await page.evaluate(async () => (await import('/src/econ.js')).ECON.exhibit);
+  await locked.click();
+  await page.locator('.unl.buy [data-act="buyx"]').click();
+  const bought = await save();
+  check(bought.econ.open[next] && Object.keys(bought.hall.areas).length === 0 && bought.econ.coins === beforeBuy.econ.coins - price, 'a ninth exhibit costs the normal price, with no wing purchase');
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('paintmix.v1'));
+    s.screen = 'hall';
+    localStorage.setItem('wings-test-fixture', JSON.stringify(s));
+  });
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.hall3d === '1', null, { timeout: 60000 });
+  const large = await page.evaluate(() => {
+    const { plan } = window.__hall;
+    return { exhibits: plan.wings.map(room => room.id), wings: plan.areas.length - 1, reservations: plan.bays.flatMap(bay => bay.reserved ? [bay.reserved.name] : []).sort(), rope: !!plan.rope };
+  });
+  check(large.exhibits.length === 9 && large.exhibits.includes(next) && !large.wings, 'the Great Hall renders all nine exhibits after reloading');
+  check(large.reservations.join() === 'East wing,North wing,South wing,West wing' && !large.rope, 'only the four named wing entrances remain closed after the first exhibit');
+  // Open the sheet without waiting for the software-rendered entrance animation.
+  await page.locator('.h3-place').evaluate(button => button.click());
+  await page.locator('.h3-arrange').evaluate(button => button.click());
+  await page.locator('.cumap').waitFor();
+  await page.waitForTimeout(500);
+  const covered = await page.locator('.cumaproom, .cumapwing').evaluateAll(buttons => buttons.flatMap(button => {
+    const box = button.getBoundingClientRect();
+    const atCenter = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return button.contains(atCenter) ? [] : [`${button.dataset.v} (${atCenter?.dataset.v || atCenter?.className || 'offscreen'})`];
+  }));
+  await page.screenshot({ path: out + `uncapped-map-${W}.png` });
+  check(!covered.length, 'all exhibit and wing controls are individually tappable' + (covered.length ? ` (${covered.join(', ')} covered)` : ''));
+}
+
+if (opt.uncapped) {
+  try {
+    await uncappedRooms();
+    check(!errors.length, 'no browser errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  } finally { await browser.close(); server.close(); }
+  process.exit(fails ? 1 : 0);
+}
 if (opt['last-room']) {
   try {
     await page.evaluate(async () => {
@@ -54,7 +134,7 @@ if (opt['last-room']) {
       const p = first.paintings[0];
       s.pt.done[p.id] = { cols: p.colors.map(c => c.c), pcts: p.colors.map(() => 90), avg: 90, pts: 10, at: Date.now(), n: 1 };
       s.hall.hung[p.id] = true;
-      localStorage.setItem('paintmix.v1', JSON.stringify(s));
+      localStorage.setItem('wings-test-fixture', JSON.stringify(s));
     });
     await page.reload();
     await page.click('[data-act="hall"]');
@@ -179,7 +259,7 @@ const ids = await page.evaluate(async () => {
   });
   s.hall = s.hall || {}; s.hall.v3 = 9;
   s.hall.areas = { east: rooms.slice(2, 5) };                  // an east wing of three rooms
-  localStorage.setItem('paintmix.v1', JSON.stringify(s));
+  localStorage.setItem('wings-test-fixture', JSON.stringify(s));
   return rooms;
 });
 await page.reload();
@@ -314,41 +394,7 @@ for (const id of ['north', 'east']) {
   await page.screenshot({ path: out + `17-way-${id}-${W}.png` });
 }
 
-// Eight rooms a hall. An old save: twelve rooms, two of them downstairs: the downstairs is the north wing, and the two
-// rooms too many in the great hall join it.
-const all = await page.evaluate(async () => {
-  const { EXHIBITS } = await import('/src/exhibits.js');
-  const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
-  const rooms = EXHIBITS.filter(x => !x.first).slice(0, 12).map(x => x.id);
-  for (const id of rooms) s.econ.open[id] = true;
-  for (const x of EXHIBITS) if (rooms.includes(x.id)) (x.paintings || []).slice(0, 1).forEach(p => { s.pt.done[p.id] = { cols: p.colors.map(c => c.c), pcts: p.colors.map(() => 90), avg: 90, pts: 10, at: now, n: 1 }; s.pt.seen[x.id] = true; s.pt.warmed[x.id] = true; });
-  s.hall.wings = []; s.hall.centres = {}; s.hall.areas = { down: rooms.slice(0, 2) }; s.screen = 'gallery'; s.econ.coins = 1000;
-  localStorage.setItem('paintmix.v1', JSON.stringify(s));
-  return { rooms, n: EXHIBITS.length };
-});
-await page.reload();
-await page.waitForSelector('[data-act="hall"]');
-s = await save();
-{
-  const A = s.hall.areas, inWing = Object.values(A).flat(), open = all.rooms.length + 1;
-  check(!('down' in A) && A.north && A.north.length <= 8 && all.rooms.slice(0, 2).every(id => A.north.includes(id)) && open - inWing.length === 8, `an old save: the downstairs is the north wing, and the great hall keeps eight (north ${A.north && A.north.length})`);
-}
-// every hall full: the next exhibit asks for a wing first
-if (all.n > 13) {
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); const ids = Object.keys(s.econ.open).filter(k => s.econ.open[k]); for (const id of ids.slice(7)) delete s.econ.open[id]; s.hall.areas = {}; s.hall.wings = []; localStorage.setItem('paintmix.v1', JSON.stringify(s)); });
-  await page.reload();
-  await page.waitForSelector('.xcard.locked');
-  const openN = await page.$$eval('.xcard:not(.locked)', b => b.length);
-  await page.click('.xcard.locked'); await page.waitForSelector('.unl.buy'); await page.waitForTimeout(700);
-  await page.screenshot({ path: out + `18-full-${W}.png` });
-  check(await page.$('.unl.buy [data-act="wingfirst"]') !== null && await page.$('.unl.buy [data-act="buyx"]') === null, `with eight rooms and no wing (${openN} open with the first paintings), the next exhibit asks for a wing first`);
-  await page.click('[data-act="wingfirst"]');
-  await page.waitForFunction(() => document.documentElement.dataset.hall3d === '1', null, { timeout: 30000 });
-  await page.waitForSelector('.unl.cu.t-spot .cumapwing.add');
-  await settle(12000);
-  await page.screenshot({ path: out + `19-add-first-${W}.png` });
-  check(true, 'it opens the map, where a wing is added');
-}
+await uncappedRooms();
 check(!errors.length, 'no errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
 await browser.close(); server.close();
 process.exit(fails ? 1 : 0);
