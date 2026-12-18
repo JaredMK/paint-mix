@@ -208,11 +208,11 @@ const SLOTS = {
     qbub: { say: 'Quick low bubble', fn: (k, at = 0, vol = 0.3) => quick(['bub3', 'blup'], k, at, vol * 1.1, 0.6, 0.08, 2200) },
     qtick: { say: 'Soft low tick', fn: (k, at = 0, vol = 0.3) => quick(['woodLow', 'woodMid'], k, at, vol * 0.6, 0.7, 0.07, 1800) } } },
   mix: { say: 'Mixing', opts: {
-    swirl: { say: 'Swirl only (now)', fn: mixOf(false, null) },
+    low: { say: 'Swirl, then one very low harp note (now)', fn: mixOf(false, 'low') },
+    swirl: { say: 'Swirl only', fn: mixOf(false, null) },
     all: { say: 'Paint sounds, swirl, harp at the end', fn: mixOf(true, 'harp') },
     noDing: { say: 'Paint sounds and swirl, no note at the end', fn: mixOf(true, null) },
-    noPops: { say: 'Swirl and the harp at the end, no paint sounds', fn: mixOf(false, 'harp') },
-    low: { say: 'Swirl, then one very low harp note', fn: mixOf(false, 'low') } } },
+    noPops: { say: 'Swirl and the harp at the end, no paint sounds', fn: mixOf(false, 'harp') } } },
   result: { say: 'Your score lands', kinds: ['ok', 'good', 'perfect', 'exact'], opts: {
     harpTwo: { say: 'Low harp, two notes at most (now)', fn: { ok: () => harp('C4', 0, 0.18), good: () => harp('G3', 0, 0.2),
       perfect: () => run(['G3', 'C4'], 0.2, 0.22), exact: () => run(['C3', 'G3', 'C4'], 0.2, 0.24) } },
