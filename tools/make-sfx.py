@@ -100,9 +100,9 @@ def load(path):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
 
-def cut(x, keep, fade, peak, soft_in=False):
+def cut(x, keep, fade, peak, soft_in=False, onset=0.02):
     x = x - x.mean()
-    hot = np.where(np.abs(x) > np.abs(x).max() * 0.02)[0]
+    hot = np.where(np.abs(x) > np.abs(x).max() * onset)[0]
     a = max(0, hot[0] - int(0.003 * SR))                       # 3 ms before the first sound
     y = x[a:a + int(keep * SR)].copy()
     fi = int((0.25 if soft_in else 0.002) * SR); y[:fi] *= np.linspace(0, 1, fi)
@@ -112,7 +112,9 @@ def cut(x, keep, fade, peak, soft_in=False):
 def build(src, root, clips, mp3, js, names):
     parts, table, t = [np.zeros(int(GAP * SR))], {}, GAP
     for name, (f, keep, fade, peak) in clips.items():
-        y = cut(load(os.path.join(src, f)), keep, fade, peak, soft_in=(name == 'water'))
+        # a scrape or scoop is played as its first moment only (a quick squirt of paint), so it starts where it is already
+        # loud: cut from the quiet lead-in, that moment could not be heard (Jared, 2026-12-17)
+        y = cut(load(os.path.join(src, f)), keep, fade, peak, soft_in=(name == 'water'), onset=0.35 if name.startswith(('scrape', 'scoop')) else 0.02)
         table[name] = [round(t, 4), round(len(y) / SR, 4)]
         parts += [y, np.zeros(int(GAP * SR))]; t += len(y) / SR + GAP
     pcm = (np.clip(np.concatenate(parts), -1, 1) * 32767).astype('<i2').tobytes()

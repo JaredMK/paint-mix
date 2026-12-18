@@ -181,7 +181,7 @@ const tiers = (T, lo, vol, gap, top) => ({
 function quick(set, k, at, vol, rate, len, lp) {
   let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === last['q' + set[0]]) i = (i + 1) % set.length; last['q' + set[0]] = i;
   play(set[i], { at, vol: vol * rnd(0.85, 1), rate: rate * (1 + (rateOf(k) - 1) * 0.4) * rnd(0.97, 1.03), len, lp,
-    shape: (g, t, v, d) => { g.linearRampToValueAtTime(v, t + 0.004); g.exponentialRampToValueAtTime(0.0001, t + d); } });
+    shape: (g, t, v, d) => { g.linearRampToValueAtTime(v, t + 0.004); g.setValueAtTime(v, t + d * 0.35); g.exponentialRampToValueAtTime(v * 0.03, t + d * 0.92); g.linearRampToValueAtTime(0.0001, t + d); } });
 }
 // The mix, as the bowl plays it (times from app.js's times(m), in ms): each squirt goes back in (pops), the bowl swirls
 // (real water, stirred: it swells and dies away), and the mixed color arrives on low harp strings (end).
@@ -199,7 +199,7 @@ const mixOf = (pops, end) => (seq, T, swirlMs, drop) => {
 // Every sound and the recordings it can be: the first of each is the game's own (Jared's picks by ear, 2026-12-18). `say` is the picker page's label.
 const SLOTS = {
   squirt: { say: 'Paint going into the bowl', opts: {
-    qscrape: { say: 'Quick low scrape (now)', fn: (k, at = 0, vol = 0.3) => quick(['scrape1', 'scrape2', 'scrape3', 'scrape4'], k, at, vol * 1.3, 0.68, 0.1, 2400) },
+    qscrape: { say: 'Quick low scrape (now)', fn: (k, at = 0, vol = 0.3) => quick(['scrape1', 'scrape2', 'scrape3', 'scrape4'], k, at, vol * 2, 0.68, 0.1, 2400) },
     plop: { say: 'Plops', fn: (k, at = 0, vol = 0.3) => turn(PLOPS, k, at, vol) },
     qplop: { say: 'Quick low plop', fn: (k, at = 0, vol = 0.3) => quick(PLOPS, k, at, vol * 1.2, 0.7, 0.09, 2600) },
     qdeep: { say: 'Quicker, deeper plop', fn: (k, at = 0, vol = 0.3) => quick(PLOPS, k, at, vol * 1.4, 0.52, 0.06, 1600) },
