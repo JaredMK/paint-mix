@@ -65,14 +65,24 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Out of brushes: one card with "All brushes restored in H:MM"; Refill all is one tap.
 - Nothing priced in drops is ever greyed out; tapping something unaffordable opens the drop shop.
 - Drop packs: 200 / $0.99, 1300 / $4.99, 8100 / $19.99. No unlimited brushes. (Real purchases are not built yet.)
-- Museum decor, wall paint, finishes, floors and lettering are bought per exhibit. Charm (nicer rooms) earns more from visitors, room by room.
-- Songs are sold and placed in the museum's Decorate sheet (Music tab: "Use" / "✓ In use"). Everyone owns the default song.
+- Museum decor, wall paint, finishes, floors, ceilings and lettering are bought per exhibit. Charm (nicer rooms) earns more from visitors, room by room.
+- Standard wall paint costs 60 drops. Parchment, Ink black and Terracotta cost 90 each. Malachite costs 180. Limewash costs 160 and Glazed tile costs 200.
+- Poster lettering is free. Standard fonts cost 40 drops, Cormorant costs 60, and Bodoni and Cinzel cost 80 each. Lettering applies to the exhibit title and its artist and date lines.
+- Pale oak and Walnut cost 50 drops each. Stone costs 200, Checkered 250, Terrazzo 350, and Parquet 450.
+- The Ceiling category offers As built for free, Warm plaster for 90 drops, Midnight blue for 150, and Gilt coffers for 300. Each exhibit, the great hall, and each wing can choose its own ceiling. The preview frames the ceiling.
+- Each wing can have its own wall color and floor. Its floor continues through the passage from the great hall.
+- Exhibit gifts can be bought for 120 drops from any room, even before their exhibit opens. Players still earn a free copy for painting half of that exhibit. Premium decor includes the Velvet settee, Stone urn and Globe. Higher-priced pieces include Three plinths, Marble bust and Persian rug. Golden sun costs 600 and Crystal diamond costs 750. Great Hall centerpieces include Marble urn (225), Gilded orrery (475), and Crystal obelisk (725).
+- The Music tab offers a room-specific song or the same song as its hall. A wing can use its own song or inherit from the great hall. Song rows use the same typography as the other Decorate tabs and say "Use" or "✓ In use". Everyone owns the default song.
 
 ## Museum (3D hall)
 
 - three.js source in `hall3d/src`. Build with `cd hall3d && npm run build`, which writes `src/hall3d.js`. Check the build output: tests can pass against a stale bundle.
-- The great hall plus up to four compass wings (no stairs). At most 8 exhibits a hall.
-- Decorating happens in the room (try before you buy, glowing spots). Empty frames have no title; a tap picks a painting.
+- The great hall plus up to four compass wings (no stairs). Each hall holds up to eight exhibits and may be empty. The Exhibits button offers Add exhibit and Arrange exhibits. In Arrange exhibits, unbuilt wings have explicit add labels.
+- A fresh 3D museum visit starts outdoors, approaches the front door, and walks inside after the doors open.
+- Great Hall > Doors offers As built for free, Carved oak for 450 drops, Bronze doors for 950, Gilded doors for 1800, and Opal and gold for 2600. The chosen front doors show in shared museum visits.
+- Decorating happens in the room (try before you buy, glowing spots). The Paintings dock says "Tap a painting below to move it." Walls > Paint shows the room's default wall color on the "As built" swatch. Empty frames have no title; a tap picks a painting. Previewing decor, finishes, flooring, ceilings, lettering, paint, or music keeps the catalog order and scroll position. An equipped choice can lead the list.
+- Placement markers use the same spot names as the rest of Decorate, including Far left, Far right, Back left, and Back right corner. The marker labels stay apart as the player looks around.
+- Visitors leave paint drops for up to 24 hours while the game is closed.
 - Walking into a room never restarts its song.
 - Back button reads "Leave hall"; the player walks to the doors.
 

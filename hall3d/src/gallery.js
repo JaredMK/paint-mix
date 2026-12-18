@@ -3,11 +3,10 @@
 import * as THREE from 'three';
 import { K, MOULD, rightOf } from './plan.js';
 import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
-import { dim, gain, stain, C, AH, TILE, SLAB, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip, patch } from './kit.js';
+import { dim, gain, stain, C, AH, TILE, SLAB, floorSurface, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip, patch } from './kit.js';
 import { drawLabel, drawTitle } from './tex.js';
 import { addPiece, addRug, placeAt, rugSize } from './decor3d.js';
 
-const OAK = 1.8;                                   // metres of floor to one repeat of the oak
 const COVE = 0.8, LIP = 0.05;                      // how far the ceiling's curve reaches in from a wall; the little rail under it
 const ROOF = { hw: 1.1, end: 1.5, up: 0.2 };       // the roof light: half its width, how far it stops short of each end wall, how deep it is set
 const SKIRT = lin('#3b2a1c');
@@ -64,10 +63,22 @@ export function spread(g, lift, rect, grow, rings, col, m = 5) {
 // the frame of flat ceiling between an outer and an inner rectangle ([x0, d0, x1, d1] each) at height y
 function ceilRing(g, y, A, B, cA, cB) {
   const P = (x, d) => [x, y, -d], face = [0, -1, 0], c = [cA, cA, cB, cB];
-  g.quad(P(A[0], A[1]), P(A[2], A[1]), P(B[2], B[1]), P(B[0], B[1]), { c, face });
-  g.quad(P(A[2], A[1]), P(A[2], A[3]), P(B[2], B[3]), P(B[2], B[1]), { c, face });
-  g.quad(P(A[2], A[3]), P(A[0], A[3]), P(B[0], B[3]), P(B[2], B[3]), { c, face });
-  g.quad(P(A[0], A[3]), P(A[0], A[1]), P(B[0], B[1]), P(B[0], B[3]), { c, face });
+  const quad = (...points) => g.quad(...points, { c, face, uv: points.map(([x, , z]) => [x / TILE, -z / TILE]) });
+  quad(P(A[0], A[1]), P(A[2], A[1]), P(B[2], B[1]), P(B[0], B[1]));
+  quad(P(A[2], A[1]), P(A[2], A[3]), P(B[2], B[3]), P(B[2], B[1]));
+  quad(P(A[2], A[3]), P(A[0], A[3]), P(B[0], B[3]), P(B[2], B[3]));
+  quad(P(A[0], A[3]), P(A[0], A[1]), P(B[0], B[1]), P(B[0], B[3]));
+}
+
+// Repeating coffers fit around all four sides of the skylight. Each section fills its own span exactly.
+function cofferPanels(g, y, A, B, color) {
+  const P = (x, d) => [x, y, -d], face = [0, -1, 0];
+  const [x0, d0, x1, d1] = A, [a, b, c, d] = B;
+  for (const [left, near, right, far] of [[x0, d0, a, d1], [c, d0, x1, d1], [a, d0, c, b], [a, d, c, d1]]) {
+    const cols = Math.max(1, Math.round((right - left) / 0.72)), rows = Math.max(1, Math.round((far - near) / 0.72));
+    g.quad(P(left, near), P(right, near), P(right, far), P(left, far),
+      { c: color, face, uv: [[0, 0], [cols, 0], [cols, rows], [0, rows]] });
+  }
 }
 
 export function buildWing(plan, w, zone, ctx) {
@@ -75,7 +86,8 @@ export function buildWing(plan, w, zone, ctx) {
   const ink = lin(w.color);
   const vr = y => ramp([[0, 0.52], [0.5, 0.7], [1.4, 0.93], [2.2, 1], [3.6, 0.96], [K.rail, 0.84]], y);
   const cr = (u, len) => 1 - 0.16 * smooth(1 - Math.min(u, len - u) / 0.9);
-  const ys = [0, 0.5, 1.4, 2.2, 3.6, K.rail];
+  const wash = w.fin === 'limewash';
+  const ys = wash ? span(0, K.rail, 0.24) : [0, 0.5, 1.4, 2.2, 3.6, K.rail];
   // the four walls, as [where it starts, the way it runs, how long, which way it faces]
   const WALL = {
     L: [[-hw, 0, -r0], [0, 0, -1], L, [1, 0, 0]],
@@ -86,7 +98,15 @@ export function buildWing(plan, w, zone, ctx) {
 
   for (const k of ['L', 'R', 'E']) {
     const [o, U, len, face] = WALL[k];
-    zone.geo('wall', M).grid(o, U, UP, span(0, len, 1.0), ys, (u, v) => ({ c: dim(ink, vr(v) * cr(u, len)), uv: [u / TILE, v / TILE] }), face);
+    const color = (u, v) => {
+      const light = vr(v) * cr(u, len);
+      if (!wash) return dim(ink, light);
+      const cloud = 0.5 + 0.22 * Math.sin(u * 2.8 + Math.sin(v * 3.7))
+        + 0.18 * Math.sin(v * 5.1 - u * 1.2) + 0.09 * Math.sin(u * 7.7 + v * 8.3);
+      return dim(mix(ink, C.trim, cloud * 0.16), light * (0.87 + cloud * 0.19));
+    };
+    zone.geo('wall', M).grid(o, U, UP, span(0, len, wash ? 0.24 : 1.0), ys,
+      (u, v) => ({ c: color(u, v), uv: [u / TILE, v / TILE] }), face);
   }
   archWall(zone.geo('wall', M), { d: r0, x0: -hw, x1: hw, y1: K.rail, face: -1, col: (x, y) => dim(ink, vr(y) * cr(x + hw, 2 * hw) * 0.94) });
   archivolt(zone.geo('wall', M), { d: r0, w: 0.2, proud: 0.035, face: -1, col: (x, y) => dim(C.trim, 0.8 + 0.1 * smooth(y / 4.4)) });
@@ -96,7 +116,7 @@ export function buildWing(plan, w, zone, ctx) {
   for (const k of ['L', 'R', 'E']) sk(WALL[k][0], WALL[k][1], WALL[k][2], WALL[k][3]);
   sk([-hw, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
   sk([AH + 0.2, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
-  // the wall's finish: panelling to hip height with a rail over it, or broad stripes a shade darker
+  // Raised or patterned finishes go over the base plaster.
   if (w.fin === 'panel') {
     const PAN = lin('#e6d8b8'), top = K.dado;
     for (const k of ['L', 'R', 'E']) {
@@ -115,9 +135,31 @@ export function buildWing(plan, w, zone, ctx) {
         g.quad(P(u0, 0.14), P(u1, 0.14), P(u1, K.rail), P(u0, K.rail), { c, face: Nn });
       }
     }
+  } else if (w.fin === 'tile') {
+    const bottom = 0.14, top = K.dado, rows = 4, rowH = (top - bottom) / rows, joint = 0.011;
+    const grout = dim(mix(ink, C.trim, 0.38), 0.78);
+    for (const k of ['L', 'R', 'E']) {
+      const [o, U, len, face] = WALL[k];
+      const tile = zone.geo('gloss', M);
+      strip(zone.geo('flat', M), o, U, len, face, bottom, top, 0.005, grout, grout);
+      const columns = Math.max(1, Math.round(len / 0.32)), width = len / columns;
+      const point = (u, y) => [o[0] + U[0] * u + face[0] * 0.012, y, o[2] + U[2] * u + face[2] * 0.012];
+      for (let row = 0; row < rows; row++) {
+        const y0 = bottom + row * rowH + joint, y1 = y0 + rowH - 2 * joint;
+        for (let col = 0; col < columns; col++) {
+          const u0 = col * width + joint, u1 = u0 + width - 2 * joint;
+          const shade = 0.85 + 0.08 * Math.sin(col * 2.7 + row * 3.1), base = dim(ink, shade);
+          const edge = mix(base, C.trim, 0.2);
+          tile.quad(point(u0, y0), point(u1, y0), point(u1, y1), point(u0, y1),
+            { c: [base, base, edge, edge].map(c => mul(c, GLOSS)), face });
+        }
+      }
+      strip(tile, o, U, len, face, top, top + 0.04, 0.022, mul(dim(ink, 0.74), GLOSS), mul(mix(ink, C.trim, 0.28), GLOSS));
+    }
   }
 
-  // over the walls: a little rail, then the ceiling curves in
+  // Over the walls, the ceiling curves in above the original cornice.
+  const roof = w.ceiling === 'plaster' ? lin('#ffe6b7') : w.ceiling === 'night' ? lin('#293d63') : C.trim;
   const prof = [[0, K.rail, 0.55], [LIP, K.rail, 0.55], [LIP, K.rail, 0.93], [LIP, K.rail + 0.1, 0.96]];
   for (let i = 0; i <= 7; i++) {
     const a = i / 7 * Math.PI / 2;
@@ -125,13 +167,22 @@ export function buildWing(plan, w, zone, ctx) {
   }
   for (const k of ['L', 'R', 'E', 'D']) {
     const [o, U, len, Nn] = WALL[k];
-    const rows = prof.map(([f, y, s]) => [f, len - f].map(u => ({ p: [o[0] + U[0] * u + Nn[0] * f, y, o[2] + U[2] * u + Nn[2] * f], c: dim(C.trim, s) })));
+    const rows = prof.map(([f, y, s]) => [f, len - f].map(u => ({
+      p: [o[0] + U[0] * u + Nn[0] * f, y, o[2] + U[2] * u + Nn[2] * f],
+      c: dim(y > K.rail ? roof : C.trim, s)
+    })));
     zone.geo('flat', M).net(rows, { face: [0, -1, 0] });
   }
   // the flat of the ceiling, and the long roof light set into it
   const inset = LIP + COVE, A = [-(hw - inset), r0 + inset, hw - inset, r1 - inset], B = [-ROOF.hw, r0 + ROOF.end, ROOF.hw, r1 - ROOF.end];
   const yc = K.galH, yg = K.galH + ROOF.up;
-  ceilRing(zone.geo('flat', M), yc, A, B, dim(C.trim, 0.84), dim(C.trim, 0.97));
+  ceilRing(zone.geo(w.ceiling === 'plaster' ? 'wall' : 'flat', M), yc, A, B, dim(roof, 0.84), dim(roof, 0.97));
+  if (w.ceiling === 'gilt') {
+    cofferPanels(zone.geo('dome', M), yc - 0.008, A, B, lin('#e7d8af'));
+    const border = B.map((v, i) => v + (i < 2 ? -0.045 : 0.045));
+    const gold = lin('#c6a05a');
+    ceilRing(zone.geo('flat', M), yc - 0.016, border, B, dim(gold, 0.82), dim(gold, 1.03));
+  }
   {
     const g = zone.geo('flat', M), c = [dim(C.warm, 0.9), dim(C.warm, 0.9), dim(C.warm, 1), dim(C.warm, 1)];
     const P = (x, d, y) => [x, y, -d];
@@ -147,7 +198,6 @@ export function buildWing(plan, w, zone, ctx) {
   const fl = x => ramp([[0, 1], [1.4, 0.97], [1.9, 0.9], [hw, 0.74]], Math.abs(x));
   const fe = d => 1 - 0.2 * smooth(1 - Math.min(d - r0, r1 - d) / 1.0);
   const xs = [-hw, -1.9, -AH, 0, AH, 1.9, hw];
-  const FT = { walnut: [0.5, 0.36, 0.3], bleach: [1.3, 1.24, 1.12] }[w.floor];
   if (w.floor === 'stone') {
     zone.geo('stone', M).net(span(r0, r1, 1.2).map(d => xs.map(x => ({ p: [x, 0, -d], uv: [x / SLAB, d / SLAB], c: dim(C.white, fl(x) * fe(d) * 0.98) }))), { face: UP });
   } else if (w.floor === 'check') {
@@ -159,7 +209,11 @@ export function buildWing(plan, w, zone, ctx) {
       g.net([[P(x0, d0), P(x0 + q, d0)], [P(x0, d0 + ql), P(x0 + q, d0 + ql)]], { face: UP });
     }
   } else {
-    zone.geo('oak', M).net(span(r0, r1, 1.2).map(d => xs.map(x => ({ p: [x, 0, -d], uv: [(x + d) * 0.7071 / OAK, (d - x) * 0.7071 / OAK], c: FT ? FT.map(v => v * Math.pow(fl(x) * fe(d), 2.2)) : dim(C.white, fl(x) * fe(d)) }))), { face: UP });
+    const { material, uv, tone } = floorSurface(w.floor);
+    const rows = span(r0, r1, 1.2).map(d => xs.map(x => ({
+      p: [x, 0, -d], uv: uv(x, material === 'oak' ? d : d - r0), c: dim(tone, fl(x) * fe(d))
+    })));
+    zone.geo(material, M).net(rows, { face: UP });
   }
   // a dark sill where the stone of the passage meets the oak
   {

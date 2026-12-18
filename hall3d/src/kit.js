@@ -18,6 +18,18 @@ export const C = {
   stone: lin('#eadfc8'), trim: lin('#f4ecd8'), navy: lin('#1c2a4a'), parch: lin('#f2e6cc'), white: [1, 1, 1],
   brass: lin('#d0a650'), rope: lin('#8f1d2c'), soon: lin('#6d7486'), warm: lin('#fff0d2'), cool: lin('#eef2f6'), dark: lin('#17130f')
 };
+// The oak finishes share one herringbone texture. Keep their color and scale the same in galleries and wings.
+const woodTone = { walnut: [0.5, 0.36, 0.3], bleach: [1.3, 1.24, 1.12] };
+export function floorSurface(id) {
+  const wood = !id || id === 'walnut' || id === 'bleach';
+  const repeat = { stone: SLAB, check: 1.8, terrazzo: 1.1, parquet: 1.4 }[id] || 1.8;
+  const tone = woodTone[id] || C.white;
+  return {
+    material: wood ? 'oak' : id,
+    uv: wood ? (x, z) => [(x + z) * 0.7071 / repeat, (z - x) * 0.7071 / repeat] : (x, z) => [x / repeat, z / repeat],
+    tone
+  };
+}
 export const AH = K.archW / 2, SP = K.spring, STEPS = 16;
 export const LEG = [0, 0.3, 1.1, 2.0, SP];          // heights every arch's upright sides are cut at, so neighbours meet point for point
 export const bayM = psi => new THREE.Matrix4().makeRotationY(psi);

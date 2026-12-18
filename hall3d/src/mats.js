@@ -1,7 +1,7 @@
 // The handful of materials the whole hall is drawn with. Nearly all the light is painted into the
 // geometry's own colors as it is built, so every material here is cheap to draw on a phone.
 import * as THREE from 'three';
-import { plaster, stone, oak, coffer, glass, matcaps } from './tex.js';
+import { plaster, stone, checkedStone, oak, terrazzo, parquet, coffer, glass, matcaps } from './tex.js';
 
 // a polished floor: it lets the upside-down copy of the room under it show through, more at a low angle
 function floorMat(map, r0, r1) {
@@ -32,7 +32,8 @@ const decal = (src, dst) => new THREE.MeshBasicMaterial({
 export function makeMats(renderer, atlas) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const mc = matcaps();
-  const T = { plaster: plaster(aniso), stone: stone(aniso), oak: oak(aniso), coffer: coffer(), glass: glass(), gloss: mc.gloss, clay: mc.clay };
+  const T = { plaster: plaster(aniso), stone: stone(aniso), oak: oak(aniso), terrazzo: terrazzo(aniso), parquet: parquet(aniso), coffer: coffer(), glass: glass(), gloss: mc.gloss, clay: mc.clay };
+  T.check = checkedStone(T.stone);
   const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, ...o });
   const M = {
     wall: basic({ map: T.plaster }),
@@ -45,7 +46,10 @@ export function makeMats(renderer, atlas) {
     gloss: new THREE.MeshMatcapMaterial({ vertexColors: true, matcap: T.gloss }),
     clay: new THREE.MeshMatcapMaterial({ vertexColors: true, matcap: T.clay }),
     stone: floorMat(T.stone, 0.06, 0.36),
+    check: floorMat(T.check, 0.06, 0.36),
     oak: floorMat(T.oak, 0.04, 0.27),
+    terrazzo: floorMat(T.terrazzo, 0.06, 0.34),
+    parquet: floorMat(T.parquet, 0.04, 0.27),
     // lettering painted on a wall: the sheet says how solid it is (alphaMap), the quad's own color is the paint
     title: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     // a rug lies on the floor: solid, so the floor's polish does not show through it
@@ -54,7 +58,7 @@ export function makeMats(renderer, atlas) {
     light: decal(THREE.DstColorFactor, THREE.OneFactor)
   };
   // how polished the floors look: 1 as built, 0 dull (used when the copy underneath is switched off on a slow phone)
-  const setShine = k => { for (const f of [M.stone, M.oak]) f.userData.uR.value.set(f.userData.shine[0] * k, f.userData.shine[1] * k); };
+  const setShine = k => { for (const f of [M.stone, M.check, M.oak, M.terrazzo, M.parquet]) f.userData.uR.value.set(f.userData.shine[0] * k, f.userData.shine[1] * k); };
   return { M, T, aniso, setShine };
 }
 
@@ -62,5 +66,5 @@ export function makeMats(renderer, atlas) {
 export const BUCKETS = {
   wall: { twin: true }, flat: { twin: true }, dome: { twin: true }, glow: { twin: true }, paint: { twin: true },
   plaque: { twin: true }, gloss: { twin: true }, clay: { twin: true }, label: {},
-  stone: { order: 0 }, oak: { order: 0 }, rug: { order: 0 }, shade: { order: 1 }, light: { order: 2 }, title: { order: 3 }
+  stone: { order: 0 }, check: { order: 0 }, oak: { order: 0 }, terrazzo: { order: 0 }, parquet: { order: 0 }, rug: { order: 0 }, shade: { order: 1 }, light: { order: 2 }, title: { order: 3 }
 };

@@ -41,7 +41,7 @@ export async function start(code) {
   try {
     h3.openHall({
       exhibits: EXHIBITS_ALL, open, done: s.done, draw: hallPicture, sound: !!prefs.sfx, hint: true,
-      order: s.order, deco: s.deco, centre: s.centre, centres: s.centres, areas: s.areas, focus: null, enter: true, decoRoom: null, trySlot: null,
+      order: s.order, deco: s.deco, centre: s.centre, door: s.door, centres: s.centres, areas: s.areas, focus: null, enter: true, decoRoom: null, trySlot: null,
       visit: { hall: 'A friend’s museum', by: 'your friend' },
       leave: () => { location.href = GAME; },
       quick: () => {}

@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, '_app');
-const KEEP = ['index.html', 'manifest.webmanifest', 'src', 'art', 'icons', 'assets/music', 'assets/sfx', 'assets/decor.webp'];
+const KEEP = ['index.html', 'manifest.webmanifest', 'src', 'art', 'icons', 'assets/music', 'assets/sfx', 'assets/fonts', 'assets/decor.webp'];
 // The build id Settings shows (src/build.js) must be the service worker's VERSION, so a tester reads one id everywhere.
 const swV = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/const VERSION = '([^']+)'/) || [])[1];
 const bV = (fs.readFileSync(path.join(ROOT, 'src/build.js'), 'utf8').match(/BUILD = '([^']+)'/) || [])[1];

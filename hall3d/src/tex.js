@@ -79,6 +79,15 @@ export function stone(aniso) {
   return tex(c, { repeat: true, aniso });
 }
 
+// The wing floor is a fan of triangles. Tile the polished stone itself so checks cross triangle edges.
+export function checkedStone(base) {
+  const h = base.image.width / 2, c = canvas(2 * h, 2 * h), x = c.getContext('2d');
+  x.drawImage(base.image, 0, 0);
+  x.fillStyle = 'rgba(0,0,0,.58)';
+  x.fillRect(0, 0, h, h); x.fillRect(h, h, h, h);
+  return tex(c, { repeat: true, aniso: base.anisotropy });
+}
+
 // a herringbone oak floor. One tile is 20 x 20 plank widths and repeats both ways (see the notes in build.js for its size on the floor)
 export function oak(aniso) {
   const S = 1024, U = 20, n = 5, px = S / U;
@@ -117,6 +126,57 @@ export function oak(aniso) {
       const vx = k + n + 2 * n * j, vy = k - n + 1;
       if (vx >= 0 && vx < U) plank(mod(vx), mod(vy), 1, n);
     }
+  }
+  return tex(c, { repeat: true, aniso });
+}
+
+// Polished terrazzo with angular chips in a warm stone base.
+export function terrazzo(aniso) {
+  const S = 256, c = canvas(S, S), x = c.getContext('2d'), random = rng(51);
+  const colors = ['#f4e9d6', '#b3a390', '#8e654e', '#80635e', '#55645e', '#604d46'];
+  x.fillStyle = '#d7c9b4';
+  x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 170; i++) {
+    const radius = 1 + random() ** 2 * 6, angle = random() * Math.PI * 2;
+    const px = radius + random() * (S - radius * 2), py = radius + random() * (S - radius * 2);
+    x.fillStyle = colors[Math.floor(random() * colors.length)];
+    x.beginPath();
+    for (let j = 0; j < 5; j++) {
+      const a = angle + j * Math.PI * 2 / 5, d = radius * (0.55 + random() * 0.45);
+      x.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d);
+    }
+    x.closePath();
+    x.fill();
+  }
+  return tex(c, { repeat: true, aniso });
+}
+
+// Alternating squares of walnut planks with dark joints and fine grain.
+export function parquet(aniso) {
+  const S = 256, c = canvas(S, S), x = c.getContext('2d'), random = rng(83);
+  const square = S / 2, plank = square / 4;
+  const colors = ['#8d5e3c', '#a06d47', '#875437', '#966140', '#a77550'];
+  x.fillStyle = '#503322';
+  x.fillRect(0, 0, S, S);
+  for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
+    x.save();
+    x.translate(square * (col + 0.5), square * (row + 0.5));
+    if ((row + col) % 2) x.rotate(Math.PI / 2);
+    x.translate(-square / 2, -square / 2);
+    for (let i = 0; i < 4; i++) {
+      const y = i * plank;
+      x.fillStyle = colors[Math.floor(random() * colors.length)];
+      x.fillRect(1, y + 1, square - 2, plank - 2);
+      for (let j = 0; j < 7; j++) {
+        const gy = y + 4 + random() * (plank - 8);
+        x.strokeStyle = random() < 0.5 ? 'rgba(49,25,13,.17)' : 'rgba(230,177,120,.20)';
+        x.beginPath();
+        x.moveTo(2, gy);
+        x.bezierCurveTo(square * 0.35, gy + 2, square * 0.72, gy - 2, square - 2, gy);
+        x.stroke();
+      }
+    }
+    x.restore();
   }
   return tex(c, { repeat: true, aniso });
 }
@@ -288,7 +348,8 @@ export const drawTitle = (name, lines, color, font) => (x, w, h) => {
     y += s * 0.24;
     const bar = y; y += 8;
     subs.forEach((line, i) => {
-      const f = `${i === 0 ? 700 : 500} %px ${FONT_T}`, wr = wrapText(x, line, f, i === 0 ? 46 : 40, maxW);
+      const f = font ? fontD : `${i === 0 ? 700 : 500} %px ${FONT_T}`;
+      const wr = wrapText(x, line, f, i === 0 ? 46 : 40, maxW);
       wr.rows.forEach((t, k) => { y += wr.s * (k === 0 ? 1.22 : 1.2); out.push({ t, y, font: f.replace('%', wr.s) }); });
       y += 4;
     });

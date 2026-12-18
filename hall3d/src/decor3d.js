@@ -205,6 +205,61 @@ const MODELS = {
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; e.gloss().tube([[Math.cos(a) * 0.5, 1.2, Math.sin(a) * 0.5], [Math.cos(a) * 0.62, 0.95, Math.sin(a) * 0.62], [Math.cos(a) * 0.68, 0.4, Math.sin(a) * 0.68]], k => 0.012 + 0.01 * k, 5, gs('#9fc4d8', 1.1)); }
   },
 
+  marbleurn(e) {
+    const g = e.clay(), marble = turned(MARBLE, 2);
+    plinth(g, 0.85, 0.24);
+    g.lathe([[0.35, 0.24], [0.36, 0.29], [0.31, 0.36], [0.27, 0.4], [0.25, 0.99],
+      [0.28, 1.05], [0.35, 1.1], [0.35, 1.17]], 24, { c: marble });
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, x = Math.cos(a), z = Math.sin(a);
+      g.tube([[x * 0.271, 0.42, z * 0.271], [x * 0.252, 0.99, z * 0.252]],
+        0.014, 5, cl('#bdb8ac', 0.88));
+    }
+    g.lathe([[0, 1.17], [0.18, 1.17], [0.19, 1.25], [0.13, 1.31], [0.25, 1.4],
+      [0.34, 1.56], [0.31, 1.69], [0.21, 1.79], [0.19, 1.88], [0.24, 1.94],
+      [0.19, 1.94], [0.17, 1.89], [0, 1.87]], 24, { c: marble });
+    for (const side of [-1, 1]) g.tube([[side * 0.2, 1.83, 0], [side * 0.38, 1.85, 0],
+      [side * 0.44, 1.75, 0], [side * 0.39, 1.58, 0], [side * 0.3, 1.54, 0]],
+    0.037, 8, cl(MARBLE, 1.02));
+  },
+  orrery(e) {
+    const stone = e.clay(), metal = e.gloss(), y = 1.36;
+    stone.lathe([[0, 0], [0.57, 0], [0.57, 0.09], [0.47, 0.14], [0.37, 0.21],
+      [0.32, 0.95], [0.4, 1.02], [0.47, 1.06], [0.47, 1.12], [0, 1.12]],
+    24, { c: turned('#30323a', 1.12, 1.3) });
+    metal.lathe([[0, 1.12], [0.41, 1.12], [0.41, 1.16], [0.12, 1.16], [0.05, 1.19], [0.05, y]],
+      20, { c: gs(BRASS) });
+    metal.ball([0, y + 0.12, 0], 0.16, 0.16, 0.16, 20, 12, gs('#e8b745'));
+    const planets = [[0.34, 0.1, -0.9, 0.047, '#be6a42'], [0.53, -0.08, 1.2, 0.062, '#3d8194'],
+      [0.71, 0.15, 2.9, 0.074, '#df9673'], [0.85, -0.22, 0.36, 0.092, '#e5bd6f']];
+    for (const [r, tilt, theta, size, color] of planets) {
+      const orbit = e.gloss(sub(e.m, 0, y, 0, 0, tilt));
+      const point = a => [r * Math.cos(a), 0, r * Math.sin(a)];
+      orbit.tube(Array.from({ length: 33 }, (_, i) => point(i * Math.PI / 16)), 0.012, 5, gs(BRASS));
+      orbit.tube([[0, 0, 0], point(theta)], 0.015, 6, gs('#b58736'), true);
+      orbit.ball(point(theta), size, size, size, 12, 6, gs(color, 1.1));
+    }
+  },
+  crystalobelisk(e) {
+    plinth(e.clay(), 1.05, 0.5, '#262c39');
+    e.gloss().lathe([[0.4, 0.5], [0.4, 0.548], [0.34, 0.57], [0, 0.57]], 24,
+      { c: gs('#9f8b71') });
+    const crystals = [[0, 0, 0.29, 2.38], [-0.29, 0.14, 0.13, 1.49], [0.28, -0.13, 0.14, 1.7]];
+    const colors = ['#8c9cd9', '#a4dce8', '#c7edeb', '#74a5c5', '#aec4f1', '#7ca492'];
+    for (const [x, z, radius, top] of crystals) {
+      const g = e.gloss(), base = 0.57, shoulder = top - 0.34;
+      const point = (i, y) => [x + radius * Math.cos(i * Math.PI / 3), y, z + radius * Math.sin(i * Math.PI / 3)];
+      for (let i = 0; i < 6; i++) {
+        const a = (i + 0.5) * Math.PI / 3, face = [Math.cos(a), 0, Math.sin(a)];
+        const pale = gs(colors[i], 1.12), deep = gs(colors[(i + 3) % colors.length], 0.72);
+        g.quad(point(i, base), point(i + 1, base), point(i + 1, shoulder), point(i, shoulder),
+          { c: [deep, deep, pale, pale], face });
+        g.tri(point(i, shoulder), point(i + 1, shoulder), [x + radius * 0.12, top, z],
+          { c: gs(colors[(i + 1) % colors.length], 1.18), face });
+      }
+    }
+  },
+
   // the exhibits' own pieces
   easel(e) {
     const g = e.clay(), wood = cl(OAK, 0.9);
@@ -345,10 +400,44 @@ const MODELS = {
     g.lathe([[0.235, 0.14], [0.13, 1.62]], 4, { a0: q, a1: q + Math.PI * 2, c: (i, p, th) => cl('#d8b47a', (0.7 + 0.25 * p[1]) * (Math.cos(th - 1.2) > 0 ? 1.1 : 0.8)) });
     e.gloss().lathe([[0.13, 1.62], [0.001, 1.84]], 4, { a0: q, a1: q + Math.PI * 2, c: gs('#d4a93c', 1.1) });
     for (let k = 0; k < 4; k++) e.flat(sub(e.m, 0, 0, 0, k * Math.PI / 2)).box([-0.02, 0.5 + k * 0.07, 0.164 - (0.5 + k * 0.07) * 0.05], [0.02, 0.9 + k * 0.05, 0.166 - (0.5 + k * 0.07) * 0.05], () => mul(lin('#8a6a3a'), 0.9));
+  },
+  goldensun(e) {
+    plinth(e.clay(), 0.46, 0.58, '#282831');
+    const gold = e.gloss(), middle = 1.04;
+    gold.lathe([[0.1, 0.58], [0.1, 0.62], [0.032, 0.67], [0.032, middle]], 12, { c: gs(BRASS) });
+    const rayPoint = (angle, r, z) => [Math.cos(angle) * r, middle + Math.sin(angle) * r, z];
+    for (let i = 0; i < 14; i++) {
+      const angle = i * Math.PI / 7;
+      const baseL = rayPoint(angle - 0.15, 0.17, 0), baseR = rayPoint(angle + 0.15, 0.17, 0);
+      const tip = rayPoint(angle, i % 2 ? 0.3 : 0.37, 0), ridge = rayPoint(angle, 0.22, 0.038);
+      const front = [0, 0, 1], back = [0, 0, -1];
+      gold.tri(baseL, tip, ridge, { c: gs('#ffe48b'), face: front });
+      gold.tri(ridge, tip, baseR, { c: gs('#b67c22'), face: front });
+      gold.tri(baseL, baseR, tip, { c: gs('#d5a542'), face: back });
+    }
+    gold.ball([0, middle, 0], 0.192, 0.192, 0.058, 28, 12, gs('#d6a33c'));
+    gold.tube(Array.from({ length: 33 }, (_, i) => rayPoint(i * Math.PI / 16, 0.15, 0.041)), 0.007, 6, gs('#ffe48b'));
+  },
+  diamond(e) {
+    plinth(e.clay(), 0.49, 0.65, '#3b4252');
+    const g = e.gloss();
+    g.lathe([[0.13, 0.65], [0.145, 0.68], [0.13, 0.71], [0.058, 0.78]], 16, { c: gs('#abb5c9') });
+    const facets = ['#b4e3fb', '#6d9bc7', '#e2f7fe', '#91bade', '#d3e9fe', '#80c8e2', '#f2fbff', '#9ab8de'];
+    const point = (i, r, y) => [Math.cos(i * Math.PI / 4) * r, y, Math.sin(i * Math.PI / 4) * r];
+    for (let i = 0; i < facets.length; i++) {
+      const angle = (i + 0.5) * Math.PI / 4, face = [Math.cos(angle), 0, Math.sin(angle)];
+      const a = point(i, 0.36, 1.22), b = point(i + 1, 0.36, 1.22);
+      const c = point(i + 0.5, 0.22, 1.49), d = point(i - 0.5, 0.22, 1.49);
+      const tint = facets[i], next = facets[(i + 3) % facets.length];
+      g.tri([0, 0.78, 0], a, b, { c: gs(tint, 0.88), face });
+      g.tri(a, b, c, { c: gs(next), face });
+      g.tri(d, a, c, { c: gs(tint), face });
+      g.tri(d, c, [0, 1.49, 0], { c: gs('#daedff', 0.87), face: UP });
+    }
   }
 };
 // the shadow each throws: [across, front to back] on the floor
-const SHADOW = { bench: [0.84, 0.39], slab: [0.84, 0.39], settee: [0.9, 0.42], console: [0.76, 0.3], plinths: [0.75, 0.28], bigpalm: [0.9, 0.9], armillary: [0.78, 0.78], fountain: [1.45, 1.45] };
+const SHADOW = { bench: [0.84, 0.39], slab: [0.84, 0.39], settee: [0.9, 0.42], console: [0.76, 0.3], plinths: [0.75, 0.28], bigpalm: [0.9, 0.9], armillary: [0.78, 0.78], fountain: [1.45, 1.45], marbleurn: [0.76, 0.76], orrery: [0.79, 0.79], crystalobelisk: [0.85, 0.85] };
 
 export const hasModel = m => !!MODELS[m];
 // Set a piece down: p from src/decor.js, m the matrix of the place it stands on (its front along that matrix's +z).

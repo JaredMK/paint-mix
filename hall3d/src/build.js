@@ -265,9 +265,12 @@ export class World {
         halls.set(o.id, seen);
       }
     }
+    // The garden painted behind the glass is only seen from inside.
+    const outside = !plan.sub && into(plan.entry.psi, e.x, e.z)[1] > plan.R + K.vest - 0.5;
     for (const [k, list] of this.byZone) {
       const z = this.zoneOf.get(k);
-      const v = every || (z.wing ? on.get(z.wing.id) !== false : (z.fx && z.area === plan) || halls.get(z.area.id) !== false);
+      const v = k === 'exterior' ? outside : k === 'door:garden' ? !outside && halls.get(z.area.id) !== false
+        : every || (z.wing ? on.get(z.wing.id) !== false : (z.fx && z.area === plan) || halls.get(z.area.id) !== false);
       if (this.zoneOn.get(k) === v) continue;
       this.zoneOn.set(k, v);
       for (const m of list) m.visible = v;

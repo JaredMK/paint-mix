@@ -6,7 +6,7 @@
 //
 // Axes: y is up, the hall's middle is the origin. A direction is a yaw `psi`: 0 looks along -z, a positive yaw turns left.
 // Each bay has its own frame: `lx` to the right of its axis, `dist` out from the hall's middle.
-import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, hallBays, slotTurn } from '../../src/decor.js';
+import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, DOORS, hallBays, slotTurn } from '../../src/decor.js';
 
 export const K = {
   eye: 1.56,            // the visitor's eye height
@@ -144,7 +144,7 @@ function makeArea(exhibits, save, spec) {
       for (const it of seq) { it.along = c + span(it) / 2; c += span(it) + sp; }
     };
     place(lseq); place(rseq);
-    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, Math.max(0, save.open.indexOf(x.id))), area: spec.id, fin: dc.fin, floor: dc.floor, font: fontFamily(dc.font), rug: pieceOf(dc.rug), beauty: charmOf(dc, x.id), items: [], title: null, people: [], pieces: [] };
+    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, Math.max(0, save.open.indexOf(x.id))), area: spec.id, fin: dc.fin, floor: dc.floor, ceiling: dc.ceiling, font: fontFamily(dc.font), rug: pieceOf(dc.rug), beauty: charmOf(dc, x.id), items: [], title: null, people: [], pieces: [] };
     // each piece: its middle on the floor, which way its front faces (ry, in the room's own frame: into the room)
     const piece = (p, slot, lx, d, sd, ry) => wing.pieces.push({ id: p.id, p, kind: p.kind, slot, lx, d, side: sd, ry, pos: at(psi, lx, 0, d), seed: seedOf('pc:' + x.id + slot + p.id) });
     if (sideL) piece(sideL, 'wl', -(hw - (sideL.out || K.benchOut)), r0 + benchL.along, -1, Math.PI / 2);
@@ -288,7 +288,9 @@ function makeArea(exhibits, save, spec) {
     }
     return 0;
   };
-  return { id: spec.id, name: spec.name, sub, low: !!spec.low, N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start,
+  const { ceiling, floor, wall } = normDeco(save.deco?.[sub ? 'hall:' + spec.id : 'hall']);
+  return { id: spec.id, name: spec.name, sub, low: !!spec.low, ceiling, N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start,
+    floor: sub ? floor : '', wall: sub ? wall : '',
     rope: sub ? null : bays[lay.rope], links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
 }
 
@@ -341,6 +343,7 @@ export function makePlan(exhibits, save) {
     id: 'main', name: MAIN_NAME, rooms: save.open.filter(r => !taken.has(r)), centre: save.centre,
     links: subs.map(([to, kind, name]) => ({ to, kind, name, own: LINKS[kind].a }))
   });
+  main.door = DOORS.some(([id]) => id === save.door) ? save.door : '';
   main.root = main; main.areas = [main];
   for (const b of main.links) {
     const { to, kind, name } = b.link;

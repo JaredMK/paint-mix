@@ -155,12 +155,12 @@ async function run(gl) {
   // tapped, the counter explains visitors in a short card; a second tap puts it away
   await page.click('.h3-vis'); await page.waitForTimeout(300);
   const vc = await page.evaluate(() => { const c = document.querySelector('.h3-visinfo'), r = c.getBoundingClientRect(); return { on: c.classList.contains('h3-on'), t: c.textContent, in: r.left >= 0 && r.right <= innerWidth && r.bottom < innerHeight / 2 }; });
-  check(vc.on && /10 visitors leave you a paint drop/.test(vc.t) && /8 hours/.test(vc.t) && /decorated rooms bring more/.test(vc.t) && vc.in, 'tapping the counter explains visitors: ' + vc.t);
+  check(vc.on && /10 visitors leave you a paint drop/.test(vc.t) && /24 hours/.test(vc.t) && /decorated rooms bring more/.test(vc.t) && vc.in, 'tapping the counter explains visitors: ' + vc.t);
   await page.screenshot({ path: out + `1b-visitors-${W}.png` });
   await page.click('.h3-vis'); await page.waitForTimeout(300);
   check(await page.evaluate(() => !document.querySelector('.h3-visinfo').classList.contains('h3-on')), 'a second tap puts the card away');
-  // coming in from the exhibits: in at the door, then walked to the middle of the hall, every time
-  const mid = () => page.evaluate(() => { const n = window.__hall.nav, m = n.midSpot(), p = window.__hall.plan; return { d: Math.hypot(n.x - m.x, n.z - m.z), s: Math.hypot(n.x - p.start.x, n.z - p.start.z), far: Math.hypot(m.x - p.start.x, m.z - p.start.z) }; });
+  // A fresh visit walks from outside to the middle of the hall.
+  const mid = () => page.evaluate(() => { const n = window.__hall.nav, m = n.midSpot(); return { d: Math.hypot(n.x - m.x, n.z - m.z), approach: !!n.walk?.approach }; });
   await page.waitForTimeout(3500);
   let m1 = await mid();
   check(m1.d < 0.4, `walked in to the middle of the hall (${m1.d.toFixed(2)} off)`);
@@ -174,11 +174,10 @@ async function run(gl) {
   check(await page.evaluate(() => !!document.querySelector('.galgrid')), 'and then leaves for the Gallery from inside a room');
   await page.click('[data-act="hall"]');
   await page.waitForFunction(() => document.body.classList.contains('h3on'));
-  await page.waitForTimeout(350);
   m1 = await mid();
-  check(m1.s < m1.far * 0.6, `back in: at the door again, not where you left (${m1.s.toFixed(2)} from the door)`);
+  check(m1.approach, 'a fresh visit from the Gallery starts outside again');
   await page.screenshot({ path: out + `game-enter-${W}.png` });
-  await page.waitForTimeout(4500);
+  await page.waitForFunction(() => !window.__hall.nav.walk);
   m1 = await mid();
   check(m1.d < 0.4, `and walked in to the middle again (${m1.d.toFixed(2)} off)`);
   await page.screenshot({ path: out + `game-top-${W}.png` });

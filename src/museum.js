@@ -28,7 +28,7 @@ export function packMuseum(hall, done, open, build) {
     if (!v || !Array.isArray(v.cols)) continue;
     d[id] = { c: v.cols.map(colHex).join(''), a: Math.round(v.avg || 0), t: v.at || 0 };
   }
-  return { v: 1, at: Date.now(), b: build || '', open: open.slice(), order: hall.order || {}, deco: hall.deco || {}, centre: hall.centre || '', centres: hall.centres || {}, areas: hall.areas || {}, done: d };
+  return { v: 1, at: Date.now(), b: build || '', open: open.slice(), order: hall.order || {}, deco: hall.deco || {}, centre: hall.centre || '', door: hall.door || '', centres: hall.centres || {}, areas: hall.areas || {}, done: d };
 }
 // the wings and the rooms off each: lists of exhibit ids, nothing else (a link from before: its downstairs is the north wing)
 const WINGS4 = ['north', 'east', 'south', 'west'];
@@ -48,7 +48,7 @@ export function unpackMuseum(s) {
     done[id] = { cols, avg: +v.a || 0, at: +v.t || 0 };
   }
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
-  return { open: s.open.filter(x => typeof x === 'string'), order: obj(s.order), deco: obj(s.deco), centre: typeof s.centre === 'string' ? s.centre : '', centres: centresOf(s.centres), areas: areasOf(s.areas), done, at: +s.at || 0 };
+  return { open: s.open.filter(x => typeof x === 'string'), order: obj(s.order), deco: obj(s.deco), centre: typeof s.centre === 'string' ? s.centre : '', door: typeof s.door === 'string' ? s.door : '', centres: centresOf(s.centres), areas: areasOf(s.areas), done, at: +s.at || 0 };
 }
 
 // Up to Firestore; the code back, or null (no connection, not set up, refused).

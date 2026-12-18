@@ -8,11 +8,11 @@
 import { paintingSvg } from './paintings.js';
 import { EXHIBITS } from './exhibits.js';
 import { CUR, roomSeq } from './curate.js';
-import { charmOf } from './decor.js';
+import { CEILINGS, charmOf, fontFamily } from './decor.js';
 
 // Visitors an hour: `per` for each painting hung, `gold` more for each in a gold frame, `wing` more for each exhibit
 // all painted. `perDrop` visitors leave one drop. The till holds `capMs` of visitors; the note shows after `awayMs`.
-export const HALL = { per: 1, gold: 2, wing: 5, perDrop: 10, capMs: 8 * 3600e3, awayMs: 30 * 60e3 };
+export const HALL = { per: 1, gold: 2, wing: 5, perDrop: 10, capMs: 24 * 3600e3, awayMs: 30 * 60e3 };
 // The frames go with the stars (Jared: gold only for three stars): a painting's average match for each, the same as
 // its stars' (app.js STAR_AT), so one star is wood, two silver, three gold, and none a plain dark frame.
 export const TIERS = [['wood', 70, 'Wood'], ['silver', 85, 'Silver'], ['gold', 92, 'Gold']];
@@ -37,7 +37,7 @@ const SPARE = [['#c9781c', '#9c5a10'], ['#7a3f8c', '#572a66'], ['#2a52b8', '#1f3
 export const wallOf = x => WALLS[x.id] || SPARE[Math.max(0, EXHIBITS.indexOf(x)) % SPARE.length];
 const wallCss = (x, c) => { const [a, b] = wallOf(x); return c ? `--w1:${c};--w2:color-mix(in srgb, ${c} 72%, #000)` : `--w1:${a};--w2:${b}`; };
 // The line under a wing's name on its wall.
-const wingSub = x => (x.first ? 'Every great artist started somewhere' : x.who);
+const wingSub = x => (x.first ? 'Every great artist started somewhere' : [x.who, x.when].filter(Boolean).join(' · '));
 
 const r = Math.round;
 const dims = (p, tier) => {
@@ -75,6 +75,7 @@ const WH = 470, FH = 190, MID = 282;
 // faint mark under an unlit lamp), the floor, and the people looking. A tap on a frame is `hallpick`, on a mark `open`.
 export function wingHtml(x, done, H) {
   const dc = (H && H.deco && H.deco[x.id]) || {};
+  const font = fontFamily(dc.font), ceiling = CEILINGS.some(row => row[0] === dc.ceiling) ? dc.ceiling : '';
   let cx = 30, wall = '', floor = '';
   const spots = [];
   for (const p of roomSeq(x, H && H.order && H.order[x.id])) {
@@ -98,8 +99,8 @@ export function wingHtml(x, done, H) {
   ppl.sort((a, b) => a[1] - b[1]);
   const crowd = ppl.map(([px, dy, s, c, h, b]) => visitor(Math.max(24, Math.min(W - 24, px)), WH + dy, s, c, h, b)).join('');
   return `<div class="hroom" style="width:${W}px;height:${HALL_H}px;${wallCss(x, dc.wall)}" data-w="${W}">
-<i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i><i class="hrail"></i><i class="hfloor"></i><i class="hfshade"></i>${floor}<i class="hskirt"></i>
-<div class="hname"><b>${x.name}</b><small>${wingSub(x)}</small></div>${wall}${crowd}</div>`;
+<i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i><i class="hrail"></i><i class="hfloor"></i><i class="hfshade"></i>${floor}<i class="hskirt"></i><i class="hceiling" data-v="${ceiling}"></i>
+<div class="hname"${font ? ` style="--hall-lettering:'${font}'"` : ''}><b>${x.name}</b><small>${wingSub(x)}</small></div>${wall}${crowd}</div>`;
 }
 
 const fmtDate = at => { try { return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };

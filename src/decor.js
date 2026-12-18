@@ -7,18 +7,20 @@
 //   kind: 'side' (against a wall, between two frames), 'corner' (in a corner), 'rug' (the middle of the floor),
 //         'centre' (the middle of the great hall).
 //   charm: how much prettier it makes its room (never shown: a prettier room draws more visitors).
-//   room: a gift of that exhibit, the player's once half its paintings are painted (never sold).
+//   room: this piece is also a gift for painting half of that exhibit.
+//   fixedPrice: never discounted in the day's delivery.
 //   rare: only ever sold in the day's delivery.
 //   m, t: its model and that model's colors (decor3d.js). w: a side piece's length along the wall; out: its middle's
 //   distance from the wall.
 const P = (id, kind, name, cost, charm, m, o = {}) => ({ id, kind, name, cost, charm, m, ...o });
+const EXHIBIT_DECOR_COST = 120;
 export const DECOR = [
   P('bench_oak', 'side', 'Oak bench', 50, 1, 'bench', { w: 1.4 }),
   P('bench_leather', 'side', 'Leather bench', 70, 1, 'bench', { w: 1.4, t: { wood: '#3a2a22', top: '#8a5a34', plain: 1 } }),
   P('bench_stone', 'side', 'Marble bench', 120, 2, 'slab', { w: 1.4 }),
-  P('settee', 'side', 'Velvet settee', 140, 2, 'settee', { w: 1.5, out: 0.36 }),
+  P('settee', 'side', 'Velvet settee', 210, 2, 'settee', { w: 1.5, out: 0.36 }),
   P('console', 'side', 'Console and vase', 160, 2, 'console', { w: 1.3, out: 0.25 }),
-  P('plinths', 'side', 'Three plinths', 200, 3, 'plinths', { w: 1.3, out: 0.27 }),
+  P('plinths', 'side', 'Three plinths', 400, 3, 'plinths', { w: 1.3, out: 0.27 }),
 
   P('plant_bush', 'corner', 'Potted bush', 30, 1, 'bush'),
   P('fern', 'corner', 'Fern', 40, 1, 'fern'),
@@ -27,39 +29,39 @@ export const DECOR = [
   P('topiary', 'corner', 'Topiary', 70, 1, 'topiary'),
   P('orange', 'corner', 'Orange tree', 80, 2, 'tree'),
   P('lamp', 'corner', 'Floor lamp', 70, 1, 'lamp'),
-  P('urn', 'corner', 'Stone urn', 100, 2, 'urn'),
+  P('urn', 'corner', 'Stone urn', 150, 2, 'urn'),
   P('amphora', 'corner', 'Amphora', 110, 2, 'amphora'),
   P('stones', 'corner', 'Balanced stones', 120, 2, 'stones'),
-  P('globe', 'corner', 'Globe', 130, 2, 'globe'),
-  P('bust', 'corner', 'Marble bust', 160, 3, 'bust'),
+  P('globe', 'corner', 'Globe', 195, 2, 'globe'),
+  P('bust', 'corner', 'Marble bust', 320, 3, 'bust'),
   P('ring', 'corner', 'Bronze ring', 190, 3, 'ring'),
 
   P('rug_red', 'rug', 'Vermilion runner', 90, 1, 'runner', { t: { a: '#b23a24', b: '#e6d8b8', c: '#26386a' } }),
   P('rug_navy', 'rug', 'Navy runner', 90, 1, 'runner', { t: { a: '#26386a', b: '#e6d8b8', c: '#c9781c' } }),
   P('rug_kilim', 'rug', 'Kilim', 150, 2, 'kilim', { t: { a: '#b5532a', b: '#e6d8b8', c: '#26386a', d: '#c9781c', e: '#3f6b5a' } }),
-  P('rug_persian', 'rug', 'Persian rug', 180, 3, 'persian', { t: { a: '#8a2a19', b: '#e6d8b8', c: '#1c2a4a', d: '#c9781c' } }),
+  P('rug_persian', 'rug', 'Persian rug', 360, 3, 'persian', { t: { a: '#8a2a19', b: '#e6d8b8', c: '#1c2a4a', d: '#c9781c' } }),
 
   P('great_palm', 'centre', 'Great palm', 250, 1, 'bigpalm', { r: 0.62 }),
   P('armillary', 'centre', 'Armillary sphere', 350, 1, 'armillary', { r: 0.6 }),
   P('fountain', 'centre', 'Fountain', 400, 2, 'fountain', { r: 1.2 }),
 
   // each exhibit's own piece
-  P('g_first', 'corner', 'Easel', 0, 2, 'easel', { room: 'first' }),
-  P('g_ukiyoe', 'corner', 'Bonsai', 0, 2, 'bonsai', { room: 'ukiyoe' }),
-  P('g_masters', 'corner', 'Broken column', 0, 2, 'column', { room: 'masters' }),
-  P('g_impress', 'corner', 'Lily bowl', 0, 2, 'lilies', { room: 'impress' }),
-  P('g_posters', 'corner', 'Poster column', 0, 2, 'postercol', { room: 'posters' }),
-  P('g_vangogh', 'corner', 'Sunflowers', 0, 2, 'sunflowers', { room: 'vangogh' }),
-  P('g_klimt', 'corner', 'Gold spheres', 0, 2, 'spheres', { room: 'klimt' }),
-  P('g_storybook', 'corner', 'Stack of books', 0, 2, 'books', { room: 'storybook' }),
-  P('g_space', 'corner', 'Ringed planet', 0, 2, 'planet', { room: 'space' }),
-  P('g_ink', 'corner', 'Winter branch', 0, 2, 'branch', { room: 'ink' }),
-  P('g_nature', 'corner', 'Monstera', 0, 2, 'monstera', { room: 'nature' }),
-  P('g_oldmasters', 'corner', 'Candelabrum', 0, 2, 'candles', { room: 'oldmasters' }),
-  P('g_modern', 'corner', 'Color blocks', 0, 2, 'blocks', { room: 'modern' }),
-  P('g_abstract', 'corner', 'Standing mobile', 0, 2, 'mobile', { room: 'abstract' }),
-  P('g_silver', 'corner', 'Film camera', 0, 2, 'camera', { room: 'silver' }),
-  P('g_egypt', 'corner', 'Obelisk', 0, 2, 'obelisk', { room: 'egypt' }),
+  P('g_first', 'corner', 'Easel', EXHIBIT_DECOR_COST, 2, 'easel', { room: 'first' }),
+  P('g_ukiyoe', 'corner', 'Bonsai', EXHIBIT_DECOR_COST, 2, 'bonsai', { room: 'ukiyoe' }),
+  P('g_masters', 'corner', 'Broken column', EXHIBIT_DECOR_COST, 2, 'column', { room: 'masters' }),
+  P('g_impress', 'corner', 'Lily bowl', EXHIBIT_DECOR_COST, 2, 'lilies', { room: 'impress' }),
+  P('g_posters', 'corner', 'Poster column', EXHIBIT_DECOR_COST, 2, 'postercol', { room: 'posters' }),
+  P('g_vangogh', 'corner', 'Sunflowers', EXHIBIT_DECOR_COST, 2, 'sunflowers', { room: 'vangogh' }),
+  P('g_klimt', 'corner', 'Gold spheres', EXHIBIT_DECOR_COST, 2, 'spheres', { room: 'klimt' }),
+  P('g_storybook', 'corner', 'Stack of books', EXHIBIT_DECOR_COST, 2, 'books', { room: 'storybook' }),
+  P('g_space', 'corner', 'Ringed planet', EXHIBIT_DECOR_COST, 2, 'planet', { room: 'space' }),
+  P('g_ink', 'corner', 'Winter branch', EXHIBIT_DECOR_COST, 2, 'branch', { room: 'ink' }),
+  P('g_nature', 'corner', 'Monstera', EXHIBIT_DECOR_COST, 2, 'monstera', { room: 'nature' }),
+  P('g_oldmasters', 'corner', 'Candelabrum', EXHIBIT_DECOR_COST, 2, 'candles', { room: 'oldmasters' }),
+  P('g_modern', 'corner', 'Color blocks', EXHIBIT_DECOR_COST, 2, 'blocks', { room: 'modern' }),
+  P('g_abstract', 'corner', 'Standing mobile', EXHIBIT_DECOR_COST, 2, 'mobile', { room: 'abstract' }),
+  P('g_silver', 'corner', 'Film camera', EXHIBIT_DECOR_COST, 2, 'camera', { room: 'silver' }),
+  P('g_egypt', 'corner', 'Obelisk', EXHIBIT_DECOR_COST, 2, 'obelisk', { room: 'egypt' }),
 
   // only in the day's delivery
   P('r_settee', 'side', 'Emerald settee', 220, 3, 'settee', { w: 1.5, out: 0.36, rare: 1, t: { top: '#1f6b4f', leg: '#c9a24a' } }),
@@ -68,7 +70,14 @@ export const DECOR = [
   P('r_bust', 'corner', 'Black marble bust', 240, 3, 'bust', { rare: 1, t: { stone: '#2b2d33', base: '#d8d2c4' } }),
   P('r_lemon', 'corner', 'Lemon tree', 130, 3, 'tree', { rare: 1, t: { fruit: '#e8c832', pot: '#2a52b8' } }),
   P('r_rug', 'rug', 'Rose runner', 150, 2, 'runner', { rare: 1, t: { a: '#a8455f', b: '#e6d8b8', c: '#3f6b5a' } }),
-  P('r_bench', 'side', 'Gilt bench', 190, 3, 'bench', { w: 1.4, rare: 1, t: { wood: '#c9a24a', top: '#7a2a2a', gloss: 1 } })
+  P('r_bench', 'side', 'Gilt bench', 190, 3, 'bench', { w: 1.4, rare: 1, t: { wood: '#c9a24a', top: '#7a2a2a', gloss: 1 } }),
+
+  P('gilded_sun', 'corner', 'Golden sun', 600, 4, 'goldensun', { fixedPrice: true }),
+  P('crystal_diamond', 'corner', 'Crystal diamond', 750, 4, 'diamond', { fixedPrice: true }),
+
+  P('marble_urn', 'centre', 'Marble urn', 225, 1, 'marbleurn', { r: 0.65 }),
+  P('gilded_orrery', 'centre', 'Gilded orrery', 475, 2, 'orrery', { r: 0.96 }),
+  P('crystal_obelisk', 'centre', 'Crystal obelisk', 725, 3, 'crystalobelisk', { r: 0.82 })
 ];
 const BY = Object.fromEntries(DECOR.map((p, i) => { p.i = i; return [p.id, p]; }));
 export const pieceOf = id => BY[id] || null;
@@ -76,26 +85,62 @@ export const pieceOf = id => BY[id] || null;
 // Where things stand in a room: its four corners (the far two, then the two by the door), a place on each long wall.
 export const SLOTS = ['c0', 'c1', 'c2', 'c3', 'wl', 'wr'];
 export const slotKind = s => (s === 'rug' ? 'rug' : s === 'centre' ? 'centre' : s[0] === 'c' ? 'corner' : 'side');
-export const SLOT_NAME = { c0: 'Far left corner', c1: 'Far right corner', c2: 'Left of the door', c3: 'Right of the door', wl: 'Left wall', wr: 'Right wall', rug: 'Floor', centre: 'Great hall' };
+export const SLOT_NAME = { c0: 'Far left corner', c1: 'Far right corner', c2: 'Back left corner', c3: 'Back right corner', wl: 'Left wall', wr: 'Right wall', rug: 'Floor', centre: 'Great hall' };
 
 // The room's own finishes: each bought for one room, and that room's to keep (S.hall.own['fin:panel@<room>'],
 // ['floor:walnut@<room>'], ['wall:#hex@<room>']). A bare key ('wall:#hex') is one bought before that rule and not yet
 // used anywhere: it pays for the first room it goes into (app.js styleMend, curstyle).
-export const FINISHES = [['', 'Plain', 0], ['panel', 'Panelled', 120], ['stripe', 'Striped', 140]];
-export const FLOORS = [['', 'Oak', 0, '#a5763f'], ['walnut', 'Walnut', 150, '#5a3a22'], ['bleach', 'Pale oak', 150, '#d9c39a'], ['stone', 'Stone', 180, '#b9b2a4'], ['check', 'Chequered', 220, '#b9b2a4']];
+export const FINISHES = [
+  ['', 'Plain', 0], ['panel', 'Panelled', 120], ['stripe', 'Striped', 140],
+  ['limewash', 'Limewash', 160], ['tile', 'Glazed tile', 200]
+];
+// Entrance styles belong to the Great hall.
+export const DOORS = [
+  ['', 'As built', 0, '#203354', '#182740'],
+  ['oak', 'Carved oak', 450, '#60402b', '#a77440'],
+  ['bronze', 'Bronze doors', 950, '#587168', '#bb8d54'],
+  ['gilded', 'Gilded doors', 1800, '#432a3b', '#dbad4f'],
+  ['opal', 'Opal and gold', 2600, '#3f6878', '#f2d176']
+];
+export const CEILINGS = [
+  ['', 'As built', 0, '#e6d4ae'],
+  ['plaster', 'Warm plaster', 90, '#e8d8b8'],
+  ['night', 'Midnight blue', 150, '#273653'],
+  ['gilt', 'Gilt coffers', 300, '#b8872a']
+];
+export const FLOORS = [
+  ['', 'Oak', 0, '#a5763f'],
+  ['walnut', 'Walnut', 50, '#5a3a22'],
+  ['bleach', 'Pale oak', 50, '#d9c39a'],
+  ['stone', 'Stone', 200, '#b9b2a4'],
+  ['check', 'Checkered', 250, '#b9b2a4'],
+  ['terrazzo', 'Terrazzo', 350, '#d7c9b4'],
+  ['parquet', 'Parquet', 450, '#8d5e3c']
+];
 export const WALL_COST = 60;
 // The lettering over a room's door and on its cards: [key, name, cost, the font's family ('' = the game's own)].
 // Bought per room, like the finishes (S.hall.own['font:<key>@<room>']). The faces are in src/fonts.css.
-export const FONTS = [['', 'Poster', 0, ''], ['abril', 'Gallery', 100, 'Abril Fatface'], ['marker', 'Marker', 100, 'Permanent Marker'], ['bungee', 'Marquee', 100, 'Bungee'], ['lobster', 'Script', 100, 'Lobster'], ['elite', 'Typewriter', 100, 'Special Elite']];
+export const FONTS = [
+  ['', 'Poster', 0, ''],
+  ['abril', 'Gallery', 40, 'Abril Fatface'],
+  ['marker', 'Marker', 40, 'Permanent Marker'],
+  ['bungee', 'Marquee', 40, 'Bungee'],
+  ['lobster', 'Script', 40, 'Lobster'],
+  ['elite', 'Typewriter', 40, 'Special Elite'],
+  ['cormorant', 'Cormorant', 60, 'Cormorant Garamond'],
+  ['bodoni', 'Bodoni', 80, 'Bodoni Moda'],
+  ['cinzel', 'Cinzel', 80, 'Cinzel']
+];
 export const fontFamily = k => (FONTS.find(f => f[0] === k) || [])[3] || '';
 
 // A room's decoration as kept (any older shape mended: { wall, bench: n, plant: n } from before the pieces).
 export function normDeco(dc) {
-  const out = { wall: '', fin: '', floor: '', font: '', rug: '', at: {} };
+  const out = { wall: '', fin: '', floor: '', ceiling: '', font: '', rug: '', at: {} };
   if (!dc || typeof dc !== 'object') return out;
   if (typeof dc.wall === 'string') out.wall = dc.wall;
   if (FINISHES.some(f => f[0] === dc.fin)) out.fin = dc.fin;
   if (FLOORS.some(f => f[0] === dc.floor)) out.floor = dc.floor;
+  if (CEILINGS.some(f => f[0] === dc.ceiling)) out.ceiling = dc.ceiling;
   if (FONTS.some(f => f[0] === dc.font)) out.font = dc.font;
   if (BY[dc.rug] && BY[dc.rug].kind === 'rug') out.rug = dc.rug;
   if (dc.at && typeof dc.at === 'object') for (const s of SLOTS) { const p = BY[dc.at[s]]; if (p && p.kind === slotKind(s)) out.at[s] = p.id; }
@@ -153,7 +198,7 @@ export const ownsStyle = (H, key, room) => !!(H && H.own && (H.own[key + '@' + r
 export const CHARM_MAX = 12;
 export function charmOf(dc, room) {
   dc = normDeco(dc);
-  let n = (dc.wall ? 1 : 0) + (dc.fin ? 1 : 0) + (dc.floor ? 1 : 0);
+  let n = (dc.wall ? 1 : 0) + (dc.fin ? 1 : 0) + (dc.floor ? 1 : 0) + (dc.ceiling ? 1 : 0);
   for (const id of [...SLOTS.map(s => dc.at[s]), dc.rug]) { const p = BY[id]; if (p) n += p.charm + (p.room && p.room === room ? 1 : 0); }
   return Math.min(CHARM_MAX, n);
 }
@@ -164,13 +209,13 @@ export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMont
 export function delivery(day = dayKey()) {
   let h = 2166136261; for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const R = mulberry(h >>> 0), pick = list => list.splice(Math.floor(R() * list.length), 1)[0];
-  const rare = DECOR.filter(p => p.rare), shop = DECOR.filter(p => !p.rare && !p.room && p.kind !== 'centre' && p.cost >= 60);
+  const rare = DECOR.filter(p => p.rare), shop = DECOR.filter(p => !p.rare && !p.room && !p.fixedPrice && p.kind !== 'centre' && p.cost >= 60);
   const a = pick(rare), b = pick(shop), c = pick(shop);
   return [{ id: a.id, cost: a.cost }, { id: b.id, cost: Math.round(b.cost * 0.75 / 5) * 5, was: b.cost }, { id: c.id, cost: Math.round(c.cost * 0.75 / 5) * 5, was: c.cost }];
 }
-// what a piece costs today (null: not for sale: a gift, or a rare piece that did not come today)
+// What a piece costs today. A rare piece is only for sale if it came in today's delivery.
 export function priceOf(id, day) {
-  const p = BY[id]; if (!p || p.room) return null;
+  const p = BY[id]; if (!p) return null;
   const d = delivery(day).find(x => x.id === id);
   return d ? d.cost : p.rare ? null : p.cost;
 }

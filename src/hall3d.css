@@ -123,6 +123,8 @@ body.h3tour .h3-vis { display: none; }
 /* the game's Decorate: at the right end of that row */
 .h3chip .decobtn { position: fixed; bottom: calc(var(--sab) + 12px); right: max(calc(var(--sar) + 12px), calc(50% - 260px)); }
 body.h3card .h3chip .decobtn { display: none; }
+/* The game's toolbar is above the 3D layer. Keep the full Exhibits sheet tappable. */
+body.h3card:has(.h3-rooms.h3-on) .h3chip { display: none; }
 
 /* ---- a picture's card ---- */
 .h3-quick {
@@ -171,6 +173,9 @@ body.h3card .h3chip .decobtn { display: none; }
 .h3-sheet h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.15; }
 .h3-sheet .h3-body { overflow-y: auto; padding: 4px 16px 18px; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 
+.h3-manage { display: flex; gap: 10px; padding: 4px 3px 14px 0; }
+.h3-manage .h3-btn { height: 44px; padding: 0 5px; font-size: min(15px, 4vw); }
+.h3-manage .h3-arrange { flex-grow: 1.4; }
 .h3-map { display: block; width: 100%; height: auto; max-height: 36vh; margin: 2px 0 12px; }
 .h3-map polygon { vector-effect: non-scaling-stroke; stroke: var(--ink); stroke-width: 1.5px; stroke-linejoin: round; }
 .h3-map polygon[role="button"] { cursor: pointer; }
@@ -221,7 +226,7 @@ body.h3on #app > .h3 { max-width: none; }
 /* Decorating (the game's sheet takes the foot of the screen): the view keeps to the room above it, the hall's own
    controls are put away, and only the wallet stays of the corner buttons. */
 body.h3deco .h3view { height: calc(100% - var(--cuhh) + 16px); }
-body.h3deco .h3chip .decobtn { display: none; }
+body.h3deco .h3chip :is(.decobtn, .mshbtn) { display: none; }
 #hall3d.deco .h3ui > :not(.h3-veil) { visibility: hidden; }
 
 /* The spots of the room being furnished, marked in the room itself (hall3d/src/game.js spotsMake): a ring on the floor
@@ -240,27 +245,19 @@ body.h3deco .h3chip .decobtn { display: none; }
 .h3spot.over i { opacity: 1; border-style: solid; border-color: #6fd08f; background: rgba(63, 143, 90, .35); scale: 1.18; }
 .h3spot.lift i { opacity: .25; }
 @keyframes h3spot { to { scale: 1.1; } }
-/* a spot out of sight: a chip at the edge of the screen it lies beyond */
-.h3spot.off i { left: -20px; top: -20px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); opacity: 1; animation: none; scale: 1; }
+/* An offscreen spot is a labeled arrow. Its tap area includes the label. */
+.h3spot.off i { left: calc(var(--spot-size) * -.5); top: calc(var(--spot-size) * -.5); width: var(--spot-size); height: var(--spot-size); border: 0; border-radius: 10px; background: var(--panel); box-shadow: 2px 2px 0 var(--ink); opacity: 1; animation: none; scale: 1; }
 .h3spot.off.on i { background: var(--gold); }
-.h3spot.off i::after { content: '‹'; color: var(--ink); text-shadow: none; font-size: 26px; padding-bottom: 3px; }
+.h3spot.off i::after { content: '‹'; color: var(--ink); text-shadow: none; font-size: 23px; padding-bottom: 2px; }
 .h3spot.off.offr i::after { content: '›'; }
+.h3spot b { display: none; }
+.h3spot.off b { display: block; position: absolute; top: -10px; white-space: nowrap; padding: 3px 7px; border-radius: 8px; background: var(--ink); color: #fffaf0; font: 700 11.5px/14px var(--font-text); pointer-events: none; }
+.h3spot.offl b { left: calc(var(--spot-size) * .5 + 6px); }
+.h3spot.offr b { right: calc(var(--spot-size) * .5 + 6px); }
+.h3spot.off::before { left: calc(var(--spot-size) * -.5); top: calc(var(--spot-size) * -.5); width: 140px; height: var(--spot-size); }
+.h3spot.offr::before { left: auto; right: calc(var(--spot-size) * -.5); }
 #hall3d.grabbing, #hall3d.grabbing .h3spot { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .h3spot.on i { animation: none; } }
-
-.h3spot.gone { display: none; }
-/* a corner by the door, behind the view: a labelled chip over the dock, its arrow curling back */
-.h3spot b { display: none; }
-.h3spot.back.off i { top: -22px; width: 44px; height: 44px; border-radius: 14px; }
-.h3spot.back.offl i { left: 0; } .h3spot.back.offr i { left: -44px; }
-.h3spot.back.off i::after { content: '+'; font-size: 26px; padding: 0; }
-.h3spot.back.off b { display: block; position: absolute; top: -13px; white-space: nowrap; padding: 4px 9px 4px 22px; border-radius: 10px; background: var(--ink); color: #fffaf0; font: 700 13px/18px var(--font-text); pointer-events: none; }
-.h3spot.back.offl b { left: 30px; } .h3spot.back.offr b { right: 30px; padding: 4px 22px 4px 9px; }
-.h3spot.back.offl b::before { content: '\21B6'; position: absolute; left: 6px; top: 3px; font-size: 14px; }
-.h3spot.back.offr b::after { content: '\21B7'; position: absolute; right: 6px; top: 3px; font-size: 14px; }
-.h3spot.back.off.full i { background: var(--panel); opacity: .75; } .h3spot.back.off.full i::after { content: '\2713'; }
-.h3spot.back.off.on i { background: var(--gold); }
-.h3spot.back.off::before { left: -6px; width: 150px; } .h3spot.back.offr::before { left: -144px; }
 
 @media (max-width: 429px) {
   .h3chip .h3top { gap: 6px; }
