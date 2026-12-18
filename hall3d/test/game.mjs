@@ -139,7 +139,8 @@ async function run(gl) {
   await page.waitForSelector('[data-act="hall"]');
   await page.click('[data-act="hall"]');
   await page.waitForFunction(() => document.body.classList.contains('h3on'));
-  await page.waitForTimeout(2500);
+  // Any deliberate interaction skips the outside approach; wait before tapping the visitor chip.
+  await page.waitForFunction(() => !window.__hall.nav.walk, null, { timeout: 30000 });
   // the top: Back on the bar with the level, drops and Settings; at the foot the gold bar, and under it Exhibits and Decorate in the same gold
   const lay = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }, bg = q => getComputedStyle(document.querySelector(q)).backgroundColor;
     return { back: r('.h3-top .h3-leave'), place: r('.h3-place'), deco: r('.h3chip .decobtn'), gear: r('.h3chip .tgear'), wal: r('.h3chip .h3top'), pbg: bg('.h3-place'), dbg: bg('.h3chip .decobtn'), leave: !!document.querySelector('.h3chip [data-act="gallery"]') }; });
