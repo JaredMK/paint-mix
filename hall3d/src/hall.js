@@ -1,5 +1,6 @@
 // The hall itself: a many-sided room under a dome, with an arch in every side.
 // One side per room, one for the next room (roped off), one for the way in; any left over are blind arches.
+import { Matrix4 } from 'three';
 import { K, at, xf } from './plan.js';
 import { DOORS } from '../../src/decor.js';
 import { lin, mul, mix, lerp, ramp, smooth, clamp } from './geo.js';
@@ -11,7 +12,6 @@ import { exterior, garden, portal, vestibule } from './exterior.js';
 export const EDGE = 0.78;      // how bright the hall's floor is where it meets a passage
 // downstairs there is no daylight: the stone is a shade darker and warmer
 const LOW = { stone: dim(lin('#dcc8a2'), 0.8), trim: dim(lin('#e6d4ae'), 0.82) };
-const STEPS_DOWN = 14;         // steps in a flight of stairs
 
 export function buildHall(plan, Z, sheets) {
   const { N, R, r0, fw, Rc, H, step } = plan;
@@ -29,8 +29,8 @@ export function buildHall(plan, Z, sheets) {
   const surface = area => {
     const { material, uv, tone } = floorSurface(area.floor || 'stone');
     const stone = area.floor === 'stone', tint = stone ? [0.7, 0.75, 0.82] : tone;
-    const vertex = (p, light) => {
-      const [x, z] = area !== plan && area.floor ? xf(plan, area, p[0], p[2]) : [p[0], p[2]];
+    const vertex = (p, light, sample = p) => {
+      const [x, z] = area !== plan ? xf(plan, area, sample[0], sample[2]) : [sample[0], sample[2]];
       return { p, uv: stone ? uv(1.5 * x, 1.5 * z) : uv(x, z), c: dim(tint, light) };
     };
     return { material, vertex };
@@ -70,7 +70,7 @@ export function buildHall(plan, Z, sheets) {
       finish.niche(hall, M, R + 0.4);
       floorStrip(hall, b, R, R + 0.4, () => EDGE - 0.1);
     } else if (b.kind === 'link') {
-      passage(plan, b, hall, Z, M, floorStrip);
+      passage(plan, b, hall, Z, M, floorStrip, surface);
     } else if (b.kind === 'rope') {
       // the next room: its passage runs back into the dark, behind a rope
       const deep = 3.4, fade = d => smooth((d - R) / deep);
@@ -198,39 +198,74 @@ export function buildHall(plan, Z, sheets) {
   }
 }
 
-// The way to another hall. Each hall draws its own part: level for a wing; for the stairs the upper hall draws the flight
-// (a pace of landing, the steps, a pace at the bottom) and the lower hall a level passage up to its foot.
-function passage(plan, b, hall, Z, M, floorStrip) {
-  const { R } = plan, own = b.link.own, d0 = R - 0.035, d1 = R + own;
-  const lit = y => 0.84 + 0.16 * smooth(y / 2.2);
-  if (b.link.kind !== 'stairs' || plan.sub) {
-    const wing = plan.sub ? plan : b.link.area;
-    const T = wing.wall ? lin(wing.wall) : plan.low ? LOW.trim : C.trim;
-    hallFinish(wing.fin, T).passage(hall, M, d0, d1, y => 0.8 * lit(y), plan.sub);
-    floorStrip(hall, b, R, d1, d => EDGE - 0.08 * smooth((d - R) / own), wing);
+// Each wing owns a level approach. The great hall draws the other half of the passage,
+// including both landings and all six risers if the wing is raised or lowered.
+function passage(plan, b, hall, Z, M, floorStrip, surface) {
+  const { R } = plan, { own, rise, to } = b.link, d0 = R - 0.035, d1 = R + own;
+  const wing = plan.sub ? plan : b.link.area, color = wing.wall ? lin(wing.wall) : C.trim;
+  const finish = hallFinish(wing.fin, color);
+  const light = y => 0.8 * (0.84 + 0.16 * smooth(y / 2.2));
+  const shade = d => EDGE - 0.08 * smooth((d - R) / own);
+  if (!rise || plan.sub) {
+    finish.passage(hall, M, d0, d1, light, plan.sub);
+    floorStrip(hall, b, R, d1, shade, wing);
     return;
   }
-  // the stairs: nothing of them is copied under the floor
-  const zone = Z('stairs'); zone.notwin = true;
-  const n = STEPS_DOWN, h = K.drop / n, t = K.stairRun / n, top = R + K.stairLand, foot = top + K.stairRun;
-  const down = d => smooth((d - top) / K.stairRun), tone = d => mix(C.trim, LOW.trim, down(d)), stone = d => mix(C.stone, LOW.stone, down(d));
-  // the walls and the arched roof go down with the steps, their foot always just under the tread
-  const lift = d => -K.drop * clamp((d - top + t) / K.stairRun, 0, 1);
-  tunnel(zone.geo('wall', M), { d0, d1, ds: [d0, top - t, ...span(top, foot - t, 0.75), d1], lift, col: (d, x, y) => dim(tone(d), 0.8 * lit(y)) });
-  const g = zone.geo('flat', M), q = (da, ya, db, yb, ca, cb, face) => g.quad([-AH, ya, -da], [AH, ya, -da], [AH, yb, -db], [-AH, yb, -db], { c: [ca, ca, cb, cb], face });
-  q(R, 0, top, 0, dim(C.stone, EDGE), dim(C.stone, 0.84), UP);
-  for (let k = 0; k < n; k++) {
-    const da = top + k * t, c = stone(da);
-    q(da, -k * h, da, -(k + 1) * h, dim(c, 0.5), dim(c, 0.58), [0, 0, -1]);          // the riser
-    q(da, -(k + 1) * h, da + t, -(k + 1) * h, dim(c, 0.66), dim(c, 0.86), UP);       // the tread, lightest at its nose
+  const zone = Z('stairs:' + to);
+  zone.notwin = true;    // There is no single reflection plane along the flight.
+  const n = 6, h = rise / n, run = K.stairRun, t = run / n;
+  const start = R + K.stairLand, end = start + run;
+  const lift = d => rise * clamp((d - start) / run, 0, 1);
+
+  // Shear only the middle section. The decorated walls, panelling and vault
+  // follow the handrails without rotating the cut at the end of either landing.
+  for (const [a, b] of [[d0, start], [start, end], [end, d1]]) {
+    const slope = (lift(b) - lift(a)) / (b - a);
+    const transform = new Matrix4().makeShear(0, 0, 0, 0, 0, -slope).setPosition(0, lift(a) - slope * a, 0);
+    finish.passage(zone, M.clone().multiply(transform), a, b, light, false, d1);
   }
-  q(foot, -K.drop, d1, -K.drop, dim(LOW.stone, 0.8), dim(LOW.stone, 0.74), UP);
-  // under the landing: dark, so the polished floor of the hall shows nothing odd where the arch is copied
-  g.quad([-AH, -(SP + AH), -(R + 0.04)], [AH, -(SP + AH), -(R + 0.04)], [AH, -0.004, -(R + 0.04)], [-AH, -0.004, -(R + 0.04)], { c: mul(C.dark, 0.5), face: [0, 0, 1] });
-  // a brass rail down each wall
-  for (const sx of [-1, 1]) {
-    const pts = [top - 0.5, top, ...span(top + t, foot, 0.9), foot + 0.4].map(d => [sx * (AH - 0.07), 0.95 - K.drop * clamp((d - top) / K.stairRun, 0, 1), -d]);
-    zone.geo('gloss', M).tube(pts, 0.022, 7, mul(C.brass, GLOSS));
+
+  // Draw the walking surface in the wing's floor coordinates all the way
+  // through the passage. A riser crosses the smooth eye path at its midpoint.
+  const { material, vertex } = surface(wing);
+  const floor = zone.geo('step:' + material), g = zone.geo('flat', M);
+  const row = (d, y, k, offset = 0) => [-AH, -AH + 0.14, 0, AH - 0.14, AH].map(x =>
+    vertex(at(b.psi, x, y, d), k * (Math.abs(x) === AH ? 0.85 : 1),
+      offset ? at(b.psi, x, 0, d + offset) : undefined));
+  const sign = Math.sign(rise), riserFace = at(b.psi, 0, 0, -sign);
+  for (let i = 0; i <= n; i++) {
+    const a = i ? start + t * (i - 0.5) : R, y = i * h;
+    const d = i === n ? d1 : start + t * (i + 0.5);
+    const left = i ? (sign > 0 ? 0.92 : 0.63) : shade(a);
+    const right = i === n ? shade(d) : (sign > 0 ? 0.63 : 0.92);
+    floor.net([row(a, y, left), row((a + d) / 2, y, shade((a + d) / 2) + 0.055), row(d, y, right)], { face: UP });
+    if (i === n) break;
+    const bottom = Math.min(y, y + h), top = bottom + Math.abs(h);
+    const face = [0, 0, sign];
+    floor.net([row(d, bottom, 0.57, -h), row(d, top - 0.028, 0.43)], { face: riserFace });
+    const lip = -d + sign * 0.012;
+    g.quad([-AH, top - 0.028, -d], [AH, top - 0.028, -d], [AH, top, lip], [-AH, top, lip], { c: dim(C.brass, 0.8), face });
+    g.quad([-AH, top, lip], [AH, top, lip], [AH, top + 0.002, -d - sign * 0.032], [-AH, top + 0.002, -d - sign * 0.032], { c: dim(C.brass, 1.13), face: UP });
+  }
+
+  for (const s of [-1, 1]) {
+    const face = [-s, 0, 0], x = s * (AH - 0.037);
+    // The skirt drops below each tread, closing the gap at the inclined wall.
+    const skirt = (d, y) => [x, lift(d) + y, -d];
+    for (const [a, b] of [[R, start], [start, end], [end, d1]]) {
+      const c = dim(finish.ink, 0.68), e = dim(finish.ink, 0.9);
+      g.quad(skirt(a, -0.09), skirt(b, -0.09), skirt(b, 0.15), skirt(a, 0.15), { face, c: [c, c, e, e] });
+      g.quad(skirt(a, 0.15), skirt(b, 0.15), [s * AH, lift(b) + 0.15, -b], [s * AH, lift(a) + 0.15, -a], { face: UP, c: e });
+    }
+    // The rail returns to the wall on each landing, supported by brass brackets.
+    const brass = zone.geo('gloss', M), gold = mul(C.brass, GLOSS);
+    const rail = (d, inset = 0.13, y = 0.92) => [s * (AH - inset), lift(d) + y, -d];
+    const a = start - 0.43, b = end + 0.43;
+    brass.tube([rail(a, 0), rail(a), rail(start), rail(end), rail(b), rail(b, 0)], 0.034, 9, gold);
+    for (const d of [start - 0.12, (start + end) / 2, end + 0.12]) {
+      brass.tube([rail(d, 0, 0.77), rail(d, 0.13, 0.8), rail(d)], 0.018, 7, gold);
+      brass.ball(rail(d, 0.033, 0.77), 0.028, 0.062, 0.062, 8, 5, gold);
+    }
   }
 }
 

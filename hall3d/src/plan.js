@@ -38,12 +38,12 @@ export const K = {
   heroBack: 5.0,
   domeK: 0.42,          // the dome's rise, as a share of the hall's radius
   oculusK: 0.2,         // the round skylight's radius, the same way
-  drop: 2.4,            // how far down the stairs go
-  stairLand: 1.0, stairRun: 4.5   // a flight of stairs: level for a pace at the top, then down over this much floor
+  rise: 0.9,            // one architectural split level, either up or down (six risers)
+  stairLand: 1.0, stairRun: 1.95   // a landing, then the flight, then another level stretch
 };
 // A second hall is reached by a passage from the great hall. Each end draws its own part of it:
 // a: the great hall's part, b: the other hall's (the least; it grows until the two halls' rooms clear each other).
-export const LINKS = { wing: { a: 5, b: 5 }, stairs: { a: 6.2, b: 3.4 } };
+export const LINKS = { wing: { a: 5, b: 5 }, stairs: { a: 5, b: 5 } };
 export const SUBS = WINGS.map(([id, name]) => [id, 'wing', name]);   // the halls a player can add: id, how it is reached, its name (src/decor.js WINGS)
 export const MAIN_NAME = 'Great hall';
 export const FRAMES = ['plain', 'wood', 'silver', 'gold'];           // by the number of stars
@@ -281,18 +281,18 @@ function makeArea(exhibits, save, spec) {
   const st = at(entry.psi, 0, 0, sub ? R - 1.5 : R + K.vest - 1.5);
   const start = { x: st[0], z: st[2], yaw: wrap(entry.psi + Math.PI) };
   const tour = items.slice();   // already in the order of the round: room by room, left wall, end wall, right wall
-  // the floor is level but for a flight of stairs, which the upper hall draws
+  // the floor is level but for a flight of stairs, which the great hall draws
   const flights = linkBays.filter(b => b.link.kind === 'stairs' && !sub);
   const floorY = (x, z) => {
     for (const b of flights) {
       const [lx, d] = into(b.psi, x, z);
-      if (Math.abs(lx) < ah + 0.3 && d > R + K.stairLand) return -K.drop * Math.min(1, (d - R - K.stairLand) / K.stairRun);
+      if (Math.abs(lx) < ah + 0.3 && d > R + K.stairLand && d <= R + b.link.own + 0.7) return b.link.rise * Math.min(1, (d - R - K.stairLand) / K.stairRun);
     }
     return 0;
   };
-  const { ceiling, floor, wall, fin } = normDeco(save.deco?.[sub ? 'hall:' + spec.id : 'hall']);
+  const { ceiling, floor, wall, fin, height } = normDeco(save.deco?.[sub ? 'hall:' + spec.id : 'hall']);
   return { id: spec.id, name: spec.name, sub, low: !!spec.low, ceiling, N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start,
-    floor: sub ? floor : '', wall, fin,
+    floor: sub ? floor : '', wall, fin, height: sub ? height : '',
     rope: sub || full || lay.rope < 0 ? null : bays[lay.rope], links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
 }
 
@@ -343,19 +343,24 @@ export function makePlan(exhibits, save) {
   for (const [id] of subs) { rooms[id] = sv[id].filter(r => save.open.includes(r) && !taken.has(r)); rooms[id].forEach(r => taken.add(r)); }
   const main = makeArea(exhibits, save, {
     id: 'main', name: MAIN_NAME, rooms: save.open.filter(r => !taken.has(r)), centre: save.centre,
-    links: subs.map(([to, kind, name]) => ({ to, kind, name, own: LINKS[kind].a }))
+    links: subs.map(([to, _, name]) => {
+      const h = normDeco(save.deco?.['hall:' + to]).height;
+      const rise = h === 'raised' ? K.rise : h === 'lowered' ? -K.rise : 0;
+      const kind = rise ? 'stairs' : 'wing';
+      return { to, kind, name, rise, own: LINKS[kind].a };
+    })
   });
   main.door = DOORS.some(([id]) => id === save.door) ? save.door : '';
   main.root = main; main.areas = [main];
   for (const b of main.links) {
-    const { to, kind, name } = b.link;
+    const { to, kind, name, rise } = b.link;
     let a = null;
     for (let own = LINKS[kind].b, tries = 0; tries < 40; own += 2, tries++) {
-      a = makeArea(exhibits, save, { id: to, name, rooms: rooms[to], back: { to: 'main', kind, name: MAIN_NAME, own }, low: kind === 'stairs', centre: cs[to] });
+      a = makeArea(exhibits, save, { id: to, name, rooms: rooms[to], back: { to: 'main', kind, name: MAIN_NAME, own, rise: rise ? -rise : 0 }, centre: cs[to] });
       a.clash = false;
       a.root = main;
       const D = main.R + b.link.own + own + a.R, c = at(b.psi, 0, 0, D);
-      a.frame = { x: c[0], y: kind === 'stairs' ? -K.drop : 0, z: c[2], rot: b.psi };
+      a.frame = { x: c[0], y: rise, z: c[2], rot: b.psi };
       const mine = ground(a), joint = 'link:' + to + ':main', back = 'link:main:' + to;
       const clash = main.areas.some(o => ground(o).some(p => mine.some(q =>
         !(p.tag === joint && (q.tag === back || q.tag === 'hub')) && !(q.tag === back && p.tag === 'hub' && o === main) && meet(p, q))));

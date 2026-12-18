@@ -8,7 +8,7 @@
 // Pure: the app hands in the save's hall (S.hall: wings, order, deco, hung) and the finished paintings; nothing here
 // writes the save. The 3D hall reads the same order and decor (hall3d/src/plan.js seqOf, beautyOf: kept in step).
 import { paintingSvg } from './paintings.js';
-import { WINGS, HALL_MAX, hallBays, slotTurn, hallKey, centreOf, CEILINGS, DECOR, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, MOODS, SLOTS, SLOT_NAME, WALL_COST, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
+import { WINGS, HALL_MAX, hallBays, slotTurn, hallKey, centreOf, CEILINGS, DECOR, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HEIGHTS, MOODS, SLOTS, SLOT_NAME, WALL_COST, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
 
 // The prices, in drops (wall paints, pieces, finishes and floors: src/decor.js). pull: each point of a room's charm brings 8%
 // more visitors (src/decor.js charmOf, src/hall.js wingPull).
@@ -217,7 +217,8 @@ function swatches(x, H, o) {
   const font = lead(FONTS, 'font').map(([k, n, c, fam]) => `<button class="cusw cufont${st('font', k)}" data-act="curstyle" data-k="font" data-v="${k}"${dis('font', k)}><i${fam ? ` style="font-family:'${fam}',var(--font-display)"` : ''}>Aa</i><span>${n}</span><small>${tag('font:' + k, c)}</small></button>`).join('');
   const ceiling = lead(CEILINGS, 'ceiling').map(([k, n, c, hex]) => `<button class="cusw ceil-${k || 'built'}${st('ceiling', k)}" data-act="curstyle" data-k="ceiling" data-v="${k}" style="--c:${hex}"${dis('ceiling', k)}><i></i><span>${n}</span><small>${c ? tag('ceiling:' + k, c) : '<b class="free">Free</b>'}</small></button>`).join('');
   const lights = (list, kind, fallback) => lead(list, kind).map(([k, n, c]) => `<button class="cusw culight ${kind}-${k || fallback}${st(kind, k)}" data-act="curstyle" data-k="${kind}" data-v="${k}"${dis(kind, k)}><i aria-hidden="true"></i><span>${n}</span><small>${c ? tag(kind + ':' + k, c) : '<b class="free">Free</b>'}</small></button>`).join('');
-  const rows = { wall, fin, floor, font, ceiling, mood: lights(MOODS, 'mood', 'daylight'), fixture: lights(FIXTURES, 'fixture', 'built') };
+  const height = lead(HEIGHTS, 'height').map(([k, n, c]) => `<button class="cusw height-${k || 'level'}${st('height', k)}" data-act="curstyle" data-k="height" data-v="${k}"${dis('height', k)}><i aria-hidden="true"></i><span>${n}</span><small>${c ? tag('height:' + k, c) : '<b class="free">Free</b>'}</small></button>`).join('');
+  const rows = { wall, fin, floor, font, ceiling, height, mood: lights(MOODS, 'mood', 'daylight'), fixture: lights(FIXTURES, 'fixture', 'built') };
   const row = k => `<div class="${k === 'wall' ? 'cuwalls' : 'cuswatch'} scroll" data-rk="${k}">${rows[k]}</div>`;
   return { row, tr };
 }
@@ -287,7 +288,7 @@ function artStrip(x, H, done, sel) {
 }
 
 export const curTabs = x => (x.hall
-  ? [['decor', 'Decor'], ['wall', 'Walls'], ...(x.area === 'main' ? [['door', 'Doors']] : [['floor', 'Floor']]), ['ceiling', 'Ceiling'], ['music', 'Music']]
+  ? [['decor', 'Decor'], ['wall', 'Walls'], ...(x.area === 'main' ? [['door', 'Doors']] : [['floor', 'Floor'], ['height', 'Height']]), ['ceiling', 'Ceiling'], ['music', 'Music']]
   : [['art', 'Paintings'], ['wall', 'Walls'], ['decor', 'Decor'], ['floor', 'Floor'], ['ceiling', 'Ceiling'], ['lighting', 'Lighting'], ['music', 'Music']]);
 
 // Trying something before buying it: what it is and its price, Buy or put it back. Nothing is spent until Buy.
@@ -315,9 +316,9 @@ export function curateHtml(H, o) {
   else if (tab === 'decor') body = decorTab(x, H, o);
   else if (tab === 'floor') body = floorTab(x, H, o);
   else if (tab === 'door') body = doorsTab(H, o);
-  else if (tab === 'ceiling') {
+  else if (tab === 'ceiling' || tab === 'height') {
     const { row, tr } = swatches(x, H, o);
-    body = row('ceiling') + (o.half ? '' : buyBar(tr, coins));
+    body = row(tab) + (o.half ? '' : buyBar(tr, coins));
   } else if (tab === 'music') body = o.music || '';
   else if (arranging) {
     const halls = hallsOf(H, wings), hv = halls.find(h => h.id === o.hallv) || halls.find(h => (x.hall ? h.id === x.area : h.rooms.includes(x))) || halls[0];

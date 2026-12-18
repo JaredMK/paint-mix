@@ -273,7 +273,7 @@ await page.click('.cuhall[data-v="main"]'); await page.waitForTimeout(600);
 await page.click('[data-act="curclose"]');
 await page.click('[data-act="cur"]');
 await page.click('.cuchip[data-v="hall:north"]'); await page.waitForTimeout(500);
-check(await page.$$eval('.cutab', b => b.map(x => x.dataset.v).join()) === 'decor,wall,floor,ceiling,music', 'the north wing has its own decoration categories');
+check(await page.$$eval('.cutab', b => b.map(x => x.dataset.v).join()) === 'decor,wall,floor,height,ceiling,music', 'the north wing has its own decoration categories');
 await page.click('.cutab[data-v="decor"]'); await page.waitForTimeout(500);
 await settle(25000);
 {

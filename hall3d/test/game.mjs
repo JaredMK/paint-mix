@@ -33,6 +33,7 @@ async function run(gl) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.route('https://firestore.googleapis.com/**', route => route.fulfill({ json: { fields: {} } }));
   await page.goto(url);
   await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
   // the save: level 10, the first paintings all finished, and a few in three other rooms, at every frame's score
@@ -138,7 +139,8 @@ async function run(gl) {
   await page.waitForSelector('[data-act="hall"]');
   await page.click('[data-act="hall"]');
   await page.waitForFunction(() => document.body.classList.contains('h3on'));
-  await page.waitForTimeout(2500);
+  // Any deliberate interaction skips the outside approach; wait before tapping the visitor chip.
+  await page.waitForFunction(() => window.__hall?.nav && !window.__hall.nav.walk, null, { timeout: 30000 });
   // the top: Back on the bar with the level, drops and Settings; at the foot the gold bar, and under it Exhibits and Decorate in the same gold
   const lay = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }, bg = q => getComputedStyle(document.querySelector(q)).backgroundColor;
     return { back: r('.h3-top .h3-leave'), place: r('.h3-place'), deco: r('.h3chip .decobtn'), gear: r('.h3chip .tgear'), wal: r('.h3chip .h3top'), pbg: bg('.h3-place'), dbg: bg('.h3chip .decobtn'), leave: !!document.querySelector('.h3chip [data-act="gallery"]') }; });
@@ -161,7 +163,7 @@ async function run(gl) {
   check(await page.evaluate(() => !document.querySelector('.h3-visinfo').classList.contains('h3-on')), 'a second tap puts the card away');
   // A fresh visit walks from outside to the middle of the hall.
   const mid = () => page.evaluate(() => { const n = window.__hall.nav, m = n.midSpot(); return { d: Math.hypot(n.x - m.x, n.z - m.z), approach: !!n.walk?.approach }; });
-  await page.waitForTimeout(3500);
+  await page.waitForFunction(() => !window.__hall.nav.walk, null, { timeout: 30000 });
   let m1 = await mid();
   check(m1.d < 0.4, `walked in to the middle of the hall (${m1.d.toFixed(2)} off)`);
   await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe')); await page.waitForTimeout(3500);
@@ -240,7 +242,8 @@ async function run(gl) {
   check(door.out && door.walked > 5 && door.swung > 0.9 && door.lockedAt >= 0 && door.lockedAt < 3 && /\bgal\b/.test(g.cls) && g.back === 'home', `the door: walked there (${door.walked.toFixed(0)} m), the doors swing open (${(door.swung * 57.3).toFixed(0)}°), then the Gallery (${door.secs.toFixed(1)} s, back: ${g.back})`);
   await page.click('[data-act="hall"]');
   await page.waitForFunction(() => document.body.classList.contains('h3on'));
-  await page.waitForTimeout(600);
+  // A fresh entry opens the doors while approaching; inspect them after the actual walk.
+  await page.waitForFunction(() => !window.__hall.nav.walk, null, { timeout: 30000 });
   const shut = await page.evaluate(() => { const h = window.__hall, m = (h.world.byZone.get('door:L') || [])[0]; return { a: Math.abs(m.matrix.elements[8]), locked: h.nav.locked, veil: document.querySelector('.h3-veil').className }; });
   check(shut.a < 1e-6 && !shut.locked && !/h3-(on|day)/.test(shut.veil), 'back in the hall the doors are shut again and you can move');
   await page.click('.h3-top .h3-leave'); await page.waitForTimeout(400);
