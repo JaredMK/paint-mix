@@ -135,7 +135,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .pmpots.n7 { gap: 5px; }
 .pmpot { position: relative; flex: 1 1 0; min-width: 0; max-width: 92px; height: clamp(62px, 11.5dvh, 84px); margin: 0; padding: 4px 0 2px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 4px 4px 0 var(--ink); cursor: pointer; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; }
 .pmpot svg { height: 100%; max-width: 100%; display: block; overflow: visible; pointer-events: none; }
-.pmpot:disabled { box-shadow: 1px 1px 0 var(--ink); translate: 3px 3px; cursor: default; } .pmpot:disabled svg { opacity: .45; }
+.pmpot:disabled { box-shadow: 1px 1px 0 var(--ink); translate: 3px 3px; cursor: default; }
 .pmpot:not(:disabled):active, .pmpot.prs { box-shadow: none; translate: 4px 4px; }
 .pmtin { fill: #d9d4c7; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; } .pmlab { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; } .pmtop { stroke: var(--ink); stroke-width: 2.2; } .pmdrip { stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; } .pmsh { fill: var(--panel); opacity: .45; }
 .pmn { position: absolute; right: -6px; top: -8px; min-width: 24px; height: 24px; padding: 3px 4px 0; border: 0; border-radius: 999px; background: var(--ink); color: var(--panel); font: 400 16px/16px var(--font-display); font-style: normal; text-align: center; visibility: hidden; } .pmn.on { visibility: visible; }
