@@ -247,6 +247,14 @@ function load() {
       // starry-vg: a finished Starry Night keeps its place in the hall, which shows only open rooms, so its new room opens.
       // The first walk round the museum (tour) is for new players: a save with three starters done or a room bought skips it.
       if (!out.pt.tour && (PAINTINGS.filter(p => out.pt.done[p.id]).length >= 3 || EXHIBITS.some(x => !x.first && out.econ.open[x.id]))) out.pt.tour = 'done';
+      // Resume at the selected exhibit if the game closed during the first opening.
+      if (['new', 'there'].includes(out.pt.tour)) {
+        if (out.screen === 'hall' && out.econ.open[out.pt.tourTo] && exhibitOf(out.pt.tourTo)) {
+          out.pt.room = out.pt.tourTo;
+          out.screen = 'exhibit';
+        }
+        out.pt.tour = 'done';
+      }
       if (!out.pt.mig.starryRoom) { if (out.pt.done['ms-starry']) out.econ.open.vangogh = true; out.pt.mig.starryRoom = 1; }
       return out;
     }
@@ -489,11 +497,12 @@ function freeHtml() {
 const freeBanner = () => `<button class="frban" data-act="freeopen"><b>Pick a free exhibit</b></button>`;
 // The museum comes after three starter paintings (Jared): before then the gallery is the first paintings alone, with no
 // rooms to buy and nothing hung. The third one says "these belong in a museum" and the three are hung (tour 'hang'); then a
-// first walk (S.pt.tour): to their room ('walk'), the free pick there ('seen'), on to the new room ('new'), into it
-// ('there'), and done. A save from before skips it all ('done', in load()).
+// first walk (S.pt.tour): to their room ('walk'), time to look ('seen'), to the roped arch ('soon'), then open it
+// ('new') and go to the exhibit page ('done'). A save from before skips the tour.
 const starters = () => PAINTINGS.filter(p => S.pt.done[p.id]);
 const museumOn = () => unlockAll() || (!!S.pt.tour && S.pt.tour !== 'hang');
-const TOUR_WALK = ['walk', 'seen', 'soon', 'new', 'there'];
+const TOUR_WALK = ['walk', 'seen', 'soon', 'new'];
+let tourBuild = false;       // keep the roped arch in the 3D plan until the sign and rope have cleared
 const touring = () => TOUR_WALK.includes(S.pt.tour);
 function museumHtml(anim) {
   const three = starters().slice(-3);
@@ -518,14 +527,12 @@ function tourSoon() {
 }
 // The bubble over the hall on the first walk: where to go next, and the step that takes the player on.
 function tourHtml() {
-  const t = S.pt.tour, x = exhibitOf(S.pt.tourTo), flat = !h3On();
+  const t = S.pt.tour, flat = !h3On();
   const b = (h, small, btn) => `<div class="tourb" role="status"><p>${h}</p>${small ? `<small>${small}</small>` : ''}${btn || ''}</div>`;
   if (t === 'walk' && !flat) return b('Tap the arrow');
   if (t === 'seen' && !flat) { seenWait(); return b('Your paintings are up', 'Have a look around.'); }
   if (t === 'soon' && !flat) return tourFree ? '' : b('Pick a new exhibit', 'Tap the arrow');
   if (t === 'walk' || t === 'seen' || t === 'soon') return b(t === 'seen' ? 'Nice!' : 'Your paintings are up', 'Now open a new exhibit.', '<button class="big pmgo next" data-act="tourpick">Pick your next exhibit</button>');
-  if (t === 'new' && x && !flat) return '';                     // the hall walks you there
-  if ((t === 'new' || t === 'there') && x) return b(t === 'there' ? `Welcome to ${x.name}` : `${x.name} is open`, '', '<button class="big pmgo next" data-act="tourpaint">Start painting ›</button>');
   return '';
 }
 // what a room holds, before buying: a few of its pictures as bare line drawings
@@ -1214,7 +1221,7 @@ function hallShare(p, d) {
 }
 function hallHtml() {
   const tour = touring(), tb = tour ? tourHtml() : '', pick = tourFree && freeDue() ? freeHtml() : '';
-  if (h3On()) return `<div class="scr hall h3${tour ? ' touring' : ''}"><div class="h3chip"><div class="h3top">${lvBadge()}${walletChip()}${GEAR_TOP}</div>${tour ? '' : mshareBtn() + decoBtn()}</div>${pick || tb}${curHtml()}${mshareHtml()}</div>`;
+  if (h3On()) return `<div class="scr hall h3${tour ? ' touring' : ''}"><div class="h3chip"${S.pt.tour === 'new' ? ' inert' : ''}><div class="h3top">${lvBadge()}${walletChip()}${GEAR_TOP}</div>${tour ? '' : mshareBtn() + decoBtn()}</div>${pick || tb}${curHtml()}${mshareHtml()}</div>`;
   const has = x => x.paintings.some(p => S.pt.done[p.id]), wings = hallWings();
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
@@ -1237,8 +1244,9 @@ function h3On() {
 function h3Opts() {
   const pv = pvHall();
   return {
-    exhibits: EXHIBITS, open: hallWings().map(x => x.id), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: !touring() && (S.hall.v3 || 0) <= 3,
-    guide: S.pt.tour === 'walk' ? FIRST_ID : S.pt.tour === 'soon' && !tourFree ? 'soon' : S.pt.tour === 'new' ? S.pt.tourTo : null,
+    exhibits: EXHIBITS, open: hallWings().map(x => x.id).filter(id => !tourBuild || id !== S.pt.tourTo), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: !touring() && (S.hall.v3 || 0) <= 3,
+    guide: S.pt.tour === 'walk' ? FIRST_ID : S.pt.tour === 'soon' && !tourFree ? 'soon' : null,
+    tour: touring(), reveal: S.pt.tour === 'new' && !tourBuild ? S.pt.tourTo : null,
     visits: { perDrop: HALL.perDrop, capH: HALL.capMs / 3600e3 },   // for the visitors' card (tap the count)
     order: S.hall.order, deco: pv.deco, centre: pv.centre, centres: pv.centres, areas: S.hall.areas, focus: h3Focus, enter: h3Enter,
     // decorating in the room: its spots show there; a tap picks one, a drag takes a piece to another of its kind
@@ -1270,14 +1278,32 @@ function h3Opts() {
     }
   };
 }
-// Out of the hall: to the room of the painting just hung, else the list of exhibits.
-// Stood in a room on the first walk: in the starters' room the free pick comes next; in the new one, painting.
+// Stood in the starters' room on the first walk: give the player time to see their paintings.
 function tourAt(id) {
   const t = S.pt.tour;
   const on = to => { S.pt.tour = to; touch(); haptic('good'); setTimeout(() => { if (S.screen === 'hall') render(); }, 0); };   // not from inside the hall's own frame
   if (t === 'walk' && id === FIRST_ID) on('seen');
-  else if (t === 'new' && id && id === S.pt.tourTo) { S.pt.tour = 'there'; touch(); haptic('good'); setTimeout(() => { if (S.screen === 'hall' && S.pt.tour === 'there') ACT.tourpaint(); }, 700); }
 }
+function openFirstExhibit(x) {
+  tourFree = false;
+  S.pt.tourTo = x.id;
+  S.hall.wing = x.id;
+  const finish = () => { S.pt.tour = 'done'; go('exhibit'); };
+  if (!h3Shown) { finish(); return; }
+  const opening = () => S.screen === 'hall' && S.pt.tour === 'new' && S.pt.tourTo === x.id;
+  tourBuild = true;
+  S.pt.tour = 'new';
+  touch();
+  render();
+  const reveal = () => {
+    tourBuild = false;
+    if (opening()) render();
+  };
+  const done = () => { if (opening()) finish(); };
+  if (h3Shown && h3.revealRope) h3.revealRope(reveal, done);
+  else { tourBuild = false; done(); }
+}
+// Out of the hall: to the room of the painting just hung, else the list of exhibits.
 function leaveHall() { tourFree = false; if (touring()) { S.pt.tour = 'done'; save(); } const x = hungRoom && exhibitOf(hungRoom); if (x && exhibitOpen(x, S.pt.done)) { S.pt.room = x.id; go('exhibit'); } else go('gallery'); }
 // The hall opened on one painting: the 3D hall walks to it; the flat one opens its room.
 function hallFocus(id) { const p = paintingOf(id); if (!p || !S.pt.done[id]) return; h3Focus = id; if (p.ex) S.hall.wing = p.ex; }
@@ -1336,6 +1362,7 @@ function exhibitCardHtml(x) {
 // room's paints in Endless (its Paints set picked). Seen before: back to the paintings, or the same practice.
 function cardBtns(x) {
   const prac = x.first ? '' : `<button class="big warmbtn" data-act="expractice">Practice paints in Endless</button>`;
+  if (!S.pt.seen[x.id] && S.pt.tourTo === x.id) return `<button class="big pmgo next" data-act="exgo">Choose a ${x.noun} ›</button>${prac}`;
   if (!S.pt.seen[x.id]) return `<button class="big pmgo next" data-act="expaint">Start a ${x.noun} ›</button>${prac}`;
   return `<button class="big pmgo next" data-act="exgo">Back to the ${x.noun}s</button>${prac}`;
 }
@@ -1614,7 +1641,7 @@ function render(opts = {}) {
   if (S.screen !== 'stats') resetArmed = false;
   if (S.screen !== 'gallery') buyX = null;
   if (S.screen === 'hall' && !(museumOn() && hallAny(S.pt.done))) S.screen = 'gallery';
-  if (S.screen !== 'hall') { hallPick = null; cur = null; }
+  if (S.screen !== 'hall') { hallPick = null; cur = null; tourBuild = false; }
   if (S.screen !== 'done' && !(hang && hang.three)) hang = null;
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
@@ -2004,13 +2031,12 @@ const ACT = {
   freepick: el => {
     const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || x.first) return;
     track('buy', { id: x.id, free: 1 }); buyX = null; S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id;
-    if (touring() && S.screen === 'hall') { tourFree = false; S.pt.tourTo = x.id; S.pt.tour = 'new'; S.hall.wing = x.id; touch(); haptic('perfect'); render(); setTimeout(() => { try { if (h3 && h3Shown && S.pt.tour === 'new' && h3.hallGo) h3.hallGo(x.id); } catch (e) { /* the marker still leads there */ } }, 900); return; }   // on the first walk: stay in, and go see it
+    if (touring() && S.screen === 'hall') { haptic('perfect'); openFirstExhibit(x); return; }
     if (touring()) S.pt.tour = 'done';
     touch(); haptic('perfect'); go('exhibit');
   },
   freelater: () => { if (tourFree) { tourFree = false; haptic('tap'); render(); return; } S.pt.freeLater = true; touch(); haptic('tap'); render(); },
   tourpick: () => { if (!touring() || S.screen !== 'hall' || !freeDue()) return; if (S.pt.tour === 'walk' || S.pt.tour === 'seen') S.pt.tour = 'soon'; tourFree = true; haptic('tap'); touch(); render(); },
-  tourpaint: () => { const x = exhibitOf(S.pt.tourTo); if (!touring() || !x) return; S.pt.tour = 'done'; S.pt.room = x.id; haptic('good'); go('exhibit'); },
   freeopen: () => { S.pt.freeLater = false; buyX = null; haptic('tap'); render(); },
   exinfo: () => { if (S.screen !== 'exhibit') return; card = true; haptic('tap'); render(); },
   exgo: () => {
