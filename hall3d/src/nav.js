@@ -229,7 +229,7 @@ export class Nav {
       const t = ((who.x - o[0]) * d[0] + (who.z - o[2]) * d[2]) / hl2;
       if (t < 0.4 || t > 14 || (best && t > best.t)) continue;
       const y = o[1] + d[1] * t;
-      if (y < 0.1 || y > 1.85) continue;
+      if (y < 0.1 || y > (who.height || 1.85)) continue;
       const mx = o[0] + d[0] * t - who.x, mz = o[2] + d[2] * t - who.z;
       if (Math.hypot(mx, mz) > 0.24 + slopPx * px * t) continue;
       if (sight(p, [o[0], o[2]], [who.x, who.z]) < 0.999) continue;
@@ -491,7 +491,7 @@ export class Nav {
     const from = cur && !near(cur) ? yawOf(cur) : this.hold && this.hold.yaw != null ? this.hold.yaw : this.yaw;
     let best = null, bd = Infinity;
     for (const b of p.bays) {
-      if (b.kind === 'niche' || b === cur || near(b)) continue;
+      if ((b.kind === 'niche' || b.kind === 'wall') || b === cur || near(b)) continue;
       let rel = wrap(yawOf(b) - from) * dir;
       if (rel < 0.03) rel += Math.PI * 2;
       if (rel < bd) { bd = rel; best = b; }
@@ -657,7 +657,7 @@ export class Nav {
     if (where.startsWith('link:')) { const b = p.links.find(l => 'link:' + l.link.to === where); return b && Math.abs(wrap(this.yaw - b.psi)) < 75 * DEG ? b : null; }
     let best = null, ba = Math.max(24 * DEG, 0.55 * p.step);
     for (const b of p.bays) {
-      if (b.kind === 'niche' || into(b.psi, this.x, this.z)[1] > p.R - 0.3) continue;
+      if ((b.kind === 'niche' || b.kind === 'wall') || into(b.psi, this.x, this.z)[1] > p.R - 0.3) continue;
       const c = at(b.psi, 0, 0, p.R), ang = Math.abs(wrap(yawTo(this.x, this.z, c[0], c[2]) - this.yaw));
       if (ang < ba) { ba = ang; best = b; }
     }

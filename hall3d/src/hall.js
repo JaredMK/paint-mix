@@ -2,10 +2,11 @@
 // One side per room, one for the next room (roped off), one for the way in; any left over are blind arches.
 import { K, at, xf } from './plan.js';
 import { DOORS } from '../../src/decor.js';
-import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
+import { lin, mul, mix, lerp, ramp, smooth, clamp } from './geo.js';
 import { dim, gain, stain, C, AH, SP, floorSurface, UP, CLAY, GLOSS, bayM, span, outline, archWall, archFill, tunnel, archivolt, strip } from './kit.js';
 import { drawPlaque, INK } from './tex.js';
-import { exterior } from './exterior.js';
+import { hallFinish } from './hallFinish.js';
+import { exterior, garden, portal, vestibule } from './exterior.js';
 
 export const EDGE = 0.78;      // how bright the hall's floor is where it meets a passage
 // downstairs there is no daylight: the stone is a shade darker and warmer
@@ -15,7 +16,8 @@ const STEPS_DOWN = 14;         // steps in a flight of stairs
 export function buildHall(plan, Z, sheets) {
   const { N, R, r0, fw, Rc, H, step } = plan;
   const hall = Z('hall');
-  const S = plan.wall ? lin(plan.wall) : plan.low ? LOW.stone : C.stone, T = plan.low ? LOW.trim : C.trim;
+  const finish = hallFinish(plan.fin, plan.wall ? lin(plan.wall) : plan.low ? LOW.stone : C.stone);
+  const S = finish.ink, T = plan.low ? LOW.trim : C.trim;
   const vr = y => ramp([[0, 0.72], [0.3, 0.8], [1.2, 0.92], [2.6, 1], [H - 0.6, 0.97], [H, 0.86]], y);
   const ao = x => 1 - 0.14 * smooth((Math.abs(x) - (fw - 0.7)) / 0.7);
   const stoneAt = (x, y) => dim(S, vr(y) * ao(x));
@@ -42,9 +44,20 @@ export function buildHall(plan, Z, sheets) {
 
   for (const b of plan.bays) {
     const M = bayM(b.psi), w = b.wing, zone = w ? Z(w.id) : hall;
-    archWall(hall.geo('wall', M), { d: R, x0: -fw, x1: fw, y1: H, face: 1, col: stoneAt });
+    if (b.kind === 'wall') {
+      const g = hall.geo(finish.material, M);
+      g.grid([-fw, 0, -R], [1, 0, 0], UP, span(0, 2 * fw, 0.7), [0, 0.3, 1.2, 2.6, H - 0.6, H],
+        (x, y) => ({ uv: finish.uv(x - fw, y), c: stoneAt(x - fw, y) }), [0, 0, 1]);
+      if (plan.fin) finish.bay(hall, M, -fw, R, fw * 2, H);
+      else strip(g, [-fw, 0, -R], [1, 0, 0], fw * 2, [0, 0, 1], 0, 0.3, 0.04, dim(S, 0.74), dim(S, 0.92));
+      continue;
+    }
+    archWall(hall.geo(finish.material, M), { d: R, x0: -fw, x1: fw, y1: H, face: 1, col: stoneAt, uv: finish.uv });
     archivolt(hall.geo('wall', M), { d: R, w: 0.2, proud: 0.035, face: 1, col: (x, y) => dim(T, 0.9 + 0.1 * smooth(y / 4.4)) });
-    for (const a of [-fw, AH + 0.2]) strip(hall.geo('wall', M), [a, 0, -R], [1, 0, 0], fw - AH - 0.2, [0, 0, 1], 0, 0.3, 0.04, dim(S, 0.74), dim(S, 0.92));
+    for (const a of [-fw, AH + 0.2]) {
+      if (plan.fin) finish.bay(hall, M, a, R, fw - AH - 0.2, H);
+      else strip(hall.geo('wall', M), [a, 0, -R], [1, 0, 0], fw - AH - 0.2, [0, 0, 1], 0, 0.3, 0.04, dim(S, 0.74), dim(S, 0.92));
+    }
 
     if (b.kind === 'wing') {
       // the passage into a room is painted the room's own color
@@ -53,7 +66,8 @@ export function buildHall(plan, Z, sheets) {
       floorStrip(zone, b, R, r0, d => EDGE - 0.07 * Math.sin(Math.PI * (d - R) / len));
     } else if (b.kind === 'niche') {
       tunnel(hall.geo('wall', M), { d0, d1: R + 0.4, col: (d, x, y) => dim(S, 0.74 * vr(y)), every: 0.4 });
-      archFill(hall.geo('wall', M), { d: R + 0.4, face: 1, col: (x, y) => dim(S, 0.8 * vr(y) * (1 - 0.1 * smooth((Math.abs(x) - 0.8) / 0.6))) });
+      archFill(hall.geo(finish.material, M), { d: R + 0.4, face: 1, uv: finish.uv, col: (x, y) => dim(S, 0.8 * vr(y) * (1 - 0.1 * smooth((Math.abs(x) - 0.8) / 0.6))) });
+      finish.niche(hall, M, R + 0.4);
       floorStrip(hall, b, R, R + 0.4, () => EDGE - 0.1);
     } else if (b.kind === 'link') {
       passage(plan, b, hall, Z, M, floorStrip);
@@ -74,15 +88,21 @@ export function buildHall(plan, Z, sheets) {
     } else {
       // the way in: a longer passage, daylight in the doors at its far end
       const de = R + K.vest, t = d => (d - R) / K.vest;
-      tunnel(hall.geo('wall', M), { d0, d1: de, col: (d, x, y) => dim(C.trim, (0.74 + 0.22 * t(d) * t(d)) * (0.84 + 0.16 * smooth(y / 2.2))) });
-      floorStrip(hall, b, R, de, d => EDGE - 0.08 * Math.sin(Math.PI * t(d)) + 0.1 * t(d) * t(d));
-      outside(Z('door:garden'), M, de + 0.1);
-      doors(hall, Z, M, de, plan.door);
-      exterior(Z('exterior'), M, de);
+      const entry = portal(plan.door);
+      if (entry) {
+        vestibule(hall, M, R, de, entry, floor, EDGE, b.psi);
+        gates(hall, Z, M, de, entry);
+      } else {
+        tunnel(hall.geo('wall', M), { d0, d1: de, col: (d, x, y) => dim(C.trim, (0.74 + 0.22 * t(d) * t(d)) * (0.84 + 0.16 * smooth(y / 2.2))) });
+        floorStrip(hall, b, R, de, d => EDGE - 0.08 * Math.sin(Math.PI * t(d)) + 0.1 * t(d) * t(d));
+        doors(hall, Z, M, de, plan.door);
+      }
+      garden(Z('door:garden'), M, de);
+      exterior(Z('exterior'), M, de, entry);
     }
 
     // the room's name on a board over its arch
-    const name = w ? w.x.name : b.kind === 'rope' ? 'Coming soon' : b.kind === 'entry' ? 'Way out' : b.kind === 'link' ? b.link.name : null;
+    const name = w ? w.x.name : b.kind === 'rope' ? 'Coming soon' : b.kind === 'link' ? b.link.name : null;
     if (name) {
       const [u0, v0, u1, v1] = sheets.plaque.add(drawPlaque(name, w ? w.color : b.kind === 'rope' ? '#6d7486' : INK, w && w.font));
       const z = -(R - 0.05), o = 0.045, zb = -(R - 0.014);
@@ -186,7 +206,7 @@ function passage(plan, b, hall, Z, M, floorStrip) {
   if (b.link.kind !== 'stairs' || plan.sub) {
     const wing = plan.sub ? plan : b.link.area;
     const T = wing.wall ? lin(wing.wall) : plan.low ? LOW.trim : C.trim;
-    tunnel(hall.geo('wall', M), { d0, d1, col: (d, x, y) => dim(T, 0.8 * lit(y)) });
+    hallFinish(wing.fin, T).passage(hall, M, d0, d1, y => 0.8 * lit(y), plan.sub);
     floorStrip(hall, b, R, d1, d => EDGE - 0.08 * smooth((d - R) / own), wing);
     return;
   }
@@ -221,31 +241,6 @@ function patchUnder(zone, p, r, k) {
     const a = j / 12 * Math.PI * 2, b = (j + 1) / 12 * Math.PI * 2;
     g.tri([p[0], 0.003, p[2]], [p[0] + Math.cos(a) * r, 0.003, p[2] + Math.sin(a) * r], [p[0] + Math.cos(b) * r, 0.003, p[2] + Math.sin(b) * r], { c: [gain(k), gain(1), gain(1)], face: UP });
   }
-}
-
-// what the doors look out on: a pale sky, a line of trees, lawns and a stone path running away from the step
-function outside(zone, M, de) {
-  const g = zone.geo('flat', M), top = SP + AH, hz = 1.5;
-  const sky = [lin('#f3f6f4'), lin('#cfe3ee'), lin('#9fc6e2')];
-  archFill(g, { d: de, face: 1, col: (x, y) => { const t = clamp((y - hz) / (top - hz), 0, 1); return t < 0.4 ? mix(sky[0], sky[1], t / 0.4) : mix(sky[1], sky[2], (t - 0.4) / 0.6); } });
-  const lay = (k) => -(de - 0.007 * k);
-  const quad = (k, a, b, c, d, col) => g.quad([a[0], a[1], lay(k)], [b[0], b[1], lay(k)], [c[0], c[1], lay(k)], [d[0], d[1], lay(k)], { c: col, face: [0, 0, 1] });
-  const disc = (k, x, y, rx, ry, col) => {
-    for (let j = 0; j < 14; j++) {
-      const a = j / 14 * Math.PI * 2, b = (j + 1) / 14 * Math.PI * 2;
-      g.tri([x, y, lay(k)], [x + Math.cos(a) * rx, y + Math.sin(a) * ry, lay(k)], [x + Math.cos(b) * rx, y + Math.sin(b) * ry, lay(k)], { c: col, face: [0, 0, 1] });
-    }
-  };
-  const w = AH - 0.02, far = lin('#7f9a7c'), near = lin('#5f8460'), lawnA = lin('#8fb277'), lawnB = lin('#a9c68c'), path = lin('#efe6d2'), edge = lin('#d9cdb4');
-  // far trees, soft and pale, then nearer ones; all kept under the spring of the arch
-  for (const [x, y, rx, ry] of [[-1.05, 1.78, 0.42, 0.34], [-0.45, 1.86, 0.36, 0.4], [0.2, 1.8, 0.4, 0.33], [0.85, 1.9, 0.38, 0.42], [1.25, 1.76, 0.3, 0.3]]) if (Math.abs(x) + rx < w + 0.25) disc(1, clamp(x, -w + rx * 0.7, w - rx * 0.7), y, rx, ry, far);
-  quad(1, [-w, hz], [w, hz], [w, hz + 0.2], [-w, hz + 0.2], far);
-  for (const [x, y, rx, ry] of [[-0.95, 1.92, 0.3, 0.42], [1.0, 1.98, 0.32, 0.46]]) { const cx = clamp(x, -w + rx, w - rx); disc(2, cx, y, rx, ry, near); quad(2, [cx - 0.035, hz - 0.02], [cx + 0.035, hz - 0.02], [cx + 0.035, y - ry + 0.1], [cx - 0.035, y - ry + 0.1], lin('#5a4a3a')); }
-  // the lawns, lighter towards the door, and the path narrowing to the trees
-  quad(1, [-w, 0.7], [w, 0.7], [w, hz], [-w, hz], lawnA);
-  quad(1, [-w, 0], [w, 0], [w, 0.7], [-w, 0.7], lawnB);
-  quad(2, [-0.95, 0], [0.95, 0], [0.16, hz], [-0.16, hz], edge);
-  quad(3, [-0.85, 0], [0.85, 0], [0.13, hz], [-0.13, hz], path);
 }
 
 // Light and dark faces on the carved reliefs. The same work faces the hall and the steps.
@@ -391,6 +386,155 @@ function doors(zone, Z, M, de, style) {
         edge(right, 0.98, right, 2.44, [-1, 0, 0]);
         edge(left, 0.98, right, 0.98, UP);
         edge(left, 2.44, right, 2.44, [0, -1, 0]);
+      }
+    }
+  }
+}
+
+// Three openings larger than the standard fanlight. The masonry and tracery stay fixed.
+// Each leaf carries its own panel work, grille and handle, on both faces.
+function gates(zone, Z, M, de, entry) {
+  const { style, w, hinge, arc, spring, top, gothic, imperial } = entry;
+  const [, , , stone, accent] = DOORS.find(([id]) => id === style);
+  const g = zone.geo('flat', M), base = lin(stone), trim = lin(accent);
+  const gold = lin('#d7aa52'), metal = lin(gothic ? '#3c3436' : imperial ? stone : '#405854');
+  const high = imperial ? 4.25 : spring - 0.14;
+  const facets = [0.72, 1.19, 0.95, 1.33].map(k => dim(gold, k));
+  for (const side of [1, -1]) {
+    const z = -de + 0.035 * side, a = doorWork(g, z, side);
+    const block = (x, y, width, height, d, c) => g.box([x - width / 2, y, -de - (side < 0 ? d : 0)],
+      [x + width / 2, y + height, -de + (side > 0 ? d : 0)], n => dim(c, n[1] ? 0.74 + n[1] * 0.32 : n[0] ? 0.77 : 1));
+    const ring = (off, h, c) => arc(off).map(([x, y]) => ({ p: a.p(x, y, h), c }));
+    const band = (off, d, width, color) => g.net([
+      ring(off, d, dim(color, 0.67)), ring(off + width * 0.33, d + 0.05, dim(color, 1.12)),
+      ring(off + width * 0.77, d + 0.05, color), ring(off + width, d, dim(color, 0.68))
+    ], { face: a.face });
+    const trace = (cx, cy, rx, ry, color, thick, depth) => {
+      const pt = i => [cx + rx * Math.sin(i * Math.PI / 12), cy + ry * Math.cos(i * Math.PI / 12)];
+      for (let i = 0; i < 24; i++) a.bar(...pt(i), ...pt(i + 1), thick, color, depth);
+    };
+    a.rect(-hinge, high, hinge, high + 0.14, metal);
+    a.rect(-hinge, high + 0.04, hinge, high + 0.09, gold, 0.008);
+    for (const s of [-1, 1]) {
+      a.rect(s * hinge, 0, s * w, spring, metal);
+      const x = s * (w + 0.36);
+      if (imperial) {
+        block(x, 0, 0.61, top, 0.23, base);
+        for (let i = -2; i <= 2; i++) block(x + i * 0.1, 0.48, 0.025, top - 0.86, 0.25, i % 2 ? dim(trim, 0.76) : trim);
+        for (const y of [0, top - 0.34]) block(x, y, 0.74, 0.34, 0.31, base);
+        for (const y of [0.32, top - 0.39, top - 0.12]) block(x, y, 0.71, 0.06, 0.33, trim);
+      } else {
+        // Clustered shafts follow each Gothic rib. Roman columns end in a broad impost.
+        const n = gothic ? 3 : 1;
+        for (let i = 0; i < n; i++) {
+          const r = gothic ? 0.084 : 0.22, px = gothic ? s * (w + 0.1 + i * 0.18) : x;
+          const shaft = gothic ? dim(trim, 0.92 + 0.07 * i) : base;
+          g.lathe([[r * 1.3, 0.24], [r * 1.32, 0.31], [r, 0.39], [r * 0.9, spring - 0.33],
+            [r * 1.1, spring - 0.29], [r, spring - 0.24], [r * 1.3, spring - 0.13]], 14,
+            { x: px, z: a.p(0, 0, 0.12)[2], c: (k, pt, t) => dim(shaft, (0.84 + 0.23 * Math.sin(t * side + 0.54)) * (k === 4 ? 0.84 : 1)) });
+        }
+        for (const y of [0, spring - 0.14]) block(x, y, 0.72, y ? 0.14 : 0.25, 0.44, gothic ? trim : base);
+        block(x, spring - 0.16, 0.74, 0.038, 0.45, gothic ? base : trim);
+      }
+    }
+    if (imperial) {
+      block(0, top, w * 2 + 1.48, 0.43, 0.27, base);
+      for (const y of [top, top + 0.33]) block(0, y, w * 2 + 1.5, 0.07, 0.35, trim);
+      for (let i = -8; i <= 8; i++) a.jewel(i * 0.32, top + 0.2, 0.078, 0.078, 4, 0.57, facets, 0.25);
+      for (let i = -7; i <= 7; i++) {
+        const x = i * 0.27, y = high + 0.28 + 0.4 * (1 - (x / hinge) ** 2);
+        a.bar(x, high + 0.13, x, y, 0.024, metal);
+        a.jewel(x, y, 0.07, 0.15, 4, 0.48, facets, 0.02);
+      }
+      trace(0, high + 0.49, 0.45, 0.45, gold, 0.035, 0.04);
+      a.jewel(0, high + 0.49, 0.42, 0.42, 12, 0.58, facets, 0.06);
+      a.jewel(0, high + 0.49, 0.19, 0.19, 8, 0.93, [base, dim(base, 1.35)], 0.11);
+    } else if (gothic) {
+      for (let i = 0; i < 3; i++) band(i * 0.18, 0.08, 0.18, i === 1 ? dim(trim, 0.76) : trim);
+      band(-0.1, 0, 0.1, metal);
+      // A stained-glass rose with eight lobes above two pointed lights.
+      const y = spring + 1.02;
+      trace(0, y, 0.87, 0.87, metal, 0.06, 0.012);
+      trace(0, y, 0.79, 0.79, gold, 0.017, 0.04);
+      for (let i = 0; i < 8; i++) {
+        const u = 2 * Math.PI * i / 8;
+        const x = 0.55 * Math.cos(u), h = y + 0.55 * Math.sin(u);
+        trace(x, h, 0.21, 0.21, metal, 0.024, 0.01);
+        a.jewel(x, h, 0.19, 0.19, 6, 0.82, (i % 2 ? ['#437eac', '#71b8c5'] : ['#843348', '#c9615c']).map(lin), 0.015);
+      }
+      a.jewel(0, y, 0.36, 0.36, 8, 0.6, facets, 0.03);
+      for (const s of [-1, 1]) {
+        a.bar(s * 0.47, spring, s * 1.16, spring + 0.78, 0.055, metal);
+        a.bar(s * 1.16, spring + 0.78, s * 1.52, spring, 0.055, metal);
+      }
+    } else {
+      band(-0.1, 0, 0.1, metal);
+      const inner = arc(0), outer = arc(0.43);
+      for (let i = 0; i < inner.length - 1; i++) {
+        const p = j => a.p(...inner[j], 0.12), q = j => a.p(...outer[j], 0.12);
+        g.quad(p(i), p(i + 1), q(i + 1), q(i), { face: a.face, c: dim(base, i % 2 ? 1 : 0.94) });
+        a.bar(...inner[i], ...outer[i], 0.009, trim, 0.125);
+        if (i % 2 === 0) a.bar(0, spring, ...inner[i], 0.035, metal);
+      }
+      band(0.41, 0.1, 0.12, base);
+      band(0.02, 0.12, 0.09, base);
+      band(-0.68, 0.01, 0.075, gold);
+      block(0, top - 0.02, 0.39, 0.61, 0.27, base);
+      a.jewel(0, top + 0.25, 0.17, 0.17, 8, 0.7, facets, 0.25);
+      a.jewel(0, spring, 0.46, 0.46, 16, 0.8, facets, 0.044);
+    }
+    for (const s of [-1, 1]) {
+      const leaf = Z(s < 0 ? 'door:L' : 'door:R'), lg = leaf.geo('flat', M);
+      const { p, bar, rect, rim, jewel } = doorWork(lg, z, side);
+      const X = s * hinge / 2, l = X - hinge / 2 + 0.14, r = X + hinge / 2 - 0.14;
+      const low = imperial ? 0.68 : gothic ? 1.05 : 1.24;
+      rect(X - hinge / 2, 0, X + hinge / 2, low, metal);
+      rect(X - hinge / 2, low, l, high, metal);
+      rect(r, low, X + hinge / 2, high, metal);
+      rect(l, high - 0.14, r, high, metal);
+      rim(X, (high + low - 0.14) / 2, r - l, high - low - 0.14, gold);
+      const count = imperial ? 3 : 2, step = (r - l) / count;
+      for (let i = 0; i < count; i++) {
+        const x = l + step * (i + 0.5);
+        rim(x, low / 2, step - 0.14, low - 0.32, gold);
+        jewel(x, low / 2, 0.17, imperial ? 0.14 : 0.28, gothic ? 4 : 8, 0.63, facets, 0.01);
+      }
+      if (gothic) {
+        for (let i = 0; i < 3; i++) {
+          const x = l + (i + 0.5) * (r - l) / 3, dx = (r - l) / 6;
+          for (const d of [-dx, dx]) {
+            bar(x + d, high - 0.64, x, high - 0.12, 0.03, trim, 0.01);
+            if (d > 0 && i < 2) bar(x + d, low, x + d, high - 0.64, 0.034, trim, 0.01);
+          }
+          jewel(x, high - 0.67, 0.135, 0.26, 4, 0.66, [lin('#297489'), lin('#63b1ba')], 0.015);
+          bar(x, low, x, high - 0.43, 0.012, gold);
+        }
+      } else if (imperial) {
+        for (let i = 1; i < 8; i++) {
+          const x = lerp(l, r, i / 8), h = high - 0.52 + (i % 2) * 0.12;
+          bar(x, low, x, h, 0.033, metal);
+          bar(x, low, x, h, 0.012, gold, 0.021);
+          jewel(x, h, 0.096, 0.21, 4, 0.44, facets, 0.03);
+          for (const y of [low + 0.29, high - 0.93]) jewel(x, y, 0.064, 0.072, 6, 0.89, facets, 0.034);
+        }
+        for (const y of [low + 0.29, high - 0.93]) bar(l, y, r, y, 0.036, gold, 0.008);
+        for (const sign of [-1, 1]) {
+          const pt = t => [X + sign * (0.4 + (0.4 - t * 0.33) * Math.cos(t * 8 + Math.PI)), 2.14 + (0.85 - t * 0.68) * Math.sin(t * 8 + Math.PI)];
+          for (let j = 0; j < 24; j++) bar(...pt(j / 24), ...pt((j + 1) / 24), 0.026, gold, 0.047);
+        }
+        jewel(X, 2.14, 0.24, 0.39, 8, 0.5, facets, 0.08);
+      } else {
+        for (let i = 1; i < 4; i++) {
+          const x = lerp(l, r, i / 4), y = lerp(low, high - 0.14, i / 4);
+          bar(x, low, x, high - 0.14, 0.03, metal);
+          bar(l, y, r, y, 0.031, metal);
+          for (let j = 1; j < 4; j++) jewel(x, lerp(low, high - 0.14, j / 4), 0.06, 0.06, 4, 0.72, facets, 0.025);
+        }
+      }
+      const handle = s * 0.085;
+      leaf.geo('gloss', M).tube([p(handle, 1.08), p(handle, 1.14, 0.1), p(handle, 1.64, 0.1), p(handle, 1.7)], 0.027, 8, mul(gold, GLOSS));
+      if (side === 1) for (const [x, y1, y2, normal] of [[0, 0, high, -s], [l, low, high - 0.14, 1], [r, low, high - 0.14, -1]]) {
+        lg.quad(p(x, y1), p(x, y2), p(x, y2, -0.07), p(x, y1, -0.07), { c: dim(metal, 0.73), face: [normal, 0, 0] });
       }
     }
   }

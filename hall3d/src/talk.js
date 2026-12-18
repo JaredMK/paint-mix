@@ -7,6 +7,7 @@
 //   bad: a wood frame (one star), ok: silver, great: gold
 //   low: every picture painted in the room is a one-star (or no-star) frame; high: every one is gold
 //   busy: a full room; empty: two people at most; gaps: half the frames or more not painted yet
+//   company: another visitor at this painting. Moods and fixtures use their Decorate keys.
 //   hall: standing in the round hall itself; any: anywhere
 export const KINDS = {
   snob: {
@@ -21,6 +22,7 @@ export const KINDS = {
       'A first draft, hung with enormous confidence.',
       '{by} would be... interested. Let\'s say interested.',
       'They called it {name}. Ambitious.',
+      "I see the influence of a deadline.",
     ],
     ok: [
       'Competent. Which is, of course, the enemy of great.',
@@ -30,6 +32,7 @@ export const KINDS = {
       'A quiet confidence. I respect that, quietly.',
       'Silver. Yes. That feels about right.',
       '{by} would nod at this. Not smile. Nod.',
+      "One more drop and I might have applauded.",
     ],
     great: [
       'Ah. Now this is a conversation.',
@@ -41,6 +44,7 @@ export const KINDS = {
       'I\'d write about this, but words would cheapen it. I\'ll write about it anyway.',
       'They call it {name}. I call it a turning point.',
       'Frankly, {by} should be nervous.',
+      "I took my glasses off. Still exquisite.",
     ],
     low: [
       'A room full of earnest attempts. How brave of everyone.',
@@ -57,6 +61,7 @@ export const KINDS = {
       'So many people. Half of them looking at it wrong.',
       'Crowds. The natural enemy of contemplation.',
       'Must everyone breathe so loudly near the art?',
+      "Someone else just called it luminous. Now I'll have to wait.",
     ],
     empty: [
       'Quiet. As it should be. Art is not a theme park.',
@@ -70,11 +75,21 @@ export const KINDS = {
       'The dome is fine. I\'d have gone bigger.',
       'You can tell a lot about a museum from its floor. This floor says "trying".',
       'I don\'t do the hall. I go straight to the rooms nobody likes.',
+      "Do you suppose the echo has a second opinion?",
     ],
     any: [
       'I studied this period. Well, I read a book about it. Well, the back of one.',
       'I prefer to look at the wall next to the painting. It\'s where the real work happens.',
+      "Do they sell a catalog? I'd like to correct it.",
+      "I used to paint. Criticism dries faster.",
     ],
+    sconces: ["I prefer a single candle. The fire marshal disagrees."],
+    spots: ["At last, a spotlight on the right person. Almost."],
+    chandelier: ["The chandelier is making an opening statement."],
+    warm: ["Warm light. Very forgiving. Stand here."],
+    dramatic: ["Even my shadow looks important."],
+    evening: ["That blue at dusk. I'd forgive a great deal for that blue."],
+    company: ["I said 'hmm' and they wrote it down."],
   },
 
   wit: {
@@ -87,6 +102,7 @@ export const KINDS = {
       'Somebody\'s mum is very proud of this.',
       'They called it {name}. I\'d have called it "oops".',
       'The frame\'s doing a lot of heavy lifting here.',
+      "Squint a little. More. Perfect. Keep them shut.",
     ],
     ok: [
       'Not bad. I\'d steal it, but only if it was easy.',
@@ -94,6 +110,7 @@ export const KINDS = {
       'Nice one. Don\'t tell it I said so.',
       'I\'d hang this in my hallway. Not the living room. The hallway.',
       'It\'s good. Annoyingly good. I had a joke ready.',
+      "Silver suits it. Goes with my fillings.",
     ],
     great: [
       'Okay, that\'s ridiculous. In a good way.',
@@ -102,6 +119,7 @@ export const KINDS = {
       'This is the one the gift shop puts on a mug.',
       'I\'d frame it, but somebody already did. In gold, no less.',
       '{by} called. They want their reputation back.',
+      "I was going to buy a postcard. Now I need a wall.",
     ],
     low: [
       'This room\'s a buffet where everything is beige.',
@@ -116,6 +134,7 @@ export const KINDS = {
       'It\'s like a concert in here, but nobody\'s singing.',
       'One more elbow and I\'m becoming part of the exhibit.',
       'I can see a third of the painting and most of a man\'s ear.',
+      "We've both stepped left three times. We're a dance act now.",
     ],
     empty: [
       'Hardly anyone in here. Should I start giving tours?',
@@ -129,11 +148,21 @@ export const KINDS = {
     hall: [
       'Big room. Big echo. Big feelings.',
       'I came in looking for the toilets and stayed for the dome.',
+      "I tried to whistle. The dome did a much better job.",
     ],
     any: [
       'I\'m only here because it was raining.',
       'I\'ve been standing like this for ten minutes so people think I get it.',
+      "Is there a map of where I put the map?",
+      "My favorite medium? A medium coffee.",
     ],
+    sconces: ["Brass sconces. Try saying that with a cookie in your mouth."],
+    spots: ["I stood under one. Nobody bid."],
+    chandelier: ["Think they'll notice if I borrow one crystal?"],
+    warm: ["Is it warm in here or am I standing in a sunset?"],
+    dramatic: ["The lighting knows who did it."],
+    evening: ["I came in at noon. Did we miss lunch?"],
+    company: ["That one nodded. I nodded back. We're both bluffing."],
   },
 
   naive: {
@@ -143,6 +172,7 @@ export const KINDS = {
       'I think I could paint this. Is that a compliment?',
       'The colors are a bit muddy. Maybe it was a muddy day.',
       'My nephew does ones like this! He\'s six.',
+      "Do the colors change as it dries? Let's wait.",
     ],
     ok: [
       'Ooh, pretty! Can you buy these?',
@@ -150,6 +180,7 @@ export const KINDS = {
       'This one makes me happy. I don\'t know why. It just does.',
       'I\'d put this one on my phone background.',
       '{name}! Is that a real place?',
+      "Do you get to pick the frame? I'd have picked that one!",
     ],
     great: [
       'Wow. Is it real? Like, real paint?',
@@ -158,6 +189,7 @@ export const KINDS = {
       'This is the best one. I\'ve decided. I haven\'t seen the others.',
       'Whoever did this must be really, really good at colors.',
       'Who\'s {by}? Are they here today?',
+      "I want a tiny one for my pocket.",
     ],
     low: [
       'They\'re all a bit wobbly. Maybe that\'s the style?',
@@ -170,6 +202,7 @@ export const KINDS = {
     busy: [
       'So many people! Is somebody famous here?',
       'Everyone\'s so quiet. Are we allowed to talk?',
+      "Am I in the way? I keep saying that to a statue.",
     ],
     empty: [
       'Oh! Am I allowed in here? Hardly anyone else is.',
@@ -182,11 +215,21 @@ export const KINDS = {
     hall: [
       'Which way is the gift shop? Is there a gift shop?',
       'It\'s so big! Like a church, but for paintings.',
+      "Can you hear that? My shoes sound so official.",
     ],
     any: [
       'I\'ve never been to a museum before. I keep wanting to clap.',
       'Is it rude to take a photo? I took four.',
+      "Are we doing the rooms in order? Is there an order?",
+      "Do painters try the colors on their hands? I do.",
     ],
+    sconces: ["Do they polish the little lamps every morning?"],
+    spots: ["How do they get the light to stop right there?"],
+    chandelier: ["Does anyone know how many crystals? I lost count."],
+    warm: ["How did they get the whole room to look like honey?"],
+    dramatic: ["Is something about to start?"],
+    evening: ["Is it that late already?"],
+    company: ["Did you hear? Someone else picked this one too!"],
   },
 
   grump: {
@@ -196,18 +239,21 @@ export const KINDS = {
       'No. Just no.',
       'Somebody looked at this and said "hang it".',
       'I\'ve had sandwiches with more going on.',
+      "I put my glasses on for this.",
     ],
     ok: [
       'It\'s alright. Don\'t tell anyone I said that.',
       'Fine. It\'s fine. Happy now?',
       'Could be worse. Most of them are.',
       'The frame\'s nice.',
+      "I came back to check. Still decent.",
     ],
     great: [
       'Hmph. Alright. That\'s actually good.',
       'I hate that I like this.',
       'Fine. This one can stay.',
       'Somebody finally got the colors right. Took them long enough.',
+      "Now I'll have to take back what I said.",
     ],
     low: [
       'I want to leave. I\'d like to leave now.',
@@ -222,6 +268,7 @@ export const KINDS = {
       'Too many people. Too many elbows.',
       'Why is everyone standing exactly where I want to stand?',
       'Can\'t see a thing. Story of my life.',
+      "I was here first. I think.",
     ],
     empty: [
       'Nearly empty. Good. People ruin everything.',
@@ -233,11 +280,21 @@ export const KINDS = {
     hall: [
       'Why\'s it round? Rooms should have corners.',
       'My feet hurt and I haven\'t even started.',
+      "Every squeak I make comes back twice.",
     ],
     any: [
       'In my day paintings were brown and we were grateful.',
       'Don\'t talk to me. I\'m looking.',
+      "There's always one more room. Always.",
+      "My shoes have opinions too. Loud ones.",
     ],
+    sconces: ["Nice lamps. I suppose I'm paying for those."],
+    spots: ["The painting gets a spotlight. I get a glare on my glasses."],
+    chandelier: ["That's a lot of dusting."],
+    warm: ["Nice light. Makes my coat look expensive."],
+    dramatic: ["Now where did my shadow go?"],
+    evening: ["Is it closing time or did someone lean on a switch?"],
+    company: ["That one keeps nodding. Once is plenty."],
   },
 
   gush: {
@@ -245,12 +302,14 @@ export const KINDS = {
       'Aw, it\'s trying its best! I love it for that.',
       'It\'s a bit wonky, but so am I!',
       'There\'s love in this. Not much skill. But so much love!',
+      "Look at that little patch of color, trying so hard!",
     ],
     ok: [
       'Oh, that\'s lovely. That\'s really lovely.',
       'I want to give it a hug. Is that weird?',
       'Look at the colors! Just look at them!',
       '{name}! Even the name is beautiful.',
+      "Oh! I kept a ribbon that exact shade for years.",
     ],
     great: [
       'I\'m going to cry. I\'m actually going to cry.',
@@ -258,6 +317,7 @@ export const KINDS = {
       'Most beautiful thing I\'ve ever seen. Again.',
       'My heart just did a little flip.',
       'I want to live inside this painting.',
+      "I walked away twice. Here I am again!",
     ],
     low: [
       'Every one of them is special in its own way! So special.',
@@ -270,6 +330,7 @@ export const KINDS = {
     busy: [
       'Everyone loves it too! We\'re all in love together!',
       'It\'s so nice to see so many people here!',
+      "I love hearing everyone pick a different favorite.",
     ],
     empty: [
       'All this beauty and nobody to share it with!',
@@ -281,10 +342,20 @@ export const KINDS = {
     hall: [
       'Isn\'t it gorgeous? The light! The ceiling!',
       'I\'ve walked round the hall three times. I just love it.',
+      "I wish I could send my sister this whole ceiling.",
     ],
     any: [
       'Art just makes everything better, doesn\'t it?',
+      "I want to take someone by the hand and show them this room.",
+      "Do you ever miss a color? I do.",
     ],
+    sconces: ["Those little lights look like pairs of earrings!"],
+    spots: ["It's like the painting just took a bow!"],
+    chandelier: ["Little rainbows! Look up!"],
+    warm: ["I feel like I'm inside a peach."],
+    dramatic: ["That light! I just got goose bumps."],
+    evening: ["It feels like we stayed after closing."],
+    company: ["We both smiled at the very same bit!"],
   },
 
   tired: {
@@ -292,16 +363,19 @@ export const KINDS = {
       'Is this the last room? Please say it\'s the last room.',
       'I\'ll look at this one longer if it means I can sit down.',
       'Lovely. Very nice. Can we go now?',
+      "I think I liked it better from the doorway.",
     ],
     ok: [
       'Nice. Is there a café?',
       'I like it. I\'d like it more from a bench.',
       'Good one. My feet say hello.',
+      "Very nice. I admire it a little more with each shoe I take off.",
     ],
     great: [
       'Okay, this one\'s worth standing up for.',
       'Right. I\'m awake now.',
       'So good I forgot my feet hurt. Oh. They\'re back.',
+      "My feet voted to leave. I overruled them.",
     ],
     low: [
       'I want to leave. I\'m going to tell them I want to leave.',
@@ -313,6 +387,7 @@ export const KINDS = {
     busy: [
       'All these people and not one free bench.',
       'I\'ll wait till it gets quieter. Could be days.',
+      "I keep following people who look like they know a shortcut.",
     ],
     empty: [
       'Hardly anyone here. I could have a little nap.',
@@ -323,10 +398,20 @@ export const KINDS = {
     hall: [
       'How many rooms are there? Don\'t tell me. No, tell me.',
       'I came for the gift shop. I\'m told this is not the gift shop.',
+      "A round hall. So that's why I keep passing myself.",
     ],
     any: [
       'My friend said this would take an hour. It\'s been three.',
+      "I folded the map into a little fan.",
+      "I've done six thousand steps. Four of them on purpose.",
     ],
+    sconces: ["Those lights look like the ones by my bed. Big mistake."],
+    spots: ["Could they point one of those at the exit?"],
+    chandelier: ["Someone had to climb a ladder for every one of those."],
+    warm: ["Warm, quiet, and I'm blinking very slowly."],
+    dramatic: ["At least nobody can see me yawn."],
+    evening: ["This is exactly when I take a nap."],
+    company: ["Let me know when they move. I'm leaning on them in spirit."],
   },
 
   nan: {
@@ -334,16 +419,19 @@ export const KINDS = {
       'It\'s lovely, dear. Did you do it at school?',
       'My grandson does ones like this. They go on the fridge.',
       'Very nice. Bit dark. Could do with a lamp.',
+      "Keep it, dear. You'll want to see how far you've come.",
     ],
     ok: [
       'Oh, that\'s nice. That would look lovely over a fireplace.',
       'Reminds me of a holiday we had. It rained the whole time.',
       'Your granddad would have liked this. He liked anything with a frame.',
+      "I'd knit you a sweater in those colors.",
     ],
     great: [
       'Oh my. That\'s proper art, that is.',
       'I\'d have that in my front room. I\'d have to move the clock.',
       'Now that\'s a painting. Somebody\'s very clever.',
+      "Maureen said it was lovely. She never says that.",
     ],
     low: [
       'They all look like they were done in a hurry, love.',
@@ -355,6 +443,7 @@ export const KINDS = {
     busy: [
       'Mind your bags, dear. Lot of people about.',
       'Busy, isn\'t it? Like the shops before Christmas.',
+      "Hold on to my sleeve, dear.",
     ],
     empty: [
       'Nice and quiet. Just how I like it.',
@@ -365,10 +454,20 @@ export const KINDS = {
     hall: [
       'Ooh, lovely floor. You could eat your dinner off that floor.',
       'I\'ve lost my friend Maureen. Have you seen a Maureen?',
+      "Listen, dear. Even my knees echo.",
     ],
     any: [
       'I brought sandwiches. Don\'t tell the guard.',
+      "I'd take the whole room, but the car's full.",
+      "I told Maureen to meet me by the painting. Oh dear.",
     ],
+    sconces: ["Brass! A little lemon will bring that right up."],
+    spots: ["One of those lights would be handy for threading a needle."],
+    chandelier: ["Maureen had one like that. Over a very small table."],
+    warm: ["This light takes ten years off. Let's stay."],
+    dramatic: ["That's how I light the house when I haven't dusted."],
+    evening: ["Such a lovely evening. I hope I brought my keys."],
+    company: ["We've agreed to disagree. Nicely."],
   },
 };
 
@@ -378,7 +477,7 @@ const NAMES = ['Margot', 'Gerald', 'Priya', 'Dev', 'Ines', 'Walter', 'June', 'To
 const NAN_NAMES = ['Nan', 'Granny Pat', 'Nana Jo', 'Auntie Vi', 'Grandma Lou'];
 
 // how much more likely a line about each thing is than a line about nothing in particular
-const WEIGHT = { bad: 3, ok: 3, great: 3, low: 3, high: 3, busy: 1.6, empty: 1.6, gaps: 1, hall: 3, any: 1 };
+const WEIGHT = { bad: 3, ok: 3, great: 3, low: 3, high: 3, busy: 1.6, empty: 1.6, gaps: 1, hall: 3, any: 1, company: 2, sconces: 2, spots: 2, chandelier: 2, warm: 2, dramatic: 2, evening: 2 };
 const STAR_KEY = ['bad', 'bad', 'ok', 'great'];
 
 export const BUSY = 8, QUIET = 2;   // people in a room for it to be busy, or quiet
@@ -401,6 +500,9 @@ export function situation(plan, who) {
     return out;
   }
   if (it && it.d) out.push(STAR_KEY[Math.max(0, it.stars)]);
+  if (it?.people?.length > 1) out.push('company');
+  if (w.mood) out.push(w.mood);
+  if (w.fixture) out.push(w.fixture);
   const done = w.items.filter(q => q.d);
   if (done.length >= 2 && done.every(q => q.stars <= 1)) out.push('low');
   if (done.length >= 2 && done.every(q => q.stars === 3)) out.push('high');

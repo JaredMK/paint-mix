@@ -6,7 +6,7 @@
 //
 // Axes: y is up, the hall's middle is the origin. A direction is a yaw `psi`: 0 looks along -z, a positive yaw turns left.
 // Each bay has its own frame: `lx` to the right of its axis, `dist` out from the hall's middle.
-import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, DOORS, hallBays, slotTurn } from '../../src/decor.js';
+import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, DOORS, HALL_MAX, hallBays, slotTurn } from '../../src/decor.js';
 
 export const K = {
   eye: 1.56,            // the visitor's eye height
@@ -88,7 +88,7 @@ export function seqOf(x, order) {
 }
 
 // exhibits: the game's own list. save: { open: [exhibit ids], done: { paintingId: { avg, at } },
-//   order: { exhibitId: [painting ids in the round's order] }, deco: { exhibitId: { wall, fin, floor, rug, at } }, centre: piece id } (the last three may be left out)
+//   order: { exhibitId: [painting ids in the round's order] }, deco: { exhibitId: { wall, fin, floor, ceiling, mood, fixture, rug, at } }, centre: piece id } (the last three may be left out)
 // spec: one hall of the museum. { id, name, rooms: [exhibit ids], links: [{ to, kind, name, own }] (the great hall's ways to
 //   the other halls), back: { to, kind, name, own } (another hall's way back to it), low, centre: the piece in its middle }
 function makeArea(exhibits, save, spec) {
@@ -96,7 +96,7 @@ function makeArea(exhibits, save, spec) {
   const open = spec.rooms.map(id => exhibits.find(x => x.id === id)).filter(Boolean);
   const n = open.length, sub = !!spec.back, links = spec.links || [];
   // which arch is whose: src/decor.js hallBays (the map of the museum reads the same)
-  const lay = hallBays(n, sub), N = lay.N;
+  const lay = hallBays(n, sub), N = lay.N, full = n >= HALL_MAX;
   const step = Math.PI * 2 / N, t = Math.tan(Math.PI / N);
   const hw = K.galW / 2, hwOut = hw + K.wallT, ah = K.archW / 2;
   let R = Math.max(K.hallMin, (K.archW + K.pier) / (2 * t));
@@ -106,11 +106,12 @@ function makeArea(exhibits, save, spec) {
   const Rc = R / Math.cos(Math.PI / N);  // out to a corner
 
   const bays = [];
-  for (let i = 0; i < N; i++) bays.push({ i, psi: wrap(slotYaw(i, step)), kind: 'niche', wing: null });
+  for (let i = 0; i < N; i++) bays.push({ i, psi: wrap(slotYaw(i, step)), kind: full ? 'wall' : 'niche', wing: null });
   bays[N - 1].psi = Math.PI;
   if (sub) { bays[N - 1].kind = 'link'; bays[N - 1].link = spec.back; }
   else {
-    bays[N - 1].kind = 'entry'; bays[lay.rope].kind = 'rope';
+    bays[N - 1].kind = 'entry';
+    if (!full && lay.rope >= 0) bays[lay.rope].kind = 'rope';
     for (const l of links) { const b = bays[lay.wings[l.to]]; b.kind = 'link'; b.link = l; }   // each wing's passage on its own side
   }
   const linkBays = bays.filter(b => b.kind === 'link');
@@ -144,7 +145,7 @@ function makeArea(exhibits, save, spec) {
       for (const it of seq) { it.along = c + span(it) / 2; c += span(it) + sp; }
     };
     place(lseq); place(rseq);
-    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, Math.max(0, save.open.indexOf(x.id))), area: spec.id, fin: dc.fin, floor: dc.floor, ceiling: dc.ceiling, font: fontFamily(dc.font), rug: pieceOf(dc.rug), beauty: charmOf(dc, x.id), items: [], title: null, people: [], pieces: [] };
+    const wing = { id: x.id, x, k, bay, psi, r0, r1, L, hw, color: dc.wall || wallOf(x, Math.max(0, save.open.indexOf(x.id))), area: spec.id, fin: dc.fin, floor: dc.floor, ceiling: dc.ceiling, mood: dc.mood, fixture: dc.fixture, font: fontFamily(dc.font), rug: pieceOf(dc.rug), beauty: charmOf(dc, x.id), items: [], title: null, people: [], pieces: [] };
     // each piece: its middle on the floor, which way its front faces (ry, in the room's own frame: into the room)
     const piece = (p, slot, lx, d, sd, ry) => wing.pieces.push({ id: p.id, p, kind: p.kind, slot, lx, d, side: sd, ry, pos: at(psi, lx, 0, d), seed: seedOf('pc:' + x.id + slot + p.id) });
     if (sideL) piece(sideL, 'wl', -(hw - (sideL.out || K.benchOut)), r0 + benchL.along, -1, Math.PI / 2);
@@ -193,10 +194,10 @@ function makeArea(exhibits, save, spec) {
     if (d < 0 || d > back) return false;
     return Math.abs(l) < (it.ow / 2 + 0.1) * (1 - d / back) + 0.3;
   };
-  const freeAt = (w, x, z) => {
+  const freeAt = (w, x, z, self) => {
     const [lx, d] = into(w.psi, x, z);
     if (Math.abs(lx) > hw - 0.4 || Math.abs(lx) < 0.62 || d < r0 + 0.55 || d > w.r1 - 0.4) return false;
-    for (const q of taken) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.68 * 0.68) return false;
+    for (const q of taken) if (q !== self && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.68 * 0.68) return false;
     for (const it of w.items) if (inView(it, x, z)) return false;
     return true;
   };
@@ -211,6 +212,7 @@ function makeArea(exhibits, save, spec) {
   // gold draws three, silver two, wood one; but a room only holds so many before it stops being a quiet place to look,
   // so each room is filled in turn: everyone's first admirer (best frames first), then the seconds, then the thirds
   for (const w of wings) {
+    w.visitorSpace = (x, z, self) => freeAt(w, x, z, self);
     // a prettier room: one more admirer at every painting hung (two, past a point), and room for them
     const extra = w.beauty >= 6 ? 2 : w.beauty >= 2 ? 1 : 0;
     const room = clamp(Math.round(w.L * 0.6), 3, 9) + extra * 2;
@@ -271,7 +273,7 @@ function makeArea(exhibits, save, spec) {
   }
   if (!sub) {
     air.push({ kind: 'rect', psi: entry.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + K.vest });
-    air.push({ kind: 'rect', psi: bays[lay.rope].psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
+    if (!full && lay.rope >= 0) air.push({ kind: 'rect', psi: bays[lay.rope].psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
   }
   for (const b of linkBays) air.push({ kind: 'rect', psi: b.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + b.link.own + 0.7 });
 
@@ -288,10 +290,10 @@ function makeArea(exhibits, save, spec) {
     }
     return 0;
   };
-  const { ceiling, floor, wall } = normDeco(save.deco?.[sub ? 'hall:' + spec.id : 'hall']);
+  const { ceiling, floor, wall, fin } = normDeco(save.deco?.[sub ? 'hall:' + spec.id : 'hall']);
   return { id: spec.id, name: spec.name, sub, low: !!spec.low, ceiling, N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start,
-    floor: sub ? floor : '', wall: sub ? wall : '',
-    rope: sub ? null : bays[lay.rope], links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
+    floor: sub ? floor : '', wall, fin,
+    rope: sub || full || lay.rope < 0 ? null : bays[lay.rope], links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
 }
 
 // a place in one hall's own frame -> another's: [x, z]; and a yaw

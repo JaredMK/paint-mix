@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { makePlan, at, into, K, xf, areaOf } from './plan.js';
 import { SLOT_NAME, slotKind } from '../../src/decor.js';
 import { World, baseFov } from './build.js';
+import { portal } from './exterior.js';
 import { Nav } from './nav.js';
 import { smooth } from './geo.js';
 import { UI } from './ui.js';
@@ -107,6 +108,7 @@ function build(o) {
   const walking = !!(H.shown && H.deco && H.dv && (H.nav.walk || H.nav.tele || H.nav.hold));  // finish walking or turning to the preview after a rebuild
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
   const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre, centres: o.centres, areas: o.areas, door: o.door });
+  const reframe = H.deco && H.dv?.look === 'door' && H.plan?.door !== plan.door;
   // The room takes over the old roped arch. Keep the camera at that arch when the plan rebuilds.
   const rope = H.plan && H.plan.rope;
   if (keep && keep.bay === 'rope' && rope && o.reveal && plan.bays[rope.i]?.wing?.id === o.reveal) keep.bay = rope.i;
@@ -128,7 +130,7 @@ function build(o) {
   if (keep) { H.nav.restore(keep); H.nav.update(0); }
   land(plan);
   if (H.deco) spotsMake();
-  if (walking) { const v = H.dv; H.dv = null; decoView(v); }
+  if (walking || reframe) { const v = H.dv; H.dv = null; decoView(v); }
   letters(plan);
 }
 
@@ -192,7 +194,7 @@ function landStep(now) {
 // The same hinged leaves on entry and exit. On entry the doors follow the walk rather
 // than the clock, so the opening stays clear even on a phone drawing slowly.
 function startDoors(walk = null) {
-  const p = H.plan, de = p.R + K.vest - 0.035, hx = K.archW / 2 - 0.1;
+  const p = H.plan, de = p.R + K.vest - 0.035, hx = portal(p.door)?.hinge ?? K.archW / 2 - 0.1;
   H.door = { t0: 0, walk, leaves: [['door:L', at(p.entry.psi, -hx, 0, de), -1], ['door:R', at(p.entry.psi, hx, 0, de), 1]] };
 }
 function doorOut() {
@@ -231,7 +233,7 @@ function doorShut() {
 
 // ---- decorating: the game's dock takes the foot of the screen and the hall shows the room being done up ----
 // v: null (done), or { room, slot, look } (slot: one of the room's spots, 'centre' for the middle of the great hall, or
-// none; look: 'title' for the room's name, 'ceiling' for its roof or 'door' for the entrance). The room is seen whole, from its door or from its far end, and the view
+// none; look: 'title', 'ceiling', 'door', 'lighting' or 'chandelier'). The room is seen whole, from its door or from its far end, and the view
 // only moves when the spot picked is out of sight. The hall's own controls are put away; a drag still looks round.
 export function decoView(v) {
   if (!H || !H.plan) return;
@@ -256,14 +258,24 @@ export function decoView(v) {
     }
     return;
   }
+  if (hub && v.look === 'wall') {
+    if (fresh) {
+      // See the hall's wall surface and the neighboring arches, rather than looking down an open exhibit.
+      const bay = p.bays.find(b => b.kind === 'wall') || p.bays.find(b => b.kind === 'niche') || p.bays.find(b => b.kind === 'wing') || p.entry;
+      const q = at(bay.psi, 0, 0, -p.R * 0.45), focus = at(bay.psi, 0, p.H * 0.42, p.R);
+      go(q[0], q[2], { point: focus });
+    }
+    return;
+  }
   if (v.look === 'door' && !p.sub) {
     if (fresh) {
       // Fit the full arch between the top controls and the floating Buy bar.
       const h = H.canvas.clientHeight || nav.h, aspect = (H.canvas.clientWidth || nav.w) / h;
-      const tan = Math.tan(baseFov(aspect) * Math.PI / 360), tall = K.spring + K.archW / 2;
-      const back = Math.min(K.vest + 1.5, Math.max(tall / Math.max(1, 2 - 340 / h), (K.archW / 2 + 0.18) / aspect) / tan);
+      const entry = portal(p.door), width = entry ? entry.w + 1.09 : K.archW / 2 + 0.18;
+      const tan = Math.tan(baseFov(aspect) * Math.PI / 360), tall = entry ? entry.top + 0.4 : K.spring + K.archW / 2;
+      const back = Math.min(K.vest + 1.5, Math.max(tall / Math.max(1, 2 - 340 / h), width / aspect) / tan);
       const q = at(p.entry.psi, 0, 0, p.R + K.vest - back);
-      go(q[0], q[2], { yaw: p.entry.psi, pitch: Math.atan2(tall / 2 - K.eye, back) - 0.07 });
+      go(q[0], q[2], { yaw: p.entry.psi, pitch: Math.atan2(tall / 2 - K.eye, back) - (entry ? 58 / h : 0.07) });
     }
     return;
   }
@@ -286,6 +298,20 @@ export function decoView(v) {
     if (fresh) {
       const q = at(w.psi, 0, 0, cl(w.r0 + Math.min(2.6, w.L * 0.25)));
       go(q[0], q[2], { yaw: w.psi, pitch: 0.63 });
+    }
+    return;
+  }
+  if (v.look === 'lighting' || v.look === 'chandelier') {
+    // Frame the full room for ambient moods and wall fixtures, higher for the hanging centerpiece.
+    if (fresh) {
+      if (v.look === 'chandelier') {
+        const d = lo, center = w.r0 + w.L / (2 * Math.max(1, Math.round(w.L / 7)));
+        const q = at(w.psi, 0, 0, d);
+        go(q[0], q[2], { yaw: w.psi, pitch: Math.atan2(4.25 - K.eye, center - d) - 0.30 });
+      } else {
+        const c = w.r0 + w.L / 2, back = cl(c - 4.6);
+        to(0, back, [0, 0.5, c]);
+      }
     }
     return;
   }
@@ -584,6 +610,7 @@ function make(o) {
   canvas.addEventListener('webglcontextrestored', () => { world.dirty = true; });
 
   // the frame loop: move, and draw only when something changed; if frames come slowly, a little softer, a step at a time
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let step = 0, slow = 0, times = [];
   H.lastT = 0;
   const frame = t => {
@@ -598,6 +625,9 @@ function make(o) {
     if (H.reveal) {
       revealStep(t);
       if (!H.shown) return;
+    }
+    if (!reduced?.matches && !H.deco && !H.reveal && !H.door && !nav.locked && !nav.walk && !nav.drag && !nav.tele) {
+      world.visitors.update(world, real, H.ui.talker);
     }
     if (world.dirty) world.render();
     if (H.deco) spotsPlace();

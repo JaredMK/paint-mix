@@ -5,6 +5,7 @@ import { K, MOULD, rightOf } from './plan.js';
 import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
 import { dim, gain, stain, C, AH, TILE, SLAB, floorSurface, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip, patch } from './kit.js';
 import { WALL_FINISH, drawLabel, drawTitle } from './tex.js';
+import { lightRoom, dramaticWash, pictureSpots } from './lighting.js';
 import { addPiece, addRug, placeAt, rugSize } from './decor3d.js';
 
 const COVE = 0.8, LIP = 0.05;                      // how far the ceiling's curve reaches in from a wall; the little rail under it
@@ -256,7 +257,8 @@ export function buildWing(plan, w, zone, ctx) {
     g.quad([-AH, y, -(r0 - 0.05)], [AH, y, -(r0 - 0.05)], [AH, y, -(r0 + 0.05)], [-AH, y, -(r0 + 0.05)], { c, face: UP });
   }
 
-  for (const it of w.items) addPicture(zone, it, ink, ctx);
+  const wallInk = lightRoom(zone, w, M, ROOF, ink);
+  for (const it of w.items) addPicture(zone, it, wallInk, ctx);
   // what the player has furnished the room with
   // (the one just put down goes into a zone of its own, so it can be seen to land: ctx.fx)
   // (in the room being done up every piece is in a zone of its own, so each can be picked up and moved about)
@@ -267,7 +269,7 @@ export function buildWing(plan, w, zone, ctx) {
   // the room's name, lettered straight onto the wall by the door
   {
     const x = w.x, t = w.title, Rt = rightOf(t.yaw), Nt = [Math.sin(t.yaw), 0, Math.cos(t.yaw)];
-    const lum = 0.2126 * ink[0] + 0.7152 * ink[1] + 0.0722 * ink[2];
+    const lum = 0.2126 * wallInk[0] + 0.7152 * wallInk[1] + 0.0722 * wallInk[2];
     const lines = x.first ? ['Every great artist started somewhere'] : [x.who && x.who !== (x.long || x.name) ? x.who : null, x.when];
     const [u0, v0, u1, v1] = ctx.sheets.title.add(drawTitle(x.long || x.name, lines, '#ffffff', w.font));
     const tc = lum > 0.24 ? C.navy : C.parch;
@@ -295,19 +297,26 @@ function addPicture(zone, it, ink, ctx) {
     zone.geo('wall', Mi).quad([-hw, -hh, z], [hw, -hh, z], [hw, hh, z], [-hw, hh, z], { uv: [[0, 0], [it.w / TILE, 0], [it.w / TILE, it.h / TILE], [0, it.h / TILE]], c: [lo, lo, hi, hi], face: Zn });
   }
 
-  // a brass picture light over it
-  const top = oh, bl = clamp(it.w * 0.5, 0.3, 0.9), by = top + 0.13, bz = 0.2;
-  const brass = mul(C.brass, GLOSS * (lit ? 1 : 0.4));
-  const g = zone.geo('gloss', Mi);
-  g.ball([0, top + 0.2, 0.004], 0.032, 0.032, 0.01, 10, 4, brass);
-  g.tube([[0, top + 0.2, 0.006], [0, top + 0.238, 0.09], [0, top + 0.215, 0.165], [0, by + 0.012, bz]], 0.009, 6, brass);
-  g.tube([[-bl / 2, by, bz], [bl / 2, by, bz]], 0.021, 8, brass, true);
+  if (it.wing.mood === 'dramatic') dramaticWash(zone, Mi, it);
+  if (it.wing.fixture === 'spots') pictureSpots(zone, Mi, it);
+  else {
+    // a brass picture light over it
+    const top = oh, bl = clamp(it.w * 0.5, 0.3, 0.9), by = top + 0.13, bz = 0.2;
+    const brass = mul(C.brass, GLOSS * (lit ? 1 : 0.4));
+    const g = zone.geo('gloss', Mi);
+    g.ball([0, top + 0.2, 0.004], 0.032, 0.032, 0.01, 10, 4, brass);
+    g.tube([[0, top + 0.2, 0.006], [0, top + 0.238, 0.09], [0, top + 0.215, 0.165], [0, by + 0.012, bz]], 0.009, 6, brass);
+    g.tube([[-bl / 2, by, bz], [bl / 2, by, bz]], 0.021, 8, brass, true);
+    if (lit) {
+      const c = mul(C.warm, 1.0);
+      zone.geo('flat', Mi).quad([-bl / 2 + 0.02, by - 0.0215, bz - 0.014], [bl / 2 - 0.02, by - 0.0215, bz - 0.014], [bl / 2 - 0.02, by - 0.0215, bz + 0.014], [-bl / 2 + 0.02, by - 0.0215, bz + 0.014], { c, face: [0, -1, 0] });
+    }
+  }
   if (lit) {
-    const c = mul(C.warm, 1.0);
-    zone.geo('flat', Mi).quad([-bl / 2 + 0.02, by - 0.0215, bz - 0.014], [bl / 2 - 0.02, by - 0.0215, bz - 0.014], [bl / 2 - 0.02, by - 0.0215, bz + 0.014], [-bl / 2 + 0.02, by - 0.0215, bz + 0.014], { c, face: [0, -1, 0] });
-    // its light on the wall round the frame: warm, strongest just under the lamp
+    // Allow for the brighter beams of the spotlights on pale walls.
+    const wash = it.wing.fixture === 'spots' ? 0.24 : 1;
     spread(zone.geo('light', Mi), 0.004, [-ow, -oh, ow, oh], [0.6, 0.85, 0.6, 0.34], [[0, 1], [0.3, 0.6], [0.62, 0.24], [1, 0]],
-      (k, h) => { const a = k * (0.2 + 0.3 * h); return gain(a, a * 0.92, a * 0.72); });
+      (k, h) => { const a = wash * k * (0.2 + 0.3 * h); return gain(a, a * 0.92, a * 0.72); });
   }
   // the frame's shadow on the wall under it
   spread(zone.geo('shade', Mi), 0.003, [-ow, -oh, ow, oh], [0.035, 0.12, 0.035, 0], [[0, 1], [0.45, 0.5], [1, 0]], k => gain(1 - 0.42 * k));

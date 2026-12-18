@@ -65,12 +65,13 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Out of brushes: one card with "All brushes restored in H:MM"; Refill all is one tap.
 - Nothing priced in drops is ever greyed out; tapping something unaffordable opens the drop shop.
 - Drop packs: 200 / $0.99, 1300 / $4.99, 8100 / $19.99. No unlimited brushes. (Real purchases are not built yet.)
-- Museum decor, wall paint, finishes, floors, ceilings and lettering are bought per exhibit. Charm (nicer rooms) earns more from visitors, room by room.
+- Museum decor, wall paint, finishes, floors, ceilings and lettering are bought per exhibit. Charm (nicer rooms) earns more from visitors, room by room. Shared wall paint, wall finish, floor and ceiling upgrades in the great hall and wings cost three times the exhibit price. Hall-exclusive doors and centerpieces and music keep their existing prices.
 - Standard wall paint costs 60 drops. Parchment, Ink black and Terracotta cost 90 each. Malachite costs 180. Limewash costs 160 and Glazed tile costs 200. Glazed tile covers the lower wall and raises paintings like Panelled. Premium wall finishes are Walnut boiserie (400), Venetian plaster (450), Silk damask (550), and Marble (700).
 - Poster lettering is free. Standard fonts cost 40 drops, Cormorant costs 60, and Bodoni and Cinzel cost 80 each. Lettering applies to the exhibit title and its artist and date lines.
 - Pale oak and Walnut cost 50 drops each. Parquet costs 150, Stone 350, Terrazzo 450, and Checkered tile 500.
 - The Ceiling category offers As built for free, Warm plaster for 90 drops, Midnight blue for 150, and Gilt coffers for 300. Each exhibit, the great hall, and each wing can choose its own ceiling. The preview frames the ceiling.
-- Each wing can have its own wall color and floor. Its floor continues through the passage from the great hall.
+- Each exhibit has a Lighting tab with separate, independently purchased moods and fixtures. Moods: Daylight free, Warm 100, Dramatic 200, Evening 300. Fixtures: As built free, Brass sconces 150, Picture spotlights 250, Crystal chandelier 600. Both are previewed in the room, bought per exhibit, and can be combined.
+- The great hall and each wing can have their own wall color, wall finish and floor. A wing’s floor continues through the passage from the great hall. Hall finishes use the exhibit catalog at three times the price, scaled to the larger architecture.
 - Decor uses a permanent catalog at regular prices: no daily deliveries, rotating offers, or Rare/Today tags. All pieces are available at their listed prices.
 - Exhibit gifts can be bought for 120 drops from any room, even before their exhibit opens. Players still earn a free copy for painting half of that exhibit. Premium decor includes the Velvet settee, Stone urn and Globe. Higher-priced pieces include Three plinths, Marble bust and Persian rug. Golden sun costs 600 and Crystal diamond costs 750. Great Hall centerpieces include Marble urn (225), Gilded orrery (475), and Crystal obelisk (725).
 - The Music tab offers a room-specific song or the same song as its hall. A wing can use its own song or inherit from the great hall. Song rows use the same typography as the other Decorate tabs and say "Use" or "✓ In use". Everyone owns the default song.
@@ -78,14 +79,14 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 ## Museum (3D hall)
 
 - three.js source in `hall3d/src`. Build with `cd hall3d && npm run build`, which writes `src/hall3d.js`. Check the build output: tests can pass against a stale bundle.
-- The great hall plus up to four compass wings (no stairs). Each hall holds up to eight exhibits and may be empty. The Exhibits button offers Add exhibit and Arrange exhibits. In Arrange exhibits, unbuilt wings have explicit add labels.
+- The great hall plus up to four compass wings (no stairs). Each hall holds up to eight exhibits and may be empty. At eight exhibits the hall has no Coming soon arch or blind exhibit alcoves; remaining structural walls are solid and real wing entrances remain. The Exhibits button offers Add exhibit and Arrange exhibits. In Arrange exhibits, unbuilt wings have explicit add labels.
 - A fresh 3D museum visit starts outdoors, approaches the front door, and walks inside after the doors open.
-- Great Hall > Doors offers As built for free, Carved oak for 450 drops, Bronze doors for 950, Gilded doors for 1800, and Opal and gold for 2600. The chosen front doors show in shared museum visits.
-- Decorating happens in the room (try before you buy, glowing spots). The Paintings dock says "Tap a painting below to move it." Walls > Paint shows the room's default wall color on the "As built" swatch. Empty frames have no title; a tap picks a painting. Previewing decor, finishes, flooring, ceilings, lettering, paint, or music keeps the catalog order and scroll position. An equipped choice can lead the list.
-- Placement markers use the same spot names as the rest of Decorate, including Far left, Far right, Back left, and Back right corner. The marker labels stay apart as the player looks around.
-- Visitors leave paint drops for up to 24 hours while the game is closed.
+- Great Hall > Doors offers As built for free, Carved oak for 450 drops, Bronze doors for 950, Gilded doors for 1800, and Opal and gold for 2600, Roman triumphal arch for 3500, Gothic cathedral portal for 4500, and Imperial gates for 6000. The three monumental upgrades change the entrance shape and scale. The chosen front doors show in shared museum visits. The outdoors is a museum plaza with refined stone paving and landscaping.
+- Decorating happens in the room (try before you buy). Pick a decor location in the dock, without on-screen placement arrows or glowing markers. The Paintings dock says "Tap a painting below to move it." Walls > Paint shows the room's default wall color on the "As built" swatch. Empty frames have no title; a tap picks a painting. Previewing decor, finishes, flooring, ceilings, lettering, paint, or music keeps the catalog order and scroll position. An equipped choice can lead the list.
+- The dock location picker uses Far left, Far right, Back left, and Back right corner, Left wall and Right wall.
+- Visitors retain their cartoony design with seven distinct personalities and 299 witty contextual lines. They take short walks, turn to the player when tapped, and sometimes draw a nearby visitor into the conversation. Reduced motion is respected. Visitors leave paint drops for up to 24 hours while the game is closed.
 - Walking into a room never restarts its song.
-- Back button reads "Leave hall"; the player walks to the doors.
+- Back button reads "Leave hall"; the player walks to the doors. No "Way out" heading above the front door.
 
 ## Sound, music, haptics
 

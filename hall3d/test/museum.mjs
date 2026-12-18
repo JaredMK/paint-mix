@@ -1,7 +1,7 @@
 // Arranging the museum, in Chromium: Decorate in the 3D hall (paintings swapped, a wall painted, a floor laid, a bench and plants placed and moved,
 // a room moved to another spot, each paid in drops), the plan built again with them; hanging a painting just finished
 // (free the first time) and the hall opening on it; the flat hall with the same order and sheet.
-//   node test/museum.mjs [--size 390x844] [--walls]
+//   node test/museum.mjs [--size 390x844] [--walls | --lighting | --placement | --doors] [--flat | --3d]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,10 +31,10 @@ const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('paintm
 async function setup(page) {
   await page.goto(url);
   await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
-  await page.evaluate(async walls => {
+  await page.evaluate(async ({ walls, funds }) => {
     const { EXHIBITS } = await import('/src/exhibits.js');
     const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
-    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = walls ? 6000 : 1000;
+    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = funds;
     if (walls) {
       // This save already uses purchased exhibits. The legacy migration would open Egypt from the completed starters.
       s.pt.mig.buy = true;
@@ -47,119 +47,124 @@ async function setup(page) {
       s.pt.seen[x.id] = true; s.pt.warmed[x.id] = true;
     });
     localStorage.setItem('paintmix.v1', JSON.stringify(s));
-  }, !!opt.walls);
+  }, { walls: !!(opt.walls || opt.lighting || opt.placement || opt.doors), funds: opt.doors ? 24000 : opt.walls || opt.lighting || opt.placement ? 6000 : 1000 });
   await page.reload();
 }
 
-// Decor inside the 3D room: glowing spots on the floor where the piece picked can go, a strip of pieces, try then buy
+// Decor uses compact location chips in the dock; the room is clear but its furnished pieces still drag directly.
+const dockSpots = page => page.$$eval('.cuspotpick', b => b.map(x => ({ slot: x.dataset.v, name: x.textContent, on: x.classList.contains('on'), pressed: x.getAttribute('aria-pressed') })));
+const dockTap = async (page, slot) => { await page.click(`[data-act="curdockspot"][data-v="${slot}"]`); await page.waitForTimeout(600); };
+const clearView = page => page.locator('.h3spot:visible').count().then(n => n === 0);
+// Set the camera at the aisle looking toward the far wall, then project actual furniture and floor coordinates.
+// Search a few sensible positions to keep both points in the canvas above the dock in either phone size.
+async function furnitureDrag(page, from, to) {
+  const points = await page.evaluate(async ({ from, to }) => {
+    const { nav, world, plan } = window.__hall, w = plan.wings.find(q => q.id === 'ukiyoe');
+    const canvas = document.querySelector('.h3view'), r = canvas.getBoundingClientRect(), top = document.querySelector('.unlcard').getBoundingClientRect().top;
+    const at = (lx, y, d) => [Math.cos(w.psi) * lx - Math.sin(w.psi) * d, y, -Math.sin(w.psi) * lx - Math.cos(w.psi) * d];
+    const point = (slot, y) => {
+      const [x, yy, z] = at(w.spots[slot][0], y, w.spots[slot][1]);
+      const camera = world.camera, v = camera.position.clone().set(x, yy, z).project(camera);
+      return { x: r.left + (v.x + 1) * r.width / 2, y: r.top + (1 - v.y) * r.height / 2, depth: v.z };
+    };
+    const hits = p => p.depth >= -1 && p.depth <= 1 && p.x > 25 && p.x < innerWidth - 25 && p.y > 110 && p.y < top - 12 && document.elementFromPoint(p.x, p.y) === canvas;
+    for (const off of [0.9, 0.55, 1.5, 2.0, 0.1, -0.6]) for (const pitch of [-0.20, -0.32, -0.5, -0.62, -0.05]) {
+      const [x, , z] = at(0, 0, w.r0 + off);
+      nav.jump(x, z, w.psi, pitch);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const a = point(from, 0.55), b = point(to, 0.02);
+      if (hits(a) && hits(b) && Math.hypot(a.x - b.x, a.y - b.y) > 50) return { a, b };
+    }
+    return null;
+  }, { from, to });
+  if (!points) throw new Error('Could not frame both furniture drag positions in the visible canvas');
+  const { a, b } = points;
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 9, a.y - 9, { steps: 3 });
+  await page.mouse.move(b.x, b.y, { steps: 8 });
+  await page.screenshot({ path: out + `3d-3e-drag-${W}.png` });
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+}
 async function furn3d(page, check, save, price, buy, sw, out, W) {
-  await page.waitForTimeout(2500);
-  const spots = () => page.$$eval('.h3spot', b => b.map(x => ({ slot: x.dataset.slot, cls: x.className, r: (r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width }))(x.getBoundingClientRect()) })));
-  const tap = async slot => { const m = (await spots()).find(m => m.slot === slot); await page.mouse.click(m.r.x, m.r.y); await page.waitForTimeout(1800); };
-  const kindsOf = sp => [...new Set(sp.map(m => (/k-(\w+)/.exec(m.cls) || [])[1]))].sort().join(' ');
-  let sp = await spots();
-  check(sp.length === 6 && kindsOf(sp) === 'corner side', `3d: Decor shows the walls and corners only, not the rug's place (${sp.map(m => m.slot).join(' ')})`);
-  check(!(await page.$('.cufloor')) && await page.$('.cupiece[data-v="bench_oak"]') !== null && await page.$('.cupiece[data-v="plant_bush"]') !== null && !(await page.$('.cupiece[data-kind="rug"]')) && !(await page.$('.cupiece[data-kind="centre"]')), '3d: the dock is one strip of benches and plants, no rugs or centrepieces');
+  await page.waitForTimeout(1500);
+  let sp = await dockSpots(page);
+  check(sp.map(m => m.slot).join() === 'wl,wr,c0,c1,c2,c3' && await clearView(page), '3d: the dock offers six wall/corner locations without overlaid markers');
+  check(await page.$('.cupiece[data-v="bench_oak"]') !== null && await page.$('.cupiece[data-v="plant_bush"]') !== null && !(await page.$('.cupiece[data-kind="rug"]')) && !(await page.$('.cupiece[data-kind="centre"]')), '3d: the dock offers benches and plants, no rugs or centrepieces');
   await page.screenshot({ path: out + `3d-3-decor-${W}.png` });
   const dockTop = await page.$eval('.unl.cu.half .unlcard', e => e.getBoundingClientRect().top);
-  check(dockTop > innerH(page) * 0.5, `3d: the dock leaves the room in view (top ${Math.round(dockTop)})`);
+  check(dockTop > page.viewportSize().height * 0.5, `3d: the dock leaves the room in view (top ${Math.round(dockTop)})`);
   const pb = await price('bench_oak'), pp = await price('plant_bush');
-  await page.click('.cupiece[data-v="bench_oak"]'); await page.waitForSelector('.cubuy'); await page.waitForTimeout(1500);
+  await page.click('.cupiece[data-v="bench_oak"]'); await page.waitForSelector('.cubuy'); await page.waitForTimeout(700);
   await page.screenshot({ path: out + `3d-3b-try-${W}.png` });
   const t0 = await save(page);
   check(t0.econ.coins === sw.econ.coins && await page.evaluate(() => window.__hall.plan.wings.find(w => w.id === 'ukiyoe').pieces.some(p => p.id === 'bench_oak')), '3d: a bench tapped with no spot picked stands at a free wall, nothing spent');
-  sp = await spots();
-  check(kindsOf(sp) === 'side' && sp.length === 2, `3d: with a bench in hand only the wall spots show (${sp.map(m => m.slot).join(' ')})`);
-  const sel0 = sp.find(m => / try/.test(m.cls)).slot, other = sel0 === 'wl' ? 'wr' : 'wl';
-  await tap(other);
-  check(((await spots()).find(m => / try/.test(m.cls)) || {}).slot === other && await page.$('.cubuy') !== null && (await save(page)).econ.coins === sw.econ.coins, '3d: tapping the other wall spot moves the tried bench there');
+  sp = await dockSpots(page);
+  check(sp.map(m => m.slot).join() === 'wl,wr' && await clearView(page), '3d: with a bench in hand only compatible locations appear in the dock');
+  const sel0 = sp.find(m => m.on).slot, other = sel0 === 'wl' ? 'wr' : 'wl';
+  await dockTap(page, other);
+  check((await dockSpots(page)).find(m => m.pressed === 'true')?.slot === other && await page.$('.cubuy') !== null && (await save(page)).econ.coins === sw.econ.coins, '3d: tapping the other wall chip moves the tried bench there');
   await page.screenshot({ path: out + `3d-3c-moved-${W}.png` });
-  await page.click('[data-act="curbuy"]'); await page.waitForTimeout(1200);
+  await page.click('[data-act="curbuy"]');
   const t1 = await save(page);
   check(sw.econ.coins - t1.econ.coins === pb && t1.hall.deco.ukiyoe.at[other] === 'bench_oak', `3d: bought where it stood (${pb})`);
-  await page.click('.cupiece[data-v="plant_bush"]'); await page.waitForSelector('.cubuy'); await page.waitForTimeout(1500);
-  sp = await spots();
-  check(kindsOf(sp) === 'corner', `3d: with a plant in hand only the corners show (${sp.map(m => m.slot).join(' ')})`);
-  await page.click('[data-act="curbuy"]'); await page.waitForTimeout(1500);
-  // an owned piece dragged in the room from its spot to the empty one beside it
-  sp = await spots();
-  const c1st = ['c0', 'c1', 'c2', 'c3'].find(c => ((sp.find(m => m.slot === c) || {}).cls || '').includes(' full'));
-  const a = sp.find(m => m.slot === c1st), free = sp.find(m => /k-corner/.test(m.cls) && m.slot !== c1st && !/ off/.test(m.cls));
-  await page.mouse.move(a.r.x, a.r.y - 30); await page.mouse.down(); await page.mouse.move(a.r.x + 8, a.r.y - 44, { steps: 3 }); await page.mouse.move(free.r.x, free.r.y - 10, { steps: 8 });
-  await page.screenshot({ path: out + `3d-3e-drag-${W}.png` });
-  await page.mouse.up(); await page.waitForTimeout(1500);
+  // The Move action changes the location, without removing or charging for the owned item.
+  await dockTap(page, other); await page.click('[data-act="curdockmove"]');
+  check((await dockSpots(page)).map(m => m.slot).join() === 'wl,wr', '3d: Move shows only compatible wall destinations');
+  await dockTap(page, sel0);
+  const moved = await save(page);
+  check(moved.econ.coins === t1.econ.coins && moved.hall.deco.ukiyoe.at[sel0] === 'bench_oak' && !moved.hall.deco.ukiyoe.at[other], '3d: a dock move relocates the owned bench without spending');
+  // Buy a plant into a selected corner, then directly drag the plant's visible model across to an empty corner.
+  await dockTap(page, 'c0');
+  await page.click('.cupiece[data-v="plant_bush"]'); await page.waitForSelector('.cubuy');
+  check((await dockSpots(page)).map(m => m.slot).join() === 'c0,c1,c2,c3' && await clearView(page), '3d: with a plant in hand only the corners appear in the picker');
+  await page.click('[data-act="curbuy"]'); await page.waitForTimeout(1000);
+  await furnitureDrag(page, 'c0', 'c1');
   const t3 = await save(page), at3 = t3.hall.deco.ukiyoe.at;
-  check(at3[free.slot] === 'plant_bush' && !at3[c1st] && t3.econ.coins === t1.econ.coins - pp, `3d: a plant dragged across to the other corner, free (${c1st} to ${free.slot})`);
-  // a second plant: tapped again, it goes to a free corner
-  await page.click('.cupiece[data-v="plant_bush"]'); await page.waitForSelector('.cubuy'); await page.click('[data-act="curbuy"]'); await page.waitForTimeout(1500);
+  check(at3.c1 === 'plant_bush' && !at3.c0 && t3.econ.coins === t1.econ.coins - pp, '3d: directly dragging a visible plant moves it to the other corner for free');
+  await dockTap(page, 'c2'); await page.click('.cupiece[data-v="plant_bush"]'); await page.waitForSelector('.cubuy'); await page.click('[data-act="curbuy"]');
   const t2 = await save(page), at = t2.hall.deco.ukiyoe.at, corners = ['c0', 'c1', 'c2', 'c3'].filter(c => at[c]);
   check(corners.length === 2 && t1.econ.coins - t2.econ.coins === 2 * pp, `3d: two plants in two corners (${corners.join(' ')})`);
   await page.screenshot({ path: out + `3d-3d-furnished-${W}.png` });
-  // take the bench away and put it back free on the other wall
-  await tap(other); await page.click('[data-act="curtake"]'); await page.waitForTimeout(600);
-  await tap(sel0); await page.click('.cupiece[data-v="bench_oak"]'); await page.waitForTimeout(1200);
+  await dockTap(page, sel0); await page.click('[data-act="curtake"]'); await dockTap(page, other); await page.click('.cupiece[data-v="bench_oak"]');
   const t4 = await save(page), at4 = t4.hall.deco.ukiyoe.at;
-  check(at4[sel0] === 'bench_oak' && !at4[other] && t4.econ.coins === t2.econ.coins && !(await page.$('.cubuy')), '3d: an owned bench goes back on the other wall with one tap, free');
-  // Floor, Rugs: only the rug's place shows
-  await page.click('[data-act="curtab"][data-v="floor"]'); await page.click('.cukind[data-v="rug"]'); await page.waitForTimeout(1800);
-  sp = await spots();
-  check(sp.length === 1 && sp[0].slot === 'rug' && await page.$('.cupiece[data-kind="rug"]') !== null && !(await page.$('.cupiece[data-kind="side"]')), `3d: Rugs shows rugs and the one place a rug goes (${sp.map(m => m.slot).join(' ')})`);
+  check(at4[other] === 'bench_oak' && !at4[sel0] && t4.econ.coins === t2.econ.coins && !(await page.$('.cubuy')), '3d: an owned bench goes back on the other wall free');
+  await page.click('[data-act="curtab"][data-v="floor"]'); await page.click('.cukind[data-v="rug"]');
+  check(!(await dockSpots(page)).length && await clearView(page) && await page.$('.cupiece[data-kind="rug"]') !== null && !(await page.$('.cupiece[data-kind="side"]')), '3d: Rugs shows its catalog and uses the floor without a picker or marker');
   await page.screenshot({ path: out + `3d-3f-rugs-${W}.png` });
-  // every tab is the same dock; another room's chip walks there; the great hall is a room too
   const tabs = await page.$$eval('.cutab', b => b.map(x => x.dataset.v));
-  let same = true, tops = [];
-  for (const t of tabs) { await page.click(`.cutab[data-v="${t}"]`); await page.waitForTimeout(500); same = same && await page.$('.unl.cu.half') !== null && await page.evaluate(() => document.body.classList.contains('h3deco')); tops.push(t); }
-  check(tabs.join(' ') === 'art wall decor floor ceiling music' && same, `3d: Paintings, Walls, Decor, Floor, Ceiling and Music are one dock over the room (${tops.join(' ')})`);
+  let same = true;
+  for (const t of tabs) { await page.click(`.cutab[data-v="${t}"]`); same = same && await page.$('.unl.cu.half') !== null && await page.evaluate(() => document.body.classList.contains('h3deco')); }
+  check(tabs.join(' ') === 'art wall decor floor ceiling lighting music' && same, '3d: all seven exhibit tabs share one dock');
   await page.click('[data-act="curtab"][data-v="decor"]');
   await page.click('.cuchip[data-v="masters"]'); await page.waitForTimeout(3500);
   check(await page.evaluate(() => window.__hall.nav.bookmark().room === 'masters') && /Masterpiece/i.test(await page.textContent('.cuchip.on')), '3d: picking another room takes you to it');
-  await page.click('[data-act="curtab"][data-v="wall"]'); await page.click('.cukind[data-v="wall"]'); await page.waitForTimeout(500);
+  await page.click('[data-act="curtab"][data-v="wall"]'); await page.click('.cukind[data-v="wall"]');
   check(!/Yours/.test(await page.textContent('.cuwall[data-v="#7a3f8c"] small')), '3d: a paint bought for one room costs again in another');
-  await page.click('[data-act="curtab"][data-v="decor"]'); await page.waitForTimeout(500);
+  await page.click('[data-act="curtab"][data-v="decor"]');
   const chips = await page.$$eval('.cuchip', b => b.map(x => x.dataset.v));
   await page.click('.cuchip[data-v="hall"]'); await page.waitForTimeout(3500);
-  sp = await spots();
   const htabs = (await page.$$eval('.cutab', b => b.map(x => x.dataset.v))).join(' ');
-  check(chips[0] === 'hall' && htabs === 'decor door music' && !(await page.evaluate(() => window.__hall.nav.bookmark().room)), `3d: the great hall leads the rooms and picking it takes you there (${htabs})`);
-  check(sp.length === 1 && sp[0].slot === 'centre' && await page.$('.cupiece[data-kind="centre"]') !== null && !(await page.$('.cupiece[data-kind="side"]')), `3d: its Decor is the centrepieces and the one place they go (${sp.map(m => m.slot).join(' ')})`);
+  check(chips[0] === 'hall' && htabs === 'decor wall door ceiling music' && !(await page.evaluate(() => window.__hall.nav.bookmark().room)), `3d: the great hall leads the rooms and picking it takes you there (${htabs})`);
+  check(!(await dockSpots(page)).length && await clearView(page) && await page.$('.cupiece[data-kind="centre"]') !== null && !(await page.$('.cupiece[data-kind="side"]')), '3d: Great hall shows its centrepiece catalog without a location picker');
   await page.screenshot({ path: out + `3d-3g-hall-${W}.png` });
   await page.click('.cuchip[data-v="ukiyoe"]'); await page.waitForTimeout(3000);
-  check(await page.evaluate(() => window.__hall.nav.bookmark().room === 'ukiyoe') && (await page.$$eval('.h3spot', b => b.length)) === 6, '3d: back in the room, its own spots again');
+  check(await page.evaluate(() => window.__hall.nav.bookmark().room === 'ukiyoe') && (await dockSpots(page)).length === 6 && await clearView(page), '3d: back in the room, its own six picker locations again');
 }
-const innerH = page => page.viewportSize().height;
-
-async function cornerMarkers(page) {
-  const marks = await page.evaluate(async () => {
+// Off-screen placement uses dock controls, so even when looking away the corner labels remain reachable.
+async function cornerPicker(page) {
+  await page.evaluate(() => {
     const { nav, plan } = window.__hall;
-    const room = plan.wings.find(w => w.id === 'ukiyoe');
-    const d = room.r0 - 0.55;
+    const room = plan.wings.find(w => w.id === 'ukiyoe'), d = room.r0 - 0.55;
     nav.jump(-Math.sin(room.psi) * d, -Math.cos(room.psi) * d, room.psi + Math.PI);
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    return [...document.querySelectorAll('.h3spot.off')].map(marker => {
-      const icon = marker.querySelector('i').getBoundingClientRect();
-      const label = marker.querySelector('b').getBoundingClientRect();
-      return {
-        slot: marker.dataset.slot, text: marker.querySelector('b').textContent,
-        edge: marker.classList.contains('offl') ? 'left' : 'right', selected: marker.classList.contains('try'),
-        left: Math.min(label.left, icon.left), right: Math.max(label.right, icon.right),
-        top: Math.min(label.top, icon.top), bottom: Math.max(label.bottom, icon.bottom),
-        x: (icon.left + icon.right) / 2, y: (icon.top + icon.bottom) / 2,
-        hit: document.elementFromPoint((icon.left + icon.right) / 2, (icon.top + icon.bottom) / 2)?.closest('.h3spot') === marker
-      };
-    });
   });
   const names = { c0: 'Far left corner', c1: 'Far right corner', c2: 'Back left corner', c3: 'Back right corner' };
-  check(marks.length === 4 && marks.every(m => m.text === names[m.slot]), '3d: all four off-screen corners have distinct labels');
-  const { width, height } = page.viewportSize();
-  const fits = marks.every((m, i) => m.left >= 0 && m.right <= width && m.top >= 0 && m.bottom <= height
-    && marks.slice(i + 1).every(n => m.right <= n.left || n.right <= m.left || m.bottom <= n.top || n.bottom <= m.top));
-  check(fits && marks.every(m => m.hit) && marks.some((m, i) => marks.slice(i + 1).some(n => m.edge === n.edge)),
-    '3d: same-edge placement labels fit the viewport without overlap and remain clickable');
-  const target = marks.find(m => !m.selected && m.hit);
-  if (!target) throw new Error('No alternate corner marker can be tapped');
-  await page.mouse.click(target.x, target.y);
-  await page.waitForSelector(`.h3spot.try[data-slot="${target.slot}"]`, { state: 'attached' });
-  check(true, '3d: tapping an edge arrow moves the preview to that corner');
+  const sp = await dockSpots(page);
+  check(sp.length === 4 && sp.every(m => names[m.slot] === m.name) && await clearView(page), '3d: four distinct corner labels stay in the dock even when looking away');
+  const target = sp.find(m => !m.on);
+  await dockTap(page, target.slot);
+  check((await dockSpots(page)).find(m => m.pressed === 'true')?.slot === target.slot, '3d: selecting an off-screen corner in the dock moves the preview there');
   return target.slot;
 }
 
@@ -317,8 +322,7 @@ async function wallStyles(page, gl, tag) {
   check(reusedStone.hall.deco.ukiyoe.floor === 'stone' && reusedStone.econ.coins === oakSave.econ.coins,
     `${tag}: the owned Stone floor can be reused without spending`);
   if (gl) await page.click('.cukind[data-v="rug"]');
-  if (gl) check(/^Floor(?:$|:)/.test(await page.locator('.h3spot[data-slot="rug"]').getAttribute('aria-label')),
-    '3d: the rug marker keeps the Floor label');
+  if (gl) check(!await page.locator('.cuspotpick').count() && await clearView(page), '3d: rugs have a fixed location without a marker');
   const rug = page.locator('.cupiece[data-v="rug_persian"]');
   await rug.scrollIntoViewIfNeeded();
   const rugRow = await rowState(rug);
@@ -336,10 +340,7 @@ async function wallStyles(page, gl, tag) {
     `${tag}: the rug moves to the front once purchased and equipped`);
 
   await page.click('.cutab[data-v="decor"]');
-  if (gl) check(
-    /^Left wall(?:$|:)/.test(await page.locator('.h3spot[data-slot="wl"]').getAttribute('aria-label'))
-    && /^Right wall(?:$|:)/.test(await page.locator('.h3spot[data-slot="wr"]').getAttribute('aria-label')),
-    '3d: the wall markers keep distinct left and right labels');
+  if (gl) check((await dockSpots(page)).filter(m => m.slot === 'wl' || m.slot === 'wr').map(m => m.name).join('|') === 'Left wall|Right wall' && await clearView(page), '3d: the dock keeps distinct left and right wall labels');
   else await page.click('.cuslot[data-v="c0"]');
   const piece = id => page.locator(`.cupiece[data-v="${id}"]`);
   const piecePrice = option => option.locator('.pds b').textContent();
@@ -360,7 +361,7 @@ async function wallStyles(page, gl, tag) {
   await obelisk.click();
   await confirm.waitFor();
   check(await confirm.locator('.pds b').textContent() === '120', `${tag}: Obelisk preview offers the same price`);
-  const obeliskSlot = gl ? await cornerMarkers(page) : 'c0';
+  const obeliskSlot = gl ? await cornerPicker(page) : 'c0';
   await confirm.click();
   const added = await save(page);
   check(added.econ.coins === beforeObelisk.econ.coins - 120 && added.hall.own.g_egypt === 1
@@ -397,11 +398,11 @@ async function greatHallDecor(page, gl, tag) {
   const doorOrder = () => door('').evaluate(e => Array.from(e.parentElement.children, item => item.dataset.v).join(','));
   const order = await doorOrder();
   check(await door('').isDisabled(), `${tag}: the Great hall starts with its original front door`);
-  for (const [id, price] of [['oak', 450], ['bronze', 950], ['gilded', 1800], ['opal', 2600]]) {
+  for (const [id, price] of [['oak', 450], ['bronze', 950], ['gilded', 1800], ['opal', 2600], ['roman', 3500], ['gothic', 4500], ['imperial', 6000]]) {
     check(await door(id).locator('.pds b').textContent() === String(price), `${tag}: the ${id} front door costs ${price} drops`);
   }
-  await door('opal').click();
-  if (gl) await page.waitForFunction(() => window.__hall.plan.door === 'opal');
+  await door('imperial').click();
+  if (gl) await page.waitForFunction(() => window.__hall.plan.door === 'imperial');
   check(await doorOrder() === order && (await save(page)).hall.door === '',
     `${tag}: viewing the most expensive door keeps the saved selection and order`);
   await page.click('[data-act="curtryno"]');
@@ -417,6 +418,88 @@ async function greatHallDecor(page, gl, tag) {
   const resetDoor = await save(page);
   check(resetDoor.hall.door === '' && resetDoor.econ.coins === doorPurchase.econ.coins && resetDoor.hall.own['door:oak@hall'],
     `${tag}: restoring the original front door is free and keeps the purchased door`);
+}
+
+// Monumental entrances replace the opening and swinging leaves with actual larger geometry.
+async function monumentalDoors(page, gl, tag) {
+  const choices = [['roman', 'Roman triumphal arch', 3500, 1.72], ['gothic', 'Gothic cathedral portal', 4500, 1.55], ['imperial', 'Imperial gates', 6000, 2.05]];
+  async function openDoors() {
+    await page.click('.cuchip[data-v="hall"]');
+    await page.click('.cutab[data-v="door"]');
+  }
+  const door = id => page.locator(`[data-act="curstyle"][data-k="door"][data-v="${id}"]`);
+  const geometry = () => page.evaluate(() => {
+    const { plan, world } = window.__hall, psi = plan.entry.psi, cs = Math.cos(psi), sn = Math.sin(psi);
+    function bounds(zone) {
+      let n = 0, xmin = Infinity, xmax = -Infinity, zmin = Infinity, zmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+      for (const mesh of world.byZone.get(zone) || []) {
+        const a = mesh.geometry.attributes.position;
+        if (!a) continue;
+        for (let i = 0; i < a.count; i++) {
+          const x = cs * a.getX(i) - sn * a.getZ(i), z = -sn * a.getX(i) - cs * a.getZ(i), y = a.getY(i);
+          if (y < -0.1) continue;
+          n++; xmin = Math.min(xmin, x); xmax = Math.max(xmax, x); zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
+        }
+      }
+      return { n, w: xmax - xmin, h: ymax - ymin, depth: zmax - zmin };
+    }
+    return { l: bounds('door:L'), r: bounds('door:R'), garden: bounds('door:garden') };
+  });
+  await openDoors();
+  const base = gl ? await geometry() : null, signatures = new Set();
+  for (const [id, name, price, hinge] of choices) {
+    const before = await save(page);
+    check(await door(id).locator('span').first().textContent() === name && await door(id).locator('.pds b').textContent() === String(price), `${tag}: ${name} has the approved price ${price}`);
+    await door(id).scrollIntoViewIfNeeded();
+    const order = await door(id).evaluate(e => [...e.parentElement.children].map(b => b.dataset.v).join(','));
+    await door(id).click();
+    await page.waitForSelector('.cubuy');
+    const preview = await save(page);
+    check(preview.econ.coins === before.econ.coins && preview.hall.door === before.hall.door && await door(id).evaluate(e => [...e.parentElement.children].map(b => b.dataset.v).join(',')) === order, `${tag}: previewing ${name} does not save or reorder the catalog`);
+    if (gl) {
+      await page.waitForFunction(id => window.__hall.plan.door === id, id);
+      const g = await geometry();
+      check(g.l.n > 0 && g.r.n > 0 && g.l.h > 3 && g.r.h > 3 && g.l.h > base.l.h + 0.3 && g.r.h > base.r.h + 0.3 && g.l.w > 1.45 && g.r.w > 1.45, `3d: ${name} has real taller and wider hinged geometry (${g.l.w.toFixed(2)} × ${g.l.h.toFixed(2)} m)`);
+      check(g.garden.n > 0 && g.garden.depth > 7, '3d: the entry opens onto a three-dimensional garden');
+      signatures.add([g.l.n, g.r.n, g.l.w.toFixed(3), g.l.h.toFixed(3)].join(','));
+      await page.waitForFunction(() => !window.__hall.nav.walk, null, { timeout: 30000 });
+      await page.waitForTimeout(350); await page.screenshot({ path: out + `3d-door-${id}-${W}.png` });
+    }
+    await page.click('[data-act="curbuy"]');
+    const bought = await save(page);
+    check(bought.hall.door === id && bought.hall.own[`door:${id}@hall`] && bought.econ.coins === before.econ.coins - price, `${tag}: ${name} purchase charges exactly ${price} and equips the door`);
+    if (gl) {
+      // Enter anew from Gallery, so this uses the ordinary walking/hinged-door animation, not a simulated rotation.
+      await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); s.screen = 'gallery'; localStorage.setItem('paintmix.v1', JSON.stringify(s)); });
+      await page.reload(); await page.click('[data-act="hall"]'); await page.waitForFunction(() => window.__hall?.nav.walk?.approach, null, { timeout: 30000 });
+      const motion = await page.evaluate(hinge => new Promise(resolve => {
+        const h = window.__hall, p = h.plan, t0 = performance.now(), cs = Math.cos(p.entry.psi), sn = Math.sin(p.entry.psi), de = p.R + 5.2 - 0.035;
+        let left = 0, right = 0, opposite = false, err = 0;
+        const tick = () => {
+          const seen = [];
+          for (const [zone, sign] of [['door:L', -1], ['door:R', 1]]) {
+            const mesh = h.world.byZone.get(zone)?.[0]; if (!mesh) continue;
+            const a = mesh.matrix.elements, angle = Math.atan2(a[8], a[0]); seen.push(angle);
+            if (zone === 'door:L') left = Math.max(left, Math.abs(angle)); else right = Math.max(right, Math.abs(angle));
+            const x = cs * sign * hinge - sn * de, z = -sn * sign * hinge - cs * de;
+            if (Math.abs(angle) > 0.1) err = Math.max(err, Math.hypot(a[0] * x + a[8] * z + a[12] - x, a[2] * x + a[10] * z + a[14] - z));
+          }
+          if (seen.length === 2 && seen[0] * seen[1] < -0.1) opposite = true;
+          if (!h.nav.walk?.approach || performance.now() - t0 > 22000) resolve({ left, right, opposite, err, finished: !h.nav.walk?.approach });
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      }), hinge);
+      check(motion.finished && motion.left > 0.7 && motion.right > 0.7 && motion.opposite && motion.err < 0.04, `3d: ${name} has opposing, anchored hinges and opens during entrance (${motion.left.toFixed(2)}, ${motion.right.toFixed(2)} radians; drift ${motion.err.toFixed(3)} m)`);
+      await page.waitForFunction(() => !window.__hall.nav.locked);
+      await page.click('.decobtn'); await page.waitForSelector('.unl.cu'); await openDoors();
+    }
+  }
+  if (gl) check(signatures.size === choices.length, '3d: all three monumental doors have distinct geometry, not recolors');
+  const beforeReset = await save(page);
+  await door('').click();
+  const after = await save(page);
+  check(after.econ.coins === beforeReset.econ.coins && after.hall.door === '' && choices.every(([id]) => after.hall.own[`door:${id}@hall`]), `${tag}: resetting the entrance is free and preserves each purchased door`);
 }
 
 async function roomMusic(page) {
@@ -455,6 +538,117 @@ async function roomMusic(page) {
   check(reused.tunes.ukiyoe === 'fly' && reused.econ.coins === after.econ.coins, 'flat: using the owned song again is free');
 }
 
+// Lighting is two independent, room-specific selections. Use the same fixture as the wall tests,
+// but run separately so the price, scroll, rendering and reload checks stay fast and focused.
+async function lightingStyles(page, gl, tag) {
+  const room = 'ukiyoe', other = 'masters';
+  const styles = {
+    mood: [['', 'Daylight', 0], ['warm', 'Warm', 100], ['dramatic', 'Dramatic', 200], ['evening', 'Evening', 300]],
+    fixture: [['', 'As built', 0], ['sconces', 'Brass sconces', 150], ['spots', 'Picture spotlights', 250], ['chandelier', 'Crystal chandelier', 600]]
+  };
+  const lighting = () => page.locator('.cutab[data-v="lighting"]');
+  const row = kind => page.locator(`[data-rk="${kind}"]`);
+  const option = (kind, id) => page.locator(`[data-act="curstyle"][data-k="${kind}"][data-v="${id}"]`);
+  const confirm = page.locator('[data-act="curbuy"]');
+  const pickKind = async kind => {
+    if (gl) await page.click(`.cukind[data-act="curlk"][data-v="${kind}"]`);
+    await row(kind).waitFor();
+  };
+  const state = async kind => row(kind).evaluate(e => ({ order: [...e.querySelectorAll('[data-act="curstyle"]')].map(b => b.dataset.v), left: e.scrollLeft }));
+  const equalRow = (a, b) => a.order.join(',') === b.order.join(',') && Math.abs(a.left - b.left) <= 1;
+  const chosen = (s, kind) => s.hall.deco[room]?.[kind] || '';
+  const owns = (s, kind, id, x = room) => !!s.hall.own[`${kind}:${id}@${x}`];
+  const visible = async (mood, fixture) => {
+    await page.waitForFunction(({ gl, room, mood, fixture }) => {
+      const w = gl ? window.__hall?.plan.wings.find(w => w.id === room) : document.querySelector(`.hstrip[data-wing="${room}"] .hroom`)?.dataset;
+      return w?.mood === mood && w?.fixture === fixture;
+    }, { gl, room, mood, fixture });
+  };
+  const purchase = async (kind, id, price, name, cancelFirst) => {
+    const opt = option(kind, id), before = await save(page);
+    const otherKind = kind === 'mood' ? 'fixture' : 'mood';
+    const next = { mood: chosen(before, 'mood'), fixture: chosen(before, 'fixture'), [kind]: id };
+    const prev = { mood: chosen(before, 'mood'), fixture: chosen(before, 'fixture') };
+    await opt.scrollIntoViewIfNeeded();
+    const order = await state(kind);
+    async function preview() {
+      await opt.click();
+      await confirm.waitFor();
+      await visible(next.mood, next.fixture);
+      const s = await save(page);
+      check(equalRow(order, await state(kind)) && await opt.evaluate(e => e.classList.contains('try')), `${tag}: previewing ${name} keeps catalog order and scroll`);
+      check((await confirm.locator('.pds b').textContent()) === String(price) && s.econ.coins === before.econ.coins
+        && chosen(s, kind) === prev[kind] && chosen(s, otherKind) === prev[otherKind] && !owns(s, kind, id), `${tag}: ${name} previews independently without spending or saving`);
+      if (gl) { await page.waitForTimeout(1400); await page.screenshot({ path: out + `3d-light-${kind}-${id}-${W}.png` }); }
+    }
+    await preview();
+    if (cancelFirst) {
+      await page.click('[data-act="curtryno"]');
+      await visible(prev.mood, prev.fixture);
+      const s = await save(page);
+      check(equalRow(order, await state(kind)) && s.econ.coins === before.econ.coins && chosen(s, kind) === prev[kind]
+        && !owns(s, kind, id) && !(await confirm.count()), `${tag}: canceling ${name} restores the previous lighting and scroll`);
+      await preview();
+    }
+    await confirm.click();
+    await visible(next.mood, next.fixture);
+    const after = await save(page);
+    check(after.econ.coins === before.econ.coins - price && chosen(after, kind) === id && chosen(after, otherKind) === prev[otherKind]
+      && owns(after, kind, id) && !owns(after, kind, id, other) && (await state(kind)).order[0] === id, `${tag}: buying ${name} costs ${price}, equips it and owns it in this room alone`);
+  };
+  const checkCatalog = async kind => {
+    await pickKind(kind);
+    check((await state(kind)).order.join(',') === styles[kind].map(s => s[0]).join(','), `${tag}: ${kind} catalog order`);
+    for (const [id, name, cost] of styles[kind]) {
+      const opt = option(kind, id);
+      check(await opt.locator('span').first().textContent() === name && (await opt.locator('small').textContent()).trim() === (cost ? String(cost) : 'Free'), `${tag}: ${name} is listed at ${cost || 'Free'}`);
+    }
+  };
+  await lighting().click();
+  await visible('', '');
+  for (const kind of ['mood', 'fixture']) {
+    await checkCatalog(kind);
+    const [defaultID, defaultName] = styles[kind][0];
+    check(await option(kind, defaultID).isDisabled(), `${tag}: ${defaultName} is equipped by default`);
+    for (const [id, name, cost] of styles[kind].slice(1)) await purchase(kind, id, cost, name, id === 'dramatic' || id === 'spots');
+  }
+  // Each selection can be reset or worn again for free, without changing the other.
+  for (const kind of ['mood', 'fixture']) {
+    await pickKind(kind);
+    const before = await save(page), previous = chosen(before, kind), otherKind = kind === 'mood' ? 'fixture' : 'mood';
+    const prevOther = chosen(before, otherKind), reset = { mood: chosen(before, 'mood'), fixture: chosen(before, 'fixture'), [kind]: '' };
+    await option(kind, '').click();
+    await visible(reset.mood, reset.fixture);
+    const cleared = await save(page);
+    check(cleared.econ.coins === before.econ.coins && chosen(cleared, kind) === '' && chosen(cleared, otherKind) === prevOther && owns(cleared, kind, previous), `${tag}: resetting ${kind} is free and preserves the other lighting setting and ownership`);
+    await option(kind, previous).click();
+    await visible(chosen(before, 'mood'), chosen(before, 'fixture'));
+    const reused = await save(page);
+    check(reused.econ.coins === before.econ.coins && chosen(reused, kind) === previous && chosen(reused, otherKind) === prevOther && !await confirm.count(), `${tag}: the owned ${kind} can be reused free`);
+  }
+  await page.screenshot({ path: out + `${tag}-lighting-combined-${W}.png` });
+  await page.click(`.cuchip[data-v="${other}"]`);
+  for (const kind of ['mood', 'fixture']) await checkCatalog(kind);
+  await page.click('.cuchip[data-v="hall"]');
+  check(!await lighting().count(), `${tag}: Lighting does not appear for the Great hall`);
+  // Reload the game while still in the museum, and return to the original exhibit.
+  const beforeReload = await save(page);
+  await page.reload();
+  await page.waitForSelector('.decobtn');
+  if (gl) {
+    await page.waitForFunction(() => document.documentElement.dataset.hall3d === '1' && window.__hall?.plan.wings.length);
+    await page.evaluate(room => {
+      const { nav, plan } = window.__hall;
+      const { enter, psi } = plan.wings.find(w => w.id === room);
+      nav.jump(enter.x, enter.z, psi);
+    }, room);
+  } else await page.click(`[data-act="hallwing"][data-v="${room}"]`);
+  await visible('evening', 'chandelier');
+  const reloaded = await save(page);
+  check(reloaded.econ.coins === beforeReload.econ.coins && chosen(reloaded, 'mood') === 'evening' && chosen(reloaded, 'fixture') === 'chandelier'
+    && ['mood', 'fixture'].every(kind => styles[kind].slice(1).every(([id]) => owns(reloaded, kind, id))), `${tag}: both lighting settings and all purchases survive a reload`);
+}
+
 async function run(gl) {
   const browser = await chromium.launch({ args: gl ? flags : ['--disable-gpu', '--disable-webgl', '--disable-3d-apis'] });
   const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
@@ -469,7 +663,7 @@ async function run(gl) {
     };
   });
   const errors = [];
-  if (opt.walls) page.on('response', res => {
+  if (opt.walls || opt.lighting || opt.placement || opt.doors) page.on('response', res => {
     if (res.status() >= 400 && res.url().startsWith(url)) errors.push(`HTTP ${res.status()} ${res.url().slice(url.length)}`);
   });
   page.on('pageerror', e => errors.push(e.message));
@@ -481,7 +675,7 @@ async function run(gl) {
   if (gl) { await page.waitForFunction(() => document.documentElement.dataset.hall3d === '1', null, { timeout: 30000 }); await page.waitForTimeout(2500); }
   else await page.waitForTimeout(600);
   check(await page.$('.decobtn') !== null, `${tag}: Decorate is there`);
-  if (gl && opt.walls) await page.evaluate(() => {
+  if (gl && (opt.walls || opt.lighting || opt.placement || opt.doors)) await page.evaluate(() => {
     const { nav, plan } = window.__hall;
     const { enter, psi } = plan.wings.find(w => w.id === 'ukiyoe');
     nav.jump(enter.x, enter.z, psi);
@@ -490,6 +684,31 @@ async function run(gl) {
   else await page.click('[data-act="hallwing"][data-v="ukiyoe"]');
   await page.click('.decobtn');
   await page.waitForSelector('.unl.cu');
+  if (opt.placement) {
+    try {
+      if (gl) {
+        await page.click('.cutab[data-v="decor"]');
+        const price = id => page.evaluate(async id => (await import('/src/decor.js')).priceOf(id), id);
+        await furn3d(page, check, save, price, null, await save(page), out, W);
+      }
+      check(!errors.length, `${tag}: no browser errors` + (errors.length ? ': ' + errors.join(' | ') : ''));
+    } finally { await browser.close(); }
+    return;
+  }
+  if (opt.doors) {
+    try {
+      await monumentalDoors(page, gl, tag);
+      check(!errors.length, `${tag}: no browser errors` + (errors.length ? ': ' + errors.join(' | ') : ''));
+    } finally { await browser.close(); }
+    return;
+  }
+  if (opt.lighting) {
+    try {
+      await lightingStyles(page, gl, tag);
+      check(!errors.length, `${tag}: no browser errors` + (errors.length ? ': ' + errors.join(' | ') : ''));
+    } finally { await browser.close(); }
+    return;
+  }
   if (opt.walls) {
     try {
       await wallStyles(page, gl, tag);
@@ -702,8 +921,8 @@ async function run(gl) {
   check(!errors.length, `${tag}: no errors` + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
 }
-await run(true);
-await run(false);
+if (!opt.flat) await run(true);
+if (!opt['3d']) await run(false);
 server.close();
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);
