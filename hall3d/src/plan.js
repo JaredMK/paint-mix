@@ -6,7 +6,7 @@
 //
 // Axes: y is up, the hall's middle is the origin. A direction is a yaw `psi`: 0 looks along -z, a positive yaw turns left.
 // Each bay has its own frame: `lx` to the right of its axis, `dist` out from the hall's middle.
-import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, DOORS, HALL_MAX, hallBays, slotTurn } from '../../src/decor.js';
+import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, DOORS, hallBays, slotTurn } from '../../src/decor.js';
 
 export const K = {
   eye: 1.56,            // the visitor's eye height
@@ -96,7 +96,7 @@ function makeArea(exhibits, save, spec) {
   const open = spec.rooms.map(id => exhibits.find(x => x.id === id)).filter(Boolean);
   const n = open.length, sub = !!spec.back, links = spec.links || [];
   // which arch is whose: src/decor.js hallBays (the map of the museum reads the same)
-  const lay = hallBays(n, sub), N = lay.N, full = n >= HALL_MAX;
+  const lay = hallBays(n, sub, save.firstPick), N = lay.N;
   const step = Math.PI * 2 / N, t = Math.tan(Math.PI / N);
   const hw = K.galW / 2, hwOut = hw + K.wallT, ah = K.archW / 2;
   let R = Math.max(K.hallMin, (K.archW + K.pier) / (2 * t));
@@ -106,13 +106,18 @@ function makeArea(exhibits, save, spec) {
   const Rc = R / Math.cos(Math.PI / N);  // out to a corner
 
   const bays = [];
-  for (let i = 0; i < N; i++) bays.push({ i, psi: wrap(slotYaw(i, step)), kind: full ? 'wall' : 'niche', wing: null });
+  for (let i = 0; i < N; i++) bays.push({ i, psi: wrap(slotYaw(i, step)), kind: 'wall', wing: null });
   bays[N - 1].psi = Math.PI;
+  const rope = bays[lay.rope] || null;
   if (sub) { bays[N - 1].kind = 'link'; bays[N - 1].link = spec.back; }
   else {
     bays[N - 1].kind = 'entry';
-    if (!full && lay.rope >= 0) bays[lay.rope].kind = 'rope';
-    for (const l of links) { const b = bays[lay.wings[l.to]]; b.kind = 'link'; b.link = l; }   // each wing's passage on its own side
+    if (rope) rope.kind = 'rope';
+    for (const [to, name] of WINGS) {
+      const b = bays[lay.wings[to]], link = links.find(l => l.to === to);
+      if (link) { b.kind = 'link'; b.link = link; }
+      else { b.kind = 'niche'; b.reserved = { to, name }; }
+    }
   }
   const linkBays = bays.filter(b => b.kind === 'link');
 
@@ -273,7 +278,7 @@ function makeArea(exhibits, save, spec) {
   }
   if (!sub) {
     air.push({ kind: 'rect', psi: entry.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + K.vest });
-    if (!full && lay.rope >= 0) air.push({ kind: 'rect', psi: bays[lay.rope].psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
+    if (rope) air.push({ kind: 'rect', psi: rope.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + 0.5 });
   }
   for (const b of linkBays) air.push({ kind: 'rect', psi: b.psi, x0: -ah, x1: ah, d0: R - 0.05, d1: R + b.link.own + 0.7 });
 
@@ -293,7 +298,7 @@ function makeArea(exhibits, save, spec) {
   const { ceiling, floor, wall, fin, height } = normDeco(save.deco?.[sub ? 'hall:' + spec.id : 'hall']);
   return { id: spec.id, name: spec.name, sub, low: !!spec.low, ceiling, N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start,
     floor: sub ? floor : '', wall, fin, height: sub ? height : '',
-    rope: sub || full || lay.rope < 0 ? null : bays[lay.rope], links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
+    rope, links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
 }
 
 // a place in one hall's own frame -> another's: [x, z]; and a yaw
@@ -308,7 +313,7 @@ export function xf(from, to, x, z) {
 export const xfYaw = (from, to, yaw) => wrap(yaw + from.frame.rot - to.frame.rot);
 
 // the ground a hall takes, as shapes in the great hall's frame (to keep two halls' rooms out of each other)
-function ground(a) {
+function ground(a, via = null, reserveTo = 0) {
   const out = [], rect = (psi, hx, d0, d1, tag) => {
     const q = [[-hx, d0], [hx, d0], [hx, d1], [-hx, d1]].map(([lx, d]) => { const p = at(psi, lx, 0, d); return xf(a, a.root, p[0], p[2]); });
     q.tag = tag; out.push(q);
@@ -317,7 +322,10 @@ function ground(a) {
   hub.tag = 'hub'; out.push(hub);
   for (const w of a.wings) rect(w.psi, w.hw + K.wallT + 0.5, a.R, w.r1 + 0.9, 'room');
   if (!a.sub) rect(a.entry.psi, 3.2, a.R, a.R + K.vest + 7, 'room');
-  for (const b of a.links) rect(b.psi, K.archW / 2 + 0.7, a.R, a.R + b.link.own - 0.05, 'link:' + b.link.to + ':' + a.id);
+  for (const b of a.links) {
+    const end = a.R + b.link.own - 0.05;
+    rect(b.psi, K.archW / 2 + 0.7, a.R, b === via || b.link.area ? end : Math.max(end, reserveTo), 'link:' + b.link.to + ':' + a.id);
+  }
   return out;
 }
 function meet(p, q) {
@@ -362,7 +370,10 @@ export function makePlan(exhibits, save) {
       const D = main.R + b.link.own + own + a.R, c = at(b.psi, 0, 0, D);
       a.frame = { x: c[0], y: rise, z: c[2], rot: b.psi };
       const mine = ground(a), joint = 'link:' + to + ':main', back = 'link:main:' + to;
-      const clash = main.areas.some(o => ground(o).some(p => mine.some(q =>
+      // Keep the ways to wings still to be placed clear beyond this hall. Once a gallery crosses
+      // a neighboring passage, lengthening that passage can never move it out of the gallery.
+      const reach = D + a.wings.reduce((r, w) => Math.max(r, w.r1), a.Rc) + K.galW;
+      const clash = main.areas.some(o => ground(o, b, reach).some(p => mine.some(q =>
         !(p.tag === joint && (q.tag === back || q.tag === 'hub')) && !(q.tag === back && p.tag === 'hub' && o === main) && meet(p, q))));
       if (!clash) break;
       a.clash = true;

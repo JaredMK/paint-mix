@@ -169,23 +169,21 @@ export function normDeco(dc) {
   return out;
 }
 // The museum's halls: the great hall, and the four wings a player can add off it, each through its own passage on that
-// side of the great hall (the way in is at the south, so the south wing's passage is the arch beside it). A hall holds
-// HALL_MAX exhibits at most.
+// side of the great hall (the way in is at the south, so the south wing's passage is the arch beside it).
 export const WINGS = [['north', 'North wing'], ['east', 'East wing'], ['south', 'South wing'], ['west', 'West wing']];
-export const HALL_MAX = 8;
 // The arches round a hall, in the order they fill: straight ahead of the way in, then right, left, right, left. The angle
 // of arch i of N, in turns of step to the left (so times 2 pi / N).
 export const slotTurn = i => (i === 0 ? 0 : (i % 2 ? -1 : 1) * Math.ceil(i / 2));
 // Which arch is which, for a hall of n rooms. The great hall keeps an arch for each wing at its own side whether or not
-// the wing is there yet (so nothing moves when one is added), its last arch is the way in, and the first arch after its
-// rooms is roped off. A wing's last arch is its way back, and the two beside that stay bare.
+// the wing is there yet (so nothing moves when one is added), and its last arch is the way in. The first tour reserves
+// one more arch for the free pick, so the layout stays put as it opens. Wings keep two walls clear beside the way back.
 // -> { N, rooms: [arch of room k], rope, wings: { north, east, south, west } }
-export function hallBays(n, sub) {
+export function hallBays(n, sub, firstPick = false) {
   if (sub) { let N = Math.max(6, n + 3); if (N % 2) N++; return { N, rooms: Array.from({ length: n }, (_, k) => k), rope: -1, wings: {} }; }
-  const N = Math.max(8, 4 * Math.ceil((n + 6) / 4)), m = N / 4;
+  const N = Math.max(8, 4 * Math.ceil((n + 5 + (firstPick ? 1 : 0)) / 4)), m = N / 4;
   const wings = { north: 0, east: 2 * m - 1, west: 2 * m, south: N - 2 }, kept = new Set(Object.values(wings));
   const free = []; for (let i = 0; i < N - 1; i++) if (!kept.has(i)) free.push(i);
-  return { N, rooms: free.slice(0, n), rope: n >= HALL_MAX ? -1 : free[n], wings };
+  return { N, rooms: free.slice(0, n), rope: firstPick ? free[n] : -1, wings };
 }
 // a hall's row in the Decorate sheet is the room 'hall' (the great hall) or 'hall:<wing>': -> 'main', the wing, or null
 export const hallKey = room => (room === 'hall' ? 'main' : typeof room === 'string' && room.startsWith('hall:') ? room.slice(5) : null);

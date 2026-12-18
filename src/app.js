@@ -22,8 +22,8 @@ import { remote, setArea, startRemote, track } from './remote.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wallOf as flatHallWall, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
 import { closeViewer, openViewer, viewerOpen } from './viewer.js';
-import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, fitHalls, hallRooms, hallsFull, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
-import { CEILINGS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HALL_MAX, HEIGHTS, MOODS, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
+import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, hallRooms, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
+import { CEILINGS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HEIGHTS, MOODS, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -451,8 +451,6 @@ function outHtml() {
 }
 // An exhibit not open yet: it is bought with coins (every room but the first paintings, in any order).
 let buyX = null;
-// Every hall has its eight: the next exhibit needs a new wing first (while there is one left to add).
-const needWing = () => hallsFull(S.hall, hallWings().length) && WINGS.some(([w]) => !Array.isArray(S.hall.areas[w]));
 function buyHtml(x) {
   if (freeDue()) {   // before the free pick: an Apprentice room is free, the rest wait for it
     const ok = exLevel(x) === 0, cover = paintingOf(x.cover) || x.paintings[0];
@@ -473,7 +471,7 @@ function buyHtml(x) {
     <div class="unlpic">${paintingSvg(cover, [], { cls: 'thumb', label: x.long })}</div>
     <p class="unlsay">${x.paintings.length} ${x.noun}s · ${x.who}</p>
     ${peekRow(x)}
-    ${needWing() ? `<p class="unlsay">Your halls are full. Each holds ${HALL_MAX} exhibits.</p><button class="big pmgo next" data-act="wingfirst">Add a wing first</button>` : `<button class="big pmgo next" data-act="buyx">Open · ${coins(ECON.exhibit)}</button>`}
+    <button class="big pmgo next" data-act="buyx">Open · ${coins(ECON.exhibit)}</button>
     <p class="outhave">${can ? `You have ${coins(S.econ.coins)}` : `You have ${coins(S.econ.coins)} · need ${ECON.exhibit}`}</p>
     <button class="unlnot" data-act="buyno">Not now</button>
   </div></div>`;
@@ -937,9 +935,22 @@ let hallPick = null;                               // the painting up close
 let hallNote = null;                               // the visitors' note to show: { people, drops }
 const NOTE_ON = ['home', 'gallery', 'exhibit', 'hall'];        // never over a painting under way
 // the open rooms, in the order of their spots in the hall (the player can move them: src/curate.js)
-// No hall holds more than eight: an old save's extra rooms go to a wing (fitHalls), a new room to the first hall with space.
-const hallWings = () => { const open = EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)), ids = wingOrder(S.hall, open.map(x => x.id)); if (fitHalls(S.hall, ids)) save(); return ids.map(id => open.find(x => x.id === id)); };
-hallWings();   // an old save is put right as it loads, whichever screen opens first
+function hallWings() {
+  const open = new Map(EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)).map(x => [x.id, x]));
+  return wingOrder(S.hall, open.keys()).map(id => open.get(id));
+}
+// Preserve temporarily hidden rooms when changing the saved order. Older saves may only list some rooms.
+const savedRoomOrder = () => [...new Set([...S.hall.wings, ...hallWings().map(w => w.id)])];
+function appendRoom(id) {
+  S.hall.wings = [...savedRoomOrder().filter(r => r !== id), id];
+}
+// New exhibits start at the end of the great hall.
+function grantExhibit(x) {
+  appendRoom(x.id);
+  S.econ.open[x.id] = true;
+  buyX = null;
+  S.pt.room = x.id;
+}
 // Arranging the museum: the sheet over the hall (cur: { x, tab, sel }) and, on a painting just finished, where to hang it
 // (hang: { id }). Every change costs drops (CUR), but a painting's first hanging.
 let cur = null, hang = null, curRoom = null, curArea = 'main', h3Focus = null, h3Enter = false;
@@ -1206,10 +1217,9 @@ function swapPlan(x, a, b) {
 function moveRoom(id, to) {
   const from = hallOfRoom(S.hall, id), halls = hallsOf(S.hall, curWings()), T = halls.find(h => h.id === to);
   if (!cur || !T || from === to) return;
-  if (T.rooms.length >= HALL_MAX) { haptic('miss'); toast(`${T.name} is full`); return; }
   if (from !== 'main') S.hall.areas[from] = S.hall.areas[from].filter(r => r !== id);
   if (to !== 'main') S.hall.areas[to] = [...S.hall.areas[to].filter(r => r !== id), id];
-  else S.hall.wings = [...curWings().map(w => w.id).filter(r => r !== id), id];
+  else appendRoom(id);
   cur.spot = null; cur.hallv = to; touch(); haptic('good', 'ok'); paintCur();
 }
 // A new wing off the great hall, through a passage (asked first: it costs drops). A room picked up stays picked up, to go there next.
@@ -1226,7 +1236,7 @@ function swapRooms(a, b) {
   const ws = curWings(), A = ws.find(w => w.id === a), B = ws.find(w => w.id === b); if (!cur || !A || !B || A === B) return;
   const hall = hallOfRoom(S.hall, a); if (hallOfRoom(S.hall, b) !== hall) return;
   confirmBuy({ title: 'Swap these rooms?', sub: `${A.name} and ${B.name} trade places.`, cost: CUR.wing, run: () => {
-    const now = curWings().map(w => w.id), i = now.indexOf(a), j = now.indexOf(b); if (i < 0 || j < 0 || !pay(CUR.wing)) return;
+    const now = savedRoomOrder(), i = now.indexOf(a), j = now.indexOf(b); if (i < 0 || j < 0 || !pay(CUR.wing)) return;
     const at = id => { const c = app.querySelector(`.cumaproom[data-v="${id}"]`); return c ? c.getBoundingClientRect() : null; }, ra = at(a), rb = at(b);
     const L = hall === 'main' ? null : S.hall.areas[hall];
     if (L) { const u = L.indexOf(a), v = L.indexOf(b); [L[u], L[v]] = [L[v], L[u]]; } else { [now[i], now[j]] = [now[j], now[i]]; S.hall.wings = now; }
@@ -1266,7 +1276,7 @@ app.addEventListener('pointermove', e => {
   drag.ghost.style.left = (e.clientX - drag.ox) + 'px'; drag.ghost.style.top = (e.clientY - drag.oy) + 'px';
   const t = document.elementFromPoint(e.clientX, e.clientY), slot = t && t.closest('.cuplan :is(.cul, .cur, .cuend)');
   const over = !t ? null : drag.room ? t.closest('.cumap .cumaproom, .cumap .cumapwing:not(.add), .cumap .cumapdoor.back, .cuhalls .cuhall, .cumove .cumoveto') : drag.slot ? t.closest('.cufloor .cuslot') : t.closest('.cuplan .cucell') || (slot && slot.querySelector('.cucell'));
-  const ok = over && over !== drag.c && !(drag.room && !over.classList.contains('cumaproom') && (over.disabled || over.classList.contains('full') || over.dataset.v === hallOfRoom(S.hall, drag.id))) && (!drag.slot || slotKind(over.dataset.v) === slotKind(drag.id)) ? over : null;
+  const ok = over && over !== drag.c && !(drag.room && !over.classList.contains('cumaproom') && over.dataset.v === hallOfRoom(S.hall, drag.id)) && (!drag.slot || slotKind(over.dataset.v) === slotKind(drag.id)) ? over : null;
   if (ok !== drag.over) { if (drag.over) drag.over.classList.remove('over'); drag.over = ok; if (ok) { ok.classList.add('over'); haptic('tap'); } }
 }, { passive: false });
 function dragEnd(e, drop) {
@@ -2136,11 +2146,9 @@ const ACT = {
     if (!exhibitOpen(x, S.pt.done)) { if (!museumOn()) return; buyX = x.id; haptic('tap'); render(); return; }
     S.pt.room = x.id; haptic('tap'); go('exhibit');
   },
-  // the halls are full: to the museum's map, where a wing is added
-  wingfirst: () => { if (!hallAny(S.pt.done) && !hallWings().length) return; buyX = null; haptic('tap'); cur = { x: HALL_ROOM, tab: 'spot', sel: null, slot: null, sk: 'wall', fk: 'floor', lk: 'mood' }; curArea = 'main'; h3Enter = true; fromHall = 'gallery'; go('hall'); },
   freepick: el => {
     const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || x.first) return;
-    track('buy', { id: x.id, free: 1 }); buyX = null; S.econ.open[x.id] = true; S.pt.freeRoom = x.id; S.pt.room = x.id;
+    track('buy', { id: x.id, free: 1 }); grantExhibit(x); S.pt.freeRoom = x.id;
     if (touring() && S.screen === 'hall') { haptic('perfect'); openFirstExhibit(x); return; }
     if (touring()) S.pt.tour = 'done';
     touch(); haptic('perfect'); go('exhibit');
@@ -2228,7 +2236,14 @@ const ACT = {
   songpv: el => songPv(el.dataset.v),
   songbuy: el => songBuy(el.dataset.v),
   pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },
-  buyx: () => { if (!museumOn()) return; const x = buyX && exhibitOf(buyX); if (x && !exhibitOpen(x, S.pt.done) && needWing()) { haptic('miss'); return; } if (x && !exhibitOpen(x, S.pt.done) && S.econ.coins < ECON.exhibit) { short(); return; } if (!x || exhibitOpen(x, S.pt.done) || !spend(S.econ, ECON.exhibit)) { haptic('miss'); return; } track('buy', { id: x.id }); S.econ.open[x.id] = true; buyX = null; S.pt.room = x.id; haptic('perfect'); go('exhibit'); },
+  buyx: () => {
+    if (!museumOn()) return;
+    const x = buyX && exhibitOf(buyX);
+    if (!x || exhibitOpen(x, S.pt.done)) { haptic('miss'); return; }
+    if (S.econ.coins < ECON.exhibit) { short(); return; }
+    if (!spend(S.econ, ECON.exhibit)) { haptic('miss'); return; }
+    track('buy', { id: x.id }); grantExhibit(x); haptic('perfect'); go('exhibit');
+  },
   buyno: () => { buyX = null; haptic('tap'); render(); },
   copy: () => copyText(statsText()),
 };

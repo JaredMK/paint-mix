@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makePlan, K, xf, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
-import { DECOR } from '../../src/decor.js';
+import { DECOR, WINGS, hallBays } from '../../src/decor.js';
 const data = JSON.parse(fs.readFileSync(new URL('./exhibits.json', import.meta.url)));
 const ex = data.exhibits || data;
 const mkSave = (openIds, frac, avgOf) => {
@@ -27,30 +27,50 @@ for (const fin of ['walnut', 'venetian', 'damask', 'marble']) {
 }
 console.log('Wall finish and hanging height checks passed.');
 
-// A full hall has only its eight exhibit arches, real entrances/passages and continuous walls.
-// A smaller great hall still has its next free arch available for the Coming soon sign.
-const capExhibits = Array.from({ length: 16 }, (_, i) => i < ex.length ? ex[i] : { ...ex[i % ex.length], id: `extra-${i}` });
-const roomIDs = capExhibits.map(x => x.id);
-const nearCap = makePlan(ex, mkSave(roomIDs.slice(0, 7), () => 1, () => 92));
-assert.equal(nearCap.wings.length, 7);
-assert.equal(nearCap.rope?.kind, 'rope');
-assert.equal(nearCap.bays.filter(b => b.kind === 'rope').length, 1);
-const capSave = { ...mkSave(roomIDs, () => 1, () => 92), areas: { east: roomIDs.slice(8) } };
-const capped = makePlan(capExhibits, capSave), eastFull = capped.areas.find(a => a.id === 'east');
-for (const area of [capped, eastFull]) {
-  assert.equal(area.wings.length, 8);
-  assert.equal(area.bays.filter(b => b.kind === 'wing').length, 8);
-  assert.equal(area.rope, null, `${area.id}: no Coming soon arch when all eight exhibits are placed`);
-  assert(area.bays.every(b => ['wing', 'link', 'entry', 'wall'].includes(b.kind)), `${area.id}: no blank exhibit alcove when at capacity`);
-  assert(area.bays.some(b => b.kind === 'wall'), `${area.id}: unused arch space becomes solid wall`);
-}
-assert.equal(capped.all.wings.length, 16);
-assert.equal(capped.links.length, 1);
-assert.equal(eastFull.links.length, 1);
-assert.equal(capped.links[0].link.to, 'east');
-assert.equal(eastFull.links[0].link.to, 'main');
-console.log('Full hall capacity, Coming soon and wing-link checks passed.');
+// The initial pick opens the roped arch in place. Ordinary visits never advertise an empty exhibit.
+const before = makePlan(ex, { open: ['first'], done: {}, firstPick: true });
+const after = makePlan(ex, { open: ['first', 'ukiyoe'], done: {} });
+assert.equal(before.bays.filter(b => b.kind === 'rope').length, 1);
+assert.equal(before.rope.kind, 'rope');
+assert.equal(after.bays[before.rope.i].wing.id, 'ukiyoe');
+assert.equal(after.bays[before.rope.i].psi, before.rope.psi);
+assert.equal(after.R, before.R);
+assert.equal(after.rope, null);
 
+// Test both sides of the old cutoff, larger halls and the empty great hall. The locations of all four
+// passages are reserved even before purchase. Building one never reassigns the other bays.
+const exhibits = Array.from({ length: 32 }, (_, i) => ({ ...ex[i % ex.length], id: 'room-' + i }));
+for (const n of [0, 1, 3, 7, 8, 9, 12, 16]) {
+  const ids = exhibits.slice(0, n).map(x => x.id), east = exhibits.slice(n, 2 * n).map(x => x.id);
+  const main = makePlan(exhibits, { open: ids, done: {} });
+  const joined = makePlan(exhibits, { open: [...ids, ...east], areas: { east }, done: {} });
+  const sub = joined.areas.find(a => a.id === 'east');
+  assert.equal(main.bays.filter(b => b.kind === 'niche').length, 4);
+  assert.equal(joined.bays.filter(b => b.kind === 'niche').length, 3);
+  assert.equal(sub.bays.filter(b => b.kind === 'niche').length, 0);
+  for (const [to, name] of WINGS) {
+    const i = hallBays(n, false).wings[to];
+    assert.deepEqual(main.bays[i].reserved, { to, name });
+    if (to === 'east') assert.equal(joined.bays[i].link.area, sub);
+    else assert.deepEqual(joined.bays[i].reserved, { to, name });
+  }
+  assert.equal(sub.entry.link.area, joined);
+  assert.deepEqual(joined.wings.map(w => w.psi), main.wings.map(w => w.psi));
+  for (const area of [main, joined, sub]) {
+    assert.deepEqual(area.wings.map(w => w.id), area.sub ? east : ids);
+    assert.equal(area.rope, null);
+    assert.equal(area.bays.filter(b => b.kind === 'wall').length, area.N - n - (area.sub ? 1 : 5));
+  }
+}
+// A large wing's outer rooms must leave clear paths to all three neighbors, even when those halls are empty.
+for (const [id] of WINGS) {
+  const open = exhibits.map(x => x.id);
+  const areas = Object.fromEntries(WINGS.map(([w]) => [w, w === id ? open : []]));
+  const plan = makePlan(exhibits, { open, done: {}, areas });
+  assert.deepEqual(plan.areas.find(a => a.id === id).wings.map(w => w.id), open);
+  assert(plan.areas.every(a => !a.clash), `all exhibits in ${id}: unobstructed passages`);
+}
+console.log('First exhibit reveal, expandable halls and reserved wing entrances passed.');
 
 const cases = {
   fresh: mkSave(['first'], () => 0, () => 0),
@@ -76,11 +96,11 @@ const cases = {
   empties: Object.assign(mkSave(ex.slice(0, 4).map(x => x.id), () => 1, () => 90), { areas: { north: [], east: [], south: [], west: [] } }),
   // an old save's downstairs is the north wing now
   old: Object.assign(mkSave(ex.slice(0, 8).map(x => x.id), () => 1, () => 90), { areas: { down: ex.slice(4, 8).map(x => x.id) } }),
-  // the most a museum can hold: eight rooms in each of five halls (rooms repeated under new ids)
+  // ten exhibits in every hall, including all four wings (rooms repeated under new ids)
   full: (() => {
     const s = mkSave(ex.map(x => x.id), () => 1, () => 92), ids = [];
-    for (let i = 0; i < 40; i++) ids.push(i < ex.length ? ex[i].id : ex[i % ex.length].id + '~' + i);
-    s.open = ids; s.areas = { north: ids.slice(8, 16), east: ids.slice(16, 24), south: ids.slice(24, 32), west: ids.slice(32, 40) };
+    for (let i = 0; i < 50; i++) ids.push(i < ex.length ? ex[i].id : ex[i % ex.length].id + '~' + i);
+    s.open = ids; s.areas = { north: ids.slice(10, 20), east: ids.slice(20, 30), south: ids.slice(30, 40), west: ids.slice(40, 50) };
     return s;
   })(),
 };
@@ -95,7 +115,7 @@ for (const [name, save] of Object.entries(cases)) {
     const want = ['main', ...['north', 'east', 'south', 'west'].filter(k => save.areas[k] || (k === 'north' && save.areas.down))].join();
     const got = root.areas.map(a => a.id).sort().join(), _w = want.split(',').sort().join();
     if (got !== _w) { bad++; console.log('  HALLS', got, want); }
-    for (const a of root.areas) { if (a.wings.length > 8) { bad++; console.log('  HALL over eight', a.id, a.wings.length); } if (a.sub && a.clash) { bad++; console.log('  HALL overlaps another', a.id); } }
+    for (const a of root.areas) { if (a.sub && a.clash) { bad++; console.log('  HALL overlaps another', a.id); } }
     if (save.centres) for (const a of root.areas) if (a.sub && !!save.centres[a.id] !== !!a.centre) { bad++; console.log('  CENTRE', a.id); }
     if (root.all.wings.length !== save.open.length) { bad++; console.log('  ROOMS lost between halls', root.all.wings.length); }
     for (const a of root.areas) if (a.sub) {
@@ -181,3 +201,4 @@ for (const [name, save] of Object.entries(cases)) {
   }
 }
 console.log('\nproblems:', bad);
+assert.equal(bad, 0);

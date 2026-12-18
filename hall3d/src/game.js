@@ -107,7 +107,7 @@ function build(o) {
   // built again while it is on show (the player moved something): stay in the same place in the same room
   const walking = !!(H.shown && H.deco && H.dv && (H.nav.walk || H.nav.tele || H.nav.hold));  // finish walking or turning to the preview after a rebuild
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
-  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre, centres: o.centres, areas: o.areas, door: o.door });
+  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre, centres: o.centres, areas: o.areas, door: o.door, firstPick: o.tour && !o.reveal });
   const reframe = H.deco && H.dv?.look === 'door' && H.plan?.door !== plan.door;
   // The room takes over the old roped arch. Keep the camera at that arch when the plan rebuilds.
   const rope = H.plan && H.plan.rope;
