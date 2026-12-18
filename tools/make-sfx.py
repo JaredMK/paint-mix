@@ -3,12 +3,11 @@
 (where each one starts and how long it is, in seconds).
 
 Every sound is a real recording, all CC0 (public domain):
-  - paint scrapes, slosh, water, wood, pop: OpenGameArt.org
+  - plops, pops, bubbles, splash, paper, wood: OpenGameArt.org
       "100 CC0 SFX" and "40 CC0 water / splash / slime SFX" by rubberduck
-      "3 Pop Sounds" by wubitog
+      "3 Pop Sounds" by wubitog, "Bubble Sound Effects" by bmaczero
       "35 wooden cracks/hits/destructions" by Independent.nu (posted by qubodup)
-      "Various paper sound effects"
-  - harp, marimba and soft upright piano notes: VSCO 2 Community Edition (Versilian Studios, github.com/sgossner/VSCO-2-CE)
+  - harp, glockenspiel, marimba and soft upright piano notes: VSCO 2 Community Edition (Versilian Studios, github.com/sgossner/VSCO-2-CE)
 
 Usage: python3 tools/make-sfx.py <folder holding the unpacked sources>   (needs numpy and ffmpeg)
 The folder's layout is the one in CLIPS below; the sources are not kept in this repository.
@@ -19,29 +18,82 @@ import numpy as np
 SR = 44100
 GAP = 0.12            # silence between sounds, so one never bleeds into the next whatever the decoder does at the edges
 # name: (source file, seconds kept from its first sound, fade-out seconds, peak)
+# The game's own sounds (Jared's picks, 2026-12-18): the app and the offline cache carry this file.
 CLIPS = {
-    # paint going into the bowl (only the first moment of each is played, slowed)
-    'scrape1': ('water/slime_03.ogg', 0.46, 0.1, 0.9), 'scrape2': ('water/slime_05.ogg', 0.36, 0.1, 0.9),
-    'scrape3': ('water/slime_06.ogg', 0.36, 0.1, 0.9), 'scrape4': ('water/slime_10.ogg', 0.40, 0.1, 0.9),
-    'scoop': ('water/slime_04.ogg', 0.30, 0.08, 0.9),                 # undo a squirt
-    'slosh': ('water/splash_04.ogg', 0.7, 0.25, 0.9),                 # empty the bowl
-    'water': ('water/loop_water_02.ogg', 3.6, 0.5, 0.9),              # the mixing swirl
-    'woodLow': ('sfx100/wooden_01.ogg', 0.22, 0.1, 0.9),              # button tap, a miss
-    'crack': ('wood/wood_impact/crack01.mp3.flac', 0.42, 0.15, 0.9),  # a brush breaks
-    'paper': ('paper/WAV/Paper Sound - 2.wav', 0.5, 0.1, 0.9),        # the brush painting the picture
-    'pop': ('3pops/3pops/pop1.ogg', 0.20, 0.05, 0.9),                 # buying in the shop
-    # harp: the score, something opening
+    'scrape1': ('water/slime_03.ogg', 0.46, 0.1, 0.9),
+    'scrape2': ('water/slime_05.ogg', 0.36, 0.1, 0.9),
+    'scrape3': ('water/slime_06.ogg', 0.36, 0.1, 0.9),
+    'scrape4': ('water/slime_10.ogg', 0.4, 0.1, 0.9),
+    'scoop1': ('water/slime_04.ogg', 0.3, 0.08, 0.9),
+    'splashC': ('water/splash_04.ogg', 0.7, 0.25, 0.9),
+    'water': ('water/loop_water_02.ogg', 3.6, 0.5, 0.9),
+    'woodLow': ('sfx100/wooden_01.ogg', 0.22, 0.1, 0.9),
+    'crack': ('wood/wood_impact/crack01.mp3.flac', 0.42, 0.15, 0.9),
+    'paperC': ('paper/WAV/Paper Sound - 2.wav', 0.5, 0.1, 0.9),
+    'plop2': ('3pops/3pops/pop1.ogg', 0.2, 0.05, 0.9),
     'harpC3': ('inst/harp_C3.wav', 3.0, 0.7, 0.9),
     'harpG3': ('inst/harp_G3.wav', 2.8, 0.6, 0.9),
     'harpD4': ('inst/harp_D4.wav', 2.6, 0.6, 0.9),
     'harpA4': ('inst/harp_A4.wav', 2.4, 0.6, 0.9),
     'harpC5': ('inst/harp_C5.wav', 2.2, 0.5, 0.9),
     'harpE5': ('inst/harp_E5.wav', 2.2, 0.5, 0.9),
-    # marimba: paint drops earned
-    'marB4': ('inst/mar_B4.wav', 1.2, 0.4, 0.9), 'marF5': ('inst/mar_F5.wav', 1.0, 0.4, 0.9),
-    # the upright piano played softly (C#4, A4, C#5, F5): level up, a painting finished
-    'pnoCs4': ('inst/pno_020.wav', 3.0, 1.2, 0.9), 'pnoA4': ('inst/pno_024.wav', 2.8, 1.2, 0.9),
-    'pnoCs5': ('inst/pno_026.wav', 2.6, 1.0, 0.9), 'pnoF5': ('inst/pno_028.wav', 2.4, 1.0, 0.9),
+    'marB4': ('inst/mar_B4.wav', 1.2, 0.4, 0.9),
+    'marF5': ('inst/mar_F5.wav', 1.0, 0.4, 0.9),
+    'pnoCs4': ('inst/pno_020.wav', 3.0, 1.2, 0.9),
+    'pnoA4': ('inst/pno_024.wav', 2.8, 1.2, 0.9),
+    'pnoCs5': ('inst/pno_026.wav', 2.6, 1.0, 0.9),
+    'pnoF5': ('inst/pno_028.wav', 2.4, 1.0, 0.9),
+}
+
+# The options on the sound picker page (sounds.html): assets/sfx-opt/options.mp3 and src/sfx-opt-map.js. Not part of the
+# app or the offline cache; loaded only on the picker page, or in the game on a device where a pick was made there.
+# Also CC0: "8 wet squish / slurp impacts" (Independent.nu), "Pop sounds" and "Various paper sound effects"
+# (OpenGameArt.org), marimba and upright piano from VSCO 2 Community Edition.
+OPTIONS = {
+    'plop1': ('sfx100/plop_02.ogg', 0.22, 0.05, 0.9),
+    'plop3': ('3pops/3pops/pop3.ogg', 0.2, 0.05, 0.9),
+    'plop4': ('bubbles-single1.wav', 0.28, 0.06, 0.9),
+    'blup': ('water/bubble_02.ogg', 0.24, 0.06, 0.9),
+    'tap': ('sfx100/wooden_03.ogg', 0.13, 0.07, 0.9),
+    'splash': ('sfx100/splash_01.ogg', 0.62, 0.2, 0.9),
+    'paper': ('sfx100/paper_03.ogg', 0.52, 0.1, 0.9),
+    'harpG5': ('inst/harp_G5.wav', 2.0, 0.5, 0.9),
+    'harpD6': ('inst/harp_D6.wav', 1.6, 0.4, 0.9),
+    'harpA6': ('inst/harp_A6.wav', 1.4, 0.4, 0.9),
+    'glockC6': ('inst/glock_C5.wav', 1.8, 0.5, 0.9),
+    'glockG6': ('inst/glock_G5.wav', 1.6, 0.5, 0.9),
+    'glockC7': ('inst/glock_C6.wav', 1.2, 0.4, 0.9),
+    'scoop2': ('water/slime_09.ogg', 0.45, 0.1, 0.9),
+    'scoop3': ('water/slime_15.ogg', 0.42, 0.1, 0.9),
+    'scoop4': ('water/slime_16.ogg', 0.34, 0.08, 0.9),
+    'squish1': ('squish/impsplat/impactsplat03.mp3.flac', 0.6, 0.2, 0.9),
+    'squish2': ('squish/impsplat/impactsplat04.mp3.flac', 0.6, 0.2, 0.9),
+    'squish3': ('squish/impsplat/impactsplat07.mp3.flac', 0.4, 0.12, 0.9),
+    'pop1': ('pop1.ogg', 0.16, 0.04, 0.9),
+    'pop2': ('pop5.ogg', 0.12, 0.04, 0.9),
+    'pop3': ('pop6.ogg', 0.1, 0.04, 0.9),
+    'pop4': ('pop7.ogg', 0.1, 0.04, 0.9),
+    'bub1': ('water/bubble_01.ogg', 0.5, 0.12, 0.9),
+    'bub2': ('water/bubble_03.ogg', 0.44, 0.12, 0.9),
+    'bub3': ('bubbles-single2.wav', 0.28, 0.06, 0.9),
+    'splashB': ('water/splash_02.ogg', 0.5, 0.2, 0.9),
+    'splashD': ('water/splash_12.ogg', 0.5, 0.2, 0.9),
+    'paperB': ('paper/WAV/Paper Sound - 1.wav', 0.47, 0.1, 0.9),
+    'paperD': ('sfx100/paper_02.ogg', 0.5, 0.1, 0.9),
+    'crumple': ('paper/WAV/Paper Crushed - 2.wav', 0.66, 0.15, 0.9),
+    'woodMid': ('sfx100/wooden_02.ogg', 0.22, 0.1, 0.9),
+    'crackB': ('wood/wood_impact/crack02.mp3.flac', 0.42, 0.15, 0.9),
+    'crackC': ('wood/wood_impact/crack03.mp3.flac', 0.42, 0.15, 0.9),
+    'knock': ('wood/wood_impact/impactwood01.mp3.flac', 0.4, 0.15, 0.9),
+    'marF3': ('inst/mar_F3.wav', 2.0, 0.6, 0.9),
+    'marC4': ('inst/mar_C4.wav', 1.6, 0.5, 0.9),
+    'marG4': ('inst/mar_G4.wav', 1.4, 0.5, 0.9),
+    'marC6': ('inst/mar_C6.wav', 0.8, 0.3, 0.9),
+    'pnoA2': ('inst/pno_012.wav', 3.2, 1.2, 0.9),
+    'pnoCs3': ('inst/pno_014.wav', 3.2, 1.2, 0.9),
+    'pnoF3': ('inst/pno_016.wav', 3.0, 1.2, 0.9),
+    'pnoA3': ('inst/pno_018.wav', 3.0, 1.2, 0.9),
+    'pnoF4': ('inst/pno_022.wav', 3.0, 1.2, 0.9),
 }
 
 def load(path):
@@ -74,6 +126,7 @@ def build(src, root, clips, mp3, js, names):
 
 def main(src, root):
     build(src, root, CLIPS, 'assets/sfx/sfx.mp3', 'src/sfx-map.js', ('SFX_FILE', 'SFX_MAP'))
+    build(src, root, OPTIONS, 'assets/sfx-opt/options.mp3', 'src/sfx-opt-map.js', ('OPT_FILE', 'OPT_MAP'))
 
 if __name__ == '__main__':
     main(sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
