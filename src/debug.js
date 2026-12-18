@@ -124,6 +124,7 @@ function html() {
       ${sw('live', 'Show the bowl’s match as it fills')}
       <h4>Gallery</h4>
       ${api.locks ? sw('all', 'Unlock every painting and exhibit') : ''}
+      ${act('finishall', 'Finish all paintings', '', '', 'Finish all paintings? Tap again')}
       ${p && !(r && r.cols.length >= p.colors.length - 1 && !r.res) ? act('last', `Skip ${esc(p.name)} to its last color`) : ''}
       ${api.rooms().map(x => act('room', `Finish ${esc(x.name)} but 1 color`, '', x.id)).join('')}
       <h4>Saves</h4>
@@ -178,16 +179,19 @@ function toLast(p) {
   s.pt.cur[p.id] = { cols: p.colors.slice(0, n - 1).map(c => c.c.slice()), pcts: Array(n - 1).fill(100), pts: (n - 1) * BANDS[0].pts, seq: [], res: null };
   s.pt.open = p.id; s.pt.last = null; if ('room' in s.pt) s.pt.room = p.ex || null;
 }
-// A room all but finished: every painting in it painted (the ones not painted yet get a perfect version) but one, which
-// is open at its last color. Mixing that color finishes the room, with whatever that opens.
+// Give unfinished paintings a perfect version without recording mixes or paying rewards.
+function finishPaintings(pt, paintings) {
+  for (const p of paintings) {
+    if (pt.done[p.id]) continue;
+    const n = p.colors.length;
+    pt.done[p.id] = { cols: p.colors.map(c => c.c.slice()), pcts: Array(n).fill(100), avg: 100, pts: n * BANDS[0].pts, at: Date.now(), n: 1 };
+    delete pt.cur[p.id]; pt.finished++;
+  }
+}
+// Leave one painting open at its last color so the player can trigger the usual room completion.
 function almostRoom(x) {
   const s = S(), left = x.paintings.filter(p => !s.pt.done[p.id]), last = left.length ? left[left.length - 1] : x.paintings[x.paintings.length - 1];
-  for (const p of left) {
-    if (p === last) continue;
-    const n = p.colors.length;
-    s.pt.done[p.id] = { cols: p.colors.map(c => c.c.slice()), pcts: Array(n).fill(100), avg: 100, pts: n * BANDS[0].pts, at: Date.now(), n: 1 };
-    delete s.pt.cur[p.id]; s.pt.finished++;
-  }
+  finishPaintings(s.pt, left.slice(0, -1));
   toLast(last);
   if (x.id && s.pt.seen) s.pt.seen[x.id] = true;   // an exhibit's opening card would be in the way
 }
@@ -223,6 +227,18 @@ const DO = {
   almost: () => { const s = S(), at = levelAt(s.xp); s.xp += at.need - at.into - 1; close(); commit('play'); },
   last: () => { const p = api.painting(S().pt.open); if (!p) return; toLast(p); close(); commit('paint'); },
   room: v => { const x = api.rooms().find(o => o.id === v); if (!x) return; if (!DBG.all && api.locked(x)) { DBG.all = true; keep(); } almostRoom(x); close(); commit('paint'); },
+  finishall: () => {
+    if (!DBG.on || !twice('finishall')) return;
+    if (!backup()) { say = 'Could not keep a backup'; return; }
+    const { pt } = S();
+    finishPaintings(pt, api.rooms().flatMap(x => x.paintings));
+    pt.open = null; pt.last = null; pt.tour = 'done';
+    // Debug completions are new results. Skip the legacy unlocks that infer room ownership from paintings.
+    pt.mig.buy = true;
+    pt.mig.starryRoom = 1;
+    DBG.all = true; keep();
+    close(); commit('gallery');
+  },
   backup: () => { say = backup() ? 'Backup kept' : 'Could not keep a backup'; },
   // The whole game from the very start, as a new player (Jared, 2026-12-15): a backup first, then the save wiped, debug
   // mode turned off and the page loaded again. Settings stay. "Put back the real save" (shown with debug off too) brings

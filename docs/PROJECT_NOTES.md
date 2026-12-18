@@ -112,7 +112,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Website: GitHub Pages from `main`, root. Every push to main redeploys: https://jaredmk.github.io/paint-mix/. A merge is not live until the "pages build and deployment" run succeeds: `gh api 'repos/jaredmk/paint-mix/actions/runs?per_page=3'`. Never commit symlinks into `node_modules` (they break the Pages build).
 - iOS: Jared runs `npm run ios:build` on his Mac after pulling, then opens `ios/App/App.xcodeproj`. Any change to sound files, plugins or native settings needs it.
 - Tests: `node tools/audit-paints.mjs`; hall tests `node hall3d/test/<name>.mjs [--size 360x640]` (plan, game, museum, talk, tour, viewer, wings). Playwright with Chromium; serve files with `page.route`. Only Chromium is available in cloud sessions, so say when something hasn't been checked on an iPhone.
-- Debug mode: `#debug` on the address, or Settings > Debug tools. It edits the real save (backup first). New locks are wrapped with `!unlockAll() && ...`.
+- Debug mode: `#debug` on the address, or Settings > Debug tools. It edits the real save (backup first). Gallery > Finish all paintings backs up the save and fills every unfinished painting in the released catalog with a perfect match. Existing results and the wallet stay as they are. All exhibits are visible while the debug unlock is on. New locks are wrapped with `!unlockAll() && ...`.
 - Admin site `admin.html` (Firebase): remote switches to release or hide exhibits and paintings, plus anonymous play stats. A new event: `track()` in `src/app.js` and count it in `admin/stats.js`. Setup: `docs/admin.md`.
 
 ## Workflow
