@@ -20,9 +20,14 @@
 .hstem { width: 4px; height: 16px; background: linear-gradient(90deg, #7a5a1c, #d9b657, #7a5a1c); }
 .hlamp { height: 7px; border-radius: 4px; background: linear-gradient(#f2dc97, #a57a22 60%, #6d4d10); box-shadow: 0 2px 3px rgba(0,0,0,.4); }
 .hlamp.on { box-shadow: 0 2px 3px rgba(0,0,0,.4), 0 5px 12px rgba(255,226,160,.55); }
+.hceiling { inset: 0 0 auto; height: 26px; pointer-events: none; border-bottom: 3px solid #0003; }
+.hroom > .hceiling[data-v=""] { display: none; }
+.hceiling[data-v="plaster"] { background: linear-gradient(#e8d8b8, #d5c4a5); }
+.hceiling[data-v="night"] { background: linear-gradient(#384969, #273653); }
+.hceiling[data-v="gilt"] { background: repeating-linear-gradient(90deg, #8e6822 0 2px, #c49c45 2px 5px, #987536 5px 48px, #c49c45 48px 52px); }
 .hname { left: 30px; top: 46px; color: #fbf3df; white-space: nowrap; }
-.hname b { display: block; font: 400 34px/1 var(--font-display); letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0,0,0,.28); }
-.hname small { display: block; margin-top: 7px; font: 700 15px/1.2 var(--font-text); color: rgba(251,243,223,.86); }
+.hname b { display: block; font: 400 34px/1 var(--hall-lettering, var(--font-display)); letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0,0,0,.28); }
+.hname small { display: block; margin-top: 7px; font: 700 15px/1.2 var(--hall-lettering, var(--font-text)); color: rgba(251,243,223,.86); }
 
 .hspot { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; }
 button.hspot:active .hfr { filter: brightness(1.1); }
@@ -97,9 +102,9 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .hnote .big.pmgo.next { background: var(--red); }
 
 /* ---- Arranging the museum (src/curate.js): the Decorate button, the museum sheet and hanging a painting ---- */
-.decobtn { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: 12px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); font: 400 16px/1 var(--font-display); letter-spacing: .02em; cursor: pointer; }
+.decobtn, .exbtn { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: 12px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); font: 400 16px/1 var(--font-display); letter-spacing: .02em; cursor: pointer; }
 .decobtn svg { width: 22px; height: 22px; flex: none; }
-.decobtn:active { box-shadow: none; translate: 3px 3px; }
+.decobtn:active, .exbtn:active { box-shadow: none; translate: 3px 3px; }
 .hdeco { display: flex; justify-content: center; padding: 6px 0 calc(var(--sab) + 4px); }
 .unl.cu .unlcard { position: relative; width: min(100%, 380px); gap: 8px; max-height: 100%; overflow-y: auto; padding: 16px 14px 16px; }
 .cuh { margin: 2px 0 0; font: 400 26px/1 var(--font-display); letter-spacing: .02em; }
@@ -146,7 +151,6 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cuwalls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
 .cuwall { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); font: 800 12.5px/1 var(--font-text); cursor: pointer; }
 .cuwall i { width: 46px; height: 34px; border-radius: 8px; background: var(--c); box-shadow: 2px 2px 0 var(--ink); }
-.cuwall.orig i { background: linear-gradient(135deg, #2a52b8 50%, #b23a24 50%); }
 .cuwall.on { outline: 3px solid var(--ink); cursor: default; }
 .cuwall:disabled { opacity: 1; }
 
@@ -184,11 +188,14 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .scr.done.must .hangbtn { flex: 1; min-width: 0; height: 56px; margin-top: 0; padding: 0 8px; font-size: min(21px, 5vw); white-space: nowrap; }
 .hangrow .back.share { height: 56px; flex: none; }
 
-/* The Music tab: the song store for the hall (Jared 2026-12-13: songs belong in the gallery's store, not Settings). */
-.cubody .ssongs { margin-top: 2px; }
-.cuplay { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); font-size: 15px; }
-.cuplay:active { translate: 2px 2px; box-shadow: none; }
-.cuon { color: var(--green); cursor: default; }
+/* The Music tab uses the same type as the other decoration choices. */
+.cumusic .ssong { gap: 8px; padding: 5px 8px 5px 5px; border-radius: 12px; }
+.cumusic .cuinherit { grid-template-columns: minmax(0, 1fr) auto; padding-left: 12px; }
+.cumusic .ssn b { font: 800 13px/1.15 var(--font-text); letter-spacing: normal; }
+.cumusic :is(.sbuy, .sown, .sbuy .pds b) { font: 800 13px/1 var(--font-text); }
+.cumusic .cuplay { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); }
+.cumusic .cuplay:active { translate: 2px 2px; box-shadow: none; }
+.cumusic .cuon { color: var(--green); cursor: default; }
 
 /* ---- Furnish and Style (src/decor.js, curate.js): the shop's pieces, the room seen from above, walls and floors ---- */
 .dthumb { display: block; width: 52px; height: 52px; flex: none; background: url('../assets/decor.webp') no-repeat; pointer-events: none; }
@@ -204,8 +211,30 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cusw { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--ink); font: 800 12.5px/1 var(--font-text); cursor: pointer; }
 .cusw i { width: 54px; height: 36px; border-radius: 8px; box-shadow: 2px 2px 0 var(--ink); background: var(--c); }
 .cusw.on { outline: 3px solid var(--ink); cursor: default; } .cusw:disabled { opacity: 1; }
+.cusw[data-k="door"] i {
+  width: 38px;
+  border-radius: 12px 12px 3px 3px;
+  border: 3px solid var(--door-trim);
+  background: linear-gradient(90deg, transparent 47%, var(--door-trim) 47% 53%, transparent 53%), var(--c);
+}
+.cusw.door-oak i { background: repeating-linear-gradient(90deg, var(--door-trim) 0 1px, var(--c) 1px 7px); }
+.cusw.door-bronze i { background: repeating-linear-gradient(0deg, var(--c) 0 5px, var(--door-trim) 5px 6px); }
+.cusw.door-gilded i { background: conic-gradient(from 45deg, var(--c) 25%, var(--door-trim) 0 50%, var(--c) 0 75%, var(--door-trim) 0) 0 0 / 12px 12px; }
+.cusw.door-opal i { background: conic-gradient(from 45deg, #8cbdd0 25%, #f0e2b9 0 50%, var(--c) 0 75%, #bec9db 0) 0 0 / 15px 15px; }
+.cusw.ceil-plaster i, .cusw.ceil-night i { background: linear-gradient(145deg, color-mix(in srgb, var(--c) 76%, #fff), var(--c)); }
+.cusw.ceil-gilt i { background: repeating-linear-gradient(0deg, #6e5128 0 1px, transparent 1px 12px), repeating-linear-gradient(90deg, #6e5128 0 1px, #d0ab55 1px 3px, var(--c) 3px 12px); }
 .cusw.fin-panel i { background: linear-gradient(var(--c), var(--c)) 0 0 / 100% 55% no-repeat, repeating-linear-gradient(90deg, color-mix(in srgb, var(--c) 78%, #000) 0 2px, var(--c) 2px 13px); }
 .cusw.fin-stripe i { background: repeating-linear-gradient(90deg, var(--c) 0 7px, color-mix(in srgb, var(--c) 72%, #fff) 7px 14px); }
+.cusw.fin-limewash i {
+  background: radial-gradient(ellipse at 25% 30%, #fff5, transparent 60%),
+    radial-gradient(ellipse at 75% 70%, #0003, transparent 65%),
+    radial-gradient(ellipse at 78% 14%, #fff4, transparent 60%), var(--c);
+}
+.cusw.fin-tile i {
+  background: linear-gradient(var(--c), var(--c)) top / 100% 48% no-repeat,
+    linear-gradient(90deg, #fff4 1px, transparent 1px) 0 0 / 14px 9px,
+    repeating-linear-gradient(0deg, #fff4 0 1px, #fff1 1px 3px, #0001 8px 9px), var(--c);
+}
 .cusw.flr-oak i, .cusw.flr-walnut i, .cusw.flr-bleach i { background: repeating-linear-gradient(0deg, var(--c) 0 8px, color-mix(in srgb, var(--c) 82%, #000) 8px 9px); }
 .cusw.flr-stone i { background: linear-gradient(90deg, transparent 49%, rgba(0,0,0,.18) 49% 51%, transparent 51%) 0 0 / 18px 18px, linear-gradient(0deg, transparent 49%, rgba(0,0,0,.18) 49% 51%, transparent 51%) 0 0 / 18px 18px, var(--c); }
 .cusw.flr-check i { background: conic-gradient(#2a2c33 25%, #e8e1d2 0 50%, #2a2c33 0 75%, #e8e1d2 0) 0 0 / 18px 18px; }
@@ -214,6 +243,19 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cufloor { position: relative; display: grid; grid-template-columns: 1fr 1.2fr 1fr; grid-template-areas: "t t t" "k0 . k1" "kl kr kw" "k2 . k3" "d d d"; gap: 8px; width: 100%; max-width: 300px; padding: 10px 10px 0; border: 6px solid var(--wall); border-bottom: 0; border-radius: 8px 8px 0 0; background: repeating-linear-gradient(0deg, var(--floor) 0 14px, color-mix(in srgb, var(--floor) 85%, #000) 14px 15px); }
 .cufloor.fl-stone { background: linear-gradient(90deg, transparent 49%, rgba(0,0,0,.15) 49% 51%, transparent 51%) 0 0 / 34px 34px, linear-gradient(0deg, transparent 49%, rgba(0,0,0,.15) 49% 51%, transparent 51%) 0 0 / 34px 34px, var(--floor); }
 .cufloor.fl-check { background: conic-gradient(#2a2c33 25%, #e8e1d2 0 50%, #2a2c33 0 75%, #e8e1d2 0) 0 0 / 34px 34px; }
+.cusw.flr-terrazzo i, .cufloor.fl-terrazzo {
+  background:
+    radial-gradient(ellipse at 18% 28%, #8e654e 0 1px, transparent 1.5px) 0 0 / 13px 17px,
+    radial-gradient(ellipse at 70% 47%, #55645e 0 1px, transparent 1.5px) 0 0 / 19px 13px,
+    radial-gradient(ellipse at 59% 72%, #f4e9d6 0 2px, transparent 2.5px) 0 0 / 17px 21px,
+    var(--floor, var(--c));
+}
+.cusw.flr-parquet i, .cufloor.fl-parquet {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(80,51,34,.3) 3px 4px) 0 0 / 16px 16px,
+    repeating-linear-gradient(90deg, transparent 0 7px, rgba(80,51,34,.3) 7px 8px) 0 0 / 16px 16px,
+    conic-gradient(#a06d47 25%, var(--floor, var(--c)) 0 50%, #a06d47 0 75%, var(--floor, var(--c)) 0) 0 0 / 16px 16px;
+}
 .cufloor .cutitle { grid-area: t; padding: 2px 10px; border-radius: 8px; background: var(--panel); }
 .cufloor .cudoor { grid-area: d; justify-self: center; width: 40%; height: 22px; display: grid; place-items: center; border-top: 4px dashed var(--ink); background: var(--panel); font: 800 11px/1 var(--font-text); color: var(--muted); }
 .cuslot { display: grid; place-items: center; min-height: 58px; padding: 2px; border: 2px dashed rgba(28, 42, 74, .55); border-radius: 12px; background: rgba(242, 230, 204, .78); color: var(--ink); cursor: pointer; }
@@ -240,7 +282,6 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cupiece s { color: var(--muted); font-weight: 700; }
 .cupiece span small { font: 700 11px/1.15 var(--font-text); }
 .cupiece.here { outline: 3px solid var(--ink); }
-.cupiece.lock { opacity: .6; box-shadow: none; cursor: default; } .cupiece.lock .dthumb { filter: grayscale(1); }
 .cupiece em { position: absolute; top: -7px; left: 50%; translate: -50% 0; padding: 2px 7px; border-radius: 999px; background: var(--red); color: #fff; font: 400 11px/1.1 var(--font-display); font-style: normal; letter-spacing: .03em; }
 .cudeliv { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 35%, var(--panel)); }
 .cudeliv .cush { margin: 0; }
@@ -283,6 +324,7 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .cubuy { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--ink); color: var(--panel); text-align: left; animation: cubuy .2s cubic-bezier(.3, 1.3, .5, 1) both; }
 .cubuy > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .cubuy > span b { font: 400 17px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unl.cu.t-door .cubuy > span b { white-space: normal; }
 .cubuy > span small { font: 700 12px/1.1 var(--font-text); opacity: .8; }
 .cubno { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; cursor: pointer; }
 .cubno svg { width: 18px; height: 18px; }
@@ -349,7 +391,16 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .unl.cu.half.t-music .cubody { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .unl.cu.half.t-art .cubody, .unl.cu.half.t-spot .cubody { align-items: center; }
 body.cutall { --cuhh: min(calc(74svh + var(--sab, 0px)), calc(520px + var(--sab, 0px))); }
-.unl.cu.half .cumap { width: min(100%, 330px, calc(var(--cuhh) - var(--sab, 0px) - 172px)); }
+/* Leave room at the sides for the East and West wing labels, and above the rooms for North. */
+.unl.cu.t-spot .cuh { display: block; font-size: 22px; line-height: 36px; margin: 0 40px; }
+.unl.cu.t-spot .cumap { width: min(100% - 68px, 320px); margin: auto; }
+.unl.cu.half.t-spot .cubody { flex: 1 1 0; }
+.unl.cu.half.t-spot .cumap { width: auto; flex: 1 1 0; max-width: min(100% - 68px, 320px); max-height: 320px; }
+.unl.cu.t-spot .cumap:not(.sub) { margin-top: 32px; }
+.cumapwing.add:is(.east, .west) { width: 84px; white-space: normal; }
+.cumapwing.north { translate: -50% calc(-100% - 20px); }
+.cumapwing.south { translate: -65% -25%; }
+.cumapdoor:not(.back) { translate: 10% 0; }
 
 /* ---- Halls on the map (great hall, east wing, downstairs): a chip each, a dashed one for a hall you can add ---- */
 .cuhalls { display: flex; gap: 6px; width: 100%; justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
@@ -358,11 +409,11 @@ body.cutall { --cuhh: min(calc(74svh + var(--sab, 0px)), calc(520px + var(--sab,
 .cuhall.add { background: none; box-shadow: inset 0 0 0 2px var(--ink); }
 .cuhall.add .pds b { font-size: 13px; } .cuhall.add .pdi { width: 14px; height: 14px; }
 .cuhalls.picking .cuhall:not(.on):not(.add) { box-shadow: inset 0 0 0 2px var(--gold); }
-.unl.cu.half .cuhalls + .cusay + .cumap, .unl.cu.half .cuhalls ~ .cumap { width: min(100%, 330px, calc(var(--cuhh) - var(--sab, 0px) - 214px)); }
 /* The wings on the great hall's map: a door where each wing is (north at the top); dashed for one to add. A wing's map has the door back. */
-.cumapwing { position: absolute; z-index: 1; translate: -50% -50%; height: 30px; padding: 0 9px; border: 0; border-radius: 9px; background: var(--ink); color: #fffaf0; font: 800 12px/1 var(--font-text); white-space: nowrap; cursor: pointer; }
+.cumapwing { position: absolute; z-index: 1; translate: -50% -50%; height: 34px; padding: 0 9px; border: 0; border-radius: 9px; background: var(--ink); color: #fffaf0; font: 800 12px/1 var(--font-text); white-space: nowrap; cursor: pointer; }
 .cumapwing.add { background: #fffaf0; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); border-radius: 999px; }
-button.cumapdoor.back { border: 0; height: 30px; width: max-content; cursor: pointer; }
+/* Keep the map door centered while pressed. The toolbar's .back:active would shift it past the tap. */
+button.cumapdoor.back { translate: -50% 0; border: 0; height: 34px; width: max-content; cursor: pointer; }
 .cumap.picking .cumapwing:not(.add):not(.full), .cumap.picking .cumapdoor.back:not(.full) { background: var(--gold); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
 .cumapwing.over, .cumapdoor.back.over, .cuhall.over, .cumoveto.over { outline: 3px dashed #b23a24; outline-offset: 2px; scale: 1.1; }
 .cumapwing.full, .cumapdoor.back.full { opacity: .55; }
@@ -373,12 +424,13 @@ button.cumapdoor.back { border: 0; height: 30px; width: max-content; cursor: poi
 .cumoveto small { font: 700 12px/1 var(--font-text); }
 .cunote { margin: 0; color: var(--muted); font: 700 12.5px/1.3 var(--font-text); text-align: center; }
 .cunote .pds { vertical-align: -2px; }
-.unl.cu.half.t-spot .cumap { width: min(100%, 330px, calc(var(--cuhh) - var(--sab, 0px) - 262px)); }
 /* Share the museum by link (src/museum.js): beside Decorate */
 .mshbtn { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); font: 400 16px/1 var(--font-display); letter-spacing: .02em; cursor: pointer; }
 .mshbtn svg { width: 22px; height: 22px; flex: none; }
 .mshbtn:active { box-shadow: none; translate: 3px 3px; }
-.hdeco { gap: 12px; }
+.hdeco { gap: 10px; }
+.hdeco .mshbtn span { display: none; }
+.hdeco .mshbtn { padding: 0 11px; }
 .unl.mshare { z-index: 6; }
 .mshurl { margin: 2px 0 8px; padding: 8px 10px; max-width: 100%; border-radius: 10px; background: var(--panel-2); font: 700 14px/1.25 var(--font-text); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .unl.mshare .big + .big { margin-top: 6px; }

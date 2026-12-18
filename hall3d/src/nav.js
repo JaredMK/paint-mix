@@ -354,6 +354,26 @@ export class Nav {
   viewSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, p.R * 0.6); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
   // the middle of the hall, a step this side of anything standing there: where you walk to on the way in
   midSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, Math.max(p.R * 0.22, (p.block || 0) + 1.1)); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
+  // Only the automatic arrival may start beyond the walkable floor. Extend the same walk so
+  // it keeps its pace and footsteps through the open doors and down the vestibule.
+  walkIn(approach, done) {
+    const p = this.plan, v = this.midSpot(), start = p.start;
+    this.jump(start.x, start.z, start.yaw, approach ? 0.12 : 0);
+    this.goTo(v.x, v.z, { yaw: v.yaw, done });
+    const w = this.walk;
+    if (!approach || !w) return;
+    const [x, , z] = at(p.entry.psi, 0, 0, p.R + K.vest + approach);
+    this.x = x; this.z = z;
+    w.path = smoothWalk([[x, z], ...w.path.pts]);
+    w.prof = profile(w.path.len, 0);
+    w.approach = approach;
+  }
+  // A new destination or a look around takes over from the first safe place inside.
+  skipApproach() {
+    if (!this.walk?.approach) return;
+    const p = this.plan.start;
+    this.jump(p.x, p.z, p.yaw);
+  }
   // the way out: up to the doors, which then open (the hall's own doing)
   toDoor(o = {}) { if (this.plan.sub) { this.cross(this.root, () => this.toDoor(o)); return; } const p = this.plan, q = at(p.entry.psi, 0, 0, p.R + K.vest - 3.5); this.goTo(q[0], q[2], { yaw: p.entry.psi, brisk: !!o.brisk, done: () => this.say('door') }); }
   toView() { const v = this.viewSpot(); this.goTo(v.x, v.z, { yaw: v.yaw }); }
@@ -371,6 +391,7 @@ export class Nav {
   // o: { item } stand at a picture, { yaw, pitch } end up looking that way, { point } end up looking at that spot,
   //    { keep } do not turn at all, { level } but level the head, { ring } mark the place, { done } call when there
   goTo(x, z, o = {}) {
+    this.skipApproach();
     const p = this.plan;
     if (!walkable(p, x, z)) { const q = nearestWalk(p, x, z); x = q[0]; z = q[1]; }
     const gap = Math.hypot(x - this.x, z - this.z);

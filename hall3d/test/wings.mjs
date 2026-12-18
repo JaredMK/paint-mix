@@ -1,7 +1,7 @@
-// More halls than one, in Chromium (software WebGL): a save with an east wing, the walk through the passage, the Map tab
+// More halls than one, in Chromium (software WebGL): a save with an east wing, the walk through the passage, Arrange exhibits
 // (see a hall, add a wing, move a room into it by tap and by drag), a wing's own centrepiece and song, eight rooms a hall
 // (an old save's extra rooms and its downstairs, the exhibit that needs a wing first). Shots go to shots/wings.
-//   node test/wings.mjs [--size 390x844]
+//   node test/wings.mjs [--size 390x844] [--last-room]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +28,8 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+// Use the game's default remote settings and keep browser-fixture events out of Firestore.
+await page.route('https://firestore.googleapis.com/**', route => route.fulfill({ json: { fields: {} } }));
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -37,6 +39,103 @@ const settle = async (ms = 15000) => { const t = Date.now(); await page.waitForT
 
 await page.goto(url);
 await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
+if (opt['last-room']) {
+  try {
+    await page.evaluate(async () => {
+      const { EXHIBITS } = await import('/src/exhibits.js');
+      const s = JSON.parse(localStorage.getItem('paintmix.v1'));
+      const first = EXHIBITS.find(x => x.first);
+      s.xp = 2000;
+      s.screen = 'gallery';
+      s.econ.coins = 1000;
+      s.econ.open = {};
+      s.pt.mig.buy = true;
+      s.pt.tour = 'done';
+      const p = first.paintings[0];
+      s.pt.done[p.id] = { cols: p.colors.map(c => c.c), pcts: p.colors.map(() => 90), avg: 90, pts: 10, at: Date.now(), n: 1 };
+      s.hall.hung[p.id] = true;
+      localStorage.setItem('paintmix.v1', JSON.stringify(s));
+    });
+    await page.reload();
+    await page.click('[data-act="hall"]');
+    await page.waitForFunction(() => document.documentElement.dataset.hall3d === '1');
+    check(await page.evaluate(() => window.__hall.nav.walk?.approach > 0), 'a fresh visit starts outside');
+    await page.waitForFunction(() => {
+      const { nav, world } = window.__hall;
+      const leaf = world.byZone.get('door:L')?.[0];
+      return nav.walk?.approach && leaf && Math.abs(leaf.matrix.elements[8]) > 0.4;
+    });
+    await page.waitForFunction(() => !window.__hall.nav.walk?.approach);
+    check(await page.evaluate(() => {
+      const { nav, plan } = window.__hall;
+      const v = plan.entry.psi;
+      return -Math.sin(v) * nav.x - Math.cos(v) * nav.z < plan.R + 5;
+    }), 'the door opens during the approach and the visitor walks inside');
+    await page.click('.h3-place');
+    await page.click('.h3-arrange');
+    for (const direction of ['North', 'East', 'South', 'West']) {
+      const label = `Add ${direction} wing`;
+      const button = page.getByRole('button', { name: label, exact: true });
+      check(await button.isVisible() && (await button.textContent()).trim() === label, `${label} is visible and accessible`);
+    }
+    check(await page.locator('.cumaproom').count() === 1, 'the Great hall has exactly one exhibit');
+    await page.getByRole('button', { name: 'Add East wing', exact: true }).click();
+    await page.click('.unl.ask [data-act="askyes"]');
+    const before = await save();
+    check(before.hall.areas.east?.length === 0 && before.econ.coins === 700, 'adding East wing creates an empty wing for 300 drops');
+    await page.click('.cumaproom[data-v="first"]');
+    await page.click('[data-act="curmove"][data-v="east"]');
+    const after = await save();
+    check(after.hall.areas.east?.join() === 'first' && after.econ.coins === before.econ.coins,
+      'moving the last exhibit to East wing updates the save and is free');
+    check(await page.locator('.cumap.sub .cumaproom[data-v="first"]').isVisible()
+      && await page.locator('.cuhall.on[data-v="east"]').isVisible(), 'the Map shows the moved exhibit in East wing');
+    check(await page.evaluate(() => {
+      const plan = window.__hall.plan;
+      return plan.wings.length === 0 && plan.areas.find(a => a.id === 'east')?.wings[0]?.id === 'first';
+    }), 'the museum model has an empty Great hall and an exhibit in East wing');
+    await page.click('.cumapdoor.back[data-v="main"]');
+    check(await page.locator('.cumaproom').count() === 0
+      && /No exhibits here yet/.test(await page.locator('.cumap').textContent())
+      && await page.locator('.cumap').getByRole('button', { name: 'East wing', exact: true }).isVisible(),
+    'the empty Great hall map keeps the entrance to East wing');
+    await page.click('[data-act="curclose"]');
+    await page.click('[data-act="cur"]');
+    await page.click('.cuchip[data-v="hall:east"]');
+    const choice = (k, id) => page.locator(`[data-k="${k}"][data-v="${id}"]`);
+    const getStyle = (k, id) => page.waitForFunction(([k, id]) => {
+      return window.__hall.plan.areas.find(a => a.id === 'east')?.[k] === id;
+    }, [k, id]);
+    await page.click('.cutab[data-v="wall"]');
+    await choice('wall', '#2f7a86').click();
+    await getStyle('wall', '#2f7a86');
+    check(!(await save()).hall.deco['hall:east']?.wall, 'East wing wall paint previews without saving');
+    await page.click('[data-act="curtryno"]');
+    await getStyle('wall', '');
+    await page.click('.cutab[data-v="floor"]');
+    await choice('floor', 'parquet').click();
+    await getStyle('floor', 'parquet');
+    await page.click('[data-act="curbuy"]');
+    const floor = await save();
+    check(floor.hall.deco['hall:east'].floor === 'parquet' && floor.econ.coins === after.econ.coins - 450,
+      'Parquet is bought and equipped for East wing');
+    check(await page.evaluate(() => ['hall', 'hall@east'].every(zone => window.__hall.world.byZone.get(zone)
+      .some(mesh => mesh.userData.bucket === 'parquet'))), 'both halves of the passage use the wing floor');
+    await page.click('.cutab[data-v="ceiling"]');
+    await choice('ceiling', 'night').click();
+    await getStyle('ceiling', 'night');
+    await page.click('[data-act="curbuy"]');
+    await page.click('.cuchip[data-v="hall"]');
+    await choice('ceiling', 'plaster').click();
+    await page.waitForFunction(() => window.__hall.plan.ceiling === 'plaster');
+    await page.click('[data-act="curbuy"]');
+    const ceilings = await save();
+    check(ceilings.hall.deco['hall:east'].ceiling === 'night' && ceilings.hall.deco.hall.ceiling === 'plaster'
+      && ceilings.econ.coins === floor.econ.coins - 240, 'the Great hall and East wing keep separate ceiling purchases');
+
+  } finally { await browser.close(); server.close(); }
+  process.exit(fails ? 1 : 0);
+}
 const ids = await page.evaluate(async () => {
   const { EXHIBITS } = await import('/src/exhibits.js');
   const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
@@ -82,10 +181,9 @@ await settle(20000);
 h = await here();
 check(h.area === 'main', 'the way back ends in the great hall');
 
-// Decorate, Map: the halls, a wing added, a room moved by tap and by drag
-await page.click('[data-act="cur"]');
-await page.waitForSelector('.unl.cu');
-await page.click('.cutab[data-v="spot"]');
+// Exhibits: the halls, a wing added, a room moved by tap and by drag
+await page.click('.h3-place');
+await page.click('.h3-arrange');
 await page.waitForSelector('.cuhalls');
 await settle();
 await page.screenshot({ path: out + `6-map-${W}.png` });
@@ -141,8 +239,10 @@ await page.click('.cuhall[data-v="main"]'); await page.waitForTimeout(600);
   await settle(25000);
 }
 // a wing is done up like the great hall: its own centrepiece, its own song
+await page.click('[data-act="curclose"]');
+await page.click('[data-act="cur"]');
 await page.click('.cuchip[data-v="hall:north"]'); await page.waitForTimeout(500);
-check(await page.$$eval('.cutab', b => b.map(x => x.dataset.v).join()) === 'decor,music,spot', 'the north wing has Decor, Music and Map');
+check(await page.$$eval('.cutab', b => b.map(x => x.dataset.v).join()) === 'decor,wall,floor,ceiling,music', 'the north wing has its own decoration categories');
 await page.click('.cutab[data-v="decor"]'); await page.waitForTimeout(500);
 await settle(25000);
 {

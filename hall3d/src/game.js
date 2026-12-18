@@ -10,8 +10,9 @@
 import * as THREE from 'three';
 import { makePlan, at, into, K, xf, areaOf } from './plan.js';
 import { SLOT_NAME, slotKind } from '../../src/decor.js';
-import { World } from './build.js';
+import { World, baseFov } from './build.js';
 import { Nav } from './nav.js';
+import { smooth } from './geo.js';
 import { UI } from './ui.js';
 import { Sound } from './sound.js';
 import { imageTexture } from './tex.js';
@@ -97,14 +98,15 @@ function thumb(it) {
   return c;
 }
 
-const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '') + JSON.stringify(o.centres || {}) + '#' + (o.decoRoom || '') + '#' + JSON.stringify(o.areas || {}) + '#' + !!o.tour;
+const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '') + JSON.stringify(o.centres || {}) + '#' + (o.door || '') + '#' + (o.decoRoom || '') + '#' + JSON.stringify(o.areas || {}) + '#' + !!o.tour;
 
 function build(o) {
+  H.relabelPending = false;
   if (H.door) doorShut();
   // built again while it is on show (the player moved something): stay in the same place in the same room
-  const walking = !!(H.shown && H.deco && H.dv && (H.nav.walk || H.nav.tele));      // on the way to a spot: carry on to it after
+  const walking = !!(H.shown && H.deco && H.dv && (H.nav.walk || H.nav.tele || H.nav.hold));  // finish walking or turning to the preview after a rebuild
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
-  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre, centres: o.centres, areas: o.areas });
+  const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre, centres: o.centres, areas: o.areas, door: o.door });
   // The room takes over the old roped arch. Keep the camera at that arch when the plan rebuilds.
   const rope = H.plan && H.plan.rope;
   if (keep && keep.bay === 'rope' && rope && o.reveal && plan.bays[rope.i]?.wing?.id === o.reveal) keep.bay = rope.i;
@@ -132,11 +134,23 @@ function build(o) {
 
 // A room's own lettering: drawn again once its letters have really come. Whether they have is measured on a canvas
 // (document.fonts.check says yes too soon in Safari, and a face can be "loaded" a moment before a canvas will draw with it).
-const fontCv = document.createElement('canvas').getContext('2d'), FONT_PROBE = 'Hamburgefonstiv 1913 QWR';
+// Include the extended Latin used in exhibit names so those letters load before the sign is redrawn.
+const fontCv = document.createElement('canvas').getContext('2d'), FONT_PROBE = 'Hamburgefonstiv 1913 QWR Ō';
 const fontWide = fam => { fontCv.font = '400 40px ' + fam; return fontCv.measureText(FONT_PROBE).width; };
-export const fontReady = f => { try { return fontWide(`"${f}", monospace`) !== fontWide('monospace') || fontWide(`"${f}", serif`) !== fontWide('serif'); } catch (e) { return true; } };
+export const fontReady = f => {
+  try {
+    return document.fonts.check(`400 40px "${f}"`, FONT_PROBE)
+      && (fontWide(`"${f}", monospace`) !== fontWide('monospace') || fontWide(`"${f}", serif`) !== fontWide('serif'));
+  } catch (e) { return true; }
+};
 const lettered = new Set(), lettering = new Set();
-function relabel() { if (!H || !H.plan) return; H.sig = ''; if (H.shown) { const o = Object.assign({}, H.o, { fx: null, enter: false, focus: null }); openHall(o); if (H.dv) spotsMake(); } }
+function relabel() {
+  if (!H || !H.plan) return;
+  // Rebuilding the signs resets navigation. Let the walk from outside finish first.
+  if (H.shown && H.nav.walk?.approach) { H.relabelPending = true; return; }
+  H.sig = '';
+  if (H.shown) { const o = Object.assign({}, H.o, { fx: null, enter: false, focus: null }); openHall(o); if (H.dv) spotsMake(); }
+}
 function letters(plan) {
   for (const w of plan.all.wings) {
     const f = w.font; if (!f || lettered.has(f) || lettering.has(f)) continue;
@@ -175,36 +189,49 @@ function landStep(now) {
   if (k >= 1) { for (const m of f.list) { m.matrix.identity(); m.updateMatrixWorld(true); } H.fx = null; }
 }
 
-// ---- the way out: the two doors swing in, the daylight takes the screen, and the game is told to leave ----
+// The same hinged leaves on entry and exit. On entry the doors follow the walk rather
+// than the clock, so the opening stays clear even on a phone drawing slowly.
+function startDoors(walk = null) {
+  const p = H.plan, de = p.R + K.vest - 0.035, hx = K.archW / 2 - 0.1;
+  H.door = { t0: 0, walk, leaves: [['door:L', at(p.entry.psi, -hx, 0, de), -1], ['door:R', at(p.entry.psi, hx, 0, de), 1]] };
+}
 function doorOut() {
   if (!H || H.door || H.deco) return;
   H.nav.locked = true;
   if (calm()) { H.o.leave(); return; }
-  const p = H.plan, de = p.R + K.vest - 0.035, hx = K.archW / 2 - 0.1;
-  H.door = { t0: 0, gone: false, leaves: [['door:L', at(p.entry.psi, -hx, 0, de), -1], ['door:R', at(p.entry.psi, hx, 0, de), 1]] };
+  startDoors();
   H.sound.tick();
 }
 function doorStep(now) {
   const f = H.door; if (!f) return;
   if (!f.t0) f.t0 = now;
-  const t = now - f.t0, k = Math.min(1, t / 760), e = k * k * (3 - 2 * k);
+  const t = now - f.t0;
+  let e = smooth(t / 760);
+  if (f.walk) {
+    const left = f.walk.approach - f.walk.s;
+    if (H.nav.walk !== f.walk || left < -1.5) { doorShut(); return; }
+    e = smooth((4.8 - left) / 4.3);
+    if (e && !f.opening) { f.opening = true; H.sound.tick(); }
+  }
   for (const [zone, q, s] of f.leaves) {
     M1.makeTranslation(q[0], 0, q[2]).multiply(M2.makeRotationY(s * e * 1.36)).multiply(M2.makeTranslation(-q[0], 0, -q[2]));
     for (const m of H.world.byZone.get(zone) || []) { m.matrix.copy(M1); m.updateMatrixWorld(true); }
   }
   H.world.dirty = true;
+  if (f.walk) return;
   if (t > 520) H.ui.day(true);
   if (t > 980 && !f.gone) { f.gone = true; H.o.leave(); }
 }
 function doorShut() {
   if (!H || !H.door) return;
   for (const [zone] of H.door.leaves) for (const m of H.world.byZone.get(zone) || []) { m.matrix.identity(); m.updateMatrixWorld(true); }
+  if (H.door.walk) delete H.door.walk.approach;
   H.door = null; H.world.dirty = true;
 }
 
 // ---- decorating: the game's dock takes the foot of the screen and the hall shows the room being done up ----
 // v: null (done), or { room, slot, look } (slot: one of the room's spots, 'centre' for the middle of the great hall, or
-// none; look: 'title' to face the room's name). The room is seen whole, from its door or from its far end, and the view
+// none; look: 'title' for the room's name, 'ceiling' for its roof or 'door' for the entrance). The room is seen whole, from its door or from its far end, and the view
 // only moves when the spot picked is out of sight. The hall's own controls are put away; a drag still looks round.
 export function decoView(v) {
   if (!H || !H.plan) return;
@@ -219,10 +246,49 @@ export function decoView(v) {
   if (far && far !== nav.plan) { nav.cross(far, () => { if (H.dv === v) { H.dv = null; decoView(v); } }); return; }
   const p = nav.plan;
   const fresh = !was || was.room !== v.room || (was.slot === 'centre') !== (v.slot === 'centre') || (was.look || '') !== (v.look || '') || (was.area || '') !== (v.area || '');
-  if (v.slot === 'centre' || v.room === 'hall' || String(v.room).startsWith('hall:')) { if (fresh && p.sub && v.slot !== 'centre') { const m = nav.midSpot(); go(m.x, m.z, { yaw: m.yaw }); } else if (fresh) { const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] }); } return; }
+  const hub = v.room === 'hall' || v.room.startsWith('hall:');
+  if (hub && v.look === 'ceiling') {
+    if (fresh) {
+      // Across the dome, with the skylight just above center and the cornice still in view.
+      const back = p.R * 0.7, q = at(p.entry.psi, 0, 0, back);
+      const height = p.H + K.corniceH + p.R * K.domeK - K.eye;
+      go(q[0], q[2], { yaw: p.entry.psi + Math.PI, pitch: Math.atan2(height, back) - 0.13 });
+    }
+    return;
+  }
+  if (v.look === 'door' && !p.sub) {
+    if (fresh) {
+      // Fit the full arch between the top controls and the floating Buy bar.
+      const h = H.canvas.clientHeight || nav.h, aspect = (H.canvas.clientWidth || nav.w) / h;
+      const tan = Math.tan(baseFov(aspect) * Math.PI / 360), tall = K.spring + K.archW / 2;
+      const back = Math.min(K.vest + 1.5, Math.max(tall / Math.max(1, 2 - 340 / h), (K.archW / 2 + 0.18) / aspect) / tan);
+      const q = at(p.entry.psi, 0, 0, p.R + K.vest - back);
+      go(q[0], q[2], { yaw: p.entry.psi, pitch: Math.atan2(tall / 2 - K.eye, back) - 0.07 });
+    }
+    return;
+  }
+  if (v.slot === 'centre' || hub) {
+    if (!fresh) return;
+    if (v.look === 'floor') {
+      const q = at(p.entry.psi, 0, 0, p.R * 0.71);
+      go(q[0], q[2], { yaw: p.entry.psi + Math.PI, pitch: -0.37 });
+    } else if (p.sub && v.slot !== 'centre') {
+      const m = nav.midSpot(); go(m.x, m.z, { yaw: m.yaw });
+    } else {
+      const q = at(p.entry.psi, 0, 0, p.R * 0.62); go(q[0], q[2], { point: [0, 1.1, 0] });
+    }
+    return;
+  }
   const w = p.wings.find(q => q.id === v.room); if (!w) return;
   const lo = w.r0 + 0.45, hi = w.r1 - 0.9, cl = d => Math.max(lo, Math.min(hi, d));
   const to = (lx, d, look) => { const q = at(w.psi, lx, 0, d), pt = look.length === 3 && look.world ? look : at(w.psi, look[0], look[1], look[2]); go(q[0], q[2], { point: pt }); };
+  if (v.look === 'ceiling') {
+    if (fresh) {
+      const q = at(w.psi, 0, 0, cl(w.r0 + Math.min(2.6, w.L * 0.25)));
+      go(q[0], q[2], { yaw: w.psi, pitch: 0.63 });
+    }
+    return;
+  }
   if (v.look === 'title') { if (fresh) { const q = at(w.psi, -w.hw * 0.45, 0, cl(w.r0 + w.title.along + 0.3)); go(q[0], q[2], { point: w.title.pos }); } return; }
   const sp = v.slot && w.spots[v.slot];
   if (!fresh && (!sp || inSight(at(w.psi, sp[0], 0, sp[1])))) return;
@@ -309,13 +375,14 @@ function spotsMake() {
     let b = old.get(m.slot);
     if (b) old.delete(m.slot);
     else {
-      b = document.createElement('button'); b.type = 'button'; b.dataset.slot = m.slot; b.append(document.createElement('i'));
+      b = document.createElement('button'); b.type = 'button'; b.dataset.slot = m.slot;
+      const label = document.createElement('b'); label.textContent = SLOT_NAME[m.slot];
+      b.append(document.createElement('i'), label);
       b.addEventListener('click', e => { if (e.detail === 0 && H.o.spot) H.o.spot(b.dataset.slot); });      // from the keyboard
       box.append(b);
     }
-    m.kind = slotKind(m.slot); m.el = b; m.key = ''; m.back = m.slot === 'c2' || m.slot === 'c3';
-    if (m.back && !b.querySelector('b')) { const t = document.createElement('b'); t.textContent = 'Back corner'; b.append(t); }
-    b.className = 'h3spot k-' + m.kind + (m.back ? ' back' : '') + (m.slot === v.slot ? ' on' : '') + (m.full ? ' full' : '') + (tr === m.slot ? ' try' : '');
+    m.kind = slotKind(m.slot); m.el = b; m.key = '';
+    b.className = 'h3spot k-' + m.kind + (m.slot === v.slot ? ' on' : '') + (m.full ? ' full' : '') + (tr === m.slot ? ' try' : '');
     b.setAttribute('aria-label', SLOT_NAME[m.slot] + (m.full ? '' : ': empty'));
     H.spots.push(m);
   }
@@ -324,22 +391,31 @@ function spotsMake() {
 }
 function spotsPlace() {
   const list = H.spots; if (!list || !list.length) return;
-  const side = { '-1': 0, 1: 0 };
-  for (const m of list) {
-    const s = seen(m.pos[0], 0.02, m.pos[2]);
-    let key;
-    const w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight;
-    // a corner by the door, behind: a labelled chip low on its side, just over the dock, so the back corners read as
-    // places to fill too
-    if (s.off && m.back) key = `off${s.off}|translate(${s.off < 0 ? 16 : w - 16}px,${Math.round(h - (H.nav.inset.bottom || 0) - 40)}px)`;
-    else if (s.off) { const k = side[s.off]++; key = `off${s.off}|translate(${s.off < 0 ? 28 : w - 28}px,${140 + k * 52}px)`; }
-    else { const k = Math.max(0.5, Math.min(1.3, 4.2 / s.dist)); key = `on|translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) scale(${k.toFixed(3)})`; m.sx = s.x; m.sy = s.y; }
+  const w = H.canvas.clientWidth || window.innerWidth, h = H.canvas.clientHeight || window.innerHeight;
+  const top = Math.min(Math.max(66, (H.nav.inset.top || 0) + 13), h * 0.4);
+  const bottom = h - (H.o.trySlot ? 105 : 23), span = Math.max(0, bottom - top);
+  const spots = list.map(m => ({ m, s: seen(m.pos[0], 0.02, m.pos[2]) }));
+  const count = { '-1': 0, 1: 0 }, placed = { '-1': 0, 1: 0 };
+  for (const { s } of spots) if (s.off) count[s.off]++;
+  for (const { m, s } of spots) {
+    let transform, size = '';
+    if (s.off) {
+      // Share the available height on each edge, even when all the room's spots are out of view.
+      const n = count[s.off] - 1, step = Math.min(46, span / Math.max(1, n));
+      const y = top + (span - step * n) / 2 + step * placed[s.off]++;
+      size = `${Math.min(36, Math.max(22, Math.floor(step - 3)))}px`;
+      transform = `translate(${s.off < 0 ? 26 : w - 26}px,${y.toFixed(1)}px)`;
+    } else {
+      const k = Math.max(0.5, Math.min(1.3, 4.2 / s.dist));
+      transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) scale(${k.toFixed(3)})`;
+    }
     m.off = s.off;
+    const key = `${s.off}|${transform}|${size}`;
     if (key === m.key) continue;
     m.key = key;
-    const [a, t] = key.split('|');
-    m.el.classList.toggle('gone', a === 'gone'); m.el.classList.toggle('off', a !== 'on'); m.el.classList.toggle('offl', a === 'off-1'); m.el.classList.toggle('offr', a === 'off1');
-    m.el.style.transform = t;
+    m.el.classList.toggle('off', !!s.off); m.el.classList.toggle('offl', s.off < 0); m.el.classList.toggle('offr', s.off > 0);
+    m.el.style.transform = transform;
+    m.el.style.setProperty('--spot-size', size);
   }
 }
 // the piece under a finger: the nearest one whose shape on the screen the finger is on
@@ -448,11 +524,18 @@ function make(o) {
     pick: id => H.o.pick && H.o.pick(id),
     soon: () => { if (H.o.soon) H.o.soon(); else H.ui.toast('Coming soon'); },
     quick: id => H.o.quick && H.o.quick(id),
+    get arrange() { return H.o.arrange; },
+    get canAdd() { return H.o.canAdd; },
     get visit() { return H.o.visit || null; },
     get visits() { return H.o.visits || null; },
     get canView() { return !!H.o.view; }
   });
   nav.attach(canvas);
+  // Any deliberate interaction can skip the approach, including opening a sheet or Settings.
+  // Keep the tutorial arrow under the finger until its click starts the guided walk.
+  const skip = e => { if (H.shown && H.door?.walk && !guideEl.contains(e.target)) { nav.skipApproach(); doorShut(); } };
+  document.addEventListener('pointerdown', skip, true);
+  document.addEventListener('keydown', skip, true);
   guideEl.addEventListener('click', () => {
     const id = H.o && H.o.guide; if (!id) return;
     // one tap: back from the rope (a beat to take the bay in, then its list), or into the room and up to its first hung picture
@@ -511,6 +594,7 @@ function make(o) {
     const live = nav.update(Math.min(real, 0.1));
     if (H.fx) landStep(t);
     if (H.door) doorStep(t);
+    if (H.relabelPending && !nav.walk) relabel();
     if (H.reveal) {
       revealStep(t);
       if (!H.shown) return;
@@ -560,12 +644,15 @@ export function openHall(o) {
     H.nav.jump(p.start.x, p.start.z, p.start.yaw, 0);
     H.nav.toItem(focus);
   } else {
-    // in at the door, then on into the middle of the hall
-    const p = H.plan;
     H.ui.reset(); home();
-    H.nav.jump(p.start.x, p.start.z, p.start.yaw, 0);
-    const v = H.nav.midSpot();
-    H.nav.goTo(v.x, v.z, { yaw: v.yaw, done: () => { if (H.o.hint) H.ui.hintStart(); } });
+    const hint = () => { if (H.o.hint) H.ui.hintStart(); };
+    if (calm()) {
+      const v = H.nav.midSpot();
+      H.nav.jump(v.x, v.z, v.yaw); hint();
+    } else {
+      H.nav.walkIn(o.enter && !o.decoRoom ? 7.2 : 0, hint);
+      if (H.nav.walk?.approach) startDoors(H.nav.walk);
+    }
   }
   H.nav.update(0); H.world.render();
   H.quiet(false);
@@ -608,6 +695,7 @@ export function closeHall() {
   if (!H || !H.shown) return;
   try { H.mark = { b: H.nav.bookmark(), at: Date.now() }; } catch (e) { H.mark = null; }
   H.shown = false;
+  if (H.relabelPending) H.sig = '';
   H.reveal = null;
   H.root.inert = false;
   doorShut();

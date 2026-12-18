@@ -1,9 +1,11 @@
 // The hall itself: a many-sided room under a dome, with an arch in every side.
 // One side per room, one for the next room (roped off), one for the way in; any left over are blind arches.
-import { K, at } from './plan.js';
+import { K, at, xf } from './plan.js';
+import { DOORS } from '../../src/decor.js';
 import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
-import { dim, gain, stain, C, AH, SP, SLAB, UP, CLAY, GLOSS, bayM, span, outline, archWall, archFill, tunnel, archivolt, strip } from './kit.js';
+import { dim, gain, stain, C, AH, SP, floorSurface, UP, CLAY, GLOSS, bayM, span, outline, archWall, archFill, tunnel, archivolt, strip } from './kit.js';
 import { drawPlaque, INK } from './tex.js';
+import { exterior } from './exterior.js';
 
 export const EDGE = 0.78;      // how bright the hall's floor is where it meets a passage
 // downstairs there is no daylight: the stone is a shade darker and warmer
@@ -13,17 +15,29 @@ const STEPS_DOWN = 14;         // steps in a flight of stairs
 export function buildHall(plan, Z, sheets) {
   const { N, R, r0, fw, Rc, H, step } = plan;
   const hall = Z('hall');
-  const S = plan.low ? LOW.stone : C.stone, T = plan.low ? LOW.trim : C.trim;
+  const S = plan.wall ? lin(plan.wall) : plan.low ? LOW.stone : C.stone, T = plan.low ? LOW.trim : C.trim;
   const vr = y => ramp([[0, 0.72], [0.3, 0.8], [1.2, 0.92], [2.6, 1], [H - 0.6, 0.97], [H, 0.86]], y);
   const ao = x => 1 - 0.14 * smooth((Math.abs(x) - (fw - 0.7)) / 0.7);
   const stoneAt = (x, y) => dim(S, vr(y) * ao(x));
   const pw = clamp(1.9 * Math.pow(R / 6.2, 0.8), 1.9, 2 * fw - 1.0), ph = pw * 150 / 682, py = (4.52 + H) / 2;
   const d0 = R - 0.035;
 
-  // a strip of stone floor down the middle of a bay, from da to db
-  const floorStrip = (zone, b, da, db, shade) => {
-    const rows = span(da, db, 0.9).map(d => [-AH, 0, AH].map(x => { const p = at(b.psi, x, 0, d); return { p, uv: [p[0] / SLAB, p[2] / SLAB], c: dim(C.white, shade(d)) }; }));
-    zone.geo('stone').net(rows, { face: UP });
+  // Use the wing's coordinates across both halves of its passage so tiles and wood grain meet at the join.
+  // As built is warm marble. The Stone option uses smaller, cooler slabs.
+  const surface = area => {
+    const { material, uv, tone } = floorSurface(area.floor || 'stone');
+    const stone = area.floor === 'stone', tint = stone ? [0.7, 0.75, 0.82] : tone;
+    const vertex = (p, light) => {
+      const [x, z] = area !== plan && area.floor ? xf(plan, area, p[0], p[2]) : [p[0], p[2]];
+      return { p, uv: stone ? uv(1.5 * x, 1.5 * z) : uv(x, z), c: dim(tint, light) };
+    };
+    return { material, vertex };
+  };
+  const floor = surface(plan);
+  const floorStrip = (zone, b, da, db, shade, area = plan) => {
+    const { material, vertex } = area === plan ? floor : surface(area);
+    const rows = span(da, db, 0.9).map(d => [-AH, 0, AH].map(x => vertex(at(b.psi, x, 0, d), shade(d))));
+    zone.geo(material).net(rows, { face: UP });
   };
 
   for (const b of plan.bays) {
@@ -62,7 +76,9 @@ export function buildHall(plan, Z, sheets) {
       const de = R + K.vest, t = d => (d - R) / K.vest;
       tunnel(hall.geo('wall', M), { d0, d1: de, col: (d, x, y) => dim(C.trim, (0.74 + 0.22 * t(d) * t(d)) * (0.84 + 0.16 * smooth(y / 2.2))) });
       floorStrip(hall, b, R, de, d => EDGE - 0.08 * Math.sin(Math.PI * t(d)) + 0.1 * t(d) * t(d));
-      doors(hall, Z, M, de);
+      outside(Z('door:garden'), M, de + 0.1);
+      doors(hall, Z, M, de, plan.door);
+      exterior(Z('exterior'), M, de);
     }
 
     // the room's name on a board over its arch
@@ -93,6 +109,8 @@ export function buildHall(plan, Z, sheets) {
   // round the top of the wall: architrave, frieze, cornice; then the dome and its round skylight
   const kc = 1 / Math.cos(Math.PI / N), a0 = -Math.PI / 2 - step / 2, ring = { a0, a1: a0 + Math.PI * 2, sx: kc, sz: kc, flip: true };
   const shade = [0.76, 0.95, 0.82, 0.92, 0.74, 1];
+  const plaster = plan.ceiling === 'plaster', night = plan.ceiling === 'night', gilt = plan.ceiling === 'gilt';
+  const gold = lin('#e6b24f'), cornice = gilt ? gold : night ? lin('#7287aa') : T;
   hall.geo('flat').lathe([
     [[R, H], [R - 0.05, H]],
     [[R - 0.05, H], [R - 0.05, H + 0.2]],
@@ -100,7 +118,7 @@ export function buildHall(plan, Z, sheets) {
     [[R - 0.02, H + 0.2], [R - 0.02, H + 0.48]],
     [[R - 0.02, H + 0.48], [R - 0.36, H + 0.5]],
     [[R - 0.36, H + 0.5], [R - 0.36, H + 0.58], [R - 0.44, H + 0.7], [R - 0.46, H + 0.8]]
-  ], N, { ...ring, c: (k, pt, a, part) => dim(T, shade[part] * (part === 5 ? 0.92 + 0.08 * k / 3 : 1)) });
+  ], N, { ...ring, c: (k, pt, a, part) => dim(part === 3 || part === 5 ? cornice : T, shade[part] * (part === 5 ? 0.92 + 0.08 * k / 3 : 1)) });
 
   // downstairs the dome is shallow, and a lamp behind glass stands in for the skylight
   const Rb = R - 0.14, Ro = R * K.oculusK, rise = R * K.domeK * (plan.low ? 0.5 : 1), y0 = H + K.corniceH;
@@ -112,25 +130,33 @@ export function buildHall(plan, Z, sheets) {
   const th2 = rows[rows.length - 1], cof = [], cv = [];
   rows.forEach((th, i) => { cof.push(P(th)); cv.push(i); if (i < rows.length - 1) { cof.push(P((th + rows[i + 1]) / 2)); cv.push(i + 0.5); } });
   const top = [0, 0.3, 0.6, 0.85, 1].map(t => P(th2 + (Math.PI / 2 - th2) * t));
-  hall.geo('dome').lathe([[P(0), P(0.045), P(0.09)], cof, top], N, {
+  // All finishes share the original profile. Plaster replaces the coffers with fine grain.
+  const base = plaster ? lin('#f7d098') : night ? lin('#192a4b') : gilt ? lin('#b77a26') : C.warm;
+  const crown = plaster ? lin('#ffead0') : night ? lin('#465e87') : gilt ? lin('#ffe5a4') : C.cool;
+  hall.geo(plaster ? 'wall' : 'dome').lathe([[P(0), P(0.045), P(0.09)], cof, top], N, {
     ...ring,
-    uv: (k, j, part) => (part === 1 ? [j * nc, cv[k]] : [0.04, 0.04]),
-    c: (k, pt) => { const t = clamp((pt[1] - y0) / rise, 0, 1); return plan.low ? mul(C.warm, Math.pow(ramp([[0, 0.7], [0.5, 0.78], [1, 0.9]], t), 2.2)) : mul(mix(C.warm, C.cool, smooth(t)), Math.pow(ramp([[0, 1], [0.12, 0.9], [0.55, 0.92], [1, 1]], t), 2.2)); }
+    uv: (k, j, part) => plaster ? [j * nc, k * 0.5] : part === 1 ? [j * nc, cv[k]] : [0.04, 0.04],
+    c: (k, pt, a, part) => {
+      const t = clamp((pt[1] - y0) / rise, 0, 1);
+      if (plan.low) return dim(base, ramp([[0, 0.7], [0.5, 0.78], [1, 0.9]], t));
+      if (gilt && part === 1) return dim(gold, k % 2 ? 0.91 : 1.17);
+      return dim(mix(base, crown, smooth(t)), ramp([[0, 1], [0.12, 0.9], [0.55, 0.92], [1, 1]], t));
+    }
   });
   const yT = y0 + rise;
-  hall.geo('flat').lathe([[Ro, yT], [Ro, yT + 0.12], [Ro - 0.06, yT + 0.12], [Ro - 0.06, yT + 0.4]], N, { ...ring, c: (k) => dim(T, [0.78, 0.86, 0.7, 0.98][k]) });
+  hall.geo('flat').lathe([[Ro, yT], [Ro, yT + 0.12], [Ro - 0.06, yT + 0.12], [Ro - 0.06, yT + 0.4]], N, { ...ring, c: (k) => dim(cornice, [0.78, 0.86, 0.7, 0.98][k]) });
   const gl = hall.geo('glow'), rg = (Ro - 0.06) * kc, pane = (Ro - 0.06) / 1.5;
   for (let j = 0; j < N; j++) {
     const a = a0 + j * step, b = a + step, pa = [Math.cos(a) * rg, yT + 0.4, Math.sin(a) * rg], pb = [Math.cos(b) * rg, yT + 0.4, Math.sin(b) * rg];
     gl.tri([0, yT + 0.4, 0], pa, pb, { c: plan.low ? dim(lin('#ffd9a0'), 0.95) : C.white, uv: [[0.5, 0.5], [pa[0] / pane + 0.5, pa[2] / pane + 0.5], [pb[0] / pane + 0.5, pb[2] / pane + 0.5]], face: [0, -1, 0] });
   }
 
-  // the floor: polished stone, brightest under the skylight
+  // The floor is brightest under the skylight.
   const edge = [];
   for (let q = 0; q < N; q++) for (const lx of [fw, AH, 0, -AH]) edge.push(at(q * step, lx, 0, R));
   edge.push(edge[0]);
   const fs = [0, 0.18, 0.4, 0.62, 0.8, 0.92, 1], lightAt = f => (plan.low ? ramp([[0, 0.94], [0.4, 0.9], [0.8, 0.84], [1, EDGE]], f) : ramp([[0, 1.05], [0.4, 1], [0.8, 0.9], [1, EDGE]], f));
-  hall.geo('stone').net(fs.map(f => edge.map(p => ({ p: [p[0] * f, 0, p[2] * f], uv: [p[0] * f / SLAB, p[2] * f / SLAB], c: dim(C.white, lightAt(f)) }))), { face: UP });
+  hall.geo(floor.material).net(fs.map(f => edge.map(p => floor.vertex([p[0] * f, 0, p[2] * f], lightAt(f)))), { face: UP });
 
   // set into it: a band round the edge, a ring in the middle, and a star with one ray for every arch, each in its room's color
   const sh = hall.geo('shade'), y = 0.002;
@@ -158,9 +184,10 @@ function passage(plan, b, hall, Z, M, floorStrip) {
   const { R } = plan, own = b.link.own, d0 = R - 0.035, d1 = R + own;
   const lit = y => 0.84 + 0.16 * smooth(y / 2.2);
   if (b.link.kind !== 'stairs' || plan.sub) {
-    const T = plan.low ? LOW.trim : C.trim;
+    const wing = plan.sub ? plan : b.link.area;
+    const T = wing.wall ? lin(wing.wall) : plan.low ? LOW.trim : C.trim;
     tunnel(hall.geo('wall', M), { d0, d1, col: (d, x, y) => dim(T, 0.8 * lit(y)) });
-    floorStrip(hall, b, R, d1, d => EDGE - 0.08 * smooth((d - R) / own));
+    floorStrip(hall, b, R, d1, d => EDGE - 0.08 * smooth((d - R) / own), wing);
     return;
   }
   // the stairs: nothing of them is copied under the floor
@@ -221,31 +248,150 @@ function outside(zone, M, de) {
   quad(3, [-0.85, 0], [0.85, 0], [0.13, hz], [-0.13, hz], path);
 }
 
-// the doors at the end of the way in: the garden outside seen through their glass, behind dark blue woodwork
-// the two doors are built apart from the wall (zones door:L and door:R), so they can be swung open on the way out
-function doors(zone, Z, M, de) {
-  outside(zone, M, de);
-  const g = zone.geo('flat', M), z = -(de - 0.035), navy = dim(C.navy, 1), lite = dim(C.navy, 1.25);
-  const rect = (x0, y0, x1, y1, c = navy) => g.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], { c, face: [0, 0, 1] });
-  rect(-AH, 0, -AH + 0.1, SP); rect(AH - 0.1, 0, AH, SP);              // the frame
-  rect(-AH + 0.1, 2.56, AH - 0.1, 2.7);                                // the bar over the doors
-  for (const s of [-1, 1]) {
-    const leaf = Z('door:' + (s < 0 ? 'L' : 'R')), lg = leaf.geo('flat', M);
-    const rect = (x0, y0, x1, y1, c = navy) => lg.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], { c, face: [0, 0, 1] });
-    const xa = s < 0 ? -AH + 0.1 : 0.07, xb = s < 0 ? -0.07 : AH - 0.1;
-    rect(s < 0 ? -0.07 : 0, 0, s < 0 ? 0 : 0.07, 2.56);                // where the two doors meet: half on each
-    rect(xa, 0, xb, 0.98);                                             // each door's solid lower half
-    rect(xa + 0.1, 0.14, xb - 0.1, 0.84, lite);
-    rect(xa, 0.98, xa + 0.09, 2.56); rect(xb - 0.09, 0.98, xb, 2.56); rect(xa, 2.44, xb, 2.56);
-    rect((xa + xb) / 2 - 0.016, 0.98, (xa + xb) / 2 + 0.016, 2.44); rect(xa, 1.7, xb, 1.732);
-    leaf.geo('gloss', M).tube([[s * 0.13, 1.02, z + 0.02], [s * 0.13, 1.04, z + 0.06], [s * 0.13, 1.3, z + 0.06], [s * 0.13, 1.32, z + 0.02]], 0.014, 6, mul(C.brass, GLOSS));
+// Light and dark faces on the carved reliefs. The same work faces the hall and the steps.
+function doorWork(g, z, side) {
+  const face = [0, 0, side], p = (x, y, h = 0) => [x, y, z + h * side];
+  const rect = (a, b, c, d, color, h = 0) => g.quad(p(a, b, h), p(c, b, h), p(c, d, h), p(a, d, h), { c: color, face });
+  // A strip with a raised central ridge, used for the glazing bars and the rays of the fanlight.
+  function bar(x, y, u, v, w, color, h = 0) {
+    const len = Math.hypot(u - x, v - y), dx = (y - v) * w / len, dy = (u - x) * w / len;
+    const crest = h + w * 0.62;
+    for (const s of [-1, 1]) {
+      const c = dim(color, s > 0 ? 1.18 : 0.73);
+      g.quad(p(x + dx * s, y + dy * s, h), p(u + dx * s, v + dy * s, h), p(u, v, crest), p(x, y, crest), { c, face });
+    }
   }
-  // the fanlight: a rim round the arch and three spokes
-  const outer = outline(0).filter(p => p[1] >= SP), inner = outer.map(([x, y]) => { const l = Math.hypot(x, y - SP) || 1; return [x - x / l * 0.09, y - (y - SP) / l * 0.09]; });
-  g.net([outer.map(([x, y]) => ({ p: [x, y, z], c: navy })), inner.map(([x, y]) => ({ p: [x, y, z], c: navy }))], { face: [0, 0, 1] });
-  for (const a of [Math.PI / 4, Math.PI / 2, Math.PI * 3 / 4]) {
-    const dx = Math.cos(a), dy = Math.sin(a), nx = -dy * 0.016, ny = dx * 0.016, r = AH - 0.05;
-    g.quad([nx, 2.7 + ny, z], [dx * r + nx, 2.7 + dy * r + ny * 0 + ny, z], [dx * r - nx, 2.7 + dy * r - ny, z], [-nx, 2.7 - ny, z], { c: navy, face: [0, 0, 1] });
+  // Inlaid jewel or flower. Each point is a separate facet meeting the raised central stone.
+  function jewel(x, y, rx, ry, n, inset, colors, h) {
+    const point = i => {
+      const a = i * Math.PI / n, k = i % 2 ? inset : 1;
+      return p(x + rx * k * Math.sin(a), y + ry * k * Math.cos(a), h);
+    };
+    for (let i = 0; i < 2 * n; i++) {
+      g.tri(point(i), point(i + 1), p(x, y, h + Math.min(0.04, rx * 0.4)), { c: colors[i % colors.length], face });
+    }
   }
-  rect(-AH + 0.1, 2.7, AH - 0.1, 2.73);
+  function rim(x, y, w, h, color) {
+    g.frame(p(x, y), [1, 0, 0], UP, face, w, h,
+      [[0, 0.001], [0.014, 0.026], [0.035, 0.026], [0.052, 0.001]], i => dim(color, [0.62, 1.26, 0.88][i]));
+  }
+  return { p, face, rect, bar, jewel, rim };
+}
+
+// The arch and fixed transom stay put. Each leaf, its glazing bars, relief and pulls turn together.
+function doors(zone, Z, M, de, style) {
+  const oak = style === 'oak', bronze = style === 'bronze', gilded = style === 'gilded', opal = style === 'opal';
+  const fancy = gilded || opal, classic = !oak && !bronze && !fancy;
+  const [, , , frameColor, trimColor] = DOORS.find(([id]) => id === style) || DOORS[0];
+  const base = classic ? C.navy : lin(frameColor), trim = classic ? base : lin(trimColor);
+  const panel = opal ? lin('#bbe5df') : gilded ? lin('#b66b29') : dim(base, 1.25);
+  const facets = [1.25, 0.75, 1.04, 0.87].map(k => dim(trim, k));
+  const pearl = ['#f7f6ff', '#75d7d2', '#79aad8', '#ddc7f5', '#9becda', '#fff6e8'].map(lin);
+  const g = zone.geo('flat', M), hinge = AH - 0.1, half = 0.035;
+  const outer = outline(0).filter(p => p[1] >= SP);
+  for (const side of [1, -1]) {
+    const z = -de + half * side;
+    const arch = doorWork(g, z, side);
+    arch.rect(-AH, 0, -hinge, SP, base);
+    arch.rect(hinge, 0, AH, SP, base);
+    arch.rect(-hinge, 2.56, hinge, 2.73, base);
+    const arc = (r, h, c) => outer.map(([x, y]) => ({ p: arch.p(x * r / AH, SP + (y - SP) * r / AH, h), c }));
+    g.net([arc(AH, 0, base), arc(AH - 0.09, 0, base)], { face: arch.face });
+    if (!classic) {
+      g.net([arc(AH - 0.016, 0.006, dim(trim, 0.65)), arc(AH - 0.045, 0.03, dim(trim, 1.3)),
+        arc(AH - 0.074, 0.006, trim)], { face: arch.face });
+      for (const s of [-1, 1]) arch.bar(s * (AH - 0.045), 0, s * (AH - 0.045), SP, 0.029, trim, 0.005);
+      arch.rect(-hinge, 2.607, hinge, 2.68, trim, 0.01);
+    }
+    // A plain fan, a bronze sunrise, or a crown of gold with opal inlay.
+    const rays = classic ? 4 : oak ? 6 : bronze ? 8 : 12;
+    for (let i = 1; i < rays; i++) {
+      const a = i * Math.PI / rays, dx = Math.cos(a), dy = Math.sin(a);
+      const radial = (r, offset = 0) => [r * dx - offset * dy, SP + r * dy + offset * dx];
+      arch.bar(...radial(classic ? 0.04 : 0.17), ...radial(AH - 0.06), classic ? 0.016 : 0.022, trim, 0.004);
+      if (fancy && i % 2) {
+        const tip = arch.p(...radial(1.27), 0.034), root = arch.p(...radial(0.48), 0.034);
+        for (const s of [-1, 1]) {
+          const edge = arch.p(...radial(0.99, s * 0.155), 0.034);
+          g.tri(root, tip, edge, { face: arch.face, c: opal ? [pearl[1], pearl[0], pearl[s + 3]] : facets[s + 1] });
+        }
+      }
+    }
+    arch.bar(0, 2.72, 0, SP, 0.02, trim, 0.01);
+    if (!classic) {
+      arch.jewel(0, SP, 0.32, 0.32, 12, 0.72, facets, 0.035);
+      arch.jewel(0, SP, 0.14, 0.14, 6, 0.98, opal ? pearl : [base, panel], 0.08);
+    }
+
+    for (const s of [-1, 1]) {
+      const leaf = Z(s < 0 ? 'door:L' : 'door:R'), lg = leaf.geo('flat', M);
+      const { rect, bar, jewel, rim, p } = doorWork(lg, z, side);
+      const xa = s < 0 ? -hinge : 0.07, xb = s < 0 ? -0.07 : hinge, x = (xa + xb) / 2;
+      const rail = (a, b, c, d) => rect(a, b, c, d, base);
+      rail(s < 0 ? -0.07 : 0, 0, s < 0 ? 0 : 0.07, 2.56);
+      // The panel and surround share edges, with no coplanar faces.
+      const panelL = xa + 0.1, panelR = xb - 0.1, panelBottom = 0.14, panelTop = 0.84;
+      rail(xa, 0, xb, panelBottom);
+      rail(xa, panelTop, xb, 0.98);
+      rail(xa, panelBottom, panelL, panelTop);
+      rail(panelR, panelBottom, xb, panelTop);
+      rect(panelL, panelBottom, panelR, panelTop, panel);
+      const left = xa + 0.09, right = xb - 0.09;
+      rail(xa, 0.98, left, 2.44);
+      rail(right, 0.98, xb, 2.44);
+      rail(xa, 2.44, xb, 2.56);
+      if (classic) {
+        rail(x - 0.016, 0.98, x + 0.016, 2.44);
+        rail(left, 1.7, x - 0.016, 1.732);
+        rail(x + 0.016, 1.7, right, 1.732);
+      } else {
+        rim(x, 0.49, panelR - panelL, 0.7, trim);
+        rim(x, 1.71, right - left, 1.46, trim);
+        bar(s * 0.034, 0.03, s * 0.034, 2.53, 0.021, trim, 0.004);
+        if (oak) {
+          // Twin recessed carvings and three narrow lights per leaf.
+          for (const sign of [-1, 1]) {
+            const u = x + sign * 0.25;
+            rim(u, 0.49, 0.31, 0.51, base);
+            jewel(u, 0.49, 0.115, 0.214, 4, 0.63, facets, 0.01);
+            bar(x + sign * 0.175, 0.98, x + sign * 0.175, 2.44, 0.025, base);
+          }
+          bar(left, 2.12, right, 2.12, 0.024, base, 0.018);
+        } else if (bronze) {
+          // A lozenge grille in patinated bronze, with rivets round the hammered panel.
+          for (const sign of [-1, 1]) {
+            for (const y of [0.98, 2.44]) bar(x, y, x + sign * 0.525, 1.71, 0.034, trim, 0.004);
+            for (const y of [0.226, 0.754]) jewel(x + sign * 0.42, y, 0.048, 0.048, 4, 0.92, facets, 0.005);
+          }
+          jewel(x, 0.49, 0.36, 0.29, 8, 0.53, facets, 0.01);
+          bar(x, 0.98, x, 2.44, 0.017, base, 0.03);
+        } else {
+          // Gold sunbursts or cut opal stars, with open glass between their rays.
+          const n = opal ? 8 : 12;
+          for (let i = 0; i < n; i++) {
+            const a = 2 * Math.PI * i / n, dx = Math.cos(a), dy = Math.sin(a);
+            const r = Math.min((right - x) / Math.abs(dx), 0.73 / Math.abs(dy));
+            bar(x + dx * 0.12, 1.71 + dy * 0.12, x + dx * r, 1.71 + dy * r, 0.022, trim, 0.005);
+          }
+          jewel(x, 1.71, 0.4, 0.58, n, 0.43, facets, 0.026);
+          jewel(x, 1.71, 0.162, opal ? 0.276 : 0.18, opal ? 4 : 8, 0.86, opal ? pearl : [base, panel], 0.07);
+          jewel(x, 0.49, 0.445, 0.332, 8, 0.51, facets, 0.01);
+          jewel(x, 0.49, 0.17, 0.14, 4, 0.76, opal ? pearl : [base, panel], 0.055);
+          for (const y of [0.046, 2.508]) rect(xa, y - 0.019, xb, y + 0.019, trim, 0.01);
+        }
+      }
+      const handle = s * 0.109;
+      leaf.geo('gloss', M).tube([p(handle, 1.02), p(handle, 1.05, 0.075), p(handle, 1.33, 0.075), p(handle, 1.36)],
+        classic ? 0.014 : 0.023, 8, mul(bronze ? trim : C.brass, GLOSS));
+      // Solid returns at the meeting edge and around the glass are visible as the doors open.
+      if (side === 1) {
+        const edge = (a, b, c, d, face) => lg.quad(p(a, b), p(c, d), p(c, d, -2 * half), p(a, b, -2 * half), { c: dim(base, 0.75), face });
+        edge(0, 0, 0, 2.56, [-s, 0, 0]);
+        edge(left, 0.98, left, 2.44, [1, 0, 0]);
+        edge(right, 0.98, right, 2.44, [-1, 0, 0]);
+        edge(left, 0.98, right, 0.98, UP);
+        edge(left, 2.44, right, 2.44, [0, -1, 0]);
+      }
+    }
+  }
 }

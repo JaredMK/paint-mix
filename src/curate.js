@@ -8,7 +8,7 @@
 // Pure: the app hands in the save's hall (S.hall: wings, order, deco, hung) and the finished paintings; nothing here
 // writes the save. The 3D hall reads the same order and decor (hall3d/src/plan.js seqOf, beautyOf: kept in step).
 import { paintingSvg } from './paintings.js';
-import { WINGS, HALL_MAX, hallBays, slotTurn, hallKey, centreOf, DECOR, FINISHES, FLOORS, FONTS, SLOT_NAME, WALL_COST, delivery, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount } from './decor.js';
+import { WINGS, HALL_MAX, hallBays, slotTurn, hallKey, centreOf, CEILINGS, DECOR, DOORS, FINISHES, FLOORS, FONTS, SLOT_NAME, WALL_COST, delivery, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount } from './decor.js';
 
 // The prices, in drops (wall paints, pieces, finishes and floors: src/decor.js). pull: each point of a room's charm brings 8%
 // more visitors (src/decor.js charmOf, src/hall.js wingPull).
@@ -44,12 +44,17 @@ export function fitHalls(H, open) {
 }
 // Room for one more room? (open: how many are open now)
 export const hallsFull = (H, open) => open >= HALL_MAX * (1 + WINGS.filter(([w]) => Array.isArray((H.areas || {})[w])).length);
-// Each hall as a room of the sheet (its centrepiece, its song, the map): the great hall, then the wings that are theirs.
+// Each hall as a room of the sheet (its centrepiece and its song): the great hall, then the wings that are theirs.
 export const HALL_ROOM = { id: 'hall', name: 'Great hall', hall: true, area: 'main', paintings: [] };
 export const hallRooms = H => [HALL_ROOM, ...WINGS.filter(([w]) => Array.isArray((H.areas || {})[w])).map(([w, name]) => ({ id: 'hall:' + w, name, hall: true, area: w, paintings: [] }))];
-// Wall paints: the game's own inks (no muted museum green). Each bought once, then free in any room.
-export const WALL_PAINTS = [['#b23a24', 'Vermilion'], ['#2a52b8', 'Cobalt'], ['#c9781c', 'Ochre'], ['#7a3f8c', 'Plum'], ['#26386a', 'Navy'], ['#3f8f5a', 'Leaf'], ['#a8455f', 'Rose'], ['#4d4a46', 'Slate'],
-  ['#2f7a86', 'Teal'], ['#e6d8b8', 'Parchment'], ['#23252b', 'Ink black'], ['#b5532a', 'Terracotta']];
+// Wall paints cost more for some colors, and each is bought for one exhibit.
+const PREMIUM_WALL_COST = WALL_COST * 1.5;
+export const WALL_PAINTS = [
+  ['#b23a24', 'Vermilion'], ['#2a52b8', 'Cobalt'], ['#c9781c', 'Ochre'], ['#7a3f8c', 'Plum'],
+  ['#26386a', 'Navy'], ['#3f8f5a', 'Leaf'], ['#a8455f', 'Rose'], ['#4d4a46', 'Slate'], ['#2f7a86', 'Teal'],
+  ['#e6d8b8', 'Parchment', PREMIUM_WALL_COST], ['#23252b', 'Ink black', PREMIUM_WALL_COST],
+  ['#b5532a', 'Terracotta', PREMIUM_WALL_COST], ['#155545', 'Malachite', WALL_COST * 3],
+].map(([hex, name, cost = WALL_COST]) => [hex, name, cost]);
 
 // The save's hall, its museum fields made sure of (an old save has none).
 export function curFields(H) {
@@ -59,6 +64,7 @@ export function curFields(H) {
   if (!H.hung || typeof H.hung !== 'object') H.hung = {};
   if (!H.own || typeof H.own !== 'object') H.own = {};
   if (typeof H.centre !== 'string') H.centre = '';
+  if (!DOORS.some(row => row[0] === H.door)) H.door = '';
   if (!H.centres || typeof H.centres !== 'object' || Array.isArray(H.centres)) H.centres = {};
   if (!H.areas || typeof H.areas !== 'object' || Array.isArray(H.areas)) H.areas = {};
   return H;
@@ -117,9 +123,9 @@ export function hallMap(wings, H, done, sel, here, o = {}) {
   }).join('');
   const halls = o.halls || [], full = h => { const q = halls.find(v => v.id === h); return !!q && q.rooms.length >= HALL_MAX; };
   const doors = sub ? '' : WINGS.map(([w, name]) => {
-    const [cx, cy] = xy(slotTurn(lay.wings[w])), mine = halls.some(h => h.id === w), short = name.split(' ')[0];
-    return mine ? `<button class="cumapwing ${w}${full(w) ? ' full' : ''}" data-act="curhall" data-v="${w}" aria-label="${name}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%">${short}</button>`
-      : `<button class="cumapwing add ${w}" data-act="curaddhall" data-v="${w}" aria-label="Add a ${name.toLowerCase()}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%">+ ${short}</button>`;
+    const [cx, cy] = xy(slotTurn(lay.wings[w])), mine = halls.some(h => h.id === w);
+    return mine ? `<button class="cumapwing ${w}${full(w) ? ' full' : ''}" data-act="curhall" data-v="${w}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%">${name}</button>`
+      : `<button class="cumapwing add ${w}" data-act="curaddhall" data-v="${w}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%">Add ${name}</button>`;
   }).join('');
   const mid = picked ? `<b>${picked.name}</b>${halls.length > 1 ? '' : '<small>Tap the room it swaps with</small>'}` : !n && o.name ? `<b>${o.name}</b><small>No exhibits here yet</small>` : here && !here.hall && wings.includes(here) ? `<b>${here.name}</b><small>You are here</small>` : `<b>${o.name || 'Great hall'}</b>`;
   const door = sub ? `<button class="cumapdoor back${full('main') ? ' full' : ''}" data-act="curhall" data-v="main">Great hall</button>` : `<span class="cumapdoor">Way in</span>`;
@@ -171,26 +177,25 @@ function floorPlan(x, H, sel, tr) {
     <span class="cudoor">Way in</span></div>`;
 }
 
-// What can go in a room: the pieces of the kinds given (the slot picked, or every kind the tab holds). The player's own
-// spare pieces first (free), then the shop's, then the gifts still to earn.
-// o.earned(room): that exhibit's gift is theirs; o.roomName(room). A piece of the shop's is tried in the room first
-// (o.try: { id }): the app's buy bar buys it.
+// The tray orders the saved room's pieces first, followed by the catalog.
+// Previewing a piece marks its card without changing its position or availability.
 function tray(x, H, slot, o, kinds) {
   const dc = normDeco(H.deco[x.id]), ks = kinds || [slotKind(slot)], here = slot ? pieceAt(H, x.id, slot) : null, day = o.day, cards = [], tr = o.try && o.try.k === 'piece' ? o.try.id : '';
+  const deals = delivery(day);
   for (const p of DECOR) {
     if (!ks.includes(p.kind)) continue;
     const spare = spareCount(H, p.id, o.earned), own = ownCount(H, p.id, o.earned), cost = priceOf(p.id, day);
-    const deal = delivery(day).find(d => d.id === p.id), trying = tr === p.id;
+    const deal = deals.find(d => d.id === p.id), trying = tr === p.id;
     if (!kinds && here && here.id === p.id && spare <= 0 && cost == null) continue;
-    let tag, rank, off = false;
     const inRoom = x.hall ? pieceAt(H, x.id, 'centre') === p : dc.rug === p.id || Object.values(dc.at).includes(p.id);
-    if (spare > 0 && !trying) { tag = '<b class="free">Yours</b>'; rank = 0; }
-    else if (cost != null) { tag = `${deal && deal.was ? `<s>${deal.was}</s> ` : ''}${o.coins(cost)}`; rank = (deal ? 0.8 : 1) + cost / 1000; }
-    else if (own > 0) { tag = '<b class="free">Move here</b>'; rank = 0.5; }
-    else if (p.room) { tag = `<small>Paint half of ${o.roomName(p.room)}</small>`; rank = 3; off = true; }
-    else continue;                                                       // a rare piece that did not come today
-    if (inRoom) rank = -1;                                               // what is in this room leads, then what is theirs (Jared 2026-12-16)
-    cards.push([rank, `<button class="cupiece${off ? ' lock' : ''}${trying ? ' try' : here && here.id === p.id ? ' here' : ''}" data-act="curput" data-v="${p.id}" data-kind="${p.kind}"${off ? ' disabled' : ''}>${deal && rank >= 0.8 && rank < 3 ? `<em>${p.rare ? 'Rare' : 'Today'}</em>` : ''}${thumb(p)}<b>${p.name}</b><span>${tag}</span></button>`]);
+    const move = own > 0 && (p.room || cost == null);
+    let tag;
+    if (spare > 0) tag = '<b class="free">Yours</b>';
+    else if (move) tag = '<b class="free">Move here</b>';
+    else if (cost != null) tag = `${deal && deal.was ? `<s>${deal.was}</s> ` : ''}${o.coins(cost)}`;
+    else continue;
+    const rank = inRoom ? -1 : cost == null ? 3 : (deal ? 0.8 : 1) + cost / 1000;
+    cards.push([rank, `<button class="cupiece${trying ? ' try' : here && here.id === p.id ? ' here' : ''}" data-act="curput" data-v="${p.id}" data-kind="${p.kind}">${deal && !inRoom && spare <= 0 && !move ? `<em>${p.rare ? 'Rare' : 'Today'}</em>` : ''}${thumb(p)}<b>${p.name}</b><span>${tag}</span></button>`]);
   }
   cards.sort((a, b) => a[0] - b[0]);
   if (o.half) return `<div class="cupieces scroll" data-rk="${ks.join('')}">${cards.map(c => c[1]).join('')}</div>`;
@@ -207,20 +212,23 @@ function deliveryRow(o, kinds) {
   }).join('')}</div></div>`;
 }
 
-// Wall paint, finish, lettering and flooring: each bought for the room it goes in. One not owned yet is tried on
+// Wall paint, finish, lettering, flooring and ceiling: each bought for the room it goes in. One not owned yet is tried on
 // the room first (o.try: { k, v }).
 function swatches(x, H, o) {
   const dc = normDeco(H.deco[x.id]), tr = o.try && o.try.k !== 'piece' ? o.try : null;
   const tag = (key, cost) => (!cost || ownsStyle(H, key, x.id) ? '<b class="free">Yours</b>' : o.coins(cost));
   const st = (k, v) => (tr && tr.k === k && tr.v === v ? ' try' : dc[k] === v ? ' on' : ''), dis = (k, v) => (dc[k] === v && !(tr && tr.k === k) ? ' disabled' : '');
-  // in use in this room first, then the ones already theirs, then the shop's, each in its own order (Jared 2026-12-16)
-  const lead = (list, k, key, cost) => list.map((e, i) => [dc[k] === key(e) ? 0 : !cost(e) || ownsStyle(H, k + ':' + key(e), x.id) ? 1 : 2, i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(r => r[2]);
-  const wall = lead([['', '']].concat(WALL_PAINTS), 'wall', e => e[0], e => (e[0] ? WALL_COST : 0)).map(([c, n]) => (c ? `<button class="cuwall${st('wall', c)}" data-act="curstyle" data-k="wall" data-v="${c}" style="--c:${c}"${dis('wall', c)}><i></i><span>${n}</span><small>${tag('wall:' + c, WALL_COST)}</small></button>`
-    : `<button class="cuwall orig${st('wall', '')}" data-act="curstyle" data-k="wall" data-v=""${dis('wall', '')}><i></i><span>As built</span><small><b class="free">Free</b></small></button>`)).join('');
-  const fin = lead(FINISHES, 'fin', e => e[0], e => e[2]).map(([k, n, c]) => `<button class="cusw fin-${k || 'plain'}${st('fin', k)}" data-act="curstyle" data-k="fin" data-v="${k}" style="--c:${dc.wall || '#8a7a62'}"${dis('fin', k)}><i></i><span>${n}</span><small>${tag('fin:' + k, c)}</small></button>`).join('');
-  const floor = lead(FLOORS, 'floor', e => e[0], e => e[2]).map(([k, n, c, hex]) => `<button class="cusw flr-${k || 'oak'}${st('floor', k)}" data-act="curstyle" data-k="floor" data-v="${k}" style="--c:${hex}"${dis('floor', k)}><i></i><span>${n}</span><small>${tag('floor:' + k, c)}</small></button>`).join('');
-  const font = lead(FONTS, 'font', e => e[0], e => e[2]).map(([k, n, c, fam]) => `<button class="cusw cufont${st('font', k)}" data-act="curstyle" data-k="font" data-v="${k}"${dis('font', k)}><i${fam ? ` style="font-family:'${fam}',var(--font-display)"` : ''}>Aa</i><span>${n}</span><small>${tag('font:' + k, c)}</small></button>`).join('');
-  const row = k => (k === 'wall' ? `<div class="cuwalls scroll" data-rk="wall">${wall}</div>` : `<div class="cuswatch scroll" data-rk="${k}">${k === 'fin' ? fin : k === 'floor' ? floor : font}</div>`);
+  // Only the equipped style leads. The rest stay in catalog order even while trying styles.
+  const lead = (list, k) => list.slice().sort((a, b) => Number(b[0] === dc[k]) - Number(a[0] === dc[k]));
+  const wall = lead([['', 'As built', 0], ...WALL_PAINTS], 'wall').map(([c, n, cost]) =>
+    `<button class="cuwall${c ? '' : ' orig'}${st('wall', c)}" data-act="curstyle" data-k="wall" data-v="${c}" style="--c:${c || o.asBuiltWall}"${dis('wall', c)}><i></i><span>${n}</span><small>${c ? tag('wall:' + c, cost) : '<b class="free">Free</b>'}</small></button>`).join('');
+  const fin = lead(FINISHES, 'fin').map(([k, n, c]) => `<button class="cusw fin-${k || 'plain'}${st('fin', k)}" data-act="curstyle" data-k="fin" data-v="${k}" style="--c:${dc.wall || o.asBuiltWall}"${dis('fin', k)}><i></i><span>${n}</span><small>${tag('fin:' + k, c)}</small></button>`).join('');
+  const floors = x.hall ? [['', 'As built', 0, '#eadfc8'], ...FLOORS.slice(1)] : FLOORS;
+  const floor = lead(floors, 'floor').map(([k, n, c, hex]) => `<button class="cusw flr-${k || 'oak'}${st('floor', k)}" data-act="curstyle" data-k="floor" data-v="${k}" style="--c:${hex}"${dis('floor', k)}><i></i><span>${n}</span><small>${tag('floor:' + k, c)}</small></button>`).join('');
+  const font = lead(FONTS, 'font').map(([k, n, c, fam]) => `<button class="cusw cufont${st('font', k)}" data-act="curstyle" data-k="font" data-v="${k}"${dis('font', k)}><i${fam ? ` style="font-family:'${fam}',var(--font-display)"` : ''}>Aa</i><span>${n}</span><small>${tag('font:' + k, c)}</small></button>`).join('');
+  const ceiling = lead(CEILINGS, 'ceiling').map(([k, n, c, hex]) => `<button class="cusw ceil-${k || 'built'}${st('ceiling', k)}" data-act="curstyle" data-k="ceiling" data-v="${k}" style="--c:${hex}"${dis('ceiling', k)}><i></i><span>${n}</span><small>${c ? tag('ceiling:' + k, c) : '<b class="free">Free</b>'}</small></button>`).join('');
+  const rows = { wall, fin, floor, font, ceiling };
+  const row = k => `<div class="${k === 'wall' ? 'cuwalls' : 'cuswatch'} scroll" data-rk="${k}">${rows[k]}</div>`;
   return { row, tr };
 }
 const chipRow = (kinds, on, act) => `<div class="cukinds scroll">${kinds.map(([k, n]) => `<button class="cukind${on === k ? ' on' : ''}" data-act="${act}" data-v="${k}">${n}</button>`).join('')}</div>`;
@@ -228,12 +236,26 @@ export const WALL_KINDS = [['wall', 'Paint'], ['fin', 'Finish'], ['font', 'Lette
 // Walls: the room's paint, its finish and the lettering of its name.
 function wallTab(x, H, o) {
   const { row, tr } = swatches(x, H, o);
+  if (x.hall) return row('wall') + (o.half ? '' : buyBar(tr, o.coins));
   if (o.half) { const sk = WALL_KINDS.some(k => k[0] === o.sk) ? o.sk : 'wall'; return chipRow(WALL_KINDS, sk, 'cursk') + row(sk); }
   return `<p class="cush">Paint</p>${row('wall')}<p class="cush">Finish</p>${row('fin')}<p class="cush">Lettering</p>${row('font')}${buyBar(tr, o.coins)}`;
 }
+function doorsTab(H, o) {
+  const tr = o.try?.k === 'door' ? o.try : null;
+  const current = H.door || '';
+  const doors = DOORS.slice().sort((a, b) => Number(b[0] === current) - Number(a[0] === current));
+  const row = doors.map(([id, name, cost, base, trim]) => {
+    const active = id === current, trying = tr?.v === id;
+    const price = !cost ? '<b class="free">Free</b>' : ownsStyle(H, 'door:' + id, HALL_ROOM.id) ? '<b class="free">Yours</b>' : o.coins(cost);
+    return `<button class="cusw door-${id || 'built'}${active ? ' on' : ''}${trying ? ' try' : ''}" data-act="curstyle" data-k="door" data-v="${id}" style="--c:${base};--door-trim:${trim}"${active && !tr ? ' disabled' : ''}><i></i><span>${name}</span><small>${price}</small></button>`;
+  }).join('');
+  return `<div class="cuswatch scroll" data-rk="door">${row}</div>${o.half ? '' : buyBar(tr, o.coins)}`;
+}
 // Floor: the flooring, and the rug on it.
 function floorTab(x, H, o) {
-  const { row, tr } = swatches(x, H, o), rug = pieceAt(H, x.id, 'rug'), tp = o.try && o.try.k === 'piece';
+  const { row, tr } = swatches(x, H, o);
+  if (x.hall) return row('floor') + (o.half ? '' : buyBar(tr, o.coins));
+  const rug = pieceAt(H, x.id, 'rug'), tp = o.try && o.try.k === 'piece';
   const take = rug && !tp ? '<button class="cutake" data-act="curtake">Take away</button>' : '';
   if (o.half) { const fk = o.fk === 'rug' ? 'rug' : 'floor'; return `<div class="cukrow">${chipRow(FLOOR_KINDS, fk, 'curfk')}${fk === 'rug' ? take : ''}</div>${fk === 'rug' ? tray(x, H, 'rug', o) : row('floor')}`; }
   return `<p class="cush">Flooring</p>${row('floor')}${tray(x, H, 'rug', o)}${buyBar(o.try, o.coins)}`;
@@ -247,8 +269,8 @@ function decorTab(x, H, o) {
     const say = tr ? (x.hall ? 'See how it looks, then buy it.' : 'Tap a glowing spot to move it there.') : here ? `<b>${here.name}</b>${x.hall ? '' : ` · ${SLOT_NAME[o.slot]}`}` : x.hall ? `Something for the middle of your ${x.area === 'main' ? 'hall' : x.name.toLowerCase()}.` : 'Pick a piece, then tap a glowing spot.';
     return `<div class="cukrow"><p class="cunow">${say}</p>${here && !tr ? '<button class="cutake" data-act="curtake">Take away</button>' : ''}</div>${tray(x, H, o.slot, o, decorKinds(x))}`;
   }
-  const c = x.hall ? pieceAt(H, x.id, 'centre') : null, slot = o.slot || (x.hall ? 'centre' : '');
-  const left = x.hall ? `<button class="cuslot hallc${slot === 'centre' ? ' on' : ''}${c ? ' full' : ''}${tr ? ' try' : ''}" data-act="curslot" data-v="centre">${c ? thumb(c) : '<b>+</b>'}<span>${x.name}</span></button>` : floorPlan(x, H, slot, tr);
+  const c = x.hall ? pieceAt(o.preview, x.id, 'centre') : null, slot = o.slot || (x.hall ? 'centre' : '');
+  const left = x.hall ? `<button class="cuslot hallc${slot === 'centre' ? ' on' : ''}${c ? ' full' : ''}${tr ? ' try' : ''}" data-act="curslot" data-v="centre">${c ? thumb(c) : '<b>+</b>'}<span>${x.name}</span></button>` : floorPlan(x, o.preview, slot, tr);
   return `<div class="cufurn"><div class="culeft">${left}</div>
     <div class="curight">${deliveryRow(o, decorKinds(x))}${slot ? tray(x, H, slot, o) : '<p class="cusay">Tap a spot to put something there.</p>'}</div></div>${buyBar(tr, o.coins)}`;
 }
@@ -259,7 +281,9 @@ function artStrip(x, H, done, sel) {
   return `<div class="custrip scroll${sel ? ' picking' : ''}" data-rk="art">${part('Left wall', seq.slice(0, nl))}${part('End wall', [seq[nl]])}${part('Right wall', seq.slice(nl + 1))}</div>`;
 }
 
-export const curTabs = x => (x.hall ? [['decor', 'Decor'], ['music', 'Music'], ['spot', 'Map']] : [['art', 'Paintings'], ['wall', 'Walls'], ['decor', 'Decor'], ['floor', 'Floor'], ['music', 'Music'], ['spot', 'Map']]);
+export const curTabs = x => (x.hall
+  ? [['decor', 'Decor'], ...(x.area === 'main' ? [['door', 'Doors']] : [['wall', 'Walls'], ['floor', 'Floor']]), ['ceiling', 'Ceiling'], ['music', 'Music']]
+  : [['art', 'Paintings'], ['wall', 'Walls'], ['decor', 'Decor'], ['floor', 'Floor'], ['ceiling', 'Ceiling'], ['music', 'Music']]);
 
 // Trying something before buying it: what it is and its price, Buy or put it back. Nothing is spent until Buy.
 const buyBar = (t, coins) => (t ? `<div class="cubuy"><span><b>${t.name}</b><small>${t.sub}</small></span><button class="cubno" data-act="curtryno" aria-label="Put it back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="cubyes" data-act="curbuy">Buy · ${coins(t.cost)}</button></div>` : '');
@@ -267,22 +291,29 @@ const buyBar = (t, coins) => (t ? `<div class="cubuy"><span><b>${t.name}</b><sma
 // What a tap on a cost does is ask first (the app's confirm card); the sheet only shows the price.
 // The museum sheet for one room: its rooms to pick from, then what can be done to it, one tab at a time.
 // o: { x (the room), wings ([exhibits] in spot order), tab, sel, slot, done, coins (the wallet's drawing), have (drops),
-//      day (today, src/decor.js dayKey), earned (room -> its gift is theirs), roomName (room -> its name),
+//      day (today, src/decor.js dayKey), earned (room -> its gift is theirs),
 //      music (the Music tab's body: the song store, drawn by app.js, which owns the songs),
-//      try (what is being tried before buying: { k: 'piece' | 'wall' | 'fin' | 'floor', id or v, slot, name, sub, cost };
-//      H then already has it in place), sk (the dock's Style row: 'wall' | 'fin' | 'floor' | 'font'), half (the sheet takes the foot of the screen, the 3D room shows above it) }
+//      asBuiltWall (the base wall color for this exhibit in the active hall view),
+//      try (what is being tried before buying: { k: 'piece' | 'wall' | 'fin' | 'floor' | 'ceiling' | 'font', id or v, slot, name, sub, cost };
+//      preview draws it in the floor plan), sk (the dock's Style row: 'wall' | 'fin' | 'floor' | 'font'), half (the sheet takes the foot of the screen, the 3D room shows above it) }
 export function curateHtml(H, o) {
-  const { x, wings, sel, done, coins } = o, tabsOf = curTabs(x), tab = tabsOf.some(t => t[0] === o.tab) ? o.tab : tabsOf[0][0];
-  const rooms = `<div class="curooms scroll">${[...hallRooms(H), ...wings].map(w => `<button class="cuchip${w.id === x.id ? ' on' : ''}${w.hall ? ' hall' : ''}" data-act="curroom" data-v="${w.id}">${w.name}</button>`).join('')}</div>`;
+  const { x, wings, sel, done, coins } = o;
+  const arranging = o.tab === 'spot', tabsOf = arranging ? [] : curTabs(x);
+  const tab = arranging || tabsOf.some(t => t[0] === o.tab) ? o.tab : tabsOf[0][0];
+  const rooms = arranging ? '' : `<div class="curooms scroll">${[...hallRooms(H), ...wings].map(w => `<button class="cuchip${w.id === x.id ? ' on' : ''}${w.hall ? ' hall' : ''}" data-act="curroom" data-v="${w.id}">${w.name}</button>`).join('')}</div>`;
   const tabs = tabsOf.map(([k, t]) => `<button class="cutab${tab === k ? ' on' : ''}" data-act="curtab" data-v="${k}">${t}</button>`).join('');
   let body = '';
   if (tab === 'art') {
-    body = `<p class="cusay">${sel ? 'Now tap the one it trades places with.' : o.half ? 'Tap two paintings to swap them.' : 'Drag a painting to a new spot, or tap two to swap.'}</p>${o.half ? artStrip(x, H, done, sel) : roomPlan(x, H, done, sel, null, 'curpic')}`;
+    body = `<p class="cusay">${sel ? 'Now tap the one it trades places with.' : o.half ? 'Tap a painting below to move it.' : 'Drag a painting to a new spot, or tap two to swap.'}</p>${o.half ? artStrip(x, H, done, sel) : roomPlan(x, H, done, sel, null, 'curpic')}`;
   } else if (tab === 'wall') body = wallTab(x, H, o);
   else if (tab === 'decor') body = decorTab(x, H, o);
   else if (tab === 'floor') body = floorTab(x, H, o);
-  else if (tab === 'music') body = o.music || '';
-  else {
+  else if (tab === 'door') body = doorsTab(H, o);
+  else if (tab === 'ceiling') {
+    const { row, tr } = swatches(x, H, o);
+    body = row('ceiling') + (o.half ? '' : buyBar(tr, coins));
+  } else if (tab === 'music') body = o.music || '';
+  else if (arranging) {
     const halls = hallsOf(H, wings), hv = halls.find(h => h.id === o.hallv) || halls.find(h => (x.hall ? h.id === x.area : h.rooms.includes(x))) || halls[0];
     const picked = o.spot && wings.find(w => w.id === o.spot), from = picked && hallOfRoom(H, picked.id);
     // the halls that are theirs: a tap shows that hall's map; with a room picked up, a tap (or a drop) moves it there
@@ -292,9 +323,10 @@ export function curateHtml(H, o) {
     const foot = picked ? '' : `<p class="cunote">${halls.length < HALLS.length ? `Each hall holds ${HALL_MAX} exhibits. A new wing is ${coins(CUR.hall)}.` : `Each hall holds ${HALL_MAX} exhibits.`}</p>`;
     body = `${chips}<p class="cusay">${say}</p>${to}${hallMap(hv.rooms, H, done, o.spot, x, { id: hv.id, name: hv.name, halls, coins })}${foot}`;
   }
-  return `<div class="unl cu${o.half ? ' half' : ''} t-${tab} n${tabsOf.length}" role="dialog" aria-label="Arrange your museum"><div class="unlcard">
+  return `<div class="unl cu${o.half ? ' half' : ''} t-${tab} n${tabsOf.length}" role="dialog" aria-label="${arranging ? 'Arrange exhibits' : 'Decorate'}"><div class="unlcard">
     <button class="shopx" data-act="curclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <p class="cuh">Your museum</p>${rooms}<div class="cutabs">${tabs}</div><div class="cubody">${body}</div>
+    <p class="cuh">${arranging ? 'Arrange exhibits' : 'Decorate'}</p>${rooms}${tabs ? `<div class="cutabs">${tabs}</div>` : ''}
+    <div class="cubody${tab === 'music' ? ' scroll' : ''}">${body}</div>
     <p class="cuhave">You have ${coins(o.have)}</p>
   </div>${o.half ? buyBar(o.try, coins) : ''}</div>`;
 }

@@ -99,6 +99,7 @@ export class UI {
       return { s, body, x };
     };
     this.rooms = sheet('rooms', 'Exhibits');
+    this.rooms.body.classList.add('scroll'); // the game's touch handler allows scrolling here
 
     // what a visitor says when tapped: a bubble over their head
     this.bubName = el('b'); this.bubText = el('span');
@@ -131,7 +132,7 @@ export class UI {
   visInfo(on = !this.visCard.classList.contains(C('on'))) {
     const c = this.visCard;
     if (on) {
-      const v = this.app.visits || {}, n = v.perDrop || 10, h = v.capH || 8;
+      const v = this.app.visits || {}, n = v.perDrop || 10, h = v.capH || 24;
       c.replaceChildren(el('b', '', 'Visitors'));
       if (!this.guest()) c.append(el('p', '', 'Every ' + n + ' visitors leave you a paint drop.'), el('p', '', 'They keep coming while you\'re away, up to ' + h + ' hours\' worth.'));
       c.append(el('p', '', 'More paintings, better frames and nicer decorated rooms bring more people.'));
@@ -399,6 +400,17 @@ export class UI {
       }
     }
     list.append(row('soon', el('span', 'tile blank'), 'Coming soon', '', go(() => this.soon()), false));
-    this.rooms.body.replaceChildren(map, list);
+    const body = this.rooms.body;
+    body.replaceChildren(map, list);
+    if (!this.guest() && this.app.arrange) {
+      const actions = el('div', 'manage');
+      const action = (cls, text, run) => {
+        const b = button('btn ' + cls, '', text);
+        b.addEventListener('click', go(run)); actions.append(b);
+      };
+      if (this.app.canAdd) action('gold add', 'Add exhibit', () => this.soon());
+      action('arrange', 'Arrange exhibits', this.app.arrange);
+      body.prepend(actions);
+    }
   }
 }

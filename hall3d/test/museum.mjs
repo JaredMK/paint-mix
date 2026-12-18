@@ -1,7 +1,7 @@
 // Arranging the museum, in Chromium: Decorate in the 3D hall (paintings swapped, a wall painted, a floor laid, a bench and plants placed and moved,
 // a room moved to another spot, each paid in drops), the plan built again with them; hanging a painting just finished
 // (free the first time) and the hall opening on it; the flat hall with the same order and sheet.
-//   node test/museum.mjs [--size 390x844]
+//   node test/museum.mjs [--size 390x844] [--walls]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,10 +31,15 @@ const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('paintm
 async function setup(page) {
   await page.goto(url);
   await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
-  await page.evaluate(async () => {
+  await page.evaluate(async walls => {
     const { EXHIBITS } = await import('/src/exhibits.js');
     const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
-    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = 1000;
+    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = walls ? 3000 : 1000;
+    if (walls) {
+      // This save already uses purchased exhibits. The legacy migration would open Egypt from the completed starters.
+      s.pt.mig.buy = true;
+      s.econ.open = { ukiyoe: true, impress: true, masters: true };
+    }
     const avgs = [97, 88, 74, 93, 61, 99, 86, 72], take = { first: 8, ukiyoe: 5, impress: 4, masters: 3 };
     for (const x of EXHIBITS) (x.paintings || []).slice(0, take[x.id] || 0).forEach((p, i) => {
       const cols = p.colors.map((c, k) => c.c.map((v, j) => Math.max(0, Math.min(255, v + ((k * 7 + j * 13) % 41) - 20))));
@@ -42,7 +47,7 @@ async function setup(page) {
       s.pt.seen[x.id] = true; s.pt.warmed[x.id] = true;
     });
     localStorage.setItem('paintmix.v1', JSON.stringify(s));
-  });
+  }, !!opt.walls);
   await page.reload();
 }
 
@@ -104,7 +109,7 @@ async function furn3d(page, check, save, price, buy, sw, out, W) {
   const tabs = await page.$$eval('.cutab', b => b.map(x => x.dataset.v));
   let same = true, tops = [];
   for (const t of tabs) { await page.click(`.cutab[data-v="${t}"]`); await page.waitForTimeout(500); same = same && await page.$('.unl.cu.half') !== null && await page.evaluate(() => document.body.classList.contains('h3deco')); tops.push(t); }
-  check(tabs.join(' ') === 'art wall decor floor music spot' && same, `3d: Paintings, Walls, Decor, Floor, Music and Map are one dock over the room (${tops.join(' ')})`);
+  check(tabs.join(' ') === 'art wall decor floor ceiling music' && same, `3d: Paintings, Walls, Decor, Floor, Ceiling and Music are one dock over the room (${tops.join(' ')})`);
   await page.click('[data-act="curtab"][data-v="decor"]');
   await page.click('.cuchip[data-v="masters"]'); await page.waitForTimeout(3500);
   check(await page.evaluate(() => window.__hall.nav.bookmark().room === 'masters') && /Masterpiece/i.test(await page.textContent('.cuchip.on')), '3d: picking another room takes you to it');
@@ -115,7 +120,7 @@ async function furn3d(page, check, save, price, buy, sw, out, W) {
   await page.click('.cuchip[data-v="hall"]'); await page.waitForTimeout(3500);
   sp = await spots();
   const htabs = (await page.$$eval('.cutab', b => b.map(x => x.dataset.v))).join(' ');
-  check(chips[0] === 'hall' && htabs === 'decor music spot' && !(await page.evaluate(() => window.__hall.nav.bookmark().room)), `3d: the great hall leads the rooms and picking it takes you there (${htabs})`);
+  check(chips[0] === 'hall' && htabs === 'decor door music' && !(await page.evaluate(() => window.__hall.nav.bookmark().room)), `3d: the great hall leads the rooms and picking it takes you there (${htabs})`);
   check(sp.length === 1 && sp[0].slot === 'centre' && await page.$('.cupiece[data-kind="centre"]') !== null && !(await page.$('.cupiece[data-kind="side"]')), `3d: its Decor is the centrepieces and the one place they go (${sp.map(m => m.slot).join(' ')})`);
   await page.screenshot({ path: out + `3d-3g-hall-${W}.png` });
   await page.click('.cuchip[data-v="ukiyoe"]'); await page.waitForTimeout(3000);
@@ -123,10 +128,319 @@ async function furn3d(page, check, save, price, buy, sw, out, W) {
 }
 const innerH = page => page.viewportSize().height;
 
+async function cornerMarkers(page) {
+  const marks = await page.evaluate(async () => {
+    const { nav, plan } = window.__hall;
+    const room = plan.wings.find(w => w.id === 'ukiyoe');
+    const d = room.r0 - 0.55;
+    nav.jump(-Math.sin(room.psi) * d, -Math.cos(room.psi) * d, room.psi + Math.PI);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return [...document.querySelectorAll('.h3spot.off')].map(marker => {
+      const icon = marker.querySelector('i').getBoundingClientRect();
+      const label = marker.querySelector('b').getBoundingClientRect();
+      return {
+        slot: marker.dataset.slot, text: marker.querySelector('b').textContent,
+        edge: marker.classList.contains('offl') ? 'left' : 'right', selected: marker.classList.contains('try'),
+        left: Math.min(label.left, icon.left), right: Math.max(label.right, icon.right),
+        top: Math.min(label.top, icon.top), bottom: Math.max(label.bottom, icon.bottom),
+        x: (icon.left + icon.right) / 2, y: (icon.top + icon.bottom) / 2,
+        hit: document.elementFromPoint((icon.left + icon.right) / 2, (icon.top + icon.bottom) / 2)?.closest('.h3spot') === marker
+      };
+    });
+  });
+  const names = { c0: 'Far left corner', c1: 'Far right corner', c2: 'Back left corner', c3: 'Back right corner' };
+  check(marks.length === 4 && marks.every(m => m.text === names[m.slot]), '3d: all four off-screen corners have distinct labels');
+  const { width, height } = page.viewportSize();
+  const fits = marks.every((m, i) => m.left >= 0 && m.right <= width && m.top >= 0 && m.bottom <= height
+    && marks.slice(i + 1).every(n => m.right <= n.left || n.right <= m.left || m.bottom <= n.top || n.bottom <= m.top));
+  check(fits && marks.every(m => m.hit) && marks.some((m, i) => marks.slice(i + 1).some(n => m.edge === n.edge)),
+    '3d: same-edge placement labels fit the viewport without overlap and remain clickable');
+  const target = marks.find(m => !m.selected && m.hit);
+  if (!target) throw new Error('No alternate corner marker can be tapped');
+  await page.mouse.click(target.x, target.y);
+  await page.waitForSelector(`.h3spot.try[data-slot="${target.slot}"]`, { state: 'attached' });
+  check(true, '3d: tapping an edge arrow moves the preview to that corner');
+  return target.slot;
+}
+
+async function wallStyles(page, gl, tag) {
+  if (gl) check(await page.textContent('.cusay') === 'Tap a painting below to move it.', '3d: the Paintings dock says how to move a painting');
+  await page.click('.cutab[data-v="wall"]');
+
+  const asBuilt = page.locator('.cuwall.orig');
+  const defaultWall = await page.evaluate(gl => gl
+    ? window.__hall.plan.wings.find(w => w.id === 'ukiyoe').color
+    : getComputedStyle(document.querySelector('.hroom')).getPropertyValue('--w1').trim(), gl);
+  const matchesDefaultWall = () => asBuilt.locator('i').evaluate((swatch, color) => {
+    const probe = document.createElement('span');
+    probe.style.color = color;
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    const style = getComputedStyle(swatch);
+    return style.backgroundColor === expected && style.backgroundImage === 'none';
+  }, defaultWall);
+  check(await matchesDefaultWall(), `${tag}: As built is a solid swatch matching the room's default wall`);
+
+  const paint = [['#7a3f8c', 60], ['#e6d8b8', 90, 'Parchment'], ['#23252b', 90, 'Ink black'],
+    ['#b5532a', 90, 'Terracotta'], ['#155545', 180, 'Malachite']];
+  const finishes = [['limewash', 160, 'Limewash'], ['tile', 200, 'Glazed tile']];
+  const tile = (kind, id) => page.locator(`[data-act="curstyle"][data-k="${kind}"][data-v="${id}"]`);
+  const priceText = tile => tile.locator('small').textContent();
+  const rowState = option => option.evaluate(e => {
+    const row = e.parentElement;
+    return { order: Array.from(row.children, child => child.dataset.v), left: row.scrollLeft };
+  });
+  async function checkRow(option, before, what) {
+    const after = await rowState(option);
+    check(before.order.join(',') === after.order.join(',') && Math.abs(before.left - after.left) <= 1, `${tag}: ${what} keeps order and scroll position`);
+  }
+  const displayedLetters = () => gl
+    ? page.evaluate(() => [window.__hall.plan.wings.find(w => w.id === 'ukiyoe').font])
+    : page.locator('.hstrip[data-wing="ukiyoe"] .hname').evaluate(label =>
+      ['b', 'small'].map(tag => getComputedStyle(label.querySelector(tag)).fontFamily));
+  async function tryStyle(kind, id, price, name, buy = false, family) {
+    const option = tile(kind, id), before = await save(page);
+    check((await priceText(option)).trim() === String(price)
+      && (!name || await option.locator('span').first().textContent() === name), `${tag}: ${name || 'standard paint'} costs ${price} drops`);
+    const lettersBefore = family && await displayedLetters();
+    if (gl && family) await page.evaluate(() => { window.letteringDraws.length = 0; });
+    await option.scrollIntoViewIfNeeded();
+    const rowBefore = await rowState(option);
+    await option.click();
+    const confirm = page.locator('[data-act="curbuy"]');
+    await confirm.waitFor();
+    await checkRow(option, rowBefore, `previewing ${name || 'standard paint'}`);
+    const preview = await save(page);
+    check(await option.evaluate(e => e.classList.contains('try'))
+      && (await confirm.locator('.pds b').textContent()) === String(price)
+      && preview.econ.coins === before.econ.coins
+      && preview.hall.deco.ukiyoe?.[kind] === before.hall.deco.ukiyoe?.[kind], `${tag}: ${name || 'standard paint'} previews at the listed price without spending`);
+    if (gl) {
+      const visibleStyle = await page.evaluate(kind => window.__hall.plan.wings.find(w => w.id === 'ukiyoe')[kind === 'wall' ? 'color' : kind], kind);
+      check(visibleStyle === (family || id), `3d: ${name || 'standard paint'} shows on the room during preview`);
+      if (family) {
+        await page.waitForFunction(family => window.__hall.fontReady(family), family);
+        const usesFont = await page.evaluate(family => ['Japanese', 'Hokusai', '1820'].every(label =>
+          window.letteringDraws.some(({ text, font }) => text.includes(label) && font.includes(family))), family);
+        check(usesFont, `3d: ${family} draws the exhibit name, artists and dates`);
+      }
+    } else if (family) {
+      check((await displayedLetters()).every(style => style.includes(family)), `flat: ${family} styles the exhibit name and subtext`);
+    }
+    if (buy) await confirm.click();
+    else await page.click('[data-act="curtryno"]');
+    const after = await save(page);
+    if (buy) {
+      check(after.econ.coins === before.econ.coins - price && after.hall.deco.ukiyoe[kind] === id
+        && after.hall.own[`${kind}:${id}@ukiyoe`] && !after.hall.own[`${kind}:${id}@masters`],
+      `${tag}: buying ${name} charges ${price} and owns it in this room alone`);
+      check((await rowState(option)).order[0] === id, `${tag}: ${name} moves to the front when equipped`);
+    } else {
+      await checkRow(option, rowBefore, `canceling ${name || 'standard paint'}`);
+      if (family) check((await displayedLetters()).join(',') === lettersBefore.join(','), `${tag}: canceling ${name} restores the previous lettering`);
+      check(after.econ.coins === before.econ.coins && after.hall.deco.ukiyoe?.[kind] === before.hall.deco.ukiyoe?.[kind],
+        `${tag}: canceling the preview leaves the room and drops alone`);
+    }
+  }
+  for (const [id, price, name] of paint) await tryStyle('wall', id, price, name, name === 'Parchment' || name === 'Malachite');
+  check(await matchesDefaultWall(), `${tag}: As built still shows the original color after a repaint`);
+  const beforeReset = await save(page);
+  await asBuilt.click();
+  const restored = await save(page);
+  check(restored.econ.coins === beforeReset.econ.coins && !restored.hall.deco.ukiyoe.wall
+    && restored.hall.own['wall:#155545@ukiyoe'], `${tag}: resetting the wall is free and keeps the purchased paint`);
+  if (gl) await page.click('.cukind[data-v="fin"]');
+  for (const [id, price, name] of finishes) await tryStyle('fin', id, price, name, id === 'tile');
+  await page.click('.cutab[data-v="ceiling"]');
+  const ceilings = [['plaster', 90, 'Warm plaster'], ['night', 150, 'Midnight blue'], ['gilt', 300, 'Gilt coffers']];
+  const builtCeiling = tile('ceiling', '');
+  check(await builtCeiling.isDisabled() && /As built/.test(await builtCeiling.textContent()), `${tag}: the room starts with its original ceiling`);
+  for (const [id, price, name] of ceilings) await tryStyle('ceiling', id, price, name, id === 'night');
+  const ceilingBeforeReset = await save(page);
+  await builtCeiling.click();
+  const ceilingRestored = await save(page);
+  check(ceilingRestored.econ.coins === ceilingBeforeReset.econ.coins && !ceilingRestored.hall.deco.ukiyoe.ceiling
+    && ceilingRestored.hall.own['ceiling:night@ukiyoe'], `${tag}: restoring the original ceiling is free and keeps the purchase`);
+
+  await page.click('.cutab[data-v="wall"]');
+  if (gl) await page.click('.cukind[data-v="font"]');
+  const lettering = [
+    ['marker', 40, 'Marker', 'Permanent Marker'], ['elite', 40, 'Typewriter', 'Special Elite'],
+    ['bungee', 40, 'Marquee', 'Bungee'], ['abril', 40, 'Gallery', 'Abril Fatface'], ['lobster', 40, 'Script', 'Lobster'],
+    ['cormorant', 60, 'Cormorant', 'Cormorant Garamond'], ['bodoni', 80, 'Bodoni', 'Bodoni Moda'], ['cinzel', 80, 'Cinzel', 'Cinzel']
+  ];
+  for (const [id, price, name, family] of lettering) await tryStyle('font', id, price, name, id === 'bodoni', family);
+  await page.click('.cuchip[data-v="masters"]');
+  check((await priceText(tile('font', 'bodoni'))).trim() === '80', `${tag}: the lettering is still for sale in another room`);
+  if (gl) await page.click('.cukind[data-v="fin"]');
+  check((await priceText(tile('fin', 'tile'))).trim() === '200', `${tag}: the finish is still for sale in another room`);
+  if (gl) await page.click('.cukind[data-v="wall"]');
+  check((await priceText(tile('wall', '#155545'))).trim() === '180', `${tag}: the paint is still for sale in another room`);
+  await page.click('.cuchip[data-v="ukiyoe"]');
+  await page.click('.cutab[data-v="floor"]');
+  const floors = [['bleach', 50, 'Pale oak'], ['walnut', 50, 'Walnut'], ['stone', 200, 'Stone'],
+    ['check', 250, 'Checkered'], ['terrazzo', 350, 'Terrazzo'], ['parquet', 450, 'Parquet']];
+  for (const [id, drops, name] of floors) {
+    const option = tile('floor', id);
+    check((await priceText(option)).trim() === String(drops) && await option.locator('span').first().textContent() === name,
+      `${tag}: the ${name} floor is listed at ${drops} drops`);
+  }
+  await tryStyle('floor', 'stone', 200, 'Stone', true);
+  if (gl) await page.click('.cukind[data-v="rug"]');
+  if (gl) check(/^Floor(?:$|:)/.test(await page.locator('.h3spot[data-slot="rug"]').getAttribute('aria-label')),
+    '3d: the rug marker keeps the Floor label');
+  const rug = page.locator('.cupiece[data-v="rug_persian"]');
+  await rug.scrollIntoViewIfNeeded();
+  const rugRow = await rowState(rug);
+  const confirm = page.locator('[data-act="curbuy"]');
+  await rug.click();
+  await confirm.waitFor();
+  await checkRow(rug, rugRow, 'previewing a rug');
+  await page.click('[data-act="curtryno"]');
+  await checkRow(rug, rugRow, 'canceling a rug');
+  await rug.click();
+  await confirm.waitFor();
+  await checkRow(rug, rugRow, 'previewing the same rug again');
+  await confirm.click();
+  check((await save(page)).hall.deco.ukiyoe.rug === 'rug_persian' && (await rowState(rug)).order[0] === 'rug_persian',
+    `${tag}: the rug moves to the front once purchased and equipped`);
+
+  await page.click('.cutab[data-v="decor"]');
+  if (gl) check(
+    /^Left wall(?:$|:)/.test(await page.locator('.h3spot[data-slot="wl"]').getAttribute('aria-label'))
+    && /^Right wall(?:$|:)/.test(await page.locator('.h3spot[data-slot="wr"]').getAttribute('aria-label')),
+    '3d: the wall markers keep distinct left and right labels');
+  else await page.click('.cuslot[data-v="c0"]');
+  const piece = id => page.locator(`.cupiece[data-v="${id}"]`);
+  const piecePrice = option => option.locator('.pds b').textContent();
+  for (const [id, cost] of [['urn', 150], ['bust', 320], ['gilded_sun', 600], ['crystal_diamond', 750]]) {
+    const option = piece(id);
+    const today = await page.evaluate(async id => {
+      const { priceOf, dayKey } = await import('/src/decor.js');
+      return priceOf(id, dayKey());
+    }, id);
+    check((today === cost || today === Math.round(cost * 0.75 / 5) * 5) && await piecePrice(option) === String(today) && await option.isEnabled(),
+      `${tag}: ${id} is available at its listed price`);
+  }
+  const obelisk = piece('g_egypt'), beforeObelisk = await save(page);
+  check(!beforeObelisk.econ.open.egypt && await piecePrice(obelisk) === '120' && await obelisk.isEnabled(),
+    `${tag}: Obelisk costs 120 drops even while the Egypt exhibit is closed`);
+  await obelisk.click();
+  await confirm.waitFor();
+  check(await confirm.locator('.pds b').textContent() === '120', `${tag}: Obelisk preview offers the same price`);
+  const obeliskSlot = gl ? await cornerMarkers(page) : 'c0';
+  await confirm.click();
+  const added = await save(page);
+  check(added.econ.coins === beforeObelisk.econ.coins - 120 && added.hall.own.g_egypt === 1
+    && added.hall.deco.ukiyoe.at[obeliskSlot] === 'g_egypt' && !added.econ.open.egypt,
+    `${tag}: buying Obelisk charges 120 and places it in Woodblock prints without opening Egypt`);
+}
+
+async function greatHallDecor(page, gl, tag) {
+  await page.click('.cuchip[data-v="hall"]');
+  await page.click('.cutab[data-v="decor"]');
+  const centrepiece = id => page.locator(`.cupiece[data-v="${id}"]`);
+  for (const [id, name, price] of [['marble_urn', 'Marble urn', 225], ['gilded_orrery', 'Gilded orrery', 475],
+    ['crystal_obelisk', 'Crystal obelisk', 725]]) {
+    const option = centrepiece(id);
+    check(await option.locator('b').first().textContent() === name && await option.locator('.pds b').textContent() === String(price)
+      && await option.isEnabled(), `${tag}: ${name} is available as a Great hall centerpiece for ${price} drops`);
+  }
+  const before = await save(page);
+  await centrepiece('marble_urn').click();
+  const confirm = page.locator('[data-act="curbuy"]');
+  await confirm.waitFor();
+  const preview = await save(page);
+  check(preview.econ.coins === before.econ.coins && preview.hall.centre === before.hall.centre
+    && (!gl || await page.evaluate(() => window.__hall.plan.centre?.id === 'marble_urn')),
+  `${tag}: the Great hall centerpiece preview leaves drops and saved decor alone`);
+  await confirm.click();
+  const after = await save(page);
+  check(after.econ.coins === before.econ.coins - 225 && after.hall.centre === 'marble_urn' && after.hall.own.marble_urn === 1
+    && await page.locator('.cupiece').first().getAttribute('data-v') === 'marble_urn',
+  `${tag}: Marble urn is bought, placed in the Great hall, and leads the list`);
+
+  await page.click('.cutab[data-v="door"]');
+  const door = id => page.locator(`[data-k="door"][data-v="${id}"]`);
+  const doorOrder = () => door('').evaluate(e => Array.from(e.parentElement.children, item => item.dataset.v).join(','));
+  const order = await doorOrder();
+  check(await door('').isDisabled(), `${tag}: the Great hall starts with its original front door`);
+  for (const [id, price] of [['oak', 450], ['bronze', 950], ['gilded', 1800], ['opal', 2600]]) {
+    check(await door(id).locator('.pds b').textContent() === String(price), `${tag}: the ${id} front door costs ${price} drops`);
+  }
+  await door('opal').click();
+  if (gl) await page.waitForFunction(() => window.__hall.plan.door === 'opal');
+  check(await doorOrder() === order && (await save(page)).hall.door === '',
+    `${tag}: viewing the most expensive door keeps the saved selection and order`);
+  await page.click('[data-act="curtryno"]');
+  if (gl) await page.waitForFunction(() => window.__hall.plan.door === '');
+  const doorBalance = (await save(page)).econ.coins;
+  await door('oak').click();
+  await page.click('[data-act="curbuy"]');
+  const doorPurchase = await save(page);
+  check(doorPurchase.hall.door === 'oak' && doorPurchase.hall.own['door:oak@hall']
+    && doorPurchase.econ.coins === doorBalance - 450 && (await doorOrder()).startsWith('oak,'),
+    `${tag}: buying the oak door equips it and moves it to the front`);
+  await door('').click();
+  const resetDoor = await save(page);
+  check(resetDoor.hall.door === '' && resetDoor.econ.coins === doorPurchase.econ.coins && resetDoor.hall.own['door:oak@hall'],
+    `${tag}: restoring the original front door is free and keeps the purchased door`);
+}
+
+async function roomMusic(page) {
+  await page.click('.cutab[data-v="music"]');
+  const songs = page.locator('.ssong[data-song]');
+  const order = () => songs.evaluateAll(rows => rows.map(row => row.dataset.song).join(','));
+  const fly = page.locator('.ssong[data-song="fly"]');
+  const catalog = await order(), before = await save(page);
+  const inheritance = page.locator('.cumusic .cuinherit');
+  const inheritedFirst = () => page.locator('.cumusic .ssong').first().evaluate(row => row.classList.contains('cuinherit'));
+  check(await inheritedFirst() && /same as the great hall/i.test(await inheritance.textContent())
+    && /The Ancient Legend/.test(await inheritance.locator('.ssn small').textContent())
+    && before.tunes.main === 'legend' && !before.tunes.ukiyoe, 'flat: the room shows it inherits The Ancient Legend from the Great hall');
+
+  const listen = fly.locator('[data-act="songpv"]'), buy = fly.locator('[data-act="songbuy"]');
+  await listen.click();
+  check(await order() === catalog && !(await save(page)).tunes.ukiyoe, 'flat: listening to a preview leaves the music order and room song alone');
+  if (await fly.evaluate(row => row.classList.contains('on'))) await listen.click();
+
+  await buy.click();
+  const confirm = page.locator('.unl.ask [data-act="askyes"]');
+  check(await order() === catalog && await confirm.locator('.pds b').textContent() === '100', 'flat: the buy prompt shows the price without changing song order');
+  await confirm.click();
+  const after = await save(page);
+  check(after.econ.coins === before.econ.coins - 100 && after.econ.songs.fly && after.tunes.ukiyoe === 'fly'
+    && after.tunes.main === 'legend' && await page.locator('.cumusic .ssong').first().getAttribute('data-song') === 'fly',
+    'flat: buying the song equips it first for this room only');
+
+  await page.click('[data-act="curtune"][data-v=""]');
+  const inherited = await save(page);
+  check(!inherited.tunes.ukiyoe && inherited.tunes.main === 'legend' && inherited.econ.songs.fly
+    && inherited.econ.coins === after.econ.coins && await order() === catalog && await inheritedFirst(),
+    'flat: using the Great hall song again keeps the purchase and restores the song order');
+  await fly.locator('[data-act="curtune"]').click();
+  const reused = await save(page);
+  check(reused.tunes.ukiyoe === 'fly' && reused.econ.coins === after.econ.coins, 'flat: using the owned song again is free');
+}
+
 async function run(gl) {
   const browser = await chromium.launch({ args: gl ? flags : ['--disable-gpu', '--disable-webgl', '--disable-3d-apis'] });
   const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+  // Use the game's default remote settings and keep browser-fixture events out of Firestore.
+  await page.route('https://firestore.googleapis.com/**', route => route.fulfill({ json: { fields: {} } }));
+  if (opt.walls && gl) await page.addInitScript(() => {
+    window.letteringDraws = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      if (/Japanese|Hokusai|1820/.test(text)) window.letteringDraws.push({ text, font: this.font });
+      return fillText.call(this, text, ...args);
+    };
+  });
   const errors = [];
+  if (opt.walls) page.on('response', res => {
+    if (res.status() >= 400 && res.url().startsWith(url)) errors.push(`HTTP ${res.status()} ${res.url().slice(url.length)}`);
+  });
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); if (/DRAG/.test(m.text())) console.log(m.text()); });
   await setup(page);
@@ -136,10 +450,24 @@ async function run(gl) {
   if (gl) { await page.waitForFunction(() => document.documentElement.dataset.hall3d === '1', null, { timeout: 30000 }); await page.waitForTimeout(2500); }
   else await page.waitForTimeout(600);
   check(await page.$('.decobtn') !== null, `${tag}: Decorate is there`);
-  if (gl) await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe')), await page.waitForTimeout(3000);
+  if (gl && opt.walls) await page.evaluate(() => {
+    const { nav, plan } = window.__hall;
+    const { enter, psi } = plan.wings.find(w => w.id === 'ukiyoe');
+    nav.jump(enter.x, enter.z, psi);
+  });
+  else if (gl) await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe')), await page.waitForTimeout(3000);
   else await page.click('[data-act="hallwing"][data-v="ukiyoe"]');
   await page.click('.decobtn');
   await page.waitForSelector('.unl.cu');
+  if (opt.walls) {
+    try {
+      await wallStyles(page, gl, tag);
+      if (!gl) await roomMusic(page);
+      await greatHallDecor(page, gl, tag);
+      check(!errors.length, `${tag}: no browser errors` + (errors.length ? ': ' + errors.join(' | ') : ''));
+    } finally { await browser.close(); }
+    return;
+  }
   const room = await page.textContent('.cuchip.on');
   check(/Woodblock/i.test(room || ''), `${tag}: the sheet opens on the room you are in (${room})`);
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-1-paintings-${W}.png` });
@@ -191,7 +519,7 @@ async function run(gl) {
     await page.click('[data-act="curtryno"]');
   }
   const sw = await save(page);
-  check(sc.econ.coins - sw.econ.coins === 60 + 150 && !sw.hall.own['wall:#7a3f8c'] && Object.keys(sw.hall.own).some(k => k.startsWith('wall:#7a3f8c@')) && Object.keys(sw.hall.own).some(k => k.startsWith('floor:walnut@')), `${tag}: a wall paint and a floor bought for this room alone (${sc.econ.coins - sw.econ.coins})`);
+  check(sc.econ.coins - sw.econ.coins === 60 + 50 && !sw.hall.own['wall:#7a3f8c'] && Object.keys(sw.hall.own).some(k => k.startsWith('wall:#7a3f8c@')) && Object.keys(sw.hall.own).some(k => k.startsWith('floor:walnut@')), `${tag}: a wall paint and a floor bought for this room alone (${sc.econ.coins - sw.econ.coins})`);
   await page.click('[data-act="curtab"][data-v="decor"]');
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-3-decor-${W}.png` });
   if (gl) { await furn3d(page, check, save, price, buy, sw, out, W); } else {
@@ -225,7 +553,11 @@ async function run(gl) {
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-3c-furnished-${W}.png` });
   }
   const s2 = await save(page);
-  await page.click('[data-act="curtab"][data-v="spot"]');
+  check(!await page.$('.cutab[data-v="spot"]'), `${tag}: Decorate has no map`);
+  await page.click('[data-act="curclose"]');
+  await page.click(gl ? '.h3-place' : '[data-act="exhibits"]');
+  await page.getByRole('button', { name: 'Arrange exhibits', exact: true }).click();
+  check(await page.locator('.unl.cu.t-spot .cumap').isVisible() && !await page.$('.unl.cu :is(.curooms,.cutabs)'), `${tag}: Exhibits opens the map without Decorate controls`);
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-4-spot-${W}.png` });
   // the map: tap this room, then the room straight ahead, and they trade places
   const mapOk = await page.evaluate(() => { const m = document.querySelector('.cumap').getBoundingClientRect(); return [...document.querySelectorAll('.cumaproom')].every(b => { const r = b.getBoundingClientRect(); return r.width >= 30 && r.left >= m.left - 1 && r.right <= m.right + 1 && r.top >= m.top - 1 && r.bottom <= m.bottom + 1; }); });
