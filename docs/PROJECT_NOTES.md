@@ -42,7 +42,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Starts red/yellow/blue; white at level 3, black at level 5. No magenta or cyan. After an unlock, 5 small lesson mixes use the new paint.
 - A new player's first two targets are orange, then green.
 - Mixed difficulty: every level from 2 keeps at least 25% easy targets (`TIERS`, `LEVELS[].w` in `src/endless.js`).
-- A "Paints" picker practices any open exhibit's palette; its targets start easy and climb with good mixes, capped at player level.
+- A "Paints" picker practices any open exhibit's palette; its targets start easy and climb with good mixes, capped at player level. The picker uses an in-game card with palette swatches and marks the current choice.
 
 ## Gallery and exhibits
 
