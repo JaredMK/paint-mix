@@ -2,14 +2,7 @@
 // faience, jewellery, a painted wooden model and a mummy portrait), each a public-domain photograph from the Metropolitan
 // Museum of Art's open access collection (CC0), split into the colors to mix by tools/segment.py and tools/export.py.
 // The shelf is the Egyptian painters' own: Egyptian blue, red and yellow ochre, carbon black, gypsum white.
-import { EG_PECTORAL } from './real-eg-pectoral.js';
-import { EG_NAUNY } from './real-eg-nauny.js';
-import { EG_MENNA } from './real-eg-menna.js';
-import { EG_BEARERS } from './real-eg-bearers.js';
-import { EG_FAYUM } from './real-eg-fayum.js';
-import { EG_HENETTAWY } from './real-eg-henettawy.js';
-import { EG_HIPPO } from './real-eg-hippo.js';
-import { EG_KHONSU } from './real-eg-khonsu.js';
+import { EG_PECTORAL, EG_NAUNY, EG_MENNA, EG_BEARERS, EG_FAYUM, EG_HENETTAWY, EG_HIPPO, EG_KHONSU } from './catalog.js';
 
 export const EGYPT = {
   id: 'egypt', name: 'Ancient Egypt', long: 'Ancient Egypt', when: '1981 BC to 120 AD', who: 'Painters of the pharaohs', noun: 'piece',

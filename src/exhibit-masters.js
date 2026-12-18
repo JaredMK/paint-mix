@@ -2,14 +2,7 @@
 // as flat shapes with brushwork and shading (paintings.js T and D: tones and details of the color the player mixed).
 // Its pots: the five basics and midnight blue, the deep dark the basics cannot mix (ochre, then malachite before Dec 2026).
 import { P, T, D, l, o } from './paintings.js';
-import { MS_SCREAM } from './real-ms-scream.js';
-import { MS_POKER } from './real-ms-poker.js';
-import { MS_PEARL } from './real-ms-pearl.js';
-import { MS_MONA } from './real-ms-mona.js';
-import { MS_WANDERER } from './real-ms-wanderer.js';
-import { MS_WHISTLER } from './real-ms-whistler.js';
-import { MS_ARNOLFINI } from './real-ms-arnolfini.js';
-import { MS_TEMERAIRE } from './real-ms-temeraire.js';
+import { MS_SCREAM, MS_POKER, MS_PEARL, MS_MONA, MS_WANDERER, MS_WHISTLER, MS_ARNOLFINI, MS_TEMERAIRE } from './catalog.js';
 import { dice, blob, line, edge, stroke, dab, oval, poly, box, strokes } from './artkit.js';
 
 const TAU = Math.PI * 2;

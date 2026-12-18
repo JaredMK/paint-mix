@@ -1,10 +1,32 @@
-// node tools/test-paint-mixing.mjs — check the actual hues and every two-paint ratio in the game.
+// node tools/test-paint-mixing.mjs — check Gallery hints, hues and every two-paint ratio in the game.
 import assert from 'node:assert/strict';
-import { paintMix, PM_PAINT } from '../src/mix.js';
+import { nudgeOf, paintMatch, paintMix, PM_PAINT } from '../src/mix.js';
 import { Color } from '../src/spectral.js';
 
 globalThis.self ??= globalThis; // remote.js reads self during import
 const { EXHIBITS_ALL } = await import('../src/exhibits.js');
+
+// Sailboat's Sky used to suggest a ninth squirt of Blue. Swapping the Black keeps the bowl at eight.
+const boat = EXHIBITS_ALL.find(x => x.first).paintings.find(p => p.id === 'boat');
+const sky = boat.colors.find(c => c.name === 'Sky'), full = Object.freeze({ b: 3, k: 1, w: 4 });
+assert.equal(paintMatch(paintMix(full), sky.c), 81);
+assert.deepEqual(nudgeOf(sky.m, full, sky.c), { text: 'Swap Black for Blue', k: 'b' });
+assert.equal(paintMatch(paintMix({ b: 4, w: 4 }), sky.c), 89);
+const names = { k: 'Bone black', b: 'Cobalt blue' };
+assert.equal(nudgeOf(sky.m, full, sky.c, k => names[k]).text, 'Swap Bone black for Cobalt blue');
+assert.equal(nudgeOf(sky.m, { b: 3 }, sky.c).k, 'w');
+assert.equal(nudgeOf(sky.m, { b: 3, w: 2, k: 1 }, sky.c).k, 'k');
+
+// On Hull light, the old suggestion cost a point. No single change raises the score.
+const hull = boat.colors.find(c => c.name === 'Hull light');
+assert.equal(paintMatch(paintMix({ r: 1, b: 1 }), hull.c), 60);
+assert.equal(paintMatch(paintMix({ r: 2, b: 1 }), hull.c), 59);
+assert.deepEqual(nudgeOf(hull.m, { r: 1, b: 1 }, hull.c), { text: '', k: null });
+// A shorter distance that still rounds to the same match shouldn't get a hint either.
+const gray = { k: 1, w: 4 };
+assert.equal(paintMatch(paintMix({ w: 1 }), paintMix(gray)), paintMatch(paintMix({ w: 1, k: 1 }), paintMix(gray)));
+assert.equal(nudgeOf(gray, { w: 1 }, paintMix(gray)).text, '');
+console.log('Passed Gallery hint checks.');
 
 // Duet holds up to sixteen drops. The two recipes used to share a cache key.
 const gold = paintMix({ r: 1, y: 11 }), scarlet = paintMix({ r: 11, y: 1 });

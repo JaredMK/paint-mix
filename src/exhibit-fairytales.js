@@ -1,14 +1,7 @@
 // Paint Mix: the Fairy tales room. Edmund Dulac's plates for Hans Andersen's stories (London, 1911) and Ivan Bilibin's for
 // Russian folk tales (St Petersburg, 1899 to 1902), public domain (photographs from the Internet Archive and WikiArt),
 // split into colors by tools/segment.py and tools/export.py.
-import { FT_SNOWQ } from './real-ft-snowq.js';
-import { FT_PEA } from './real-ft-pea.js';
-import { FT_OLDWOMAN } from './real-ft-oldwoman.js';
-import { FT_GERDA } from './real-ft-gerda.js';
-import { FT_NIGHTINGALE } from './real-ft-nightingale.js';
-import { FT_FIREBIRD } from './real-ft-firebird.js';
-import { FT_FROG } from './real-ft-frog.js';
-import { FT_REDRIDER } from './real-ft-redrider.js';
+import { FT_SNOWQ, FT_PEA, FT_OLDWOMAN, FT_GERDA, FT_NIGHTINGALE, FT_FIREBIRD, FT_FROG, FT_REDRIDER } from './catalog.js';
 
 export const FAIRYTALES = {
   id: 'fairytales', name: "Fairy tales", long: "Fairy tales", when: '1899 to 1911', who: "Edmund Dulac and Ivan Bilibin", noun: 'picture',

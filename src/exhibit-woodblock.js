@@ -4,19 +4,7 @@
 // the Masterpieces are (src/exhibit-masters.js). The wide prints are 200 by 132, the tall ones 150 by 222: no print is cropped.
 // The exhibit has its own six pots: the printers' colors (src/mix.js). Every color is a recipe of those six, no
 // bigger than its print's bowl, so each can be mixed exactly, and a print mixed exactly is the print as it hangs.
-import { UK_WAVE } from './real-uk-wave.js';
-import { UK_SNOW } from './real-uk-snow.js';
-import { UK_RAIN } from './real-uk-rain.js';
-import { UK_PLUM } from './real-uk-plum.js';
-import { UK_FIRE } from './real-uk-fire.js';
-import { UK_FUJI } from './real-uk-fuji.js';
-import { UK_KAJI } from './real-uk-kaji.js';
-import { UK_EJIRI } from './real-uk-ejiri.js';
-import { UK_AMIDA } from './real-uk-amida.js';
-import { UK_MAPLE } from './real-uk-maple.js';
-import { UK_CAT } from './real-uk-cat.js';
-import { UK_STORM } from './real-uk-storm.js';
-import { UK_GLORIES } from './real-uk-glories.js';
+import { UK_WAVE, UK_SNOW, UK_RAIN, UK_PLUM, UK_FIRE, UK_FUJI, UK_KAJI, UK_EJIRI, UK_AMIDA, UK_MAPLE, UK_CAT, UK_STORM, UK_GLORIES } from './catalog.js';
 
 // The first six, fewest colors first, then the six added after them, the same way (a room already painted keeps its order).
 const PRINTS = [

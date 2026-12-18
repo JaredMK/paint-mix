@@ -1,5 +1,5 @@
-// A new player's way into the museum, in Chromium: before three starters the gallery is the first paintings alone; the third
-// says they belong in a museum and the three are hung; then the first walk: a gold marker to their room, the free pick there
+// A new player's way into the museum, in Chromium: after one starter the Gallery previews the museum; after two the
+// player hangs both paintings; then the first walk: a gold marker to their room, the free pick there
 // (Apprentice rooms only), the reveal in the same arch, then the exhibit page. A save from before skips it all.
 //   node test/tour.mjs [--size 390x844]
 import http from 'node:http';
@@ -57,21 +57,31 @@ async function setup(page, n, extra) {
 const browser = await chromium.launch({ args: flags });
 let appr = [];
 try {
-  // 1. two starters done: no rooms to buy, no hall
-  let page = await browser.newPage({ viewport: { width: W, height: H } });
-  await setup(page, 2);
-  check(await page.$$eval('.xcard', b => b.length) === 1 && !(await page.$('.xcard.locked')), 'two starters: the gallery shows the first paintings alone');
-  check(!(await page.$('.hbanner')) && !(await page.$('.frban')) && !(await page.$('.unl.free')), 'two starters: no hall banner, no free pick');
-  await page.screenshot({ path: out + `1-gallery-two-${W}.png` });
+  // 1. one starter done: preview only, no exhibits to buy or paintings to hang
+  let page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+  await setup(page, 1);
+  check(await page.$$eval('.xcard', b => b.length) === 1 && !(await page.$('.xcard.locked')), 'one starter: the gallery shows the first paintings alone');
+  check(!!(await page.$('.hbanner.preview')) && !(await page.$('[data-act="hall"]')) && !(await page.$('[data-act="hangintro"]')) && !(await page.$('.unl.free')), 'one starter: museum preview without entry, hanging, or a free pick');
+  await page.screenshot({ path: out + `1-gallery-one-${W}.png` });
   await page.close();
 
-  // 1b. the third starter just finished (its done screen): one hang sheet, no X, and a drag moves the painting on show
-  page = await browser.newPage({ viewport: { width: W, height: H } });
-  await setup(page, 3, { tour: 'hang' });
-  await page.evaluate(async () => { const { EXHIBITS } = await import('/src/exhibits.js'); const s = JSON.parse(localStorage.getItem('paintmix.v1'));
-    s.screen = 'done'; s.pt.open = EXHIBITS.find(x => x.first).paintings[2].id; localStorage.setItem('tour-test-fixture', JSON.stringify(s)); });
-  await page.reload(); await page.waitForSelector('[data-act="hang3"]'); await page.waitForTimeout(1800);
-  await page.click('[data-act="hang3"]'); await page.waitForSelector('.unl.cu.hang.three'); await page.waitForTimeout(500);
+  // 1b. the second starter just finished (its done screen): one hang sheet, no X, and a drag moves the painting on show
+  page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+  await setup(page, 1);
+  await page.evaluate(async () => {
+    const { EXHIBITS } = await import('/src/exhibits.js');
+    const s = JSON.parse(localStorage.getItem('paintmix.v1'));
+    const p = EXHIBITS.find(x => x.first).paintings[1];
+    const i = p.colors.length - 1, target = p.colors[i];
+    s.screen = 'paint'; s.pt.open = p.id;
+    s.pt.cur[p.id] = { cols: p.colors.map(c => c.c), pcts: p.colors.map(() => 93), pts: 3 * p.colors.length, seq: [], res: { i, m: target.m, c: target.c, pct: 93, band: 0, pts: 3 } };
+    localStorage.setItem('tour-test-fixture', JSON.stringify(s));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Finish ›' }).click();
+  await page.waitForSelector('[data-act="hangintro"]');
+  check((await save(page)).pt.tour === 'hang', 'finishing the second starter starts the museum introduction');
+  await page.click('[data-act="hangintro"]'); await page.waitForSelector('.unl.cu.hang.intro'); await page.waitForTimeout(500);
   check(await page.$$eval('.unl.cu', e => e.length) === 1 && !(await page.$('.unl.cu.hang .shopx')), 'from the finished painting: one hang sheet, no X');
   {
     const from = await page.$('.unl.cu.hang .cucell:not(.wait)'), to = await page.$('.unl.cu.hang .cucell.wait'), id = await from.evaluate(e => e.dataset.v), at = await to.evaluate(e => e.dataset.v);
@@ -82,46 +92,46 @@ try {
     const now = await page.$eval('.unl.cu.hang', (e, id) => { const c = e.querySelector(`.cucell[data-v="${id}"]`), r = c.getBoundingClientRect(); return [r.x, r.y]; }, id);
     check(Math.hypot(now[0] - b.x, now[1] - b.y) < 4 && !!(await page.$(`.unl.cu.hang .cucell.wait[data-v="${at}"]`)), 'a dragged painting stays where it is dropped, on screen');
     await page.mouse.click(5, 5); await page.waitForTimeout(300);
-    check(!!(await page.$('.unl.cu.hang.three')), 'a tap outside does not close it');
+    check(!!(await page.$('.unl.cu.hang.intro')), 'a tap outside does not close it');
   }
   await page.close();
 
   // 2. a save from before (three done, no tour) skips it all
-  page = await browser.newPage({ viewport: { width: W, height: H } });
+  page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
   await setup(page, 3);
-  check((await save(page)).pt.tour === 'done' && !(await page.$('.tour3')) && await page.$('.xcard.locked') !== null, 'an old save with three done: no tour, rooms to buy as before');
+  check((await save(page)).pt.tour === 'done' && !(await page.$('.tourintro')) && await page.$('.xcard.locked') !== null, 'an old save with three done: no tour, rooms to buy as before');
   await page.close();
 
-  // 3. the third starter: the museum card, the three hung, the walk
-  page = await browser.newPage({ viewport: { width: W, height: H } });
-  await setup(page, 3, { tour: 'hang' });
-  check(await page.$$eval('.tour3 .t3pic', b => b.length) === 3, 'three done: "Look at these!" with the three paintings');
+  // 3. the second starter: the museum card, both paintings hung, the walk
+  page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+  await setup(page, 2);
+  check(await page.$$eval('.tourintro .tourpic', b => b.length) === 2, 'two done: "Look at these!" with both paintings');
   check(!(await page.$('.xcard.locked')), 'still no rooms to buy behind it');
   await page.waitForTimeout(800);
   await page.screenshot({ path: out + `2-card-${W}.png` });
-  await page.click('[data-act="hang3"]');
-  await page.waitForSelector('.unl.cu.hang.three');
-  check((await page.$eval('.unl.cu.hang .cuh', e => e.textContent)) === 'Hang your first three', 'the room plan: "Hang your first three"');
+  await page.click('[data-act="hangintro"]');
+  await page.waitForSelector('.unl.cu.hang.intro');
+  check((await page.$eval('.unl.cu.hang .cuh', e => e.textContent)) === 'Hang your paintings', 'the room plan: "Hang your paintings"');
   await page.waitForTimeout(500);
-  // tap another of the three: it is picked, and the sheet stays put (no pop)
+  // tap the other starter: it is picked, and the sheet stays put (no pop)
   const sel0 = await page.$eval('.unl.cu.hang .cucell.hot', e => e.dataset.v);
   const other = await page.$$eval('.unl.cu.hang .cucell:not(.wait)', (cs, s0) => cs.map(c => c.dataset.v).filter(v => v && v !== s0), sel0);
   await page.click(`.unl.cu.hang .cucell[data-v="${other[0]}"]`);
   check(await page.$eval('.unl.cu.hang', e => e.classList.contains('stay') && getComputedStyle(e.querySelector('.unlcard')).animationName === 'none')
-    && await page.$eval('.unl.cu.hang .cucell.hot', e => e.dataset.v) === other[0], 'tap another of the three: picked, the sheet stays put');
+    && await page.$eval('.unl.cu.hang .cucell.hot', e => e.dataset.v) === other[0], 'tap the other starter: picked, the sheet stays put');
   // drag one that is not picked onto an empty spot: it moves there
   const before = JSON.stringify((await save(page)).hall.order || {});
-  const from = await page.$(`.unl.cu.hang .cucell[data-v="${other[1]}"]`), to = await page.$('.unl.cu.hang .cucell.wait');
+  const from = await page.$(`.unl.cu.hang .cucell[data-v="${sel0}"]`), to = await page.$('.unl.cu.hang .cucell.wait');
   const a = await from.boundingBox(), b = await to.boundingBox();
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
   for (let i = 1; i <= 8; i++) await page.mouse.move(a.x + a.width / 2 + (b.x - a.x) * i / 8, a.y + a.height / 2 + (b.y - a.y) * i / 8);
   await page.mouse.up(); await page.waitForTimeout(400);
-  check(JSON.stringify((await save(page)).hall.order || {}) !== before && await page.$eval('.unl.cu.hang .cucell.hot', e => e.dataset.v) === other[1], 'drag any of the three to a spot: it moves and is picked');
+  check(JSON.stringify((await save(page)).hall.order || {}) !== before && await page.$eval('.unl.cu.hang .cucell.hot', e => e.dataset.v) === sel0, 'drag the other starter to a spot: it moves and is picked');
   await page.screenshot({ path: out + `3-hang-${W}.png` });
   await page.click('[data-act="hanggo"]');
   await page.waitForFunction(() => window.__hall && window.__hall.plan && document.querySelector('.tourb'), null, { timeout: 30000 });
   let s = await save(page);
-  check(s.pt.tour === 'walk' && s.screen === 'hall', 'Hang them: in to the museum, the walk begins');
+  check(s.pt.tour === 'walk' && s.screen === 'hall' && Object.values(s.hall.hung).filter(Boolean).length === 2, 'only two paintings are hung before the museum walk begins');
   check((await page.$eval('.tourb', e => e.textContent)) === 'Tap the arrow', 'the bubble: "Tap the arrow"');
   check(await page.$eval('.h3-vis', e => getComputedStyle(e).display === 'none'), 'no visitors chip on the walk');
   check(!(await page.$('.h3chip .decobtn')), 'no Decorate on the walk');
@@ -186,8 +196,8 @@ try {
   await page.close();
 
   // 4. the free pick not made yet: the gallery shows every room, Apprentice ones free, the rest locked
-  page = await browser.newPage({ viewport: { width: W, height: H } });
-  await setup(page, 3, { tour: 'done' });
+  page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
+  await setup(page, 2, { tour: 'done' });
   await page.waitForSelector('.unl.free');
   await page.click('[data-act="freelater"]');
   await page.waitForTimeout(300);

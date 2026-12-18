@@ -1,13 +1,6 @@
 // Paint Mix: the Nature Prints room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
 // colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
-import { NT_FLAMINGO } from './real-nt-flamingo.js';
-import { NT_ANEMONES } from './real-nt-anemones.js';
-import { NT_FALCONS } from './real-nt-falcons.js';
-import { NT_LILY } from './real-nt-lily.js';
-import { NT_ROSE } from './real-nt-rose.js';
-import { NT_POPPY } from './real-nt-poppy.js';
-import { NT_WARBLER } from './real-nt-warbler.js';
-import { NT_CAPERS } from './real-nt-capers.js';
+import { NT_FLAMINGO, NT_ANEMONES, NT_FALCONS, NT_LILY, NT_ROSE, NT_POPPY, NT_WARBLER, NT_CAPERS } from './catalog.js';
 
 export const NATURE = {
   id: 'nature', name: "Nature Prints", long: "Nature prints", when: '1693 to 1904', who: "Audubon, Redouté and others", noun: 'print',

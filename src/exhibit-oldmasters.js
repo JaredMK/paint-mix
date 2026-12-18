@@ -1,13 +1,6 @@
 // Paint Mix: the Old Masters room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
 // colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
-import { OM_BABEL } from './real-om-babel.js';
-import { OM_ADAM } from './real-om-adam.js';
-import { OM_HARVEST } from './real-om-harvest.js';
-import { OM_TOLEDO } from './real-om-toledo.js';
-import { OM_PITCHER } from './real-om-pitcher.js';
-import { OM_ARISTOTLE } from './real-om-aristotle.js';
-import { OM_MILKMAID } from './real-om-milkmaid.js';
-import { OM_NIGHTWATCH } from './real-om-nightwatch.js';
+import { OM_BABEL, OM_ADAM, OM_HARVEST, OM_TOLEDO, OM_PITCHER, OM_ARISTOTLE, OM_MILKMAID, OM_NIGHTWATCH } from './catalog.js';
 
 export const OLDMASTERS = {
   id: 'oldmasters', name: "Old Masters", long: "The Old Masters", when: '1512 to 1662', who: "Michelangelo to Vermeer", noun: 'painting',

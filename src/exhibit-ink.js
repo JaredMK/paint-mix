@@ -1,15 +1,6 @@
 // Paint Mix: the Ink & Silver room. Ten pictures, each the picture itself (a public-domain photograph of it) split into the
 // colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
-import { IN_RHINO } from './real-in-rhino.js';
-import { IN_TETONS } from './real-in-tetons.js';
-import { IN_TREES } from './real-in-trees.js';
-import { IN_MELEN } from './real-in-melen.js';
-import { IN_KNIGHT } from './real-in-knight.js';
-import { IN_WAVE } from './real-in-wave.js';
-import { IN_CHELLY } from './real-in-chelly.js';
-import { IN_CAPITAN } from './real-in-capitan.js';
-import { IN_VITRUV } from './real-in-vitruv.js';
-import { IN_RECLUSION } from './real-in-reclusion.js';
+import { IN_RHINO, IN_TETONS, IN_TREES, IN_MELEN, IN_KNIGHT, IN_WAVE, IN_CHELLY, IN_CAPITAN, IN_VITRUV, IN_RECLUSION } from './catalog.js';
 
 export const INK = {
   id: 'ink', name: "Ink & Silver", long: "Ink and silver", when: 'about 1370 to 1942', who: "Leonardo, Dürer and others", noun: 'picture',

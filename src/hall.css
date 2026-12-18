@@ -100,7 +100,8 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 
 /* the Gallery's banner */
 .hbanner { grid-column: 1 / -1; position: relative; display: block; margin: 0; padding: 0; border: 0; border-radius: 8px; overflow: hidden; width: 100%; height: 190px; flex: none; background: #120d09; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; text-align: left; color: #fbf3df; }
-.hbanner:active { translate: 4px 4px; box-shadow: none; }
+button.hbanner:active { translate: 4px 4px; box-shadow: none; }
+.hbanner.preview { cursor: default; }
 .hbroom, .hnroom { position: absolute; left: 0; top: 0; width: 684px; height: 400px; transform-origin: 0 0; display: block; pointer-events: none; }
 .hbroom .hwall, .hbroom .hshade, .hnroom .hwall, .hnroom .hshade { inset: 0 0 70px 0; }
 .hbfloor { left: 0; right: 0; top: 330px; bottom: 0; background: linear-gradient(rgba(20,10,4,.45), rgba(20,10,4,.05) 60%), repeating-linear-gradient(90deg, rgba(40,22,8,.5) 0 2px, rgba(0,0,0,0) 2px 76px), linear-gradient(#8f5f33, #a9763f); }

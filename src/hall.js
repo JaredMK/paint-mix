@@ -121,12 +121,20 @@ export function closeHtml(p, d, x) {
 }
 
 // The Gallery's banner: a glimpse of the hall (the best three paintings on the first wing that has any) and the way in.
-export function bannerHtml(done) {
+export function bannerHtml(done, preview = false) {
   const x = EXHIBITS.slice().sort((a, b) => wingPull(b, done) - wingPull(a, done))[0];
   const best = hung(x, done).slice().sort((a, b) => done[b.id].avg - done[a.id].avg).slice(0, 3);
   let cx = 18, s = '';
-  for (const p of best) { const t = tierOf(done[p.id].avg), D = dims(p, t), y = r(182 - D.oh / 2); s += lamp(cx + r(D.ow / 2), y, D.ow, true) + `<span class="hspot" style="left:${cx}px;top:${y}px">${frame(p, done[p.id].cols, t, D)}</span>`; cx += D.ow + 44; }
-  return `<button class="hbanner" data-act="hall" style="${wallCss(x)}" aria-label="Your hall: visit"><span class="hbroom"><i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i>${s}<i class="hbfloor"></i><i class="hbskirt"></i></span><span class="hbfoot"><b>Your hall</b><em>Visit ›</em></span></button>`;
+  for (const p of preview ? x.paintings.slice(0, 2) : best) {
+    const t = preview ? 'wood' : tierOf(done[p.id].avg), D = dims(p, t), y = r(182 - D.oh / 2);
+    const spot = `left:${cx}px;top:${y}px;width:${D.ow}px;height:${D.oh}px`;
+    s += lamp(cx + r(D.ow / 2), y, D.ow, !preview);
+    s += preview ? `<span class="hspot wait" style="${spot}"></span>` : `<span class="hspot" style="left:${cx}px;top:${y}px">${frame(p, done[p.id].cols, t, D)}</span>`;
+    cx += D.ow + 44;
+  }
+  const scene = `<span class="hbroom" aria-hidden="true"><i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i>${s}<i class="hbfloor"></i><i class="hbskirt"></i></span>`;
+  if (preview) return `<div class="hbanner preview" style="${wallCss(x)}">${scene}<span class="hbfoot"><b>Your museum</b><em>One painting to go</em></span></div>`;
+  return `<button class="hbanner" data-act="hall" style="${wallCss(x)}" aria-label="Your hall: visit">${scene}<span class="hbfoot"><b>Your hall</b><em>Visit ›</em></span></button>`;
 }
 
 // Back in the game: the people who came while it was shut, and what they left.

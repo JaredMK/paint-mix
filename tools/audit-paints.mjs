@@ -22,9 +22,10 @@ for (const file of readdirSync(src).filter(f => /^exhibit-.*\.js$/.test(f)).sort
   }
 }
 let rawCount = 0;
-function checkSource(x, p) {
+async function checkSource(x, p) {
   const raw = originals.get(x.id)?.find(q => q.id === p.id);
-  const colors = x.first ? FIRST_SPLIT[p.id]?.colors : (raw?.real || raw)?.colors;
+  const source = raw?.real?.load ? await raw.real.load() : raw?.real || raw;
+  const colors = x.first ? FIRST_SPLIT[p.id]?.colors : source?.colors;
   if (!colors?.length) { fails.push(`${p.id}: missing original recipes`); return; }
   rawCount += colors.length;
   const recipes = colors.map(row => row.at(-1));
@@ -85,7 +86,7 @@ for (const x of EXHIBITS_ALL) {
   const targets = [];
   let closest = 0;
   for (const p of x.paintings) {
-    checkSource(x, p);
+    await checkSource(x, p);
     if (p.cap !== CAP) fails.push(`${p.id}: expected an ${CAP}-squirt bowl, got ${p.cap}`);
     if (p.keys.join() !== keys.join()) fails.push(`${p.id}: pots differ from the room's shelf`);
     if (!p.colors.length) fails.push(`${p.id}: missing targets`);

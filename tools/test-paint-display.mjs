@@ -18,15 +18,16 @@ async function check(width, height) {
   });
   await page.goto('https://palette.test/');
   await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
-  const rooms = await page.evaluate(async () => {
+  const { rooms, save } = await page.evaluate(async () => {
     const { EXHIBITS } = await import('/src/exhibits.js');
     const sets = EXHIBITS.filter(x => !x.first);
     const s = JSON.parse(localStorage.getItem('paintmix.v1'));
     s.screen = 'play';
     for (const x of sets) s.econ.open[x.id] = true;
-    localStorage.setItem('paintmix.v1', JSON.stringify(s));
-    return sets.map(x => ({ id: x.id, keys: x.keys, pots: x.card.pots }));
+    return { save: JSON.stringify(s), rooms: sets.map(x => ({ id: x.id, keys: x.keys, pots: x.card.pots })) };
   });
+  // The outgoing page saves the brush timer when hidden. Seed the new document after that save.
+  await page.addInitScript(s => localStorage.setItem('paintmix.v1', s), save);
   await page.reload();
   const add = key => page.locator(`.pmpot[data-v="${key}"]`).click();
   const mix = () => page.locator('[data-act="mix"]').click();

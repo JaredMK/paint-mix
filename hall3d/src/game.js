@@ -28,15 +28,18 @@ export function hallOk() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
 }
 
-// ---- the pictures: drawn by the game, kept small for the shared sheet and large for the ones near the eye ----
+// Keep only the pictures for the current sheet. World owns the full-size canvases with their textures.
 const keyOf = (it, px) => it.src + '|' + it.d.at + '|' + it.d.avg + '|' + px;
 const small = new Map();            // key -> canvas (or a promise of one)
-function picture(it, px) {
+function thumbnail(it, px) {
   const k = keyOf(it, px);
   let c = small.get(k);
   if (!c) {
-    c = Promise.resolve().then(() => H.o.draw(it.p, it.d, px)).then(cv => { small.set(k, cv); return cv; });
-    c.catch(() => small.delete(k));
+    c = Promise.resolve().then(() => H.o.draw(it.p, it.d, px)).then(cv => {
+      if (small.get(k) === c) small.set(k, cv);
+      return cv;
+    });
+    c.catch(() => { if (small.get(k) === c) small.delete(k); });
     small.set(k, c);
   }
   return Promise.resolve(c);
@@ -63,6 +66,8 @@ function makeAtlas(plan, maxTex) {
 }
 function fillAtlas(A, tex) {
   const gen = H.gen;
+  const keys = new Set(A.cells.map(c => keyOf(c.it, A.long)));
+  for (const k of small.keys()) if (!keys.has(k)) small.delete(k);
   let last = 0, todo = 0;
   const put = (c, im) => {
     A.x.drawImage(im, c.cx - 3, c.cy - 3, c.w + 6, c.h + 6);       // the edge, spread into the gap so a far mip never shows the gap
@@ -82,7 +87,7 @@ function fillAtlas(A, tex) {
   const one = () => {
     if (next >= waiting.length || H.gen !== gen) return;
     const c = waiting[next++];
-    picture(c.it, A.long).then(im => { if (H.gen !== gen) return; put(c, im); }, () => {}).then(() => {
+    thumbnail(c.it, A.long).then(im => { if (H.gen !== gen) return; put(c, im); }, () => {}).then(() => {
       if (H.gen !== gen) return;
       todo--; flush(todo === 0); one();
     });
@@ -527,7 +532,7 @@ function make(o) {
   document.body.insertBefore(root, app || null);
 
   H = { root, canvas, spotBox, guideEl, here: null, spots: [], dv: null, grab: null, o, gen: 0, sig: '', mark: null, raf: 0, shown: false, plan: null, atlasLong: SMALL };
-  const world = H.world = new World(canvas, { hi: it => picture(it, HI) });
+  const world = H.world = new World(canvas, { hi: async it => H.o.draw(it.p, it.d, HI) });
   const sound = H.sound = new Sound(!!o.sound);
   let quiet = true;
   H.quiet = v => { quiet = v; };

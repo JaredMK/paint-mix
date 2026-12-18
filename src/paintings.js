@@ -290,12 +290,54 @@ const recipe = s => { const m = emptyRecipe(); s.replace(RECIPE, (_, k, n) => { 
 // in play order, a color that matches one already kept is dropped and its shapes take the kept color; the brushwork
 // pictures and the drawing order stay as they were. kept: each color's place in the play order before the merge (saves).
 export const MERGE_AT = 93;
+// Catalog entries already know every target, save index and region's color. Only drawing needs the path strings.
+const traces = new WeakMap();
+const region = (i, attrs) => [i, `<path fill-rule="evenodd" ${attrs}/>`];
+export async function loadArtwork(p) {
+  const entry = traces.get(p);
+  if (!entry) return;
+  if (entry.pending) return entry.pending;
+  const { data } = entry;
+  entry.pending = data.load(entry.retry ? '?retry=' + entry.retry : '').then(({ paths }) => {
+    if (paths.length !== data.regions.length) throw new Error(`${p.id}: mismatched artwork`);
+    p.shapes = data.regions.map(([color, index]) => region(color, `d="${paths[index]}"`));
+    traces.delete(p);
+    // Each render owns its colors, masks and stroke styles. Fill only the still-mounted paths, leaving
+    // the viewer's zoom, HD images and any newer render intact.
+    if (typeof document !== 'undefined') {
+      for (const group of document.querySelectorAll(`[data-trace="${p.id}"]`)) {
+        for (const el of group.querySelectorAll('[data-region]')) {
+          el.setAttribute('d', paths[el.dataset.region]);
+          el.removeAttribute('data-region');
+        }
+        group.removeAttribute('data-trace');
+      }
+    }
+  }).catch(error => {
+    entry.pending = null;
+    entry.retry++; // A failed dynamic import can be cached by URL. Retry on the next draw.
+    throw error;
+  });
+  return entry.pending;
+}
+
 function mergeColors(b) {
   const cc = b.colors.map(c => c.c);
   const kept = [], to = b.colors.map((c, i) => { const j = kept.findIndex(k => paintMatch(cc[k], cc[i]) >= MERGE_AT); if (j >= 0) return j; kept.push(i); return kept.length - 1; });
   return Object.assign(b, { colors: kept.map(i => b.colors[i]), shapes: b.shapes.map(([i, ...rest]) => [to[i], ...rest]), kept });
 }
 export function buildPainting(p, more = {}) {
+  if (p.real?.load) {
+    const { targets, orig, kept, size: [w, h] } = p.real;
+    const colors = targets.map(([name, rec, c], j) => {
+      const m = recipe(rec);
+      return { name: p.names?.[kept[j]] || name, m, c, n: paintSum(m) };
+    });
+    const b = { id: p.id, name: p.name, cap: p.cap, colors, shapes: null, ink: '', keys: p.keys || more.keys || PM_KEYS,
+      ex: more.ex || null, art: p.id, w, h, by: p.by || '', year: p.year || '', title: p.title || '', orig, kept };
+    traces.set(b, { data: p.real, retry: 0 });
+    return b;
+  }
   // A real painting (tools/export.py): `real` holds its colors, each one's traced regions and, where it is not the
   // usual 200 by 150, its own size (a tall print keeps its shape); the brushwork is two
   // pictures in art/, laid over the mixed colors (see paintingSvg). tools/focal.py moves a color to the end of the list
@@ -351,7 +393,10 @@ export function paintingSvg(p, cols, opts = {}) {
     // A real painting: the paint lies under its brushwork (what is lighter than a region's own color is added, what is
     // darker taken away), and bare canvas lies over it, thin enough for the drawing to show through faintly.
     let on = '', bare = '';
-    for (const [i, el] of p.shapes) {
+    const entry = traces.get(p);
+    if (entry && !entry.pending) loadArtwork(p).catch(error => console.warn('Artwork unavailable', p.id, error));
+    const shapes = p.shapes || entry.data.regions.map(([color, index]) => region(color, `data-region="${index}"`));
+    for (const [i, el] of shapes) {
       const c = cols[i];
       if (i === fill && c) on += el.replace('/>', ` fill="${PAPER}" stroke="none"/>`) + el.replace('/>', ` fill="${rgb(c)}" mask="url(#ptmask)" stroke="${rgb(c)}" class="ptnew"/>`);
       else if (c) on += el.replace('/>', ` fill="${rgb(c)}" stroke="${rgb(c)}" class="pton"/>`);
@@ -359,6 +404,7 @@ export function paintingSvg(p, cols, opts = {}) {
     }
     const pic = (s, mode) => `<image href="art/${p.art}-${s}.jpg" x="0" y="0" width="${PT_W}" height="${PT_H}" preserveAspectRatio="none" style="mix-blend-mode:${mode}"/>`;
     body = `<rect x="-2" y="-2" width="${PT_W + 4}" height="${PT_H + 4}" fill="${PAPER}" stroke="none"/>${on}${pic('p', 'plus-lighter')}${pic('m', 'difference')}<g class="ptbare">${bare}</g>`;
+    if (entry) body = `<g data-trace="${p.id}">${body}</g>`;
   }
   const defs = fill >= 0 ? `<defs><mask id="ptmask" maskUnits="userSpaceOnUse" x="-10" y="-10" width="${PT_W + 20}" height="${PT_H + 20}"><path id="ptbrush" d="" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>` : '';
   return `<svg class="ptsvg ${cls}" viewBox="0 0 ${PT_W} ${PT_H}" role="img" aria-label="${label}"${own && small ? ' preserveAspectRatio="xMidYMid slice"' : ''}${css ? ` style="${css}"` : ''}>${defs}<rect x="-2" y="-2" width="${PT_W + 4}" height="${PT_H + 4}" fill="${PAPER}"/><g class="ptshapes${p.art ? ' real' : ''}">${body}</g><g class="ptink">${p.ink}</g>${fill >= 0 ? '<g id="ptbr" class="ptbr" style="display:none"><path class="ptbrh" d="M2 -2L15 -15"/><path class="ptbrt" d="M0 0Q-1 -5 3 -6Q7 -7 6 -3Q5 1 0 0Z"/></g>' : ''}</svg>`;

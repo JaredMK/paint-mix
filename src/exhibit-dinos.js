@@ -1,14 +1,7 @@
 // Paint Mix: the Dinosaurs room. Eight paintings by Charles R. Knight for the American Museum of Natural History and others,
 // 1897 to 1919 (public domain; photographs from the Internet Archive and Wikimedia Commons), split into colors by
 // tools/segment.py and tools/export.py. The shelf is a natural-history painter's: earths, Prussian blue and viridian.
-import { DN_DIPLO } from './real-dn-diplo.js';
-import { DN_TREX } from './real-dn-trex.js';
-import { DN_STEGO } from './real-dn-stego.js';
-import { DN_AGATH } from './real-dn-agath.js';
-import { DN_SMILODON } from './real-dn-smilodon.js';
-import { DN_ELASMO } from './real-dn-elasmo.js';
-import { DN_BRONTO } from './real-dn-bronto.js';
-import { DN_LAELAPS } from './real-dn-laelaps.js';
+import { DN_DIPLO, DN_TREX, DN_STEGO, DN_AGATH, DN_SMILODON, DN_ELASMO, DN_BRONTO, DN_LAELAPS } from './catalog.js';
 
 export const DINOS = {
   id: 'dinos', name: "Dinosaurs", long: "Dinosaurs", when: '1897 to 1919', who: "Charles R. Knight", noun: 'painting',

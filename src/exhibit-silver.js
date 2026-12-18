@@ -1,14 +1,7 @@
 // Paint Mix: the Silver Screen room. Eight American silent-film posters from 1920 to 1926, all public domain (published
 // in the US before 1931 by studio art departments or printers), split into colors by tools/segment.py and
 // tools/export.py as the other real rooms are. Studio logos were painted out of the photographs; credit lines stay.
-import { SV_JEKYLL } from './real-sv-jekyll.js';
-import { SV_THIEF } from './real-sv-thief.js';
-import { SV_PHANTOM } from './real-sv-phantom.js';
-import { SV_SHEIK } from './real-sv-sheik.js';
-import { SV_LOSTWORLD } from './real-sv-lostworld.js';
-import { SV_PARADE } from './real-sv-parade.js';
-import { SV_PIRATE } from './real-sv-pirate.js';
-import { SV_HUNCHBACK } from './real-sv-hunchback.js';
+import { SV_JEKYLL, SV_THIEF, SV_PHANTOM, SV_SHEIK, SV_LOSTWORLD, SV_PARADE, SV_PIRATE, SV_HUNCHBACK } from './catalog.js';
 
 export const SILVER = {
   id: 'silver', name: "Silver Screen", long: "Silent film posters", when: '1920 to 1926', who: "Hollywood studios", noun: 'poster',

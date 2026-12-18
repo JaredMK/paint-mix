@@ -1,13 +1,6 @@
 // Paint Mix: the Space room. Eight pictures, each the picture itself (a public-domain photograph of it) split into the
 // colors to mix by tools/segment.py and tools/export.py, as the woodblock prints are (src/exhibit-woodblock.js).
-import { SP_EARTH } from './real-sp-earth.js';
-import { SP_PILLARS } from './real-sp-pillars.js';
-import { SP_CRAB } from './real-sp-crab.js';
-import { SP_MYSTIC } from './real-sp-mystic.js';
-import { SP_TWINJET } from './real-sp-twinjet.js';
-import { SP_HELIX } from './real-sp-helix.js';
-import { SP_SATURN } from './real-sp-saturn.js';
-import { SP_MARBLE } from './real-sp-marble.js';
+import { SP_EARTH, SP_PILLARS, SP_CRAB, SP_MYSTIC, SP_TWINJET, SP_HELIX, SP_SATURN, SP_MARBLE } from './catalog.js';
 
 export const SPACE = {
   id: 'space', name: "Space", long: "Space photographs", when: '1968 to 2015', who: "NASA", noun: 'photograph',

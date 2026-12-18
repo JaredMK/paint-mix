@@ -10,7 +10,7 @@ import { WORDMARK } from './wordmark.js';
 import { BUILD } from './build.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, setLevel, unlockAt, xpOfGood, xpOfOld } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
-import { ALL_PAINTINGS, EXHIBITS, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf, LEVELS as DIFF_NAMES, ptLevel, exLevel, paintingsByLevel, exhibitsByLevel } from './exhibits.js';
+import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf, LEVELS as DIFF_NAMES, ptLevel, exLevel, paintingsByLevel, exhibitsByLevel } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { autoMix, canFill, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
@@ -35,6 +35,7 @@ function mixFeel(r, m) { const T = times(m); mixHaptic(paintSum(m), T, PMT.drop)
 import { ECON, SHOP, packBonus, afterMix, canMix, clock, clockHM, earn, freshEcon, fullIn, graceRemaining, hasGrace, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
 const KEY = 'paintmix.v1';
+const MUSEUM_AFTER = 2;
 // debug mode can open every exhibit; otherwise only the first paintings, and the ones bought with coins (every room is
 // bought, in any order; `done` is kept in the calls but no longer opens anything)
 const exhibitOpen = (x, done) => unlockAll() || !!(S && S.econ && S.econ.open[x.id]) || exhibitFree(x);
@@ -48,7 +49,7 @@ const app = document.getElementById('app');
 // painted }), last (the one just finished, for its result screen) and the mode's totals. room: the exhibit on screen (its
 // id). seen: the exhibits whose opening card has been read. An exhibit's paintings are kept in cur and done by their ids
 // like any other, so a save from before the exhibits needs nothing done to it.
-const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colors: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries(PT_ADDED.map(a => [a.key, 1]).concat(PT_REAL.map(m => [m.key, 1]), PT_ORDER.map(k => [k, 1]), PT_MERGE.map(k => [k, 1]))) });
+const freshPt = () => ({ open: null, cur: {}, done: {}, last: null, colors: 0, pts: 0, perfect: 0, finished: 0, room: null, seen: {}, warmed: {}, mig: Object.fromEntries([...PT_ADDED.map(a => a.key), ...PT_REAL.map(m => m.key), ...PT_ORDER, ...PT_MERGE, 'buy', 'starryRoom'].map(k => [k, 1])) });
 // Colors added to a painting after it went out, so a saved painting's paints move up to make room: at (the new color's
 // place), from (the color it was painted with before: its paint stands in for the new one), n (the colors before).
 // cur: also mend a painting under way (only right where every save from before has the old order).
@@ -60,7 +61,6 @@ const PT_ADDED = [
 // finished before stays finished with its score, and hangs as the real one; one under way starts again.
 // shelf2: the rooms got their own period paints (Dec 2026), so these paintings' colors are mixed from new pots: the same
 // rule, a finished one keeps its score and takes the new colors, one under way starts again.
-const FEWEST1 = ['ink', 'space', 'masters', 'storybook', 'modern', 'abstract', 'egypt', 'dinos', 'renaissance', 'impress'];
 const PT_REAL = [
   { key: 'uk-real', ids: ['uk-fuji', 'uk-wave', 'uk-plum', 'uk-snow', 'uk-rain', 'uk-fire'] },
   { key: 'shelf2', ids: ['om-babel', 'om-adam', 'im-wheat', 'im-lilies', 'im-paris', 'im-jatte', 'im-bedroom', 'im-sisters', 'vg-sunflowers', 'vg-cafe', 'kl-kiss', 'kl-adele', 'ps-zodiac', 'ps-goulue', 'sb-oz', 'sb-peter', 'nt-flamingo', 'nt-anemones', 'md-horses', 'md-comp8'],
@@ -94,10 +94,10 @@ const PT_REAL = [
   { key: 'shape1', ids: ['ms-mona', 'ms-pearl', 'ms-whistler', 'ms-starry', 'ps-saxo', 'ps-goulue'] },
   // palette1 (Dec 2026, Jared: each room the paints its artists really used): Van Gogh's midnight blue became French
   // ultramarine, Posters' cerulean the printers' Milori blue, Modern's red and yellow cadmiums. The same rule.
-  { key: 'palette1', ids: [...['vangogh', 'posters', 'modern'].flatMap(x => exhibitOf(x).paintings.map(p => p.id))], rooms: ['vangogh', 'posters', 'modern'] },
+  { key: 'palette1', rooms: ['vangogh', 'posters', 'modern'] },
   // fewest1 (Dec 2026, Jared: as few paints game-wide as make the paintings well): 10 rooms swapped a paint for one
   // another room already has (37 paints to 27), and their paintings were refitted. The same rule.
-  { key: 'fewest1', ids: [...FEWEST1.flatMap(x => exhibitOf(x).paintings.map(p => p.id))], rooms: FEWEST1 },
+  { key: 'fewest1', rooms: ['ink', 'space', 'masters', 'storybook', 'modern', 'abstract', 'egypt', 'dinos', 'renaissance', 'impress'] },
   // split1 (Dec 2026, Jared): the first paintings' shadows and lights became colors of their own to mix, like a real
   // painting's (paintings.js splitFirst). The same rule.
   { key: 'split1', ids: ['boat', 'fruit', 'cat', 'lake', 'light', 'flowers', 'village', 'reef'] },
@@ -106,7 +106,9 @@ function ptReal(pt) {
   for (const m of PT_REAL) {
     if (pt.mig[m.key]) continue;
     pt.mig[m.key] = 1;
-    for (const id of m.all ? ALL_PAINTINGS.map(p => p.id) : m.ids) {
+    // Without an explicit list, migrate the whole catalog or the named rooms, even while hidden.
+    const ids = m.ids || ALL_PAINTINGS.filter(p => m.all || m.rooms.includes(p.ex)).map(p => p.id);
+    for (const id of ids) {
       const p = paintingOf(id), d = pt.done[id]; if (!p) continue;
       if (d && Array.isArray(d.cols)) { d.cols = p.colors.map(c => c.c.slice()); d.pcts = p.colors.map(() => d.avg || 0); }
       delete pt.cur[id];
@@ -177,7 +179,8 @@ function ptMend(pt) {
 // src/decor.js), hung (paintings hung once), own (pieces and styles bought), centre (the great hall's centrepiece),
 // areas (the wings that are theirs and the rooms in each: north, east, south, west), centres (each wing's centrepiece).
 const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '', door: '', centres: {}, areas: {} });
-const fresh = () => ({ v: 1, e: 4, screen: 'home', xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], sessions: [], own: [], unlock: null, must: null, teach: null, set: null, setGood: {}, pt: freshPt(), econ: freshEcon(Date.now()), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG } });
+const freshEndless = () => ({ e: 4, xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], own: [], unlock: null, must: null, teach: null, set: null, setGood: {}, ptGift: false });
+const fresh = () => ({ v: 1, screen: 'home', ...freshEndless(), sessions: [], pt: freshPt(), econ: freshEcon(Date.now()), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG } });
 // A save from before the pieces: its benches and plants become pieces the player owns, the wall paint in use is theirs.
 function decoMend(H) {
   for (const room of Object.keys(H.deco)) {
@@ -206,6 +209,9 @@ function load() {
       if (!out.pt.seen || typeof out.pt.seen !== 'object') out.pt.seen = {};
       if (!out.pt.warmed || typeof out.pt.warmed !== 'object') out.pt.warmed = {};
       out.pt.mig = s.pt && s.pt.mig && typeof s.pt.mig === 'object' ? s.pt.mig : {};
+      // Older builds omitted both ownership flags on first save. A save already using Van Gogh's
+      // palette for Starry Night also postdates the switch to buying exhibits.
+      if (out.pt.mig['starry-vg']) { out.pt.mig.buy = 1; out.pt.mig.starryRoom = 1; }
       ptMend(out.pt); ptOrder(out.pt); ptMerge(out.pt); ptReal(out.pt);
       if (out.screen === 'paint' && !out.pt.cur[out.pt.open]) out.screen = 'home';
       // A player who has already painted in the first paintings needs no opening card for them.
@@ -243,10 +249,15 @@ function load() {
       Object.keys(out.tunes).forEach(k => { if (!ownsSong(out.econ, out.tunes[k])) delete out.tunes[k]; });
       if (!out.tunes.main) out.tunes.main = DEFAULT_SONG;          // brushes and coins (src/econ.js); a save from before them gets a full set
       // Exhibits are all bought now. A save from before keeps every room it had opened by painting (once, mig.buy).
-      if (!out.pt.mig.buy) { EXHIBITS.forEach(x => { if (!x.first && exhibitEarnedOld(x, out.pt.done)) out.econ.open[x.id] = true; }); out.pt.mig.buy = true; }
+      if (!out.pt.mig.buy) { EXHIBITS_ALL.forEach(x => { if (!x.first && exhibitEarnedOld(x, out.pt.done)) out.econ.open[x.id] = true; }); out.pt.mig.buy = 1; }
       // starry-vg: a finished Starry Night keeps its place in the hall, which shows only open rooms, so its new room opens.
-      // The first walk round the museum (tour) is for new players: a save with three starters done or a room bought skips it.
-      if (!out.pt.tour && (PAINTINGS.filter(p => out.pt.done[p.id]).length >= 3 || EXHIBITS.some(x => !x.first && out.econ.open[x.id]))) out.pt.tour = 'done';
+      if (!out.pt.mig.starryRoom) { if (out.pt.done['ms-starry']) out.econ.open.vangogh = true; out.pt.mig.starryRoom = 1; }
+      if (!out.pt.tour) {
+        const finished = PAINTINGS.filter(p => out.pt.done[p.id]).length;
+        // Keep old museum access. Saves with two starters can now begin the first visit.
+        if (finished >= 3 || EXHIBITS_ALL.some(x => !x.first && out.econ.open[x.id])) out.pt.tour = 'done';
+        else if (finished >= MUSEUM_AFTER) out.pt.tour = 'hang';
+      }
       // Resume at the selected exhibit if the game closed during the first opening.
       if (['new', 'there'].includes(out.pt.tour)) {
         if (out.screen === 'hall' && out.econ.open[out.pt.tourTo] && exhibitOf(out.pt.tourTo)) {
@@ -255,7 +266,6 @@ function load() {
         }
         out.pt.tour = 'done';
       }
-      if (!out.pt.mig.starryRoom) { if (out.pt.done['ms-starry']) out.econ.open.vangogh = true; out.pt.mig.starryRoom = 1; }
       return out;
     }
   } catch (e) { /* a broken save: start again */ }
@@ -273,7 +283,7 @@ const paints = () => paintsAt(level(), S.own);                  // Endless's pot
 // to get to know a room's tricky pots. S.set: that exhibit's id, null for Endless's own paints. Levels, streak, points
 // and brushes are as ever; the ladder's unlocks and lessons wait for Endless's own paints.
 const practiceSets = () => EXHIBITS.filter(x => !x.first && exhibitOpen(x, S.pt.done));
-const curSet = () => { const x = S.set ? exhibitOf(S.set) : null; return x && !x.first && exhibitOpen(x, S.pt.done) ? x : null; };
+const practiceSet = id => { const x = id ? exhibitOf(id) : null; return x && !x.first && exhibitOpen(x, S.pt.done) ? x : null; };
 
 // ── Sessions (the test week's numbers, kept on the phone) ────────────────────────────────────────────────────────────
 // A session also keeps the time spent in each mode (te Endless, tp Paintings: the time between two touches, a minute
@@ -477,15 +487,14 @@ function buyHtml(x) {
   </div></div>`;
 }
 // The first real exhibit is free: after a few starter paintings the player picks any one of them from a scrolling list (Jared's ask).
-const FREE_AFTER = 3;
 const freeLater = () => !!(S && S.pt.freeLater);     // "Later": the list stays put away, a banner in the gallery brings it back
 let tourFree = false;                                  // the free list open over the hall, on the first walk
 // The free pick: only the easiest rooms, the Apprentice ones (Jared: "only the ones rated novice").
 const freeChoices = () => exhibitsByLevel(EXHIBITS.filter(x => !x.first && exLevel(x) === 0));
 function freeDue() {
   if (!S || S.pt.freeRoom || unlockAll() || !museumOn() || !freeChoices().length) return false;
-  if (EXHIBITS.some(x => !x.first && S.econ.open[x.id])) return false;           // already has a room of their own
-  return PAINTINGS.filter(p => S.pt.done[p.id]).length >= FREE_AFTER;
+  if (EXHIBITS_ALL.some(x => !x.first && S.econ.open[x.id])) return false;       // already has a room of their own
+  return starters().length >= MUSEUM_AFTER;
 }
 function freeHtml() {
   const card = x => { const cover = paintingOf(x.cover) || x.paintings[0];
@@ -498,22 +507,23 @@ function freeHtml() {
   </div></div>`;
 }
 const freeBanner = () => `<button class="frban" data-act="freeopen"><b>Pick a free exhibit</b></button>`;
-// The museum comes after three starter paintings (Jared): before then the gallery is the first paintings alone, with no
-// rooms to buy and nothing hung. The third one says "these belong in a museum" and the three are hung (tour 'hang'); then a
+// The museum comes after two starter paintings. The first offers a preview in the Gallery; after the second, the
+// player hangs both paintings (tour 'hang') and enters the hall. Then a
 // first walk (S.pt.tour): to their room ('walk'), time to look ('seen'), to the roped arch ('soon'), then open it
 // ('new') and go to the exhibit page ('done'). A save from before skips the tour.
 const starters = () => PAINTINGS.filter(p => S.pt.done[p.id]);
 const museumOn = () => unlockAll() || (!!S.pt.tour && S.pt.tour !== 'hang');
+const museumPreview = () => !S.pt.tour && !unlockAll() && starters().length === MUSEUM_AFTER - 1;
 const TOUR_WALK = ['walk', 'seen', 'soon', 'new'];
 let tourBuild = false;       // keep the roped arch in the 3D plan until the sign and rope have cleared
 const touring = () => TOUR_WALK.includes(S.pt.tour);
 function museumHtml(anim) {
-  const three = starters().slice(-3);
-  return `<div class="unl hgift tour3${anim ? ' late' : ''}" role="dialog" aria-label="Your museum"><div class="unlcard">
+  const first = starters();
+  return `<div class="unl hgift tourintro${anim ? ' late' : ''}" role="dialog" aria-label="Your museum"><div class="unlcard">
     <p class="unlh">Look at these!</p>
-    <div class="t3pics">${three.map(p => `<span class="t3pic">${paintingSvg(p, S.pt.done[p.id].cols, { cls: 'thumb', label: p.name })}</span>`).join('')}</div>
+    <div class="tourpics">${first.map(p => `<span class="tourpic">${paintingSvg(p, S.pt.done[p.id].cols, { cls: 'thumb', label: p.name })}</span>`).join('')}</div>
     <p class="unlsay">They belong in a museum.</p>
-    <button class="big pmgo next" data-act="hang3">Hang them ›</button>
+    <button class="big pmgo next" data-act="hangintro">Hang them ›</button>
   </div></div>`;
 }
 // In their own room the player looks round first: the next step comes after a few seconds, or once a painting
@@ -827,8 +837,7 @@ function setPicker(r, busy) {
     <select data-set${busy ? ' disabled' : ''} aria-label="Paints to practise with">${opt('', 'First paintings')}${sets.map(x => opt(x.id, x.name)).join('')}</select></label>`;
 }
 function pickSet(id) {
-  const x = id ? exhibitOf(id) : null;
-  S.set = x && !x.first && exhibitOpen(x, S.pt.done) ? x.id : null;
+  S.set = practiceSet(id)?.id || null;
   const r = S.round;
   if (r && r.res && (S.unlock || S.ptGift)) { save(); render(); return; }   // a moment waits on Next: the set takes over after it
   touch(); haptic('tap'); startRound(); render();
@@ -925,7 +934,8 @@ function galleryHtml() {
   const live = [].concat(...EXHIBITS.map(x => x.paintings)), done = live.filter(p => S.pt.done[p.id]).length;
   const rooms = exhibitsByLevel(EXHIBITS), open = rooms.filter(x => exhibitOpen(x, S.pt.done)), shut = museumOn() ? rooms.filter(x => !exhibitOpen(x, S.pt.done)) : [];
   const head = t => `<h3 class="galh">${t}</h3>`;
-  const body = (freeDue() && freeLater() ? freeBanner() : '') + (museumOn() && hallAny(S.pt.done) ? bannerHtml(S.pt.done) : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
+  const museum = museumOn() && hallAny(S.pt.done) ? bannerHtml(S.pt.done) : museumPreview() ? bannerHtml(S.pt.done, true) : '';
+  const body = (freeDue() && freeLater() ? freeBanner() : '') + museum + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
   return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: !done ? 'Pick an exhibit' : open.some(x => !x.first) ? `${done} of ${live.length} painted` : '', below: true })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater() ? freeHtml() : ''}</div>`;
 }
@@ -1158,7 +1168,7 @@ const curHtml = () => {
   const h = curateHtml(S.hall, { x: cur.x, wings, preview: pvHall(), asBuiltWall, tab: cur.tab, sel: cur.sel, spot: cur.spot, hallv: cur.hallv, slot: cur.slot, moveSlot: cur.moveSlot, sk: cur.sk, fk: cur.fk, lk: cur.lk, try: cur.try, half, done: S.pt.done, coins, have: S.econ.coins, earned: giftEarned, music: cur.tab === 'music' ? curMusicHtml(cur.x) : '' });
   return cur.shown ? h.replace('class="unl cu', 'class="unl cu stay') : h;
 };
-const hangSheet = p => { const h = hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins, three: !!hang.three }); return hang.shown ? h.replace('class="unl cu hang', 'class="unl cu stay hang') : h; };
+const hangSheet = p => { const h = hangHtml(S.hall, { x: exhibitOf(p.ex), p, done: S.pt.done, coins, intro: !!hang.intro }); return hang.shown ? h.replace('class="unl cu hang', 'class="unl cu stay hang') : h; };
 // The museum sheet (or the hang sheet) drawn again in place: no pop, the card's scroll and the rooms row kept, the
 // wallet chips with it. Furnishing and styling show in the 3D room at once (fx: { room, slot }, the piece just put down,
 // seen to land); the paintings' moves when the sheet closes.
@@ -1260,7 +1270,7 @@ app.addEventListener('pointerdown', e => {
   const c = e.target.closest('.cuplan .cucell'); if (!c) return;
   const hangOn = !!(hang && c.dataset.act === 'hangpic');
   if (c.classList.contains('wait') && !hangOn) return;                     // an empty frame is a place to go, not a thing to move
-  if (hangOn && c.dataset.v !== hang.id && !(hang.three && S.pt.done[c.dataset.v])) return;   // hanging: only the new painting moves (the first three: any of them)
+  if (hangOn && c.dataset.v !== hang.id && !(hang.intro && S.pt.done[c.dataset.v])) return;   // hanging: only the new painting moves (the intro: either of the first paintings)
   drag = { c, id: c.dataset.v, x0: e.clientX, y0: e.clientY, on: false, ghost: null, over: null, pid: e.pointerId };
 });
 app.addEventListener('pointermove', e => {
@@ -1293,7 +1303,7 @@ function dragEnd(e, drop) {
     setSlot(cur.x.id, to, a.id); setSlot(cur.x.id, d.id, b ? b.id : ''); cur.try = null; cur.slot = to; placed(to);
   }
   else if (cur) { cur.sel = null; swapPlan(cur.x, d.id, to); }
-  else if (hang) { if (hang.three && S.pt.done[d.id]) hang.id = d.id; const p = paintingOf(hang.id), x = p && exhibitOf(p.ex); if (x) { S.hall.hung[p.id] = true; swapPlan(x, d.id, to); } }
+  else if (hang) { if (hang.intro && S.pt.done[d.id]) hang.id = d.id; const p = paintingOf(hang.id), x = p && exhibitOf(p.ex); if (x) { S.hall.hung[p.id] = true; swapPlan(x, d.id, to); } }
 }
 let dragClick = 0;                                                         // the click that ends a drag does nothing
 app.addEventListener('pointerup', e => dragEnd(e, true));
@@ -1307,8 +1317,7 @@ function viewPainting(p, cols) {
 }
 // A finished painting's share card, made ready before the tap (the share sheet needs the tap itself).
 function hallShare(p, d) {
-  const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
-  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
+  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', painting: p, cols: d.cols, stars: starsOf(d.avg), avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
 }
 function hallHtml() {
   const tour = touring(), tb = tour ? tourHtml() : '', pick = tourFree && freeDue() ? freeHtml() : '';
@@ -1499,8 +1508,9 @@ function paintHtml(o = {}) {
 const SHARE_BTN = `<button class="back share" data-act="share" aria-label="Share this painting"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H16"/></svg><span>Share</span></button>`;
 // A finished painting: yours over the original, the average match and its stars. Just finished (S.pt.last) it is that
 // version; opened from the gallery, the best one kept.
+const lastResult = id => S.screen === 'done' && S.pt.last?.id === id ? S.pt.last : null;
 function doneHtml(anim) {
-  const p = paintingOf(S.pt.open), L = S.pt.last && S.pt.last.id === p.id ? S.pt.last : null, d = L || S.pt.done[p.id], best = S.pt.done[p.id];
+  const p = paintingOf(S.pt.open), L = lastResult(p.id), d = L || S.pt.done[p.id], best = S.pt.done[p.id];
   const n = p.colors.length, st = starsOf(d.avg), nx = nextStop(p), gift = nx && nx.x && !S.pt.seen[nx.x.id];
   const note = L ? (L.first ? '' : L.best ? 'New best!' : `Best ${best.avg}%`) : `Painted ${best.n} time${best.n === 1 ? '' : 's'}`;
   const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
@@ -1513,13 +1523,13 @@ function doneHtml(anim) {
   }
   const cred = p.by ? `<p class="dcred">After ${p.by}, <i>${p.title}</i>, ${p.year}</p>` : '';
   const yours = paintingSvg(p, d.cols, { cls: 'lg', label: `${p.name}: yours` }), orig = paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg', label: `${p.name}: the original` });
-  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', yours, original: orig, stars: st, frame: FRAMES[st], avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
+  prepShare(`${p.id}|${d.avg}|${d.cols.map(String).join(';')}`, { name: p.name, credit: p.by ? `After ${p.by}, ${p.title}, ${p.year}` : '', painting: p, cols: d.cols, stars: st, frame: FRAMES[st], avg: d.avg, wordmark: WORDMARK, ar: p.w / p.h });
   // Just finished (and hangable): hanging it is required, so Hang it is the only way on, with Share beside it (Jared).
   const must = !!(L && best && exhibitOf(p.ex)) && museumOn() && !touring();
   return `<div class="scr done${anim ? ' fresh' : ''}${p.by ? ' ex' : ''}${p.w < p.h ? ' tall' : ''}${must ? ' must' : ''}">${topBar({ back: must ? '<span class="back nob"></span>' : backBtn('room'), title: p.name, sub: note, below: true, extra: must ? '' : SHARE_BTN })}
     <div class="dpair"><figure class="frame ${FRAMES[st]} zoomable" data-act="view" data-v="yours" role="button" aria-label="See yours full screen">${yours}${ZBADGE}<figcaption>Yours</figcaption></figure><figure class="frame plain zoomable" data-act="view" data-v="orig" role="button" aria-label="See the original full screen">${orig}${ZBADGE}<figcaption>Original</figcaption></figure></div>
-    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}</div>
-    ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Back to room</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id && !hang.three ? hangSheet(p) : !must && S.hallGift && museumOn() && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
+    <div class="dscore">${cred}${stars(st)}<p class="dpct">${pct}% match</p>${lvl}${L && L.coins ? `<p class="dcoins${anim ? ' late' : ''}" style="--t:1300ms">+${coins(L.coins)}</p>` : ''}${L?.first && p.ex === FIRST_ID && museumPreview() ? '<p class="dmuseum">One more painting to open your museum.</p>' : ''}</div>
+    ${must ? `<div class="hangrow${anim ? ' late' : ''}" style="--t:1500ms"><button class="big hangbtn" data-act="hang">Hang it in your museum</button>${SHARE_BTN}</div>` : `<div class="pmbtns three"><button class="big" data-act="room">Back to room</button><button class="big" data-act="again">Again</button>${next}</div>`}${hang && hang.id === p.id && !hang.intro ? hangSheet(p) : !must && S.hallGift && museumOn() && hallAny(S.pt.done) ? hallGiftHtml(p, d.cols, anim) : ''}</div>`;
 }
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
@@ -1740,7 +1750,11 @@ let peek = false;                                  // Paintings: the box swapped
 function render(opts = {}) {
   if (!opts.keepTimers) { clearTimers(); autoWait = false; }
   if (PT_SCREENS.includes(S.screen) && ptLocked()) S.screen = 'home';      // Paintings: not before its level
-  if (S.screen === 'play' && (!S.round || (S.round.set && !curSet() && !S.round.res))) startRound();
+  // A completed round can belong to a hidden room while a different palette is queued.
+  if (S.screen === 'play' && (!S.round || (S.round.set && !practiceSet(S.round.set)))) {
+    startRound();
+    if (S.unlock || S.ptGift) { S.round.gift = true; save(); }
+  }
   if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && ptReleased(p.id) && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
   if (S.screen === 'done' && !(paintingOf(S.pt.open) && ptReleased(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
   if (S.screen === 'warm' && !(S.warm && S.warm.round && exhibitOf(S.warm.x) && exhibitOpen(exhibitOf(S.warm.x), S.pt.done))) { S.warm = null; S.screen = 'gallery'; }
@@ -1751,7 +1765,7 @@ function render(opts = {}) {
   if (S.screen !== 'gallery') buyX = null;
   if (S.screen === 'hall' && !(museumOn() && hallAny(S.pt.done))) S.screen = 'gallery';
   if (S.screen !== 'hall') { hallPick = null; cur = null; tourBuild = false; }
-  if (S.screen !== 'done' && !(hang && hang.three)) hang = null;
+  if (S.screen !== 'done' && !(hang && hang.intro)) hang = null;
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
@@ -1760,7 +1774,7 @@ function render(opts = {}) {
   setArea(shop ? 'shop' : areaOf(S.screen));
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
   if (S.screen === 'exhibit' && S.pt.room === FIRST_ID && !card && !shop && !ask && freeDue() && !freeLater()) app.insertAdjacentHTML('beforeend', freeHtml());
-  if (S.pt.tour === 'hang' && !shop && ['home', 'gallery', 'exhibit', 'done'].includes(S.screen)) app.insertAdjacentHTML('beforeend', hang && hang.three ? hangSheet(paintingOf(hang.id)) : museumHtml(!!opts.anim && S.screen === 'done'));
+  if (S.pt.tour === 'hang' && !shop && ['home', 'gallery', 'exhibit', 'done'].includes(S.screen)) app.insertAdjacentHTML('beforeend', hang && hang.intro ? hangSheet(paintingOf(hang.id)) : museumHtml(!!opts.anim && S.screen === 'done'));
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
   if (guide) { if (guideKeys().length) app.insertAdjacentHTML('beforeend', guideHtml()); else guide = false; }
   if (ask) app.insertAdjacentHTML('beforeend', askHtml());
@@ -1813,7 +1827,7 @@ function toast(text, ms = 1600, top = false) { const t = document.createElement(
 let dealt = false;                                 // a new round's first drawing: its pots hop in one after another
 function startRound() {
   dealt = true;
-  const lv = level(), set = curSet(), cap = LEVELS[clampLv(lv) - 1].cap;
+  const lv = level(), set = practiceSet(S.set), cap = LEVELS[clampLv(lv) - 1].cap;
   if (!set) S.set = null;
   if (set) {                                       // a practice set: targets of the set's own level (it starts gentle), from the room's pots
     const keys = set.keys.slice(), t = newTarget(setLevel(lv, (S.setGood || {})[set.id]), keys, S.recent, null, Math.random, true);
@@ -1881,7 +1895,7 @@ let resetArmed = false;
 function reset() {
   if (!resetArmed) { resetArmed = true; render(); later(() => { resetArmed = false; if (S.screen === 'stats') render(); }, 3000); return; }
   resetArmed = false;
-  S = Object.assign(fresh(), { screen: 'stats', sessions: S.sessions, pt: S.pt, econ: S.econ });
+  Object.assign(S, freshEndless());
   save(); haptic('good'); render(); toast('Endless starts over');
 }
 
@@ -1936,7 +1950,7 @@ function ptNext() {
   const got = earn(S.econ, starCoins(starsOf(avg), d ? starsOf(d.avg) : 0), 'stars');   // coins for the stars it had not earned before
   if (museumOn() && !hallAny(S.pt.done)) { S.hall.at = Date.now(); S.hallGift = true; }   // the first painting hung: the visitors start coming now, and the hall says so
   if (best) S.pt.done[p.id] = fin; else d.n++;
-  if (!S.pt.tour && !unlockAll() && starters().length >= FREE_AFTER) S.pt.tour = 'hang';      // the third starter: time for a museum
+  if (!S.pt.tour && !unlockAll() && starters().length >= MUSEUM_AFTER) S.pt.tour = 'hang';
   S.pt.last = { id: p.id, cols: r.cols, pcts: r.pcts, avg, pts: r.pts, best, first: !d, coins: got, xp: r.xp || 0 };
   delete S.pt.cur[p.id]; S.pt.finished++;
   track('pdone', { id: p.id, ex: p.ex || FIRST_ID, avg, n: fin.n });
@@ -2114,16 +2128,16 @@ const ACT = {
   },
   // hanging a painting just finished: free, as often as wanted
   hang: () => { const p = paintingOf(S.pt.open); if (S.screen !== 'done' || !p || !S.pt.done[p.id] || !exhibitOf(p.ex)) return; hang = { id: p.id }; haptic('tap'); render(); },
-  hangclose: () => { if (!hang || hang.three) return; hang = null; haptic('tap'); render(); },
+  hangclose: () => { if (!hang || hang.intro) return; hang = null; haptic('tap'); render(); },
   hangpic: el => {
     const p = hang && paintingOf(hang.id), x = p && exhibitOf(p.ex); if (!x || el.dataset.v === p.id) return;
-    if (hang.three && S.pt.done[el.dataset.v] && PAINTINGS.some(q => q.id === el.dataset.v)) { hang.id = el.dataset.v; haptic('tap'); paintCur(); return; }   // pick which of the three to move: drawn again in place
+    if (hang.intro && S.pt.done[el.dataset.v] && PAINTINGS.some(q => q.id === el.dataset.v)) { hang.id = el.dataset.v; haptic('tap'); paintCur(); return; }   // pick which starter to move: drawn again in place
     S.hall.hung[p.id] = true; swapPlan(x, p.id, el.dataset.v);
   },
-  // the first three: hung together, then in to the museum for the first walk
-  hang3: () => { const p = starters().slice(-1)[0]; if (S.pt.tour !== 'hang' || !p) return; hang = { id: p.id, three: true }; haptic('tap'); render(); },
+  // the first two: hung together, then in to the museum for the first walk
+  hangintro: () => { const p = starters().slice(-1)[0]; if (S.pt.tour !== 'hang' || !p) return; hang = { id: p.id, intro: true }; haptic('tap'); render(); },
   hanggo: () => { const p = hang && paintingOf(hang.id); if (!p) return;
-    if (hang.three) { starters().forEach(q => { S.hall.hung[q.id] = true; }); hang = null; S.pt.last = null; S.hallGift = false; S.hall.at = Date.now(); S.pt.tour = 'walk'; S.pt.room = FIRST_ID; tourFree = false; haptic('good'); h3Enter = true; curArea = 'main'; hungRoom = null; go('hall'); return; }
+    if (hang.intro) { starters().forEach(q => { S.hall.hung[q.id] = true; }); hang = null; S.pt.last = null; S.hallGift = false; S.hall.at = Date.now(); S.pt.tour = 'walk'; S.pt.room = FIRST_ID; tourFree = false; haptic('good'); h3Enter = true; curArea = 'main'; hungRoom = null; go('hall'); return; }
     S.hall.hung[p.id] = true; hang = null; if (S.pt.last && S.pt.last.id === p.id) S.pt.last = null; S.hallGift = false; haptic('good'); hallFocus(p.id); go('hall'); hungRoom = p.ex; },
   askyes: () => { const o = ask; askClose(); if (o) o.run(); },
   askno: () => { askClose(); haptic('tap'); },
@@ -2132,7 +2146,7 @@ const ACT = {
   hallback: () => { hallPick = null; haptic('tap'); render(); },
   // a finished painting full screen, to zoom into: yours (from the finished screen or the hall) or the original
   view: el => {
-    const p = paintingOf(el.dataset.id || (S.screen === 'hall' ? hallPick : S.pt.open)), d = p && S.pt.done[p.id];
+    const p = paintingOf(el.dataset.id || (S.screen === 'hall' ? hallPick : S.pt.open)), d = p && (lastResult(p.id) || S.pt.done[p.id]);
     if (!p || (!d && el.dataset.v !== 'orig')) return;
     haptic('tap'); viewPainting(p, el.dataset.v === 'orig' ? null : d.cols);
   },
