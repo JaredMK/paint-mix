@@ -27,6 +27,31 @@ for (const fin of ['walnut', 'venetian', 'damask', 'marble']) {
 }
 console.log('Wall finish and hanging height checks passed.');
 
+// A full hall has only its eight exhibit arches, real entrances/passages and continuous walls.
+// A smaller great hall still has its next free arch available for the Coming soon sign.
+const capExhibits = Array.from({ length: 16 }, (_, i) => i < ex.length ? ex[i] : { ...ex[i % ex.length], id: `extra-${i}` });
+const roomIDs = capExhibits.map(x => x.id);
+const nearCap = makePlan(ex, mkSave(roomIDs.slice(0, 7), () => 1, () => 92));
+assert.equal(nearCap.wings.length, 7);
+assert.equal(nearCap.rope?.kind, 'rope');
+assert.equal(nearCap.bays.filter(b => b.kind === 'rope').length, 1);
+const capSave = { ...mkSave(roomIDs, () => 1, () => 92), areas: { east: roomIDs.slice(8) } };
+const capped = makePlan(capExhibits, capSave), eastFull = capped.areas.find(a => a.id === 'east');
+for (const area of [capped, eastFull]) {
+  assert.equal(area.wings.length, 8);
+  assert.equal(area.bays.filter(b => b.kind === 'wing').length, 8);
+  assert.equal(area.rope, null, `${area.id}: no Coming soon arch when all eight exhibits are placed`);
+  assert(area.bays.every(b => ['wing', 'link', 'entry', 'wall'].includes(b.kind)), `${area.id}: no blank exhibit alcove when at capacity`);
+  assert(area.bays.some(b => b.kind === 'wall'), `${area.id}: unused arch space becomes solid wall`);
+}
+assert.equal(capped.all.wings.length, 16);
+assert.equal(capped.links.length, 1);
+assert.equal(eastFull.links.length, 1);
+assert.equal(capped.links[0].link.to, 'east');
+assert.equal(eastFull.links[0].link.to, 'main');
+console.log('Full hall capacity, Coming soon and wing-link checks passed.');
+
+
 const cases = {
   fresh: mkSave(['first'], () => 0, () => 0),
   few: mkSave(['first', 'ukiyoe', 'masters', 'impress', 'vangogh', 'klimt'], x => ({ first: 1, ukiyoe: 0.58, masters: 0.75, impress: 0.5, vangogh: 0.5, klimt: 0 })[x.id], (p, i) => [96, 88, 74, 93, 86, 99, 71, 90][i % 8]),

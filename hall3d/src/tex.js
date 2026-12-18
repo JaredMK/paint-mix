@@ -68,6 +68,12 @@ export const WALL_FINISH = {
   marble: { w: 4.8, h: 4.55, color: '#fffaf4' }
 };
 
+// A continuous map keeps stripes and limewash aligned across the curved
+// openings in a hall. Galleries apply both directly to their flat walls.
+export const HALL_MAPS = {
+  ...WALL_FINISH, stripe: { w: 0.42, h: 1.7 }, limewash: { w: 3.2, h: 3.2 }
+};
+
 // A half-drop silk repeat. Each palmette and its curling stems are mirrored about the stalk.
 function damask(x) {
   x.fillStyle = '#cacaca';
@@ -90,7 +96,10 @@ function damask(x) {
 
 export function wallMap(id, aniso) {
   const S = id === 'marble' ? 512 : 256, c = canvas(S, S), x = c.getContext('2d');
-  if (id === 'damask') damask(x);
+  if (id === 'stripe') {
+    x.fillStyle = '#ececec'; x.fillRect(0, 0, S, S);
+    x.fillStyle = '#bfbfbf'; x.fillRect(S / 4, 0, S / 2, S);
+  } else if (id === 'damask') damask(x);
   else {
     const im = x.createImageData(S, S), rand = rng(429);
     const a = fbm(S, 37, [[4, 1], [8, 0.45], [16, 0.18], [64, 0.09]]);
@@ -98,7 +107,10 @@ export function wallMap(id, aniso) {
     for (let i = 0; i < S * S; i++) {
       const u = i % S / S, v = (i / S | 0) / S, p = a[i] - 0.5, q = b[i] - 0.5;
       let r, g, blue;
-      if (id === 'walnut') {
+      if (id === 'limewash') {
+        const v = 221 + 93 * p + 37 * q + 7 * (rand() - 0.5);
+        r = v + 4; g = v; blue = v - 4;
+      } else if (id === 'walnut') {
         // Long, gently deflected ribbons of grain with darker pores.
         const grain = (u + p * 0.09 + q * 0.012) * Math.PI * 2;
         r = g = blue = 211 + 26 * Math.sin(grain * 4) + 17 * Math.sin(grain * 19)

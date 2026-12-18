@@ -8,7 +8,7 @@
 import { paintingSvg } from './paintings.js';
 import { EXHIBITS } from './exhibits.js';
 import { CUR, roomSeq } from './curate.js';
-import { CEILINGS, charmOf, fontFamily } from './decor.js';
+import { CEILINGS, charmOf, fontFamily, normDeco } from './decor.js';
 
 // Visitors an hour: `per` for each painting hung, `gold` more for each in a gold frame, `wing` more for each exhibit
 // all painted. `perDrop` visitors leave one drop. The till holds `capMs` of visitors; the note shows after `awayMs`.
@@ -74,7 +74,7 @@ const WH = 470, FH = 190, MID = 282;
 // A wing: its wall with every painting of the exhibit in its place (the finished ones framed and lit, the others a
 // faint mark under an unlit lamp), the floor, and the people looking. A tap on a frame is `hallpick`, on a mark `open`.
 export function wingHtml(x, done, H) {
-  const dc = (H && H.deco && H.deco[x.id]) || {};
+  const dc = normDeco(H && H.deco && H.deco[x.id]);
   const font = fontFamily(dc.font), ceiling = CEILINGS.some(row => row[0] === dc.ceiling) ? dc.ceiling : '';
   let cx = 30, wall = '', floor = '';
   const spots = [];
@@ -98,7 +98,7 @@ export function wingHtml(x, done, H) {
   for (let i = 0; i < n; i++) { const dy = 36 + r(R() * 110); ppl.push([spots[(i * 5 + r(R() * 2)) % spots.length] + r((R() - .5) * 150), dy, .95 + dy / 380, COATS[r(R() * 5)], HAIR[r(R() * 4)], R() < .3]); }
   ppl.sort((a, b) => a[1] - b[1]);
   const crowd = ppl.map(([px, dy, s, c, h, b]) => visitor(Math.max(24, Math.min(W - 24, px)), WH + dy, s, c, h, b)).join('');
-  return `<div class="hroom" style="width:${W}px;height:${HALL_H}px;${wallCss(x, dc.wall)}" data-w="${W}">
+  return `<div class="hroom" style="width:${W}px;height:${HALL_H}px;${wallCss(x, dc.wall)}" data-w="${W}" data-mood="${dc.mood}" data-fixture="${dc.fixture}">
 <i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i><i class="hrail"></i><i class="hfloor"></i><i class="hfshade"></i>${floor}<i class="hskirt"></i><i class="hceiling" data-v="${ceiling}"></i>
 <div class="hname"${font ? ` style="--hall-lettering:'${font}'"` : ''}><b>${x.name}</b><small>${wingSub(x)}</small></div>${wall}${crowd}</div>`;
 }

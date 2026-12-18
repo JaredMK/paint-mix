@@ -169,7 +169,7 @@ export class UI {
   placeBub() {
     const who = this.talker;
     if (!who) return;
-    const q = this.app.project(who.x, 1.95, who.z);
+    const q = this.app.project(who.x, (who.height || 1.8) + 0.15, who.z);
     if (!q) { this.hush(); return; }
     const b = this.bub, W = this.root.clientWidth || window.innerWidth, half = Math.min(b.offsetWidth / 2, W / 2 - 10);
     const x = Math.max(10 + half, Math.min(W - 10 - half, q.x));

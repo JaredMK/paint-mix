@@ -8,6 +8,7 @@ import { makeMats, BUCKETS } from './mats.js';
 import { Sheet, imageTexture } from './tex.js';
 import { buildHall } from './hall.js';
 import { buildWing, itemMatrix } from './gallery.js';
+import { Visitors, bindVisitors } from './visitors.js';
 import { addPerson } from './people.js';
 import { addPiece } from './decor3d.js';
 
@@ -108,6 +109,7 @@ export class World {
   build(plan, here = plan) {
     const t0 = performance.now();
     this.clear();
+    this.visitors = new Visitors();
     this.sizeSheets(plan);
     const zones = new Map();
     for (const a of plan.areas) {
@@ -151,6 +153,7 @@ export class World {
           G.mirror.add(twin); list.push(twin);
         }
       }
+      this.visitors.actors.push(...bindVisitors(zone, list));
       meshes += list.length;
       this.byZone.set(name, list); this.zoneOn.set(name, true); this.zoneOf.set(name, { area: zone.area, wing: zone.wing, fx: zone.fx });
     }
@@ -210,7 +213,7 @@ export class World {
     const plan = this.plan, e = this.eye;
     if (!plan || !e) return;
     const on = new Map(), halls = new Map();     // room id -> seen; hall id -> seen
-    let every = false;
+    let every = false, garden = true;
     const c = this.camera, tv = Math.tan(c.fov * DEG / 2), th = tv * c.aspect;
     const depth = Math.cos(e.pitch) - tv * Math.abs(Math.sin(e.pitch));
     if (!this.cullOn || depth <= 0.05) every = true;
@@ -250,6 +253,9 @@ export class World {
       } else {
         for (const w of plan.wings) on.set(w.id, w === home || hit(cone, door(w, plan.R)));
       }
+      // From the rotunda or a gallery, the entire courtyard is behind the inner arch.
+      if (!plan.sub && into(plan.entry.psi, e.x, e.z)[1] < plan.R - 0.4)
+        garden = !none(look) && hit(look, door(plan.entry, plan.R));
       // the other halls: only through the way that joins this one to them, and their rooms through that and their own arches
       for (const o of plan.areas) {
         if (o === plan) continue;
@@ -265,11 +271,11 @@ export class World {
         halls.set(o.id, seen);
       }
     }
-    // The garden painted behind the glass is only seen from inside.
+    // The approach and the view through the glass share one courtyard.
     const outside = !plan.sub && into(plan.entry.psi, e.x, e.z)[1] > plan.R + K.vest - 0.5;
     for (const [k, list] of this.byZone) {
       const z = this.zoneOf.get(k);
-      const v = k === 'exterior' ? outside : k === 'door:garden' ? !outside && halls.get(z.area.id) !== false
+      const v = k === 'exterior' ? outside : k === 'door:garden' ? garden && halls.get(z.area.id) !== false
         : every || (z.wing ? on.get(z.wing.id) !== false : (z.fx && z.area === plan) || halls.get(z.area.id) !== false);
       if (this.zoneOn.get(k) === v) continue;
       this.zoneOn.set(k, v);

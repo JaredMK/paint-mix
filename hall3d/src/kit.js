@@ -64,20 +64,15 @@ export function archWall(g, o) {
   const { d, x0, x1, y1, col } = o, z = -d, face = [0, 0, o.face];
   const pt = (x, y) => ({ p: [x, y, z], uv: o.uv ? o.uv(x, y) : [x / TILE, y / TILE], c: col(x, y) });
   const ts = [0, 0.34, 0.67, 1];
-  const ys = [...LEG, ...ts.slice(1).map(t => SP + t * (y1 - SP))];
-  for (const [a, b] of [[x0, -AH], [AH, x1]]) {
+  const arc = o.arc || outline().filter(([, y]) => y >= SP);
+  const [left, spring] = arc[0];
+  const ys = [...LEG.slice(0, -1), ...ts.map(t => spring + t * (y1 - spring))];
+  for (const [a, b] of [[x0, left], [-left, x1]]) {
     if (Math.abs(b - a) < 1e-6) continue;
     const xs = span(a, b, 0.7);
     g.net(ys.map(y => xs.map(x => pt(x, y))), { face });
   }
-  const rows = ts.map(t => {
-    const row = [];
-    for (let k = 0; k <= STEPS; k++) {
-      const a = Math.PI - k / STEPS * Math.PI, x = Math.cos(a) * AH, ya = SP + Math.sin(a) * AH;
-      row.push(pt(x, ya + t * (y1 - ya)));
-    }
-    return row;
-  });
+  const rows = ts.map(t => arc.map(([x, ya]) => pt(x, ya + t * (y1 - ya))));
   g.net(rows, { face });
 }
 // the arch filled in: a wall the shape of the opening, at distance d
@@ -100,7 +95,7 @@ export function tunnel(g, o) {
   const { d0, d1, col } = o, line = outline(0), acc = [0];
   for (let i = 1; i < line.length; i++) acc.push(acc[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
   const ds = o.ds || span(d0, d1, o.every || 0.8), lift = o.lift || (() => 0);
-  g.net(ds.map(d => { const up = lift(d); return line.map(([x, y], i) => ({ p: [x, y + up, -d], uv: [acc[i] / TILE, d / TILE], c: col(d, x, y) })); }), { face: [1, 0, 0] });
+  g.net(ds.map(d => { const up = lift(d); return line.map(([x, y], i) => ({ p: [x, y + up, -d], uv: o.uv ? o.uv(d, acc[i], acc[acc.length - 1]) : [acc[i] / TILE, d / TILE], c: col(d, x, y) })); }), { face: [1, 0, 0] });
 }
 // the band round an arch: `w` wide, standing `proud` of the wall at distance d
 export function archivolt(g, o) {

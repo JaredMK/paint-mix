@@ -47,7 +47,7 @@ if (opt['last-room']) {
       const first = EXHIBITS.find(x => x.first);
       s.xp = 2000;
       s.screen = 'gallery';
-      s.econ.coins = 1000;
+      s.econ.coins = 2500;
       s.econ.open = {};
       s.pt.mig.buy = true;
       s.pt.tour = 'done';
@@ -82,7 +82,7 @@ if (opt['last-room']) {
     await page.getByRole('button', { name: 'Add East wing', exact: true }).click();
     await page.click('.unl.ask [data-act="askyes"]');
     const before = await save();
-    check(before.hall.areas.east?.length === 0 && before.econ.coins === 700, 'adding East wing creates an empty wing for 300 drops');
+    check(before.hall.areas.east?.length === 0 && before.econ.coins === 2200, 'adding East wing creates an empty wing for 300 drops');
     await page.click('.cumaproom[data-v="first"]');
     await page.click('[data-act="curmove"][data-v="east"]');
     const after = await save();
@@ -107,32 +107,63 @@ if (opt['last-room']) {
       return window.__hall.plan.areas.find(a => a.id === 'east')?.[k] === id;
     }, [k, id]);
     await page.click('.cutab[data-v="wall"]');
+    check(await choice('wall', '#2f7a86').locator('.pds b').textContent() === '180', 'wing wall paint is three times the exhibit price');
     await choice('wall', '#2f7a86').click();
     await getStyle('wall', '#2f7a86');
     check(!(await save()).hall.deco['hall:east']?.wall, 'East wing wall paint previews without saving');
     await page.click('[data-act="curtryno"]');
     await getStyle('wall', '');
     await page.click('.cutab[data-v="floor"]');
+    check(await choice('floor', 'parquet').locator('.pds b').textContent() === '450', 'wing parquet is three times the exhibit price');
+    check(await choice('floor', '').isDisabled() && !(await choice('floor', '').locator('.pds').count()), 'as-built floor remains free');
     await choice('floor', 'parquet').click();
     await getStyle('floor', 'parquet');
     await page.click('[data-act="curbuy"]');
     const floor = await save();
-    check(floor.hall.deco['hall:east'].floor === 'parquet' && floor.econ.coins === after.econ.coins - 150,
+    check(floor.hall.deco['hall:east'].floor === 'parquet' && floor.econ.coins === after.econ.coins - 450,
       'Parquet is bought and equipped for East wing');
     check(await page.evaluate(() => ['hall', 'hall@east'].every(zone => window.__hall.world.byZone.get(zone)
       .some(mesh => mesh.userData.bucket === 'parquet'))), 'both halves of the passage use the wing floor');
     await page.click('.cutab[data-v="ceiling"]');
+    check(await choice('ceiling', 'night').locator('.pds b').textContent() === '450', 'wing ceiling is three times the exhibit price');
     await choice('ceiling', 'night').click();
     await getStyle('ceiling', 'night');
     await page.click('[data-act="curbuy"]');
     await page.click('.cuchip[data-v="hall"]');
+    check(await choice('ceiling', 'plaster').locator('.pds b').textContent() === '270', 'Great hall ceiling is three times the exhibit price');
     await choice('ceiling', 'plaster').click();
     await page.waitForFunction(() => window.__hall.plan.ceiling === 'plaster');
     await page.click('[data-act="curbuy"]');
     const ceilings = await save();
     check(ceilings.hall.deco['hall:east'].ceiling === 'night' && ceilings.hall.deco.hall.ceiling === 'plaster'
-      && ceilings.econ.coins === floor.econ.coins - 240, 'the Great hall and East wing keep separate ceiling purchases');
-
+      && ceilings.econ.coins === floor.econ.coins - 720, 'the Great hall and East wing keep separate ceiling purchases');
+    await page.click('.cutab[data-v="wall"]');
+    await page.click('.cukind[data-v="fin"]');
+    check(await choice('fin', 'panel').locator('.pds b').textContent() === '360' && await choice('fin', 'marble').locator('.pds b').textContent() === '2100', 'Great hall wall finish catalog uses triple prices');
+    await choice('fin', 'panel').click();
+    await page.waitForFunction(() => window.__hall.plan.fin === 'panel');
+    check((await save()).econ.coins === ceilings.econ.coins && !(await save()).hall.deco.hall?.fin, 'Great hall finish previews without spending or saving');
+    await page.click('[data-act="curbuy"]');
+    const mainFinish = await save();
+    check(mainFinish.hall.deco.hall.fin === 'panel' && mainFinish.hall.own['fin:panel@hall'] && mainFinish.econ.coins === ceilings.econ.coins - 360, 'Great hall owns its chosen finish at three times the exhibit price');
+    await page.click('.cuchip[data-v="hall:east"]');
+    await page.click('.cukind[data-v="fin"]');
+    check(await choice('fin', 'panel').locator('.pds b').textContent() === '360' && await choice('fin', 'tile').locator('.pds b').textContent() === '600', 'wing finish costs are separate from the Great hall');
+    await choice('fin', 'tile').click();
+    await getStyle('fin', 'tile');
+    check((await save()).econ.coins === mainFinish.econ.coins && !(await save()).hall.deco['hall:east']?.fin, 'wing finish previews without saving');
+    await page.click('[data-act="curbuy"]');
+    const bothFinishes = await save();
+    check(bothFinishes.hall.deco['hall:east'].fin === 'tile' && bothFinishes.hall.deco.hall.fin === 'panel' && bothFinishes.hall.own['fin:tile@hall:east'] && bothFinishes.econ.coins === mainFinish.econ.coins - 600, 'wing and Great hall keep distinct paid finishes');
+    await choice('fin', '').click();
+    const plainWing = await save();
+    check(!plainWing.hall.deco['hall:east'].fin && plainWing.econ.coins === bothFinishes.econ.coins && plainWing.hall.own['fin:tile@hall:east'], 'plain wing finish remains free and preserves the purchased finish');
+    await page.click('.cutab[data-v="floor"]');
+    await choice('floor', '').click();
+    await getStyle('floor', '');
+    const builtWing = await save();
+    check(!builtWing.hall.deco['hall:east'].floor && builtWing.econ.coins === plainWing.econ.coins && builtWing.hall.own['floor:parquet@hall:east'], 'restoring the built-in wing floor is free and retains parquet');
+    check(!errors.length, 'no browser errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   } finally { await browser.close(); server.close(); }
   process.exit(fails ? 1 : 0);
 }

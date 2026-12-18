@@ -99,13 +99,23 @@ export const DOORS = [
   ['oak', 'Carved oak', 450, '#60402b', '#a77440'],
   ['bronze', 'Bronze doors', 950, '#587168', '#bb8d54'],
   ['gilded', 'Gilded doors', 1800, '#432a3b', '#dbad4f'],
-  ['opal', 'Opal and gold', 2600, '#3f6878', '#f2d176']
+  ['opal', 'Opal and gold', 2600, '#3f6878', '#f2d176'],
+  ['roman', 'Roman triumphal arch', 3500, '#dfd0b1', '#a68b64'],
+  ['gothic', 'Gothic cathedral portal', 4500, '#4a4a4e', '#99908b'],
+  ['imperial', 'Imperial gates', 6000, '#282e38', '#c7a450']
 ];
 export const CEILINGS = [
   ['', 'As built', 0, '#e6d4ae'],
   ['plaster', 'Warm plaster', 90, '#e8d8b8'],
   ['night', 'Midnight blue', 150, '#273653'],
   ['gilt', 'Gilt coffers', 300, '#b8872a']
+];
+// Independently equipped per exhibit: the light in the room, and the visible fittings.
+export const MOODS = [
+  ['', 'Daylight', 0], ['warm', 'Warm', 100], ['dramatic', 'Dramatic', 200], ['evening', 'Evening', 300]
+];
+export const FIXTURES = [
+  ['', 'As built', 0], ['sconces', 'Brass sconces', 150], ['spots', 'Picture spotlights', 250], ['chandelier', 'Crystal chandelier', 600]
 ];
 export const FLOORS = [
   ['', 'Oak', 0, '#a5763f'],
@@ -117,6 +127,8 @@ export const FLOORS = [
   ['check', 'Checkered tile', 500, '#b9b2a4']
 ];
 export const WALL_COST = 60;
+// Shared hall surfaces are much larger than an exhibit. Wall paint, finishes, floors and ceilings cost more there.
+export const stylePrice = (kind, basePrice, isHall) => basePrice * (isHall && ['wall', 'fin', 'floor', 'ceiling'].includes(kind) ? 3 : 1);
 // The lettering over a room's door and on its cards: [key, name, cost, the font's family ('' = the game's own)].
 // Bought per room, like the finishes (S.hall.own['font:<key>@<room>']). The faces are in src/fonts.css.
 export const FONTS = [
@@ -134,12 +146,14 @@ export const fontFamily = k => (FONTS.find(f => f[0] === k) || [])[3] || '';
 
 // A room's decoration as kept (any older shape mended: { wall, bench: n, plant: n } from before the pieces).
 export function normDeco(dc) {
-  const out = { wall: '', fin: '', floor: '', ceiling: '', font: '', rug: '', at: {} };
+  const out = { wall: '', fin: '', floor: '', ceiling: '', mood: '', fixture: '', font: '', rug: '', at: {} };
   if (!dc || typeof dc !== 'object') return out;
   if (typeof dc.wall === 'string') out.wall = dc.wall;
   if (FINISHES.some(f => f[0] === dc.fin)) out.fin = dc.fin;
   if (FLOORS.some(f => f[0] === dc.floor)) out.floor = dc.floor;
   if (CEILINGS.some(f => f[0] === dc.ceiling)) out.ceiling = dc.ceiling;
+  if (MOODS.some(f => f[0] === dc.mood)) out.mood = dc.mood;
+  if (FIXTURES.some(f => f[0] === dc.fixture)) out.fixture = dc.fixture;
   if (FONTS.some(f => f[0] === dc.font)) out.font = dc.font;
   if (BY[dc.rug] && BY[dc.rug].kind === 'rug') out.rug = dc.rug;
   if (dc.at && typeof dc.at === 'object') for (const s of SLOTS) { const p = BY[dc.at[s]]; if (p && p.kind === slotKind(s)) out.at[s] = p.id; }
@@ -166,7 +180,7 @@ export function hallBays(n, sub) {
   const N = Math.max(8, 4 * Math.ceil((n + 6) / 4)), m = N / 4;
   const wings = { north: 0, east: 2 * m - 1, west: 2 * m, south: N - 2 }, kept = new Set(Object.values(wings));
   const free = []; for (let i = 0; i < N - 1; i++) if (!kept.has(i)) free.push(i);
-  return { N, rooms: free.slice(0, n), rope: free[n], wings };
+  return { N, rooms: free.slice(0, n), rope: n >= HALL_MAX ? -1 : free[n], wings };
 }
 // a hall's row in the Decorate sheet is the room 'hall' (the great hall) or 'hall:<wing>': -> 'main', the wing, or null
 export const hallKey = room => (room === 'hall' ? 'main' : typeof room === 'string' && room.startsWith('hall:') ? room.slice(5) : null);
@@ -197,7 +211,7 @@ export const ownsStyle = (H, key, room) => !!(H && H.own && (H.own[key + '@' + r
 export const CHARM_MAX = 12;
 export function charmOf(dc, room) {
   dc = normDeco(dc);
-  let n = (dc.wall ? 1 : 0) + (dc.fin ? 1 : 0) + (dc.floor ? 1 : 0) + (dc.ceiling ? 1 : 0);
+  let n = (dc.wall ? 1 : 0) + (dc.fin ? 1 : 0) + (dc.floor ? 1 : 0) + (dc.ceiling ? 1 : 0) + (dc.mood ? 1 : 0) + (dc.fixture ? 1 : 0);
   for (const id of [...SLOTS.map(s => dc.at[s]), dc.rug]) { const p = BY[id]; if (p) n += p.charm + (p.room && p.room === room ? 1 : 0); }
   return Math.min(CHARM_MAX, n);
 }
