@@ -824,7 +824,7 @@ function playHtml(anim, justAdded, popKey, trial) {
   // A new player's first two mixes show no counters, no score key and no ghost pot (Jared, 2026-12-17): they keep
   // their room, so nothing moves when they come in at mix 3 (the ghost at level 2).
   const early = (res ? S.rounds - 1 : S.rounds) < 2;
-  const stats = `<div class="pmrow">${setPicker(r, anim)}<div class="streak${early ? ' hid' : ''}"${early ? ' aria-hidden="true"' : ''}><div class="st mixn" aria-label="${mixNo(res ? S.rounds : S.rounds + 1)}"><small>Mix</small><b>#${(res ? S.rounds : S.rounds + 1).toLocaleString('en-US')}</b></div><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
+  const stats = `<div class="pmrow">${setPicker(r, anim || trial)}<div class="streak${early ? ' hid' : ''}"${early ? ' aria-hidden="true"' : ''}><div class="st mixn" aria-label="${mixNo(res ? S.rounds : S.rounds + 1)}"><small>Mix</small><b>#${(res ? S.rounds : S.rounds + 1).toLocaleString('en-US')}</b></div><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
   const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the color on the card' : '', keys: r.keys, bands: EBANDS, hideKey: early, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
@@ -834,20 +834,36 @@ function playHtml(anim, justAdded, popKey, trial) {
   return `<div class="scr play" style="${M.vars}">${top}${stats}<div class="pmbox">${table(r, anim, justAdded, false, trial)}${burst}</div>${M.line}${M.key}${M.recipe}${M.pots}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
 }
 
-// The practice set's dropdown under the top bar, shown once a room of the player's own is open: Endless's paints or any
-// open room's. A native select, so a phone gives its own picker.
+// The practice picker is available once the player has an exhibit of their own.
+let paintSetsOpen = false;
 function setPicker(r, busy) {
-  const sets = practiceSets(); if (!sets.length) return '';
+  if (!practiceSets().length) return '';
   const cur = r.set || '', name = cur ? exhibitOf(cur).name : 'First paintings';
-  const opt = (v, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`;
-  return `<label class="pmset"><span class="pmsetk">Paints</span><span class="pmsetv">${name}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>
-    <select data-set${busy ? ' disabled' : ''} aria-label="Paints to practise with">${opt('', 'First paintings')}${sets.map(x => opt(x.id, x.name)).join('')}</select></label>`;
+  return `<button type="button" class="pmset" data-act="paintsets" data-v="${cur}"${busy ? ' disabled' : ''} aria-haspopup="dialog" aria-expanded="${paintSetsOpen}"><span class="pmsetk">Paints</span><span class="pmsetv">${name}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>`;
+}
+function paintSetsHtml() {
+  const cur = S.round.set || '';
+  const row = ({ id, name, keys }) => `<button type="button" class="paintset" data-act="paintsetpick" data-v="${id}" aria-pressed="${id === cur}"><span>${name}</span><span class="paintsamples" aria-hidden="true">${keys.map(k => `<i style="background:${rgb(PM_PAINT[k].c)}"></i>`).join('')}</span>${id === cur ? '<svg class="paintcheck" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>' : ''}</button>`;
+  return `<div class="unl paintsets"><div class="unlcard" role="dialog" aria-modal="true" aria-labelledby="paintsets-title">
+    <h2 id="paintsets-title">Paints</h2><button type="button" class="shopx" data-act="paintsetsclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="paintsetlist scroll">${row({ id: '', name: 'First paintings', keys: paints() })}${practiceSets().map(row).join('')}</div>
+  </div></div>`;
+}
+const focusPaintPicker = () => app.querySelector('.pmset')?.focus();
+function closePaintSets() {
+  if (!paintSetsOpen) return;
+  paintSetsOpen = false; haptic('tap'); render({ keepTimers: true }); focusPaintPicker();
 }
 function pickSet(id) {
-  S.set = practiceSet(id)?.id || null;
+  if (!paintSetsOpen || (id && !practiceSet(id))) return;
   const r = S.round;
-  if (r && r.res && (S.unlock || S.ptGift)) { save(); render(); return; }   // a moment waits on Next: the set takes over after it
-  touch(); haptic('tap'); startRound(); render();
+  if (id === (r.set || '')) { closePaintSets(); return; }
+  paintSetsOpen = false;
+  S.set = id || null;
+  // Let a pending unlock finish before dealing from the new palette.
+  if (r.res && (S.unlock || S.ptGift)) save();
+  else { touch(); startRound(); }
+  haptic('tap'); render(); focusPaintPicker();
 }
 
 // What Endless and Paintings share round the table: the result's line, the bands' key, the target's recipe after a mix,
@@ -1766,6 +1782,7 @@ const DUET_ACT = {
 let peek = false;                                  // Paintings: the box swapped (the painting while mixing, the table after)
 function render(opts = {}) {
   if (!opts.keepTimers) { clearTimers(); autoWait = false; }
+  if (S.screen !== 'play' || (paintSetsOpen && !practiceSets().length)) paintSetsOpen = false;
   if (PT_SCREENS.includes(S.screen) && ptLocked()) S.screen = 'home';      // Paintings: not before its level
   // A completed round can belong to a hidden room while a different palette is queued.
   if (S.screen === 'play' && (!S.round || (S.round.set && !practiceSet(S.round.set)))) {
@@ -1795,6 +1812,11 @@ function render(opts = {}) {
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
   if (guide) { if (guideKeys().length) app.insertAdjacentHTML('beforeend', guideHtml()); else guide = false; }
   if (ask) app.insertAdjacentHTML('beforeend', askHtml());
+  if (paintSetsOpen) {
+    app.querySelector('.scr').inert = true;
+    app.insertAdjacentHTML('beforeend', paintSetsHtml());
+    app.querySelector('.paintset[aria-pressed="true"]')?.focus();
+  }
   if (cur) cur.shown = true; if (hang) hang.shown = true;
   if (app.querySelector('.pmpots')) dealt = false;
   if (opts.added) squirt(opts.added);
@@ -2056,6 +2078,9 @@ function tryMix() {
 }
 const ACT = {
   play: () => { go('play'); if (S.unlock && S.round && !S.round.res && !S.round.gift) { S.round.gift = true; haptic('perfect'); render(); } },
+  paintsets: () => { if (S.screen === 'play' && practiceSets().length) { paintSetsOpen = true; haptic('tap'); render({ keepTimers: true }); } },
+  paintsetsclose: closePaintSets,
+  paintsetpick: el => pickSet(el.dataset.v),
   home: () => go('home'),
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} to unlock`); return; } go('gallery'); },
@@ -2296,13 +2321,22 @@ const ACT = {
   buyno: () => { buyX = null; haptic('tap'); render(); },
   copy: () => copyText(statsText()),
 };
-app.addEventListener('change', e => { if (e.target.matches('select[data-set]')) pickSet(e.target.value); });
+app.addEventListener('keydown', e => {
+  if (!paintSetsOpen) return;
+  if (e.key === 'Escape') { e.preventDefault(); closePaintSets(); return; }
+  if (e.key !== 'Tab') return;
+  const buttons = app.querySelectorAll('.paintsets button'), first = buttons[0], last = buttons[buttons.length - 1];
+  if (document.activeElement !== (e.shiftKey ? first : last)) return;
+  e.preventDefault();
+  (e.shiftKey ? last : first).focus();
+});
 // A tap on the dimmed screen round a card closes it, as its safe way out would (Jared: "if I click off the pop up have it
 // close"). Only a tap that both starts and ends on the dim counts, so a scroll or a drag that strays off the card never
 // closes it. Kept: the out-of-brushes card (nothing to go back to: the bowl is under it) and the museum's half sheet in
 // the 3D room (no dim: the room itself takes those taps).
 const OFF_CARD = [
   ['shop', () => closeShop()],
+  ['paintsets', closePaintSets],
   ['pguide', () => closeGuide()],
   ['ask', () => ACT.askno()],
   ['mshare', () => ACT.mshclose()],

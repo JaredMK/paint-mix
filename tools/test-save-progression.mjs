@@ -78,7 +78,7 @@ async function check(width, height) {
     assert.equal(next.round.set ?? null, expected);
     assert.equal(next.round.res, null);
     assert.equal(next.rounds, practice.rounds);
-    assert.equal(await page.locator('select[data-set]').inputValue(), expected || '');
+    assert.equal(await page.locator('[data-act="paintsets"]').getAttribute('data-v'), expected || '');
   }
   const pending = await load({ ...practice, ptGift: true });
   assert.equal(pending.round.gift, true);
