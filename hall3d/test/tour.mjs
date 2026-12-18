@@ -143,7 +143,7 @@ try {
   const name = await page.locator(`.frpick[data-v="${ids[0]}"] b`).textContent();
   const bay = await page.evaluate(() => {
     const { nav, plan } = window.__hall;
-    return { i: plan.rope.i, x: nav.x, z: nav.z, yaw: nav.yaw };
+    return { i: plan.rope.i, x: nav.x, z: nav.z, yaw: nav.yaw, pitch: nav.pitch };
   });
   const animated = page.waitForFunction(() => {
     const { world } = window.__hall;
@@ -155,9 +155,10 @@ try {
   s = await save(page);
   check(s.econ.open[ids[0]] && s.screen === 'hall' && !(await page.$('.tourb')), 'picked: the rope and sign move while still in the hall');
   await page.waitForFunction(({ bay, id }) => window.__hall.plan.bays[bay.i].wing?.id === id, { bay, id: ids[0] });
-  check(await page.evaluate(({ x, z, yaw }) => {
+  check(await page.evaluate(({ x, z, yaw, pitch }) => {
     const { nav } = window.__hall;
-    return !nav.walk && Math.hypot(nav.x - x, nav.z - z) < 0.05 && Math.abs(nav.yaw - yaw) < 0.05;
+    return !nav.walk && Math.hypot(nav.x - x, nav.z - z) < 0.05 && Math.abs(nav.yaw - yaw) < 0.05
+      && Math.abs(nav.pitch - pitch) < 0.05;
   }, bay), 'the exhibit opens in the original arch with the camera still in place');
   await page.screenshot({ path: out + `7-new-${W}.png` });
   await page.waitForSelector('.scr.room .unl.xin');

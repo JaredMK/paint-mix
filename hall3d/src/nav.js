@@ -347,8 +347,8 @@ export class Nav {
   toRope(done) {
     if (this.plan.sub) { this.cross(this.root, () => this.toRope(done)); return; }
     const p = this.plan; if (!p.rope) return;
-    // far enough back that the whole roped bay and its sign are in view
-    const q = at(p.rope.psi, 0, 0, Math.max(p.R - 8.5, Math.min(p.R - 3, (p.block || 0) + 1.1))); this.goTo(q[0], q[2], { yaw: p.rope.psi, done });
+    // Frame the whole arch with the sign below the top bar on a small screen.
+    const q = at(p.rope.psi, 0, 0, Math.max(p.R - 8.5, Math.min(p.R - 3, (p.block || 0) + 1.1))); this.goTo(q[0], q[2], { yaw: p.rope.psi, pitch: 0.09, done });
   }
   // the place the hall is best seen from: a little way in from the door, looking across at the arches
   viewSpot() { const p = this.plan, q = at(p.entry.psi, 0, 0, p.R * 0.6); return { x: q[0], z: q[2], yaw: wrap(p.entry.psi + Math.PI) }; }
