@@ -1,6 +1,6 @@
 // A new player's way into the museum, in Chromium: before three starters the gallery is the first paintings alone; the third
 // says they belong in a museum and the three are hung; then the first walk: a gold marker to their room, the free pick there
-// (Apprentice rooms only), the marker to the new room, Start painting. A save from before skips it all.
+// (Apprentice rooms only), the reveal in the same arch, then the exhibit page. A save from before skips it all.
 //   node test/tour.mjs [--size 390x844]
 import http from 'node:http';
 import fs from 'node:fs';
@@ -140,18 +140,40 @@ try {
   appr = await page.evaluate(async () => { const m = await import('/src/exhibits.js'); return m.EXHIBITS.filter(x => !x.first && m.exLevel(x) === 0).map(x => x.id); });
   check(ids.length === appr.length && ids.every(i => appr.includes(i)), `the free list: the Apprentice rooms only (${ids.length})`);
   await page.screenshot({ path: out + `6-pick-${W}.png` });
+  const name = await page.locator(`.frpick[data-v="${ids[0]}"] b`).textContent();
+  const bay = await page.evaluate(() => {
+    const { nav, plan } = window.__hall;
+    return { i: plan.rope.i, x: nav.x, z: nav.z, yaw: nav.yaw };
+  });
+  const animated = page.waitForFunction(() => {
+    const { world } = window.__hall;
+    return world.byZone.get('rope:barrier')?.[0]?.matrix.elements[13] < 0
+      && world.byZone.get('rope:sign')?.[0]?.matrix.elements[13] > 0;
+  });
   await page.click(`.frpick[data-v="${ids[0]}"]`);
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('paintmix.v1')).pt.tour === 'new', null, { timeout: 15000 });
+  await animated;
   s = await save(page);
-  check(s.econ.open[ids[0]] && s.screen === 'hall' && !(await page.$('.tourb')), 'picked: open, still in the hall, no bubble');
-  await page.waitForTimeout(1500);
+  check(s.econ.open[ids[0]] && s.screen === 'hall' && !(await page.$('.tourb')), 'picked: the rope and sign move while still in the hall');
+  await page.waitForFunction(({ bay, id }) => window.__hall.plan.bays[bay.i].wing?.id === id, { bay, id: ids[0] });
+  check(await page.evaluate(({ x, z, yaw }) => {
+    const { nav } = window.__hall;
+    return !nav.walk && Math.hypot(nav.x - x, nav.z - z) < 0.05 && Math.abs(nav.yaw - yaw) < 0.05;
+  }, bay), 'the exhibit opens in the original arch with the camera still in place');
   await page.screenshot({ path: out + `7-new-${W}.png` });
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('paintmix.v1')).screen === 'exhibit', null, { timeout: 40000 });
-  await page.waitForTimeout(800);
+  await page.waitForSelector('.scr.room .unl.xin');
   s = await save(page);
-  check(s.pt.tour === 'done' && s.pt.room === ids[0], 'the hall walks into the new room by itself, then its room opens');
-  check(await page.$$eval('.unl.xin', e => e.length) === 1 && !(await page.$('.tile .dtag')), 'the room: its card, no level tags on the tiles');
+  check(s.pt.tour === 'done' && s.pt.room === ids[0] && s.screen === 'exhibit', 'the selected exhibit opens automatically');
+  check(await page.$eval('.unl.xin .xinh', e => e.textContent) === name
+    && await page.$$eval('.scr.room .tile', tiles => tiles.length >= 8)
+    && !(await page.$('.tile .dtag')), 'the selected exhibit has its info card and painting grid');
   await page.screenshot({ path: out + `9-room-${W}.png` });
+  await page.click('.unl.xin [data-act="exgo"]');
+  await page.waitForSelector('.unl.xin', { state: 'hidden' });
+  const painting = page.locator('.scr.room .tile').nth(1);
+  const paintingId = await painting.getAttribute('data-v');
+  await painting.click();
+  s = await save(page);
+  check(s.screen === 'paint' && s.pt.open === paintingId, 'the player can choose a painting after the info card');
   await page.close();
 
   // 4. the free pick not made yet: the gallery shows every room, Apprentice ones free, the rest locked

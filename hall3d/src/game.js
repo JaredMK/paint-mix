@@ -105,6 +105,9 @@ function build(o) {
   const walking = !!(H.shown && H.deco && H.dv && (H.nav.walk || H.nav.tele));      // on the way to a spot: carry on to it after
   const keep = H.shown && H.plan ? (() => { try { const b = H.nav.bookmark(); delete b.item; return b; } catch (e) { return null; } })() : null;
   const plan = makePlan(o.exhibits, { open: o.open, done: o.done, order: o.order, deco: o.deco, centre: o.centre, centres: o.centres, areas: o.areas });
+  // The room takes over the old roped arch. Keep the camera at that arch when the plan rebuilds.
+  const rope = H.plan && H.plan.rope;
+  if (keep && keep.bay === 'rope' && rope && o.reveal && plan.bays[rope.i]?.wing?.id === o.reveal) keep.bay = rope.i;
   for (const a of plan.areas) {
     a.fx = o.fx || null;               // the piece just put down: built apart, so it can be seen to land
     a.deco = o.decoRoom || null;       // the room being done up: each of its pieces built apart, to be picked up
@@ -452,7 +455,7 @@ function make(o) {
   guideEl.addEventListener('click', () => {
     const id = H.o && H.o.guide; if (!id) return;
     // one tap: back from the rope (a beat to take the bay in, then its list), or into the room and up to its first hung picture
-    if (id === 'soon') { const e = ropeAt(); if (!e) return; if (Math.hypot(nav.x - e.x, nav.z - e.z) < 4.6) { if (H.o.soon) H.o.soon(); } else nav.toRope(() => setTimeout(() => { if (H && H.shown && H.o && H.o.guide === 'soon' && H.o.soon) H.o.soon(); }, 1100)); return; }
+    if (id === 'soon') { nav.toRope(() => setTimeout(() => { if (H.shown && H.o.guide === 'soon' && H.o.soon) H.o.soon(); }, 1100)); return; }
     const m = wingAt(id); if (!m) return;
     const it = m.w.items && (m.w.items.find(q => q.d) || m.w.items[0]);   // a hung picture, wherever it was moved to
     if (it && m.a === nav.plan) nav.toItem(it); else nav.toRoom(id);
@@ -486,7 +489,7 @@ function make(o) {
     if (!H.shown) return;
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    if (H.deco) return;
+    if (H.deco || H.reveal) return;
     if (H.ui.key(e) || nav.key(e)) e.preventDefault();
   });
   root.addEventListener('pointerup', () => { if (sound.on) { sound.start(); } }, true);
@@ -507,6 +510,8 @@ function make(o) {
     const live = nav.update(Math.min(real, 0.1));
     if (H.fx) landStep(t);
     if (H.door) doorStep(t);
+    if (H.reveal) revealStep(t);
+    if (!H.shown) return;
     if (world.dirty) world.render();
     if (H.deco) spotsPlace();
     guidePlace();
@@ -565,13 +570,43 @@ export function openHall(o) {
   if (first) document.documentElement.dataset.hall3d = '1';
 }
 
-// walk into a room (the app's doing: the new exhibit on the first walk)
-export function hallGo(id) { if (H && H.shown && H.nav && wingAt(id)) H.nav.toRoom(id); }
+// Clear the rope and sign in the scene, then hold on the opened arch for a beat.
+export function revealRope(open, done) {
+  if (!H || !H.shown || !H.plan.rope || calm()) { done(); return; }
+  const nav = H.nav;
+  nav.jump(nav.x, nav.z, nav.yaw, nav.pitch);
+  nav.locked = true;
+  H.root.inert = true;
+  H.reveal = { open, done, start: performance.now() };
+}
+function revealStep(now) {
+  const r = H.reveal, elapsed = now - r.start;
+  const t = Math.min(1, elapsed / 650), eased = t * t * (3 - 2 * t);
+  if (t < 1) {
+    for (const [zone, rise] of [['rope:barrier', -1.1], ['rope:sign', 1.5]]) {
+      for (const mesh of H.world.byZone.get(zone) || []) {
+        mesh.matrix.makeTranslation(0, rise * eased, 0);
+        mesh.updateMatrixWorld(true);
+      }
+    }
+    H.world.dirty = true;
+  } else if (r.open) {
+    const open = r.open;
+    r.open = null;
+    r.openedAt = now;
+    open();
+  } else if (now - r.openedAt >= 900) {
+    H.reveal = null;
+    r.done();
+  }
+}
 
 export function closeHall() {
   if (!H || !H.shown) return;
   try { H.mark = { b: H.nav.bookmark(), at: Date.now() }; } catch (e) { H.mark = null; }
   H.shown = false;
+  H.reveal = null;
+  H.root.inert = false;
   doorShut();
   H.ui.reset();
   H.root.hidden = true;
