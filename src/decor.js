@@ -8,8 +8,6 @@
 //         'centre' (the middle of the great hall).
 //   charm: how much prettier it makes its room (never shown: a prettier room draws more visitors).
 //   room: this piece is also a gift for painting half of that exhibit.
-//   fixedPrice: never discounted in the day's delivery.
-//   rare: only ever sold in the day's delivery.
 //   m, t: its model and that model's colors (decor3d.js). w: a side piece's length along the wall; out: its middle's
 //   distance from the wall.
 const P = (id, kind, name, cost, charm, m, o = {}) => ({ id, kind, name, cost, charm, m, ...o });
@@ -63,17 +61,16 @@ export const DECOR = [
   P('g_silver', 'corner', 'Film camera', EXHIBIT_DECOR_COST, 2, 'camera', { room: 'silver' }),
   P('g_egypt', 'corner', 'Obelisk', EXHIBIT_DECOR_COST, 2, 'obelisk', { room: 'egypt' }),
 
-  // only in the day's delivery
-  P('r_settee', 'side', 'Emerald settee', 220, 3, 'settee', { w: 1.5, out: 0.36, rare: 1, t: { top: '#1f6b4f', leg: '#c9a24a' } }),
-  P('r_urn', 'corner', 'Gilded urn', 180, 3, 'urn', { rare: 1, t: { gold: 1 } }),
-  P('r_amphora', 'corner', 'Blue and white vase', 170, 3, 'amphora', { rare: 1, t: { body: '#e9ecf2', band: '#2a52b8', gloss: 1 } }),
-  P('r_bust', 'corner', 'Black marble bust', 240, 3, 'bust', { rare: 1, t: { stone: '#2b2d33', base: '#d8d2c4' } }),
-  P('r_lemon', 'corner', 'Lemon tree', 130, 3, 'tree', { rare: 1, t: { fruit: '#e8c832', pot: '#2a52b8' } }),
-  P('r_rug', 'rug', 'Rose runner', 150, 2, 'runner', { rare: 1, t: { a: '#a8455f', b: '#e6d8b8', c: '#3f6b5a' } }),
-  P('r_bench', 'side', 'Gilt bench', 190, 3, 'bench', { w: 1.4, rare: 1, t: { wood: '#c9a24a', top: '#7a2a2a', gloss: 1 } }),
+  P('r_settee', 'side', 'Emerald settee', 220, 3, 'settee', { w: 1.5, out: 0.36, t: { top: '#1f6b4f', leg: '#c9a24a' } }),
+  P('r_urn', 'corner', 'Gilded urn', 180, 3, 'urn', { t: { gold: 1 } }),
+  P('r_amphora', 'corner', 'Blue and white vase', 170, 3, 'amphora', { t: { body: '#e9ecf2', band: '#2a52b8', gloss: 1 } }),
+  P('r_bust', 'corner', 'Black marble bust', 240, 3, 'bust', { t: { stone: '#2b2d33', base: '#d8d2c4' } }),
+  P('r_lemon', 'corner', 'Lemon tree', 130, 3, 'tree', { t: { fruit: '#e8c832', pot: '#2a52b8' } }),
+  P('r_rug', 'rug', 'Rose runner', 150, 2, 'runner', { t: { a: '#a8455f', b: '#e6d8b8', c: '#3f6b5a' } }),
+  P('r_bench', 'side', 'Gilt bench', 190, 3, 'bench', { w: 1.4, t: { wood: '#c9a24a', top: '#7a2a2a', gloss: 1 } }),
 
-  P('gilded_sun', 'corner', 'Golden sun', 600, 4, 'goldensun', { fixedPrice: true }),
-  P('crystal_diamond', 'corner', 'Crystal diamond', 750, 4, 'diamond', { fixedPrice: true }),
+  P('gilded_sun', 'corner', 'Golden sun', 600, 4, 'goldensun'),
+  P('crystal_diamond', 'corner', 'Crystal diamond', 750, 4, 'diamond'),
 
   P('marble_urn', 'centre', 'Marble urn', 225, 1, 'marbleurn', { r: 0.65 }),
   P('gilded_orrery', 'centre', 'Gilded orrery', 475, 2, 'orrery', { r: 0.96 }),
@@ -92,7 +89,9 @@ export const SLOT_NAME = { c0: 'Far left corner', c1: 'Far right corner', c2: 'B
 // used anywhere: it pays for the first room it goes into (app.js styleMend, curstyle).
 export const FINISHES = [
   ['', 'Plain', 0], ['panel', 'Panelled', 120], ['stripe', 'Striped', 140],
-  ['limewash', 'Limewash', 160], ['tile', 'Glazed tile', 200]
+  ['limewash', 'Limewash', 160], ['tile', 'Glazed tile', 200],
+  ['walnut', 'Walnut boiserie', 400], ['venetian', 'Venetian plaster', 450],
+  ['damask', 'Silk damask', 550], ['marble', 'Marble', 700]
 ];
 // Entrance styles belong to the Great hall.
 export const DOORS = [
@@ -110,12 +109,12 @@ export const CEILINGS = [
 ];
 export const FLOORS = [
   ['', 'Oak', 0, '#a5763f'],
-  ['walnut', 'Walnut', 50, '#5a3a22'],
   ['bleach', 'Pale oak', 50, '#d9c39a'],
-  ['stone', 'Stone', 200, '#b9b2a4'],
-  ['check', 'Checkered', 250, '#b9b2a4'],
-  ['terrazzo', 'Terrazzo', 350, '#d7c9b4'],
-  ['parquet', 'Parquet', 450, '#8d5e3c']
+  ['walnut', 'Walnut', 50, '#5a3a22'],
+  ['parquet', 'Parquet', 150, '#8d5e3c'],
+  ['stone', 'Stone', 350, '#b9b2a4'],
+  ['terrazzo', 'Terrazzo', 450, '#d7c9b4'],
+  ['check', 'Checkered tile', 500, '#b9b2a4']
 ];
 export const WALL_COST = 60;
 // The lettering over a room's door and on its cards: [key, name, cost, the font's family ('' = the game's own)].
@@ -203,22 +202,8 @@ export function charmOf(dc, room) {
   return Math.min(CHARM_MAX, n);
 }
 
-// The day's delivery: three pieces, the same all day (the player's own date): one rare, two from the shop a quarter off.
-const mulberry = a => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export function delivery(day = dayKey()) {
-  let h = 2166136261; for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const R = mulberry(h >>> 0), pick = list => list.splice(Math.floor(R() * list.length), 1)[0];
-  const rare = DECOR.filter(p => p.rare), shop = DECOR.filter(p => !p.rare && !p.room && !p.fixedPrice && p.kind !== 'centre' && p.cost >= 60);
-  const a = pick(rare), b = pick(shop), c = pick(shop);
-  return [{ id: a.id, cost: a.cost }, { id: b.id, cost: Math.round(b.cost * 0.75 / 5) * 5, was: b.cost }, { id: c.id, cost: Math.round(c.cost * 0.75 / 5) * 5, was: c.cost }];
-}
-// What a piece costs today. A rare piece is only for sale if it came in today's delivery.
-export function priceOf(id, day) {
-  const p = BY[id]; if (!p) return null;
-  const d = delivery(day).find(x => x.id === id);
-  return d ? d.cost : p.rare ? null : p.cost;
-}
+// Every piece is sold for its catalog price.
+export const priceOf = id => BY[id]?.cost ?? null;
 
 // Each room's wall as built is one of the game's own paints. An exhibit may name its own (`wall`); one not listed takes
 // a spare by its spot. (The 3D hall's plan and the museum map both draw from here.)

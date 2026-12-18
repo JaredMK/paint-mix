@@ -59,6 +59,88 @@ export function plaster(aniso) {
   return tex(c, { repeat: true, aniso });
 }
 
+// Size of one repeat in metres. Wood and stone supply their own colors. The two
+// monochrome maps pick up the room's paint from the wall's vertex colors.
+export const WALL_FINISH = {
+  walnut: { w: 1.7, h: 4.55, color: '#80482e' },
+  venetian: { w: 3.6, h: 3.6 },
+  damask: { w: 0.66, h: 0.88 },
+  marble: { w: 4.8, h: 4.55, color: '#fffaf4' }
+};
+
+// A half-drop silk repeat. Each palmette and its curling stems are mirrored about the stalk.
+function damask(x) {
+  x.fillStyle = '#cacaca';
+  x.fillRect(0, 0, 256, 256);
+  const leaf = new Path2D('M0 54 C-4 38 -24 30 0 4 C24 30 4 38 0 54 M4 64 Q12 30 39 34 Q26 38 32 46 Q22 46 4 64 M4 80 C27 41 56 60 46 70 C36 80 35 66 41 65 Q28 61 4 80 M2 97 Q15 70 35 77 Q27 93 2 97');
+  const stem = new Path2D('M0 122 C9 87 70 103 74 48 C77 8 37 9 45 26 C52 37 64 22 55 21 M0 108 Q64 95 59 57 Q56 39 70 38 M0 117 L0 42');
+  x.lineCap = 'round'; x.lineWidth = 3.4;
+  for (const [cx, cy] of [[128, 0], [128, 256], [0, 128], [256, 128]]) {
+    for (const dir of [-1, 1]) {
+      x.save(); x.translate(cx, cy - 64); x.scale(dir, 1);
+      x.fillStyle = '#f6f6f6'; x.strokeStyle = '#ededed';
+      x.fill(leaf); x.stroke(stem);
+      x.fill(new Path2D('M61 84 Q91 68 86 33 Q98 49 99 47 Q101 74 61 84 M20 103 Q52 83 75 95 Q54 113 20 103'));
+      x.restore();
+    }
+  }
+  x.fillStyle = '#ffffff21';
+  for (let u = 0; u < 256; u += 2) x.fillRect(u, 0, 1, 256);
+}
+
+export function wallMap(id, aniso) {
+  const S = id === 'marble' ? 512 : 256, c = canvas(S, S), x = c.getContext('2d');
+  if (id === 'damask') damask(x);
+  else {
+    const im = x.createImageData(S, S), rand = rng(429);
+    const a = fbm(S, 37, [[4, 1], [8, 0.45], [16, 0.18], [64, 0.09]]);
+    const b = fbm(S, 75, [[6, 1], [18, 0.48], [48, 0.23], [112, 0.12]]);
+    for (let i = 0; i < S * S; i++) {
+      const u = i % S / S, v = (i / S | 0) / S, p = a[i] - 0.5, q = b[i] - 0.5;
+      let r, g, blue;
+      if (id === 'walnut') {
+        // Long, gently deflected ribbons of grain with darker pores.
+        const grain = (u + p * 0.09 + q * 0.012) * Math.PI * 2;
+        r = g = blue = 211 + 26 * Math.sin(grain * 4) + 17 * Math.sin(grain * 19)
+          + 11 * Math.sin(grain * 51) + 8 * Math.sin(grain * 103) - rand() * 10;
+      } else if (id === 'marble') {
+        // Fold broad diagonal bands into smoky veins, with fine branching ochre seams.
+        const d = u + v + p * 0.46 + q * 0.18;
+        const seam = d - Math.round(d), branch = d * 2 + q * 0.5;
+        const gray = Math.max(0, 1 - Math.abs(seam) * 19) ** 2 * (0.82 + p + q);
+        const thread = Math.max(0, 1 - Math.abs(branch - Math.round(branch)) * 61) * (0.7 - p);
+        const gold = Math.max(0, 1 - Math.abs(seam + p * 0.17 - q * 0.28) * 96) * (0.73 - q);
+        blue = 235 + p * 46 + q * 36 - 66 * gray - 54 * thread - 101 * gold;
+        g = blue + gold * 39 - gray * 6;
+        r = blue + gold * 72 - gray * 9;
+      } else {
+        // Burnished lime plaster, with pale clouds and the broken edges of trowel strokes.
+        r = g = blue = 218 + 66 * p + 50 * q + 9 * Math.tanh(22 * (p + q)) + 5 * (rand() - 0.5);
+      }
+      im.data[i * 4] = r; im.data[i * 4 + 1] = g; im.data[i * 4 + 2] = blue; im.data[i * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    if (id === 'marble') {
+      // Fine vertical joints between full-height slabs.
+      for (const u of [0, S / 2]) {
+        x.fillStyle = '#3926152b'; x.fillRect(u, 0, 1, S);
+        x.fillStyle = '#ffffff65'; x.fillRect(u + 1, 0, 1, S);
+      }
+    }
+    if (id === 'venetian') {
+      // Overlapping passes of a rounded steel blade. Wrap them over both seams.
+      for (let i = 0; i < 530; i++) {
+        const u = rand() * S, v = rand() * S, angle = rand() * Math.PI, length = 8 + rand() * 18;
+        x.fillStyle = rand() < 0.55 ? '#fff2' : '#0000000a';
+        for (const left of [u, u + (u < S / 2 ? S : -S)]) for (const top of [v, v + (v < S / 2 ? S : -S)]) {
+          x.beginPath(); x.ellipse(left, top, length, length * 0.36, angle, 0, Math.PI); x.fill();
+        }
+      }
+    }
+  }
+  return tex(c, { repeat: true, aniso });
+}
+
 // polished stone for the hall's floor: warm and pale, with soft veins, laid in big slabs (one tile is 2 x 2 slabs)
 export function stone(aniso) {
   const S = 512, c = canvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S);

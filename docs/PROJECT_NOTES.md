@@ -66,11 +66,12 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Nothing priced in drops is ever greyed out; tapping something unaffordable opens the drop shop.
 - Drop packs: 200 / $0.99, 1300 / $4.99, 8100 / $19.99. No unlimited brushes. (Real purchases are not built yet.)
 - Museum decor, wall paint, finishes, floors, ceilings and lettering are bought per exhibit. Charm (nicer rooms) earns more from visitors, room by room.
-- Standard wall paint costs 60 drops. Parchment, Ink black and Terracotta cost 90 each. Malachite costs 180. Limewash costs 160 and Glazed tile costs 200.
+- Standard wall paint costs 60 drops. Parchment, Ink black and Terracotta cost 90 each. Malachite costs 180. Limewash costs 160 and Glazed tile costs 200. Glazed tile covers the lower wall and raises paintings like Panelled. Premium wall finishes are Walnut boiserie (400), Venetian plaster (450), Silk damask (550), and Marble (700).
 - Poster lettering is free. Standard fonts cost 40 drops, Cormorant costs 60, and Bodoni and Cinzel cost 80 each. Lettering applies to the exhibit title and its artist and date lines.
-- Pale oak and Walnut cost 50 drops each. Stone costs 200, Checkered 250, Terrazzo 350, and Parquet 450.
+- Pale oak and Walnut cost 50 drops each. Parquet costs 150, Stone 350, Terrazzo 450, and Checkered tile 500.
 - The Ceiling category offers As built for free, Warm plaster for 90 drops, Midnight blue for 150, and Gilt coffers for 300. Each exhibit, the great hall, and each wing can choose its own ceiling. The preview frames the ceiling.
 - Each wing can have its own wall color and floor. Its floor continues through the passage from the great hall.
+- Decor uses a permanent catalog at regular prices: no daily deliveries, rotating offers, or Rare/Today tags. All pieces are available at their listed prices.
 - Exhibit gifts can be bought for 120 drops from any room, even before their exhibit opens. Players still earn a free copy for painting half of that exhibit. Premium decor includes the Velvet settee, Stone urn and Globe. Higher-priced pieces include Three plinths, Marble bust and Persian rug. Golden sun costs 600 and Crystal diamond costs 750. Great Hall centerpieces include Marble urn (225), Gilded orrery (475), and Crystal obelisk (725).
 - The Music tab offers a room-specific song or the same song as its hall. A wing can use its own song or inherit from the great hall. Song rows use the same typography as the other Decorate tabs and say "Use" or "✓ In use". Everyone owns the default song.
 

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { K, MOULD, rightOf } from './plan.js';
 import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
 import { dim, gain, stain, C, AH, TILE, SLAB, floorSurface, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip, patch } from './kit.js';
-import { drawLabel, drawTitle } from './tex.js';
+import { WALL_FINISH, drawLabel, drawTitle } from './tex.js';
 import { addPiece, addRug, placeAt, rugSize } from './decor3d.js';
 
 const COVE = 0.8, LIP = 0.05;                      // how far the ceiling's curve reaches in from a wall; the little rail under it
@@ -81,9 +81,36 @@ function cofferPanels(g, y, A, B, color) {
   }
 }
 
+// Walnut mouldings enclose the pictures in tall bays. Split the space between
+// frames after reserving room for the caption, which always sits on the viewer's right.
+function boiserie(g, [o, U, len, face], w, side) {
+  const cuts = [0];
+  if (side !== 'E') {
+    const spans = w.items.filter(it => it.wall === side).map(it => {
+      const caption = it.d ? LABEL.gap + LABEL.w : 0;
+      return [it.along - it.ow / 2 - (side === 'R' ? caption : 0), it.along + it.ow / 2 + (side === 'L' ? caption : 0)];
+    });
+    if (side === 'R') spans.push([w.title.along - w.title.w / 2, w.title.along + w.title.w / 2]);
+    spans.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < spans.length; i++) cuts.push((spans[i - 1][1] + spans[i][0]) / 2);
+  }
+  cuts.push(len);
+  const profile = [[0, 0], [0.016, 0.016], [0.026, 0.018], [0.035, 0.011], [0.052, 0.028], [0.08, 0.028], [0.096, 0]];
+  const colors = ['#391d13', '#b97443', '#4b2415', '#96512c', '#63321e', '#361d14'].map(lin);
+  for (let i = 1; i < cuts.length; i++) {
+    const u = (cuts[i - 1] + cuts[i]) / 2, width = cuts[i] - cuts[i - 1] - 0.32;
+    const panel = (lo, hi) => g.frame([o[0] + u * U[0], (lo + hi) / 2, o[2] + u * U[2]], U, UP, face, width, hi - lo, profile, j => colors[j]);
+    panel(0.29, 0.38);
+    panel(0.59, K.rail - 0.22);
+  }
+}
+
 export function buildWing(plan, w, zone, ctx) {
   const { r0 } = plan, { r1, L, hw, psi } = w, M = bayM(psi);
-  const ink = lin(w.color);
+  const finish = WALL_FINISH[w.fin], surface = finish ? w.fin : 'wall';
+  const ink = lin(finish?.color || w.color);
+  const uv = (u, y) => finish ? [u / finish.w, y / finish.h] : [u / TILE, y / TILE];
+  const tone = finish && surface !== 'marble' ? 1.1 : 1;
   const vr = y => ramp([[0, 0.52], [0.5, 0.7], [1.4, 0.93], [2.2, 1], [3.6, 0.96], [K.rail, 0.84]], y);
   const cr = (u, len) => 1 - 0.16 * smooth(1 - Math.min(u, len - u) / 0.9);
   const wash = w.fin === 'limewash';
@@ -100,15 +127,15 @@ export function buildWing(plan, w, zone, ctx) {
     const [o, U, len, face] = WALL[k];
     const color = (u, v) => {
       const light = vr(v) * cr(u, len);
-      if (!wash) return dim(ink, light);
+      if (!wash) return dim(ink, light * tone);
       const cloud = 0.5 + 0.22 * Math.sin(u * 2.8 + Math.sin(v * 3.7))
         + 0.18 * Math.sin(v * 5.1 - u * 1.2) + 0.09 * Math.sin(u * 7.7 + v * 8.3);
       return dim(mix(ink, C.trim, cloud * 0.16), light * (0.87 + cloud * 0.19));
     };
-    zone.geo('wall', M).grid(o, U, UP, span(0, len, wash ? 0.24 : 1.0), ys,
-      (u, v) => ({ c: color(u, v), uv: [u / TILE, v / TILE] }), face);
+    zone.geo(surface, M).grid(o, U, UP, span(0, len, wash ? 0.24 : 1.0), ys,
+      (u, v) => ({ c: color(u, v), uv: uv(u, v) }), face);
   }
-  archWall(zone.geo('wall', M), { d: r0, x0: -hw, x1: hw, y1: K.rail, face: -1, col: (x, y) => dim(ink, vr(y) * cr(x + hw, 2 * hw) * 0.94) });
+  archWall(zone.geo(surface, M), { d: r0, uv, x0: -hw, x1: hw, y1: K.rail, face: -1, col: (x, y) => dim(ink, vr(y) * cr(x + hw, 2 * hw) * 0.94 * tone) });
   archivolt(zone.geo('wall', M), { d: r0, w: 0.2, proud: 0.035, face: -1, col: (x, y) => dim(C.trim, 0.8 + 0.1 * smooth(y / 4.4)) });
 
   // a dark skirting round the foot of the walls
@@ -117,7 +144,15 @@ export function buildWing(plan, w, zone, ctx) {
   sk([-hw, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
   sk([AH + 0.2, 0, -r0], [1, 0, 0], hw - AH - 0.2, [0, 0, -1]);
   // Raised or patterned finishes go over the base plaster.
-  if (w.fin === 'panel') {
+  if (finish) {
+    const g = zone.geo('flat', M), gold = lin('#c59b58'), gleam = lin('#f3d595');
+    for (const k of ['L', 'R', 'E']) {
+      const [o, U, len, face] = WALL[k];
+      if (surface === 'walnut') boiserie(g, WALL[k], w, k);
+      strip(g, o, U, len, face, K.rail - 0.065, K.rail - 0.035, 0.025, gold, gleam);
+      strip(g, o, U, len, face, 0.14, 0.16, 0.02, dim(gold, 0.8), gold);
+    }
+  } else if (w.fin === 'panel') {
     const PAN = lin('#e6d8b8'), top = K.dado;
     for (const k of ['L', 'R', 'E']) {
       const [o, U, len, Nn] = WALL[k], g = zone.geo('flat', M);

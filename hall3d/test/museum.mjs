@@ -34,7 +34,7 @@ async function setup(page) {
   await page.evaluate(async walls => {
     const { EXHIBITS } = await import('/src/exhibits.js');
     const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
-    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = walls ? 3000 : 1000;
+    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = walls ? 6000 : 1000;
     if (walls) {
       // This save already uses purchased exhibits. The legacy migration would open Egypt from the completed starters.
       s.pt.mig.buy = true;
@@ -184,7 +184,8 @@ async function wallStyles(page, gl, tag) {
 
   const paint = [['#7a3f8c', 60], ['#e6d8b8', 90, 'Parchment'], ['#23252b', 90, 'Ink black'],
     ['#b5532a', 90, 'Terracotta'], ['#155545', 180, 'Malachite']];
-  const finishes = [['limewash', 160, 'Limewash'], ['tile', 200, 'Glazed tile']];
+  const finishes = [['limewash', 160, 'Limewash'], ['tile', 200, 'Glazed tile'],
+    ['walnut', 400, 'Walnut boiserie'], ['venetian', 450, 'Venetian plaster'], ['damask', 550, 'Silk damask'], ['marble', 700, 'Marble']];
   const tile = (kind, id) => page.locator(`[data-act="curstyle"][data-k="${kind}"][data-v="${id}"]`);
   const priceText = tile => tile.locator('small').textContent();
   const rowState = option => option.evaluate(e => {
@@ -251,7 +252,20 @@ async function wallStyles(page, gl, tag) {
   check(restored.econ.coins === beforeReset.econ.coins && !restored.hall.deco.ukiyoe.wall
     && restored.hall.own['wall:#155545@ukiyoe'], `${tag}: resetting the wall is free and keeps the purchased paint`);
   if (gl) await page.click('.cukind[data-v="fin"]');
-  for (const [id, price, name] of finishes) await tryStyle('fin', id, price, name, id === 'tile');
+  for (const [id, price, name] of finishes) {
+    // Buy each new finish after its preview, and check that the previewed style is saved only in this room.
+    await tryStyle('fin', id, price, name, id !== 'limewash');
+    if (gl) {
+      if (id === 'tile') {
+        const clears = await page.evaluate(() => window.__hall.plan.wings.find(w => w.id === 'ukiyoe').items.every(it => it.cy - it.oh / 2 >= 0.999));
+        check(clears, '3d: Glazed tile raises all frames above its rail');
+      }
+      if (price >= 400) {
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: out + `3d-finish-${id}-${W}.png` });
+      }
+    }
+  }
   await page.click('.cutab[data-v="ceiling"]');
   const ceilings = [['plaster', 90, 'Warm plaster'], ['night', 150, 'Midnight blue'], ['gilt', 300, 'Gilt coffers']];
   const builtCeiling = tile('ceiling', '');
@@ -274,19 +288,34 @@ async function wallStyles(page, gl, tag) {
   await page.click('.cuchip[data-v="masters"]');
   check((await priceText(tile('font', 'bodoni'))).trim() === '80', `${tag}: the lettering is still for sale in another room`);
   if (gl) await page.click('.cukind[data-v="fin"]');
-  check((await priceText(tile('fin', 'tile'))).trim() === '200', `${tag}: the finish is still for sale in another room`);
+  for (const [id, price, name] of finishes) check((await priceText(tile('fin', id))).trim() === String(price),
+    `${tag}: ${name} is still for sale in another room`);
   if (gl) await page.click('.cukind[data-v="wall"]');
   check((await priceText(tile('wall', '#155545'))).trim() === '180', `${tag}: the paint is still for sale in another room`);
   await page.click('.cuchip[data-v="ukiyoe"]');
   await page.click('.cutab[data-v="floor"]');
-  const floors = [['bleach', 50, 'Pale oak'], ['walnut', 50, 'Walnut'], ['stone', 200, 'Stone'],
-    ['check', 250, 'Checkered'], ['terrazzo', 350, 'Terrazzo'], ['parquet', 450, 'Parquet']];
+  const floors = [['bleach', 50, 'Pale oak'], ['walnut', 50, 'Walnut'], ['parquet', 150, 'Parquet'],
+    ['stone', 350, 'Stone'], ['terrazzo', 450, 'Terrazzo'], ['check', 500, 'Checkered tile']];
+  const oak = tile('floor', '');
+  check(await oak.isDisabled() && await oak.locator('span').first().textContent() === 'Oak'
+    && (await priceText(oak)).trim() === 'Yours', `${tag}: the room starts with free Oak flooring`);
+  check((await rowState(oak)).order.join(',') === ['', ...floors.map(f => f[0])].join(','),
+    `${tag}: floors are ordered by price`);
   for (const [id, drops, name] of floors) {
     const option = tile('floor', id);
     check((await priceText(option)).trim() === String(drops) && await option.locator('span').first().textContent() === name,
       `${tag}: the ${name} floor is listed at ${drops} drops`);
   }
-  await tryStyle('floor', 'stone', 200, 'Stone', true);
+  await tryStyle('floor', 'stone', 350, 'Stone', true);
+  const stoneSave = await save(page);
+  await oak.click();
+  const oakSave = await save(page);
+  check(!oakSave.hall.deco.ukiyoe.floor && oakSave.econ.coins === stoneSave.econ.coins
+    && oakSave.hall.own['floor:stone@ukiyoe'], `${tag}: restoring Oak is free and keeps Stone owned`);
+  await tile('floor', 'stone').click();
+  const reusedStone = await save(page);
+  check(reusedStone.hall.deco.ukiyoe.floor === 'stone' && reusedStone.econ.coins === oakSave.econ.coins,
+    `${tag}: the owned Stone floor can be reused without spending`);
   if (gl) await page.click('.cukind[data-v="rug"]');
   if (gl) check(/^Floor(?:$|:)/.test(await page.locator('.h3spot[data-slot="rug"]').getAttribute('aria-label')),
     '3d: the rug marker keeps the Floor label');
@@ -314,14 +343,16 @@ async function wallStyles(page, gl, tag) {
   else await page.click('.cuslot[data-v="c0"]');
   const piece = id => page.locator(`.cupiece[data-v="${id}"]`);
   const piecePrice = option => option.locator('.pds b').textContent();
-  for (const [id, cost] of [['urn', 150], ['bust', 320], ['gilded_sun', 600], ['crystal_diamond', 750]]) {
+  check(await page.locator('.cudeliv, .cudeal, .cupiece em').count() === 0, `${tag}: no delivery or limited-time badges`);
+  for (const [id, cost] of [['urn', 150], ['bust', 320], ['gilded_sun', 600], ['crystal_diamond', 750],
+    ['r_urn', 180], ['r_amphora', 170], ['r_bust', 240], ['r_lemon', 130]]) {
     const option = piece(id);
-    const today = await page.evaluate(async id => {
-      const { priceOf, dayKey } = await import('/src/decor.js');
-      return priceOf(id, dayKey());
+    const listed = await page.evaluate(async id => {
+      const { priceOf } = await import('/src/decor.js');
+      return priceOf(id);
     }, id);
-    check((today === cost || today === Math.round(cost * 0.75 / 5) * 5) && await piecePrice(option) === String(today) && await option.isEnabled(),
-      `${tag}: ${id} is available at its listed price`);
+    check(listed === cost && await piecePrice(option) === String(cost) && await option.isEnabled(),
+      `${tag}: ${id} is always available at its regular price`);
   }
   const obelisk = piece('g_egypt'), beforeObelisk = await save(page);
   check(!beforeObelisk.econ.open.egypt && await piecePrice(obelisk) === '120' && await obelisk.isEnabled(),
@@ -491,7 +522,7 @@ async function run(gl) {
   const ord1 = (await save(page)).hall.order.ukiyoe;
   check(ord1.indexOf(from) === ord0.indexOf(target) && ord1.indexOf(target) === ord0.indexOf(from) && (await save(page)).econ.coins === s1.econ.coins && !(await page.$('.cughost')), `${tag}: dropped, the two swapped, free`);
   }
-  const price = id => page.evaluate(async id => { const d = await import('/src/decor.js'); return d.priceOf(id, d.dayKey()); }, id);
+  const price = id => page.evaluate(async id => { const d = await import('/src/decor.js'); return d.priceOf(id); }, id);
   await page.click('[data-act="curtab"][data-v="wall"]');
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-2-walls-${W}.png` });
   await page.click('.cuwall[data-v="#7a3f8c"]');

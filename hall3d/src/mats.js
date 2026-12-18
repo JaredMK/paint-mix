@@ -1,7 +1,7 @@
 // The handful of materials the whole hall is drawn with. Nearly all the light is painted into the
 // geometry's own colors as it is built, so every material here is cheap to draw on a phone.
 import * as THREE from 'three';
-import { plaster, stone, checkedStone, oak, terrazzo, parquet, coffer, glass, matcaps } from './tex.js';
+import { WALL_FINISH, wallMap, plaster, stone, checkedStone, oak, terrazzo, parquet, coffer, glass, matcaps } from './tex.js';
 
 // a polished floor: it lets the upside-down copy of the room under it show through, more at a low angle
 function floorMat(map, r0, r1) {
@@ -57,6 +57,24 @@ export function makeMats(renderer, atlas) {
     shade: decal(THREE.DstColorFactor, THREE.ZeroFactor),
     light: decal(THREE.DstColorFactor, THREE.OneFactor)
   };
+  // Draw each finish only on first use, then share the same map between all exhibits.
+  for (const id of Object.keys(WALL_FINISH)) {
+    let material;
+    Object.defineProperty(M, id, { get() {
+      if (!material) {
+        T[id] = wallMap(id, aniso);
+        material = basic({ map: T[id] });
+        // A soft grazing reflection that moves as the visitor walks along the wall.
+        material.onBeforeCompile = sh => {
+          sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+            float glance = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(mvPosition.xyz)));
+            vColor.rgb = mix(vColor.rgb, vec3(1.0, 0.97, 0.89), 0.086 * glance * glance);
+          `);
+        };
+      }
+      return material;
+    } });
+  }
   // how polished the floors look: 1 as built, 0 dull (used when the copy underneath is switched off on a slow phone)
   const setShine = k => { for (const f of [M.stone, M.check, M.oak, M.terrazzo, M.parquet]) f.userData.uR.value.set(f.userData.shine[0] * k, f.userData.shine[1] * k); };
   return { M, T, aniso, setShine };
@@ -64,6 +82,7 @@ export function makeMats(renderer, atlas) {
 
 // which meshes get an upside-down twin under the floor, and the order the see-through ones are drawn in
 export const BUCKETS = {
+  ...Object.fromEntries(Object.keys(WALL_FINISH).map(id => [id, { twin: true }])),
   wall: { twin: true }, flat: { twin: true }, dome: { twin: true }, glow: { twin: true }, paint: { twin: true },
   plaque: { twin: true }, gloss: { twin: true }, clay: { twin: true }, label: {},
   stone: { order: 0 }, check: { order: 0 }, oak: { order: 0 }, terrazzo: { order: 0 }, parquet: { order: 0 }, rug: { order: 0 }, shade: { order: 1 }, light: { order: 2 }, title: { order: 3 }
