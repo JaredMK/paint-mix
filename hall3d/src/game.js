@@ -97,7 +97,7 @@ function thumb(it) {
   return c;
 }
 
-const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '') + JSON.stringify(o.centres || {}) + '#' + (o.decoRoom || '') + '#' + JSON.stringify(o.areas || {});
+const sigOf = o => o.open.join(',') + '#' + Object.keys(o.done).sort().map(id => id + ':' + o.done[id].avg + ':' + o.done[id].at).join(',') + '#' + JSON.stringify(o.order || {}) + JSON.stringify(o.deco || {}) + '#' + (o.centre || '') + JSON.stringify(o.centres || {}) + '#' + (o.decoRoom || '') + '#' + JSON.stringify(o.areas || {}) + '#' + !!o.tour;
 
 function build(o) {
   if (H.door) doorShut();
@@ -112,6 +112,7 @@ function build(o) {
     a.fx = o.fx || null;               // the piece just put down: built apart, so it can be seen to land
     a.deco = o.decoRoom || null;       // the room being done up: each of its pieces built apart, to be picked up
   }
+  plan.revealRope = !!o.tour;
   H.gen++;
   const A = makeAtlas(plan, H.world.maxTex), tex = imageTexture(A.cv, 1);
   H.atlasLong = A.long;
@@ -510,8 +511,10 @@ function make(o) {
     const live = nav.update(Math.min(real, 0.1));
     if (H.fx) landStep(t);
     if (H.door) doorStep(t);
-    if (H.reveal) revealStep(t);
-    if (!H.shown) return;
+    if (H.reveal) {
+      revealStep(t);
+      if (!H.shown) return;
+    }
     if (world.dirty) world.render();
     if (H.deco) spotsPlace();
     guidePlace();

@@ -49,7 +49,7 @@ export function buildHall(plan, Z, sheets) {
       tunnel(hall.geo('wall', M), { d0, d1: R + deep, col: (d, x, y) => mix(dim(C.stone, 0.72 * vr(y)), mul(C.dark, 0.6), fade(d)) });
       archFill(hall.geo('flat', M), { d: R + deep, face: 1, col: () => mul(C.dark, 0.5) });
       floorStrip(hall, b, R, R + deep, d => EDGE * (1 - 0.82 * fade(d)));
-      const rope = Z('rope:barrier'), zs = -(R - 0.5);
+      const rope = plan.revealRope ? Z('rope:barrier') : hall, zs = -(R - 0.5);
       for (const sx of [-1.15, 1.15]) {
         rope.geo('gloss', M).lathe([[0.15, 0], [0.15, 0.022], [0.12, 0.04], [0.036, 0.062], [0.022, 0.1], [0.022, 0.9], [0.04, 0.915], [0.047, 0.95], [0.03, 0.985], [0.001, 0.995]], 12, { x: sx, z: zs, c: mul(C.brass, GLOSS) });
         patchUnder(rope, at(b.psi, sx, 0, R - 0.5), 0.3, 0.7);
@@ -70,7 +70,7 @@ export function buildHall(plan, Z, sheets) {
     if (name) {
       const [u0, v0, u1, v1] = sheets.plaque.add(drawPlaque(name, w ? w.color : b.kind === 'rope' ? '#6d7486' : INK, w && w.font));
       const z = -(R - 0.05), o = 0.045, zb = -(R - 0.014);
-      const sign = b.kind === 'rope' ? Z('rope:sign') : hall;
+      const sign = b.kind === 'rope' && plan.revealRope ? Z('rope:sign') : hall;
       sign.geo('plaque', M).quad([-pw / 2, py - ph / 2, z], [pw / 2, py - ph / 2, z], [pw / 2, py + ph / 2, z], [-pw / 2, py + ph / 2, z],
         { uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], c: dim(C.white, 0.97), face: [0, 0, 1] });
       sign.geo('flat', M).quad([-pw / 2 + o, py - ph / 2 - o, zb], [pw / 2 + o, py - ph / 2 - o, zb], [pw / 2 + o, py + ph / 2 - o, zb], [-pw / 2 + o, py + ph / 2 - o, zb], { c: C.navy, face: [0, 0, 1] });
