@@ -2,7 +2,8 @@
 //
 // Brushes are the game's pace (both modes): a mix needs a brush in hand; a mix under ECON.breakBelow breaks one (no mix
 // gives one back: ECON.refundAt is off). A broken brush comes back by itself, one every ECON.regenMs. With none left
-// the bowl waits: for the next brush, or for coins spent on a refill.
+// the bowl waits: for the next brush, or for coins spent on a refill. For six hours after the first opening,
+// brushes are protected and every mix is available. The set and ordinary regeneration remain intact.
 // Coins are earned (a level in Endless, a painting's stars the first time they are earned) and spent (a refill, an
 // exhibit opened before the room ahead of it is finished).
 //
@@ -11,6 +12,7 @@
 //
 // Pure: every function takes the wallet E (kept in the save as S.econ) and the time, and changes E in place.
 export const ECON = {
+  graceMs: 6 * 60 * 60 * 1000,   // wall-clock welcome period, beginning at first open
   max: 10,                       // brushes when full
   regenMs: 20 * 60 * 1000,       // a broken brush comes back after this long
   breakBelow: 70,                // a mix under this match (a miss: it scores nothing) breaks the brush
@@ -37,11 +39,16 @@ export const SHOP = {
 export const packBonus = (k, base = SHOP.packs[0]) => Math.round((k.coins / k.price) / (base.coins / base.price) * 20 - 20) * 5;
 
 // stats: what the wallet has seen, for the hidden stats screen (tuning the numbers above).
-export const freshEcon = now => ({ b: ECON.max, at: now, coins: ECON.start, unlimited: false, open: {}, songs: {}, st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 } });
+export const freshEcon = now => ({ b: ECON.max, at: now, graceUntil: now + ECON.graceMs, graceSeen: now, coins: ECON.start, unlimited: false, open: {}, songs: {}, st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 } });
 
 // A wallet from the save, made whole (an old save has none: a full one).
 export function loadEcon(e, now) {
   const E = Object.assign(freshEcon(now), e && typeof e === 'object' ? e : null);
+  // A pre-grace wallet has no reliable first-open clock: its "at" records brush regeneration, not the first opening.
+  // Do not grant another welcome period to an existing save (including a save from before wallets).
+  if (!e || !Number.isFinite(e.graceUntil) || e.graceUntil <= 0) E.graceUntil = null;
+  E.graceSeen = E.graceUntil === null ? null
+    : Math.max(E.graceUntil - ECON.graceMs, Number.isFinite(e.graceSeen) ? e.graceSeen : 0);
   E.st = Object.assign(freshEcon(now).st, E.st && typeof E.st === 'object' ? E.st : null);
   if (!E.open || typeof E.open !== 'object') E.open = {};
   if (!(E.b >= 0)) E.b = ECON.max;
@@ -52,9 +59,20 @@ export function loadEcon(e, now) {
   return E;
 }
 
+// Milliseconds left in the one-time welcome period. The high-water timestamp prevents a backward clock adjustment
+// from increasing the remaining time, and tick permanently closes the period when it reaches zero.
+export function graceRemaining(E, now) {
+  return E.graceUntil == null ? 0 : Math.max(0, E.graceUntil - Math.max(now, E.graceSeen ?? now));
+}
+export const hasGrace = (E, now) => graceRemaining(E, now) > 0;
+
 // The brushes that have come back since E.at. A full set keeps E.at at now, so the next broken one starts its own wait.
 // A clock turned back starts the wait over rather than give brushes for nothing.
 export function tick(E, now) {
+  if (E.graceUntil != null) {
+    if (!hasGrace(E, now)) { E.graceUntil = null; E.graceSeen = null; }
+    else E.graceSeen = Math.max(now, E.graceSeen ?? now);
+  }
   if (E.at > now) E.at = now;
   if (E.b >= ECON.max) { E.b = ECON.max; E.at = now; return 0; }
   const n = Math.floor((now - E.at) / ECON.regenMs);
@@ -64,16 +82,16 @@ export function tick(E, now) {
   E.at = E.b >= ECON.max ? now : E.at + n * ECON.regenMs;
   return E.b - was;
 }
-// ms until the next brush comes back (null: full, or unlimited).
-export function nextIn(E, now) { if (E.unlimited || E.b >= ECON.max) return null; return Math.max(0, E.at + ECON.regenMs - now); }
+// ms until the next brush comes back (null: full, unlimited, or welcome period).
+export function nextIn(E, now) { if (E.unlimited || hasGrace(E, now) || E.b >= ECON.max) return null; return Math.max(0, E.at + ECON.regenMs - now); }
 // ms until the set is full again.
 export function fullIn(E, now) { const n = nextIn(E, now); return n == null ? 0 : n + (ECON.max - E.b - 1) * ECON.regenMs; }
-export const canMix = (E, now) => { tick(E, now); return E.unlimited || E.b > 0; };
+export const canMix = (E, now) => { tick(E, now); return E.unlimited || hasGrace(E, now) || E.b > 0; };
 
 // A mix's effect on the brushes: -1 (broken), +1 (one back), 0.
 export function afterMix(E, pct, now) {
   tick(E, now);
-  if (E.unlimited) return 0;
+  if (E.unlimited || hasGrace(E, now)) return 0;
   if (pct < ECON.breakBelow) {
     if (E.b >= ECON.max) E.at = now;              // the wait for this one starts now
     E.b = Math.max(0, E.b - 1); E.st.broke++;
@@ -86,10 +104,10 @@ export function afterMix(E, pct, now) {
 
 export function earn(E, n, why) { if (!(n > 0)) return 0; E.coins += n; E.st.coinsIn += n; return n; }
 export function spend(E, n) { if (!(n >= 0) || E.coins < n) return false; E.coins -= n; E.st.coinsOut += n; return true; }
-// A full set for ECON.refill coins (false: not enough coins, or already full).
+// A full set for ECON.refill coins (false: not needed during the welcome period or when unlimited, already full, or not enough coins).
 export function refill(E, now) {
   tick(E, now);
-  if (E.b >= ECON.max || !spend(E, ECON.refill)) return false;
+  if (E.unlimited || hasGrace(E, now) || E.b >= ECON.max || !spend(E, ECON.refill)) return false;
   E.b = ECON.max; E.at = now; E.st.refills++;
   return true;
 }

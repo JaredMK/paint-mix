@@ -470,6 +470,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .sbr { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 6px; text-align: left; }
 .sbr .bri { grid-row: span 2; width: 30px; height: 30px; }
 .sbr b { font: 400 22px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.sgrace { font: 700 12px/1.2 var(--font-text); color: var(--muted); text-align: right; }
 .sbr small { font: 700 12px/1.1 var(--font-text); color: var(--muted); font-variant-numeric: tabular-nums; }
 .srow .big { flex: none; width: auto; min-height: 46px; padding: 0 14px; font-size: 18px; }
 .soon { font: 700 12px/1 var(--font-text); font-style: normal; text-transform: uppercase; letter-spacing: .05em; padding: 5px 8px 4px; border-radius: 8px; background: var(--ink); color: var(--panel); }

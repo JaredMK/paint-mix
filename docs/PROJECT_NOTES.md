@@ -61,7 +61,8 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 
 ## Economy
 
-- `src/econ.js` `ECON`: 10 brushes, one returns every 20 minutes. Only a miss (under 70%) breaks a brush, in Gallery and Endless. No brush back for a perfect mix.
+- New players have free brushes for six wall-clock hours from first opening the game, including offline time. The Shop shows the remaining time; neither scored mode breaks a brush or charges for a refill during this window. Older saves do not get a new welcome period. No completion drop bonus.
+- `src/econ.js` `ECON`: after the welcome period, 10 brushes, one returns every 20 minutes. Only a miss (under 70%) breaks a brush, in Gallery and Endless. No brush back for a perfect mix.
 - Out of brushes: one card with "All brushes restored in H:MM"; Refill all is one tap.
 - Nothing priced in drops is ever greyed out; tapping something unaffordable opens the drop shop.
 - Drop packs: 200 / $0.99, 1300 / $4.99, 8100 / $19.99. No unlimited brushes. (Real purchases are not built yet.)
