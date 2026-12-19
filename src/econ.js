@@ -1,11 +1,11 @@
-// Perfect Palette: brushes and coins (shown to players as paint drops).
+// Perfect Palette: brushes, Brush Refills and coins (shown to players as paint drops).
 //
 // Brushes are the game's pace (both modes): a mix needs a brush in hand; a mix under ECON.breakBelow breaks one (no mix
 // gives one back: ECON.refundAt is off). A broken brush comes back by itself, one every ECON.regenMs. With none left
-// the bowl waits: for the next brush, or for coins spent on a refill. For six hours after the first opening,
+// the bowl waits for the next brush or a Brush Refill. For six hours after the first opening,
 // brushes are protected and every mix is available. The set and ordinary regeneration remain intact.
-// Coins are earned (a level in Endless, a painting's stars the first time they are earned) and spent (a refill, an
-// exhibit opened before the room ahead of it is finished).
+// Every fifth level and each newly opened exhibit earn a Brush Refill. One restores the whole set.
+// Coins earned from levels and stars pay for exhibits, decorations, music and practice.
 //
 // Later, real money: a coin pack is earn(E, n, 'pack'); "Unlimited brushes" is E.unlimited = true (no brush is ever
 // needed, broken or shown as short). Nothing else needs to change for either.
@@ -18,7 +18,6 @@ export const ECON = {
   breakBelow: 70,                // a mix under this match (a miss: it scores nothing) breaks the brush
   refundAt: null,                // a mix this good gives a brush back; null: none ever does (Jared's call, 2026-12-09)
   start: 50,                     // coins a new wallet holds
-  refill: 40,                    // coins for a full set of brushes
   warm: 20,                      // coins to replay an exhibit's "Meet the paints" (the first one is free)
   exhibit: 150,                  // coins to open an exhibit (every room but the first paintings)
   level: 10,                     // coins for each Endless level reached
@@ -39,11 +38,20 @@ export const SHOP = {
 export const packBonus = (k, base = SHOP.packs[0]) => Math.round((k.coins / k.price) / (base.coins / base.price) * 20 - 20) * 5;
 
 // stats: what the wallet has seen, for the hidden stats screen (tuning the numbers above).
-export const freshEcon = now => ({ b: ECON.max, at: now, graceUntil: now + ECON.graceMs, graceSeen: now, coins: ECON.start, unlimited: false, open: {}, songs: {}, st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 } });
+export const freshEcon = now => ({
+  b: ECON.max, at: now, graceUntil: now + ECON.graceMs, graceSeen: now,
+  brushRefills: 0, refillLevel: 1, coins: ECON.start, unlimited: false, open: {}, songs: {},
+  st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 },
+});
+
+const validLevel = n => Number.isSafeInteger(n) && n >= 1;
 
 // A wallet from the save, made whole (an old save has none: a full one).
-export function loadEcon(e, now) {
+export function loadEcon(e, now, currentLevel = 1) {
   const E = Object.assign(freshEcon(now), e && typeof e === 'object' ? e : null);
+  // Start older wallets at their current level. Past levels and purchases earn no retroactive refills.
+  if (!Number.isSafeInteger(E.brushRefills) || E.brushRefills < 0) E.brushRefills = 0;
+  if (!validLevel(e?.refillLevel)) E.refillLevel = validLevel(currentLevel) ? currentLevel : 1;
   // A pre-grace wallet has no reliable first-open clock: its "at" records brush regeneration, not the first opening.
   // Do not grant another welcome period to an existing save (including a save from before wallets).
   if (!e || !Number.isFinite(e.graceUntil) || e.graceUntil <= 0) E.graceUntil = null;
@@ -104,10 +112,20 @@ export function afterMix(E, pct, now) {
 
 export function earn(E, n, why) { if (!(n > 0)) return 0; E.coins += n; E.st.coinsIn += n; return n; }
 export function spend(E, n) { if (!(n >= 0) || E.coins < n) return false; E.coins -= n; E.st.coinsOut += n; return true; }
-// A full set for ECON.refill coins (false: not needed during the welcome period or when unlimited, already full, or not enough coins).
+// Keep the highest level reached in the wallet so resetting Endless cannot earn a milestone twice.
+export function awardLevelRefills(E, before, after) {
+  const from = Math.max(before, E.refillLevel);
+  E.refillLevel = Math.max(from, after);
+  const count = Math.floor(E.refillLevel / 5) - Math.floor(from / 5);
+  E.brushRefills += count;
+  return count;
+}
+
+// Apply any natural regeneration first so a full set never costs a Brush Refill.
 export function refill(E, now) {
   tick(E, now);
-  if (E.unlimited || hasGrace(E, now) || E.b >= ECON.max || !spend(E, ECON.refill)) return false;
+  if (E.unlimited || hasGrace(E, now) || E.b >= ECON.max || !E.brushRefills) return false;
+  E.brushRefills--;
   E.b = ECON.max; E.at = now; E.st.refills++;
   return true;
 }

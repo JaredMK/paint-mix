@@ -17,7 +17,7 @@ const state = page => page.evaluate(key => JSON.parse(localStorage.getItem(key))
 const change = (page, fields) => page.evaluate(({ key, fields }) => {
   const s = JSON.parse(localStorage.getItem(key));
   Object.assign(s, fields);
-  localStorage.setItem(key, JSON.stringify(s));
+  sessionStorage.setItem('brush-grace-fixture', JSON.stringify(s));
 }, { key: KEY, fields });
 const click = (page, action) => page.locator(`[data-act="${action}"]`).click();
 const wallet = page => page.locator('.wchip');
@@ -25,7 +25,7 @@ const shop = page => page.getByRole('dialog', { name: 'Shop' });
 const grace = scope => scope.locator('[data-clock="grace"]');
 
 async function open(width, height, initial) {
-  const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block' });
+  const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', route => {
@@ -33,8 +33,13 @@ async function open(width, height, initial) {
     if (u.origin !== new URL(HOST).origin) return route.abort();
     return route.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) });
   });
-  if (initial) await page.addInitScript(({ key, initial }) => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial));
+  await page.addInitScript(({ key, initial }) => {
+    // The outgoing page saves on visibility change, so apply overrides on the new document.
+    const fixture = sessionStorage.getItem('brush-grace-fixture');
+    if (fixture) {
+      localStorage.setItem(key, fixture);
+      sessionStorage.removeItem('brush-grace-fixture');
+    } else if (initial && !localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial));
   }, { key: KEY, initial });
   await page.clock.setFixedTime(new Date(START));
   await page.goto(HOST);
@@ -90,7 +95,7 @@ async function noRefill(page, ms) {
   await shop(page).waitFor();
   await checkCountdown(shop(page), ms);
   const refill = shop(page).locator('[data-act="refill"]');
-  assert.ok(!(await refill.count()) || !(await refill.isEnabled()), 'shop cannot sell a refill during grace');
+  assert.ok(!(await refill.count()) || !(await refill.isEnabled()), 'shop disables refill use during grace');
   assert.equal(await shop(page).locator('[data-act="pack"]').count(), 3, 'drop shop remains accessible');
   await click(page, 'shopx');
 }
@@ -145,7 +150,7 @@ async function check(width, height) {
     await shop(page).waitFor();
     assert.match(await shop(page).innerText(), /9\/10/);
     assert.equal(await shop(page).locator('[data-clock="next"]').innerText(), '20:00');
-    assert.ok(await shop(page).locator('[data-act="refill"]').isEnabled());
+    assert.ok(await shop(page).locator('[data-act="refill"]').isDisabled(), 'paint drops cannot refill brushes');
     await page.clock.setFixedTime(new Date(END + 20 * 60000));
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).econ.b === 10, KEY);
     await click(page, 'shopx');
