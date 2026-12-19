@@ -217,7 +217,7 @@ const DO = {
   lv: v => toLevel(+v),
   lvup: () => toLevel(levelAt(S().xp).lv + 1),
   lvdown: () => toLevel(levelAt(S().xp).lv - 1),
-  // Brushes and coins (src/econ.js): a wallet to test the out card, the refill and the exhibits bought early with.
+  // Brushes and paint drops for testing the out card and exhibit purchases.
   brush0: () => { const e = S().econ; e.b = 0; e.at = Date.now(); commit(); },
   brush1: () => { const e = S().econ; e.b = 1; e.at = Date.now(); commit(); },
   brushes: () => { const e = S().econ; e.b = 10; e.at = Date.now(); commit(); },

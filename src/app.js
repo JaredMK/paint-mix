@@ -39,7 +39,7 @@ function playMix(r, m) {
   mixSound(r.seq.slice(), T, PMT.swirl, PMT.drop);
   return T.say;
 }
-import { ECON, SHOP, packBonus, afterMix, canMix, clock, clockHM, earn, freshEcon, fullIn, graceRemaining, hasGrace, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
+import { ECON, SHOP, packBonus, afterMix, awardLevelRefills, canMix, clock, clockHM, earn, freshEcon, fullIn, graceRemaining, hasGrace, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
 
 const KEY = 'paintmix.v1';
 const MUSEUM_AFTER = 2;
@@ -249,7 +249,7 @@ function load() {
       out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
       if (!out.hall.dv) { decoMend(out.hall); out.hall.dv = 2; }
       if (out.hall.dv < 3) { styleMend(out.hall); out.hall.dv = 3; }
-      out.econ = loadEcon(s.econ, Date.now());
+      out.econ = loadEcon(s.econ, Date.now(), levelOf(out.xp));
       // Songs bought (src/music.js; The Ancient Legend is everyone's) and which plays where: main, or an exhibit's id.
       if (!out.econ.songs || typeof out.econ.songs !== 'object') out.econ.songs = {};
       if (!out.tunes || typeof out.tunes !== 'object') out.tunes = {};
@@ -376,7 +376,9 @@ function walletChip(b = S.econ.b, d = 0) {
   const E = S.econ, free = hasGrace(E, Date.now()), unlimited = E.unlimited || free, n = unlimited ? '∞' : b, low = !unlimited && b <= 2;
   return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" data-free-brushes="${free ? 'yes' : 'no'}" aria-label="${free ? 'Free brushes during your first six hours' : `${n} brush${b === 1 ? '' : 'es'}`}, ${E.coins} paint drops: the shop"><span class="wcb">${d < 0 ? `<i class="brsw">${brushSvg(true)}${brushSvg(false)}</i>` : brushSvg(false)}<b${d < 0 && !unlimited ? ` class="wsw" data-was="${b + 1}"` : ''}>${n}</b>${d > 0 ? '<em class="brd">+1</em>' : ''}</span><span class="wcc">${DROP}<b>${E.coins}</b></span></button>`;
 }
-// The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes and a refill for coins, then
+const refillCount = n => `${n} refill${n === 1 ? '' : 's'} left`;
+const showRefillReward = n => { if (n) toast(`+${n} brush refill${n === 1 ? '' : 's'}`); };
+// The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes and saved refills, then
 // the coin packs the App Store version will sell (SHOP in src/econ.js, not on sale yet), then the ways to earn coins free.
 let shop = false;
 function shopHtml() {
@@ -388,7 +390,8 @@ function shopHtml() {
     <p class="xinw">Shop</p>
     <p class="shave">You have ${coins(E.coins)}</p>
     <div class="srow"><span class="sbr">${brushSvg(!full && E.b === 0)}<b>${free ? 'Free brushes' : E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${free ? `Ends in <span data-clock="grace">${clock(graceRemaining(E, now))}</span>` : E.unlimited ? 'Unlimited' : n == null ? 'Brushes full' : `+1 in <span data-clock="next">${clock(n)}</span>`}</small></span>
-      ${free ? '<span class="sgrace">Your first 6 hours</span>' : `<button class="big pmgo next refill" data-act="refill"${full ? ' disabled' : ''}>Refill · ${coins(ECON.refill)}</button>`}</div>
+      <div class="srefill"><span class="sgrace">${refillCount(E.brushRefills)}</span>${free ? '<span class="sgrace">Your first 6 hours</span>' : `<button class="big pmgo next refill" data-act="refill"${full || !E.brushRefills ? ' disabled' : ''}>Use a refill</button>`}</div></div>
+    <p class="searn">Earn a refill every 5 levels and whenever you open an exhibit.</p>
     <p class="shead">Paint drop packs <small>on sale in the App Store version</small></p>
     <div class="spacks">${packs}</div>
     <p class="searn">Earn drops free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level.</p>
@@ -436,11 +439,10 @@ function closeGuide() {
   const el = app.querySelector('.unl.pguide'); if (el) el.remove();
   if (S.screen === 'paint' && !timers.length && ptAuto() && ptRound().res) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
 }
-// All brushes back for coins, now.
+// Spend one stored refill to restore the brush rack.
 function refillNow() {
-  if (hasGrace(S.econ, Date.now())) return;
-  if (!S.econ.unlimited && S.econ.b < ECON.max && S.econ.coins < ECON.refill) { short(); return; }
-  if (!refill(S.econ, Date.now())) { haptic('miss'); return; } touch(); haptic('perfect', 'coin'); refillAlert(); if (shop) paintShop(); else render(); toast('Brushes refilled');
+  if (!refill(S.econ, Date.now())) { haptic('miss'); return; }
+  touch(); haptic('perfect'); refillAlert(); if (shop) paintShop(); else render(); toast('Brushes refilled');
 }
 // The shop drawn again in place (after a refill), and the wallet chips under it with it.
 function paintShop() {
@@ -453,15 +455,15 @@ const BROKEN_BIG = `<svg class="brbig" viewBox="0 0 80 80" aria-hidden="true"><g
   <path class="brw" d="M16.5 33h7v15l-1.4 2.2-1.3-1.8-1.4 2.4-1.4-2-1.5 1.6z"/>
   <path class="brw" d="M16.5 56.5l1.5-1.6 1.4 2 1.4-2.4 1.3 1.8 1.4-2.2V73a3.5 3.5 0 0 1-7 0z" transform="translate(3.5 2.5) rotate(16 20 64)"/>
   <path class="brw" d="M12.5 50.5l-3-1.2 1.2 2.6z"/><path class="brw" d="M28 51.5l3.2-.6-1.8 2.4z"/></g></svg>`;
-// Out of brushes (over Endless or a painting, in place of the bowl): when the next comes back, a refill for coins, home.
+// Out of brushes: show the wait and any stored refills.
 function outHtml() {
-  const E = S.econ, now = Date.now(), n = nextIn(E, now) || 0, can = E.coins >= ECON.refill;
+  const E = S.econ, now = Date.now();
   return `<div class="unl out" role="dialog" aria-label="Out of brushes"><div class="unlcard">
     <p class="unlh">Out of brushes!</p>
     <div class="unlart sm"><div class="unlrays grey"></div><div class="outbr">${BROKEN_BIG}</div></div>
     <p class="outclk">All brushes restored in <b data-clock="full" data-hm>${clockHM(fullIn(E, now))}</b></p>
-    <button class="big pmgo next refill" data-act="refillnow">Refill all · ${coins(ECON.refill)}</button>
-    <p class="outhave">${can ? `You have ${coins(E.coins)}` : `You have ${coins(E.coins)} · need ${ECON.refill}`}</p>
+    <button class="big pmgo next refill" data-act="refillnow"${E.brushRefills ? '' : ' disabled'}>Use a refill</button>
+    <p class="outhave">${refillCount(E.brushRefills)}</p>
     ${canNotify() && prefs.notif == null ? '<button class="big ink pingme" data-act="notifyask">Remind me</button>' : ''}
     <button class="unlnot" data-act="home">Home</button>
   </div></div>`;
@@ -981,8 +983,10 @@ function appendRoom(id) {
 function grantExhibit(x) {
   appendRoom(x.id);
   S.econ.open[x.id] = true;
+  S.econ.brushRefills++;
   buyX = null;
   S.pt.room = x.id;
+  showRefillReward(1);
 }
 // Arranging the museum: the sheet over the hall (cur: { x, tab, sel }) and, on a painting just finished, where to hang it
 // (hang: { id }). Every change costs drops (CUR), but a painting's first hanging.
@@ -1049,7 +1053,7 @@ function pay(n) {
   short(); return false;
 }
 // Anything priced in drops that the player can't afford is never greyed out: a tap opens the drop shop (Jared 2026-12-15).
-// The shop already open (its own Refill): its packs are pointed out instead.
+// If the shop is already open, point out its packs.
 function short() {
   haptic('miss'); toast('Not enough paint drops');
   if (!shop) { openShop(); return; }
@@ -1062,14 +1066,17 @@ function askHtml() {
   const sw = ask.swatch ? `<span class="askwall" style="--c:${ask.swatch}"><i></i><i></i><i></i></span>` : '';
   return `<div class="unl ask" role="dialog" aria-label="${ask.title}"><div class="unlcard">
     ${sw}<p class="askh">${ask.title}</p>${ask.sub ? `<p class="asksay">${ask.sub}</p>` : ''}
-    <button class="big pmgo next" data-act="askyes">Buy · ${coins(ask.cost)}</button>
-    <p class="outhave">You have ${coins(S.econ.coins)}</p>
+    <button class="big pmgo next" data-act="askyes">${ask.refill ? 'Use a refill' : `Buy · ${coins(ask.cost)}`}</button>
+    <p class="outhave">${ask.refill ? refillCount(S.econ.brushRefills) : `You have ${coins(S.econ.coins)}`}</p>
     <button class="unlnot" data-act="askno">Cancel</button>
   </div></div>`;
 }
 function confirmBuy(o) {
   if (!o.cost) { o.run(); return; }
   if (S.econ.coins < o.cost) { short(); return; }
+  confirmAction(o);
+}
+function confirmAction(o) {
   ask = o; haptic('tap');
   const old = app.querySelector('.unl.ask'); if (old) old.remove();
   app.insertAdjacentHTML('beforeend', askHtml());
@@ -1895,6 +1902,7 @@ function mix() {
   S.best = Math.max(S.best, S.streak);
   s.rounds++; s.pts += pts; s.scores.push(sc.pct); s.best = Math.max(s.best, S.streak);
   const lvUp = level() > lvBefore ? level() : 0;
+  const refills = lvUp ? awardLevelRefills(S.econ, lvBefore, lvUp) : 0;
   if (lvUp) S.unlock = unlockAt(lvUp, S.own);                     // a new paint: its moment comes with Next
   if (lvBefore < PT_LEVEL && level() >= PT_LEVEL) S.ptGift = true;   // the Gallery: its moment comes with Next too
   const db = afterMix(S.econ, sc.pct, Date.now()), got = lvUp ? earn(S.econ, ECON.level * (level() - lvBefore), 'level') : 0;
@@ -1905,7 +1913,7 @@ function mix() {
   save();
   const delay = playMix(r, m);
   render({ anim: !!delay });
-  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); if (db < 0) sfx('snap'); if (got) later(() => sfx('coin'), 700); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); brokeSay(); refillAlert(db < 0); }, delay ? delay + LAND_MS : 0);
+  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); if (db < 0) sfx('snap'); if (got) later(() => sfx('coin'), 700); render({ keepTimers: true }); r.res.flash = ''; r.res.fx = 0; save(); showRefillReward(refills); brokeSay(); refillAlert(db < 0); }, delay ? delay + LAND_MS : 0);
 }
 function next() {
   const r = S.round; if (!r || !r.res) return;
@@ -1961,6 +1969,7 @@ function ptMix() {
   const xp = sc.pct >= EXACT.at ? EXACT.pts : sc.pts, lvBefore = level();
   S.xp += xp; r.xp = (r.xp || 0) + xp;
   const lvUp = level() > lvBefore ? level() : 0, lvCoins = lvUp ? earn(S.econ, ECON.level * (level() - lvBefore), 'level') : 0;
+  const refills = lvUp ? awardLevelRefills(S.econ, lvBefore, lvUp) : 0;
   if (lvUp && !S.unlock) S.unlock = unlockAt(lvUp, S.own);
   const b0 = S.econ.b, db = afterMix(S.econ, sc.pct, Date.now());
   firstBreak = db < 0 && S.econ.st.broke === 1;
@@ -1977,7 +1986,7 @@ function ptMix() {
     if (db < 0) sfx('snap');
     if (lvCoins) later(() => sfx('coin'), 700);
     render({ keepTimers: true, fill: true });
-    brush(FILL.ms); sfx('stroke', FILL.ms); brokeSay(); refillAlert(db < 0);
+    brush(FILL.ms); sfx('stroke', FILL.ms); showRefillReward(refills); brokeSay(); refillAlert(db < 0);
     later(() => { r.res.bfx = 0; save(); render(); }, FILL.ms + 120);
   };
   if (delay) {
@@ -2280,7 +2289,7 @@ const ACT = {
   reset,
   // Brushes and coins: a full set for coins (the out card); an exhibit opened early for coins (the gallery's card).
   // The shop asks first; the out card's Refill all is one tap (Jared).
-  refill: () => hasGrace(S.econ, Date.now()) ? undefined : S.econ.coins < ECON.refill ? short() : confirmBuy({ title: 'Refill your brushes?', sub: `All ${ECON.max} back now.`, cost: ECON.refill, run: refillNow }),
+  refill: () => { if (S.econ.brushRefills && !hasGrace(S.econ, Date.now())) confirmAction({ title: 'Use a refill?', sub: `Restore all ${ECON.max} brushes.`, refill: true, run: refillNow }); },
   refillnow: () => refillNow(),
   shop: () => openShop(),
   settings: () => { haptic('tap'); if (S.screen !== 'settings') setFrom = S.screen; go('settings'); },

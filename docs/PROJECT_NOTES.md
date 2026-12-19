@@ -65,7 +65,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 
 - New players have free brushes for six wall-clock hours from first opening the game, including offline time. The Shop shows the remaining time; neither scored mode breaks a brush or charges for a refill during this window. Older saves do not get a new welcome period. No completion drop bonus.
 - `src/econ.js` `ECON`: after the welcome period, 10 brushes, one returns every 20 minutes. Only a miss (under 70%) breaks a brush, in Gallery and Endless. No brush back for a perfect mix.
-- Out of brushes: one card with "All brushes restored in H:MM"; Refill all is one tap.
+- Brush Refills restore all 10 brushes and have their own inventory. Earn one at each new multiple of five levels and for every exhibit opened, including the free Apprentice exhibit. Existing saves start with zero refills and earn them from new progress. The shop shows the balance. Out of brushes: one card with "All brushes restored in H:MM" and one tap to use a refill.
 - Nothing priced in drops is ever greyed out; tapping something unaffordable opens the drop shop.
 - Drop packs: 200 / $0.99, 1300 / $4.99, 8100 / $19.99. No unlimited brushes. (Real purchases are not built yet.)
 - Museum decor, wall paint, finishes, floors, ceilings and lettering are bought per exhibit. Charm (nicer rooms) earns more from visitors, room by room. Shared wall paint, wall finish, floor and ceiling upgrades in the great hall and wings cost three times the exhibit price. Hall-exclusive doors and centerpieces and music keep their existing prices.
