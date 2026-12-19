@@ -25,7 +25,7 @@ const shop = page => page.getByRole('dialog', { name: 'Shop' });
 const grace = scope => scope.locator('[data-clock="grace"]');
 
 async function open(width, height, initial) {
-  const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block' });
+  const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', route => {
