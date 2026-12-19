@@ -213,7 +213,6 @@ button.hbanner:active { translate: 4px 4px; box-shadow: none; }
 .cumusic .cuinherit { grid-template-columns: minmax(0, 1fr) auto; padding-left: 12px; }
 .cumusic .ssn b { font: 800 13px/1.15 var(--font-text); letter-spacing: normal; }
 .cumusic .ssn small { text-wrap: balance; overflow-wrap: anywhere; }
-.cumusic .ssn strong { font-weight: 800; color: #2c6b42; }
 .cumusic :is(.sbuy, .sown, .sbuy .pds b) { font: 800 13px/1 var(--font-text); }
 .cumusic .cuplay { background: var(--panel); box-shadow: 2px 2px 0 var(--ink); }
 .cumusic .cuplay:active { translate: 2px 2px; box-shadow: none; }
