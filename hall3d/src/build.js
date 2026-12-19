@@ -220,6 +220,11 @@ export class World {
     const plan = this.plan, e = this.eye;
     if (!plan || !e) return;
     const on = new Map(), halls = new Map();     // room id -> seen; hall id -> seen
+    const [entryX, entryD] = into(plan.entry.psi, e.x, e.z);
+    const atEntry = !plan.sub && Math.abs(entryX) <= AH + 0.3;
+    const pastDoors = !plan.sub && entryD > plan.R + K.vest - 0.5;
+    // Rooms beside the entrance can extend past the façade. Only the approach itself is outdoors.
+    const outside = atEntry && pastDoors;
     let every = false, garden = true;
     const c = this.camera, tv = Math.tan(c.fov * DEG / 2), th = tv * c.aspect;
     const depth = Math.cos(e.pitch) - tv * Math.abs(Math.sin(e.pitch));
@@ -261,7 +266,7 @@ export class World {
         for (const w of plan.wings) on.set(w.id, w === home || hit(cone, door(w, plan.R)));
       }
       // From the rotunda or a gallery, the entire courtyard is behind the inner arch.
-      if (!plan.sub && into(plan.entry.psi, e.x, e.z)[1] < plan.R - 0.4)
+      if (!plan.sub && (!atEntry || entryD < plan.R - 0.4))
         garden = !none(look) && hit(look, door(plan.entry, plan.R));
       // the other halls: only through the way that joins this one to them, and their rooms through that and their own arches
       for (const o of plan.areas) {
@@ -278,11 +283,9 @@ export class World {
         halls.set(o.id, seen);
       }
     }
-    // The approach and the view through the glass share one courtyard.
-    const outside = !plan.sub && into(plan.entry.psi, e.x, e.z)[1] > plan.R + K.vest - 0.5;
     for (const [k, list] of this.byZone) {
       const z = this.zoneOf.get(k);
-      const v = k === 'exterior' ? outside : k === 'door:garden' ? garden && halls.get(z.area.id) !== false
+      const v = k === 'exterior' ? outside : k === 'door:garden' ? outside || (!pastDoors && garden && halls.get(z.area.id) !== false)
         : every || (z.wing ? on.get(z.wing.id) !== false : (z.fx && z.area === plan) || halls.get(z.area.id) !== false);
       if (this.zoneOn.get(k) === v) continue;
       this.zoneOn.set(k, v);
