@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { makePlan, K, xf, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
+import { at, into, makePlan, K, xf, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
+import { World } from '../src/build.js';
 import { DECOR, WINGS, hallBays } from '../../src/decor.js';
 const data = JSON.parse(fs.readFileSync(new URL('./exhibits.json', import.meta.url)));
 const ex = data.exhibits || data;
@@ -71,6 +72,33 @@ for (const [id] of WINGS) {
   assert(plan.areas.every(a => !a.clash), `all exhibits in ${id}: unobstructed passages`);
 }
 console.log('First exhibit reveal, expandable halls and reserved wing entrances passed.');
+
+// Old Masters can extend beyond the front doors when it occupies the third bay.
+const nearEntrance = makePlan(ex, { open: ['first', 'ukiyoe', 'oldmasters'], done: {} });
+const oldMasters = nearEntrance.wings.find(w => w.id === 'oldmasters');
+const facade = { visible: true }, courtyard = { visible: true };
+const byZone = new Map([['exterior', [facade]], ['door:garden', [courtyard]]]);
+const zoneOf = new Map([...byZone.keys()].map(k => [k, { area: nearEntrance }]));
+const culling = { plan: nearEntrance, byZone, zoneOf, zoneOn: new Map(), camera: { fov: 80, aspect: 390 / 844 }, cullOn: true };
+const showFrom = ([x, , z], yaw, pitch = 0) => {
+  culling.eye = { x, z, yaw, pitch };
+  World.prototype.cull.call(culling);
+  return [facade.visible, courtyard.visible];
+};
+const endOfRoom = at(oldMasters.psi, 0, K.eye, oldMasters.r1 - 2);
+const doors = nearEntrance.R + K.vest, entryYaw = nearEntrance.entry.psi;
+assert(walkable(nearEntrance, endOfRoom[0], endOfRoom[2]));
+assert.equal(whereIs(nearEntrance, endOfRoom[0], endOfRoom[2]), 'oldmasters');
+assert(into(entryYaw, endOfRoom[0], endOfRoom[2])[1] > doors);
+assert.deepEqual(showFrom(at(entryYaw, 0, K.eye, doors + 4), entryYaw + Math.PI), [true, true]);
+assert.deepEqual(showFrom(endOfRoom, oldMasters.psi + Math.PI), [false, false]);
+assert.deepEqual(showFrom(endOfRoom, oldMasters.psi + Math.PI, 1.3), [false, false]);
+const beforeDoors = at(oldMasters.psi, 0, K.eye, (doors - 0.65) / Math.cos(oldMasters.psi - entryYaw));
+assert.equal(whereIs(nearEntrance, beforeDoors[0], beforeDoors[2]), 'oldmasters');
+assert.deepEqual(showFrom(beforeDoors, oldMasters.psi + Math.PI, 1.3), [false, false]);
+assert.deepEqual(showFrom(at(entryYaw, 0, K.eye, doors - 2), entryYaw), [false, true]);
+assert.deepEqual(showFrom(at(entryYaw, 0, K.eye, nearEntrance.R - 3), entryYaw), [false, true]);
+console.log('Entrance and courtyard visibility passed.');
 
 const cases = {
   fresh: mkSave(['first'], () => 0, () => 0),
