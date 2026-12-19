@@ -77,7 +77,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - The great hall and each wing can have their own wall color, wall finish and floor. A wing’s floor continues through the passage from the great hall. Hall finishes use the exhibit catalog at three times the price, scaled to the larger architecture.
 - Decor uses a permanent catalog at regular prices: no daily deliveries, rotating offers, or Rare/Today tags. All pieces are available at their listed prices.
 - Exhibit gifts can be bought for 120 drops from any room, even before their exhibit opens. Players still earn a free copy for painting half of that exhibit. Premium decor includes the Velvet settee, Stone urn and Globe. Higher-priced pieces include Three plinths, Marble bust and Persian rug. Golden sun costs 600 and Crystal diamond costs 750. Great Hall centerpieces include Marble urn (225), Gilded orrery (475), and Crystal obelisk (725).
-- The Music tab offers a room-specific song or the same song as its hall. A wing can use its own song or inherit from the great hall. Song rows use the same typography as the other Decorate tabs and say "Use" or "✓ In use". Everyone owns the default song.
+- The Music tab offers a room-specific song or the same song as its hall. A wing can use its own song or inherit from the great hall. Each exhibit promotes at least two themed tracks from `songsFor` in `src/music.js`, then shows the rest of the catalog. Songs can be previewed and bought in any room or hall, and each purchase is available throughout the museum. Song rows use the same typography as the other Decorate tabs and say "Use" or "✓ In use". Everyone owns the default song.
 
 ## Museum (3D hall)
 
