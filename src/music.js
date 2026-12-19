@@ -37,33 +37,6 @@ export const SONGS = [
 ];
 export const songOf = id => SONGS.find(s => s.id === id) || null;
 
-// Exhibit recommendations only affect the order in Decorate. Any song can be used in any room or hall.
-const EXHIBIT_SONGS = new Map(Object.entries({
-  first: ['legend', 'pond'],
-  ukiyoe: ['ishikari', 'senbazuru', 'ripples'],
-  masters: ['gilt', 'suonatore'],
-  impress: ['pond', 'frost'],
-  posters: ['atelier', 'frost'],
-  vangogh: ['pond', 'memories'],
-  klimt: ['frost', 'story'],
-  storybook: ['fox', 'story'],
-  space: ['orbit', 'fly'],
-  ink: ['suonatore', 'pond'],
-  nature: ['pond', 'fox'],
-  oldmasters: ['gilt', 'suonatore'],
-  modern: ['atelier', 'pond'],
-  abstract: ['orbit', 'inspired'],
-  silver: ['atelier', 'story'],
-  egypt: ['lotus', 'desert'],
-  renaissance: ['suonatore', 'gilt'],
-  dinos: ['armies', 'eclipse'],
-  pirates: ['tide', 'path'],
-  animals: ['fox', 'grass'],
-  fairytales: ['story', 'fox', 'legend'],
-  winter: ['frost', 'orbit'],
-}));
-export const songsFor = exhibitId => EXHIBIT_SONGS.get(exhibitId) || [];
-
 // The calm background tracks, shuffled everywhere outside the hall (CC0, OpenGameArt).
 export const CALM = [
   { file: M + 'catmint.mp3', name: 'Catmint', by: 'Kistol' },

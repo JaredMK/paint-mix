@@ -16,7 +16,7 @@ import { autoMix, canFill, initDebug, mixerPeek, openDebug, saveKey, unlockAll }
 import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
 import { askNotify, canNotify, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
-import { CALM, DEFAULT_SONG, SONGS, songOf, songsFor } from './music.js';
+import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { remote, setArea, startRemote, track } from './remote.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wallOf as flatHallWall, wingHtml } from './hall.js';
@@ -690,15 +690,13 @@ function curMusicHtml(x) {
   const now = top ? songAt(key) : ownsSong(S.econ, set) ? set : '';
   const use = id => now === id ? '<button class="sown cuon" disabled>✓ In use</button>'
     : `<button class="sown cuplay" data-act="curtune" data-v="${id}">Use</button>`;
-  // Keep each song once, even when a suggestion is in use. Previews never change this order.
-  const picks = songsFor(x.id), priority = [now, ...picks];
-  const rank = g => { const i = priority.indexOf(g.id); return i < 0 ? priority.length : i; };
-  const rows = SONGS.slice().sort((a, b) => rank(a) - rank(b)).map(g => {
-    const on = pvId === g.id, suggested = picks.includes(g.id);
+  // The equipped song leads the catalog. Listening to a preview leaves the order alone.
+  const rows = SONGS.slice().sort((a, b) => Number(b.id === now) - Number(a.id === now)).map(g => {
+    const on = pvId === g.id;
     const btn = ownsSong(S.econ, g.id) ? use(g.id)
       : `<button class="sbuy" data-act="songbuy" data-v="${g.id}">${coins(g.price)}</button>`;
-    return `<div class="ssong${suggested ? ' suggested' : ''}${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
-      <span class="ssn"><b>${g.name}</b><small>${suggested ? '<strong>Suggested</strong> · ' : ''}${g.by}</small></span>${btn}</div>`;
+    return `<div class="ssong${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
+      <span class="ssn"><b>${g.name}</b><small>${g.by}</small></span>${btn}</div>`;
   });
   if (!top) {
     const parent = tuneUp(key);
