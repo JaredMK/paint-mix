@@ -16,7 +16,7 @@ import { autoMix, canFill, initDebug, mixerPeek, openDebug, saveKey, unlockAll }
 import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
 import { askNotify, canNotify, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
-import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
+import { CALM, DEFAULT_SONG, SONGS, songOf, songsFor } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { remote, setArea, startRemote, track } from './remote.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wallOf as flatHallWall, wingHtml } from './hall.js';
@@ -660,9 +660,9 @@ function topBar(o = {}) {
 let notifDenied = false, setFrom = null;          // setFrom: the screen Settings was opened from (its Back goes there)
 function settingsHtml() {
   const row = (k, name, on, note = '') => `<button class="setrow" data-act="pref" data-v="${k}" role="switch" aria-checked="${on}"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span><i class="tog${on ? ' on' : ''}"></i></button>`;
-  const mine = CALM.concat(SONGS.filter(g => ownsSong(S.econ, g.id))), cc = g => g.lic && g.lic !== 'CC0';
-  const credit = mine.map(g => `${g.name} by ${g.by}${cc(g) ? ' (incompetech.com, CC BY 4.0)' : ''}`).join(', ');
-  return `<div class="scr settings">${topBar({ back: backBtn('setback'), title: 'Settings', gear: false })}
+  const credit = [...CALM, ...SONGS.filter(g => g.lic === 'CC0')].map(g => `${g.name} by ${g.by}`).join(', ');
+  const macLeodCredit = SONGS.filter(g => g.lic === 'CC BY 4.0').map(g => g.name).join(', ');
+  return `<div class="scr settings scroll">${topBar({ back: backBtn('setback'), title: 'Settings', gear: false })}
     <div class="setlist">
       ${row('sfx', 'Sound', prefs.sfx)}
       ${row('music', 'Music', prefs.music)}
@@ -670,7 +670,7 @@ function settingsHtml() {
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
     ${remote.debugRow === false ? '' : `<button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>`}
     </div>
-    <p class="credits">Music: ${credit}. From OpenGameArt${mine.some(cc) ? ' and incompetech.com' : ''}; CC0 unless marked.</p>
+    <p class="credits">${credit}. From OpenGameArt (CC0).<br><br>${macLeodCredit}. Recordings by Kevin MacLeod (incompetech.com), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Previews are excerpts. Some tracks have adjusted levels or shortened silence.</p>
     <p class="build">Build ${BUILD}</p>
   </div>`;
 }
@@ -690,13 +690,15 @@ function curMusicHtml(x) {
   const now = top ? songAt(key) : ownsSong(S.econ, set) ? set : '';
   const use = id => now === id ? '<button class="sown cuon" disabled>✓ In use</button>'
     : `<button class="sown cuplay" data-act="curtune" data-v="${id}">Use</button>`;
-  // The equipped song leads the catalog. Listening to a preview leaves the order alone.
-  const rows = SONGS.slice().sort((a, b) => Number(b.id === now) - Number(a.id === now)).map(g => {
-    const on = pvId === g.id;
+  // Keep each song once, even when a suggestion is in use. Previews never change this order.
+  const picks = songsFor(x.id), priority = [now, ...picks];
+  const rank = g => { const i = priority.indexOf(g.id); return i < 0 ? priority.length : i; };
+  const rows = SONGS.slice().sort((a, b) => rank(a) - rank(b)).map(g => {
+    const on = pvId === g.id, suggested = picks.includes(g.id);
     const btn = ownsSong(S.econ, g.id) ? use(g.id)
       : `<button class="sbuy" data-act="songbuy" data-v="${g.id}">${coins(g.price)}</button>`;
-    return `<div class="ssong${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
-      <span class="ssn"><b>${g.name}</b><small>${g.by}</small></span>${btn}</div>`;
+    return `<div class="ssong${suggested ? ' suggested' : ''}${on ? ' on' : ''}" data-song="${g.id}"><button class="spv" data-act="songpv" data-v="${g.id}" aria-label="${on ? 'Stop' : 'Listen to'} ${g.name}">${on ? STOP_IC : PLAY_IC}</button>
+      <span class="ssn"><b>${g.name}</b><small>${suggested ? '<strong>Suggested</strong> · ' : ''}${g.by}</small></span>${btn}</div>`;
   });
   if (!top) {
     const parent = tuneUp(key);
