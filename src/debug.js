@@ -16,6 +16,8 @@ import { BANDS, PM_PAINT, paintMatch, paintMix } from './mix.js';
 import { prefs, setPref } from './prefs.js';
 import { LEVELS, levelAt, needAt, paintsAt, unlockAt } from './endless.js';
 import { deviceId, excluded, setExcluded } from './remote.js';
+import { WALL_PAINTS } from './curate.js';
+import { CEILINGS, DECOR, FINISHES, FIXTURES, FLOORS, MOODS, SLOTS, WINGS, placedAll, slotKind } from './decor.js';
 
 const PREFS = 'paintmix.debug';                    // the switches below
 const COPY = 'paintmix.debug.save';                // the old test copy of the save (no longer used: removed)
@@ -124,6 +126,7 @@ function html() {
       ${sw('live', 'Show the bowl’s match as it fills')}
       <h4>Gallery</h4>
       ${api.locks ? sw('all', 'Unlock every painting and exhibit') : ''}
+      ${act('furnish', 'Set up furnished museum', '', '', 'Set up furnished museum? Tap again')}
       ${act('finishall', 'Finish all paintings', '', '', 'Finish all paintings? Tap again')}
       ${p && !(r && r.cols.length >= p.colors.length - 1 && !r.res) ? act('last', `Skip ${esc(p.name)} to its last color`) : ''}
       ${api.rooms().map(x => act('room', `Finish ${esc(x.name)} but 1 color`, '', x.id)).join('')}
@@ -188,6 +191,57 @@ function finishPaintings(pt, paintings) {
     delete pt.cur[p.id]; pt.finished++;
   }
 }
+function finishGallery(pt, rooms) {
+  finishPaintings(pt, rooms.flatMap(x => x.paintings));
+  pt.open = null; pt.last = null; pt.tour = 'done';
+  // Debug completions should not trigger ownership migrations for older saves.
+  pt.mig.buy = true;
+  pt.mig.starryRoom = 1;
+}
+function furnishMuseum(s, rooms) {
+  const { hall, pt, econ } = s;
+  finishGallery(pt, rooms);
+  const wingIds = WINGS.map(([id]) => id);
+  hall.wings = rooms.map(x => x.id);
+  hall.areas = Object.fromEntries(wingIds.map(id => [id, []]));
+  const pieces = Object.fromEntries(['side', 'corner', 'rug'].map(kind =>
+    [kind, DECOR.filter(p => p.kind === kind && !p.room).map(p => p.id)]));
+  const choice = (rows, i) => rows[1 + i % (rows.length - 1)][0];
+  const decorate = (room, style) => {
+    for (const [k, v] of Object.entries(style)) if (v) hall.own[`${k}:${v}@${room}`] = 1;
+    return hall.deco[room] = { ...style, at: {} };
+  };
+  rooms.forEach((x, i) => {
+    if (!x.first) econ.open[x.id] = true;
+    pt.seen[x.id] = true;
+    for (const p of x.paintings) hall.hung[p.id] = true;
+    const area = i % (wingIds.length + 1);
+    if (area) hall.areas[wingIds[area - 1]].push(x.id);
+    const dc = decorate(x.id, {
+      wall: WALL_PAINTS[i % WALL_PAINTS.length][0], fin: choice(FINISHES, i), floor: choice(FLOORS, i),
+      ceiling: choice(CEILINGS, i), mood: MOODS[i % MOODS.length][0], fixture: choice(FIXTURES, i + 1),
+    });
+    SLOTS.forEach((slot, j) => { const options = pieces[slotKind(slot)]; dc.at[slot] = options[(i + j) % options.length]; });
+    dc.rug = pieces.rug[i % pieces.rug.length];
+  });
+  decorate('hall', { wall: '#e6d8b8', fin: 'marble', ceiling: 'gilt' });
+  hall.door = 'gilded';
+  hall.own['door:gilded@hall'] = 1;
+  hall.centre = 'fountain';
+  wingIds.forEach((id, i) => {
+    decorate(`hall:${id}`, {
+      wall: WALL_PAINTS[i * 2][0], fin: choice(FINISHES, i + 3), floor: choice(FLOORS, i + 2),
+      ceiling: choice(CEILINGS, i + 1), height: ['raised', 'lowered', '', ''][i],
+    });
+    hall.centres[id] = ['gilded_orrery', 'marble_urn', 'armillary', 'crystal_obelisk'][i];
+  });
+  const placed = {};
+  for (const [id] of placedAll(hall)) placed[id] = (placed[id] || 0) + 1;
+  for (const [id, n] of Object.entries(placed)) hall.own[id] = Math.max(hall.own[id] || 0, n);
+  hall.wing = rooms[0].id;
+  hall.at = Date.now();
+  s.hallGift = false;
+}
 // Leave one painting open at its last color so the player can trigger the usual room completion.
 function almostRoom(x) {
   const s = S(), left = x.paintings.filter(p => !s.pt.done[p.id]), last = left.length ? left[left.length - 1] : x.paintings[x.paintings.length - 1];
@@ -197,7 +251,7 @@ function almostRoom(x) {
 }
 // A backup of the save as it stands (the last few kept, the newest last).
 function backup() {
-  api.save();
+  if (!api.save()) return false;
   const real = get(api.key); if (real == null) return true;
   return set(api.key + '.bak', JSON.stringify(backups().concat({ at: Date.now(), save: real }).slice(-BAK_MAX)));
 }
@@ -230,14 +284,17 @@ const DO = {
   finishall: () => {
     if (!DBG.on || !twice('finishall')) return;
     if (!backup()) { say = 'Could not keep a backup'; return; }
-    const { pt } = S();
-    finishPaintings(pt, api.rooms().flatMap(x => x.paintings));
-    pt.open = null; pt.last = null; pt.tour = 'done';
-    // Debug completions are new results. Skip the legacy unlocks that infer room ownership from paintings.
-    pt.mig.buy = true;
-    pt.mig.starryRoom = 1;
+    finishGallery(S().pt, api.rooms());
     DBG.all = true; keep();
     close(); commit('gallery');
+  },
+  furnish: () => {
+    if (!DBG.on || !twice('furnish')) return;
+    if (!backup()) { say = 'Could not keep a backup'; return; }
+    const s = S();
+    furnishMuseum(s, api.rooms());
+    s.xp = Math.max(s.xp, xpFor(api.galleryLevel));
+    close(); api.openMuseum();
   },
   backup: () => { say = backup() ? 'Backup kept' : 'Could not keep a backup'; },
   // The whole game from the very start, as a new player (Jared, 2026-12-15): a backup first, then the save wiped, debug
