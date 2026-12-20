@@ -37,6 +37,9 @@ export const SONGS = [
 ];
 export const songOf = id => SONGS.find(s => s.id === id) || null;
 
+// Older cached versions of app.js still import this. An empty list keeps recommendations off.
+export const songsFor = () => [];
+
 // The calm background tracks, shuffled everywhere outside the hall (CC0, OpenGameArt).
 export const CALM = [
   { file: M + 'catmint.mp3', name: 'Catmint', by: 'Kistol' },
