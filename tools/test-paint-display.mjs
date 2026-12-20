@@ -27,6 +27,7 @@ async function check(width, height) {
   });
   // The outgoing page saves the brush timer when hidden. Seed the new document after that save.
   await page.addInitScript(({ save: s, rooms }) => {
+    if (location.search === '?home') s.screen = 'home';
     if (location.search === '?limited') s.econ.open[rooms[0].id] = true;
     if (location.search === '?all') for (const x of rooms) s.econ.open[x.id] = true;
     if (location.search === '?gallery') {
@@ -143,6 +144,26 @@ async function check(width, height) {
     return left > 0 && left < path.getTotalLength();
   });
   assert.equal(await page.locator('.pmbox.art .pton').first().evaluate(el => getComputedStyle(el).fill), blue);
+
+  // The bottom of Home should look the same after leaving a mix in progress.
+  await page.goto('https://palette.test/?home');
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const footer = () => page.screenshot({ clip: { x: 0, y: height - 30, width, height: 30 } });
+  const before = await footer();
+  await page.locator('.home [data-act="play"]').click();
+  const buttons = page.locator('.pmbtns');
+  const fits = () => buttons.evaluate(row => {
+    const bottom = row.getBoundingClientRect().bottom;
+    return getComputedStyle(row).contain === 'paint' && bottom <= innerHeight &&
+      [...row.children].every(button => button.getBoundingClientRect().bottom + (button.disabled ? 1 : 4) <= bottom);
+  });
+  assert.ok(await fits(), 'disabled mix buttons and their shadows fit inside the row');
+  await add('r');
+  assert.ok(await fits(), 'enabled mix buttons and their shadows fit inside the row');
+  await mix();
+  await page.locator('.play [data-act="home"]').click();
+  assert.equal(await buttons.count(), 0);
+  assert.deepEqual(await footer(), before, 'returning from the mixer repaints the bottom of Home');
   assert.deepEqual(errors, []);
   await page.close();
   console.log(`Passed at ${width}×${height} including ${rooms.length} practice sets.`);

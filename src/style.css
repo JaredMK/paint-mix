@@ -153,6 +153,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .pmpot.ghost.ready .pmtin, .pmpot.ghost.ready .pmtop { stroke: var(--ink); } .pmpot.ghost.ready text, .pmpot.ghost.ready .pmlv { fill: var(--ink); color: var(--ink); }
 @keyframes wiggle { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
 .pmbtns { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; padding-top: 4px; }
+/* Keep the moving buttons and their shadows inside the row's paint bounds when the screen is replaced. */
+:is(.play, .duet) > .pmbtns { contain: paint; margin-inline: -10px; padding: 4px 10px 6px; }
 .pmbtns .big { height: 58px; }
 .pmgo { background: var(--ink); color: var(--panel); }
 .pmgo.next { background: var(--green); }
