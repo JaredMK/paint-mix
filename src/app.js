@@ -281,7 +281,7 @@ function load() {
 function ownsSong(E, id) { const g = songOf(id); return !!g && (!g.price || !!(E.songs && E.songs[id])); }
 let S = load();
 let storeOk = true;
-function save() { try { localStorage.setItem(saveKey(KEY), JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } }
+function save() { try { localStorage.setItem(saveKey(KEY), JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } return storeOk; }
 const level = () => levelOf(S.xp);
 // Endless's scoring key: the bands, with 100% on top of them and the name Perfect kept for it.
 const EBANDS = [EXACT, Object.assign({}, BANDS[0], { word: NEAR_WORD })].concat(BANDS.slice(1));
@@ -2420,6 +2420,13 @@ initDebug({
   reload: () => { S = load(); S.screen = 'home'; peek = false; card = false; render(); },
   rooms: () => EXHIBITS.map(x => (x.first ? Object.assign({}, x, { name: 'the first paintings' }) : x)), painting: paintingOf,
   locks: true, locked: x => !exhibitFree(x) && !S.econ.open[x.id],
+  galleryLevel: PT_LEVEL,
+  openMuseum: () => {
+    cur = null; hang = null; hallNote = null; hungRoom = null; h3Focus = null; curRoom = null;
+    tourFree = false; tourBuild = false;
+    if (h3Shown) { h3.closeHall(); h3Shown = false; }
+    ACT.hall();
+  },
   duet: duetOpen,
 });
 if (/^#duet\b/.test(location.hash)) duetOpen();
