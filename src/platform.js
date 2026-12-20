@@ -138,5 +138,5 @@ export async function copyText(text) {
 // The service worker is for the web page only: the app's files are already on the phone.
 export function registerServiceWorker() {
   if (NATIVE || !('serviceWorker' in navigator) || location.protocol === 'file:') return;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  return navigator.serviceWorker.register('sw.js').catch(() => {});
 }

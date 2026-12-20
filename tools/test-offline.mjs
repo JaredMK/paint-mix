@@ -8,12 +8,21 @@ import { BUILD } from '../src/build.js';
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 let previous = true;
+let startup = '', rejected = 0;
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (!path.startsWith('/paint-mix/')) return res.writeHead(404).end();
   const file = path.slice('/paint-mix/'.length) || 'index.html';
   try {
     let data = await readFile(new URL('../' + file, import.meta.url));
+    if (file === 'src/app.js') {
+      if (startup === 'unavailable' || (startup === 'recover' && rejected === 0)) {
+        rejected++;
+        return res.writeHead(503, { 'Cache-Control': 'no-store' }).end();
+      }
+      if (startup === 'legacy') data = `import { songsFor } from './music.js';
+        if (songsFor('ukiyoe').length) throw new Error('Legacy music must have no recommendations');\n` + data;
+    }
     if (previous && file === 'sw.js') data = `
       self.addEventListener('install', e => e.waitUntil(caches.open('pm-v1').then(cache =>
         cache.addAll(['src/app.js', 'src/build.js', 'src/exhibits.js']))));
@@ -35,6 +44,35 @@ const browser = await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH
 try {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}/paint-mix/`;
+  previous = false;
+  const startupContext = await browser.newContext({ viewport: { width: 360, height: 640 }, serviceWorkers: 'block' });
+  const starting = await startupContext.newPage();
+  startup = 'legacy';
+  await starting.goto(base);
+  await starting.locator('.scr.home').waitFor();
+  startup = 'unavailable';
+  await starting.reload();
+  await starting.getByText('Perfect Palette couldn’t open.').waitFor();
+  startup = '';
+  await starting.getByRole('link', { name: 'Reload page' }).click();
+  await starting.locator('.scr.home').waitFor();
+  await startupContext.close();
+
+  const recoveryContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const recovering = await recoveryContext.newPage();
+  await recovering.goto(base + 'privacy.html');
+  await recovering.evaluate(() => localStorage.setItem('paintmix.prefs', '{"music":false}'));
+  startup = 'recover';
+  rejected = 0;
+  await recovering.goto(base);
+  await recovering.locator('.scr.home').waitFor();
+  assert.equal(rejected, 1, 'the first app module request failed before the worker recovered it');
+  assert.equal(await recovering.evaluate(() => JSON.parse(localStorage.getItem('paintmix.prefs')).music), false);
+  await recoveryContext.close();
+  startup = '';
+  previous = true;
+  console.log('Legacy music import, startup retry, and service worker recovery passed.');
+
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const online = await context.newPage();
   await online.goto(base + 'privacy.html');
