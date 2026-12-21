@@ -106,6 +106,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Tap outside a popup closes it: a new popup needs a line in `OFF_CARD`.
 - Class names `.big` (buttons) and `.top` (header) are taken; don't reuse them.
 - Test at 390×844 and 360×640.
+- TikTok Duet mode uses the home screen’s paint-splash background for both recording frames. Top/bottom is 9:8 and side by side is 9:16.
 
 ## Build, test, deploy
 
