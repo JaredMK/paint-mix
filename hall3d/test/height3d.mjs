@@ -69,7 +69,7 @@ const openTab = async id => {
   await room('hall:' + id).click(); await tab.click(); await idle();
 };
 const geometry = id => page.evaluate(id => {
-  const h = window.__hall, meshes = h.world.byZone.get('stairs:' + id) || [], ys = new Set();
+  const h = window.__hall, meshes = h.world.byZone.get('pass:' + id) || [], ys = new Set();
   let treadMeshes = 0, mirrored = 0;
   for (const m of meshes) {
     if (m.userData.twin) mirrored++;

@@ -666,7 +666,7 @@ function make(o) {
         const m = times.sort((a, b) => a - b)[15];
         times = [];
         slow = m > 0.024 ? slow + 1 : 0;
-        if (slow >= 2) { slow = 0; step++; world.setQuality(STEPS[step]); world.dirty = true; }
+        if (slow >= 2) { slow = 0; step++; world.setQuality(STEPS[step]); world.render(); }   // drawn again at once: a resized canvas is blank
       }
     } else if (!live) times = [];
     H.raf = requestAnimationFrame(frame);

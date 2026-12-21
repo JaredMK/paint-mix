@@ -206,12 +206,15 @@ function passage(plan, b, hall, Z, M, floorStrip, surface) {
   const finish = hallFinish(wing.fin, color);
   const light = y => 0.8 * (0.84 + 0.16 * smooth(y / 2.2));
   const shade = d => EDGE - 0.08 * smooth((d - R) / own);
+  // A half of its own to draw: it shows through this arch long before the hall past it does.
+  const half = Z(`pass:${plan.sub ? plan.id + ':in' : to}`);
+  half.link = wing;
   if (!rise || plan.sub) {
-    finish.passage(hall, M, d0, d1, light, plan.sub);
-    floorStrip(hall, b, R, d1, shade, wing);
+    finish.passage(half, M, d0, d1, light, plan.sub);
+    floorStrip(half, b, R, d1, shade, wing);
     return;
   }
-  const zone = Z('stairs:' + to);
+  const zone = half;
   zone.notwin = true;    // There is no single reflection plane along the flight.
   const n = 6, h = rise / n, run = K.stairRun, t = run / n;
   const start = R + K.stairLand, end = start + run;

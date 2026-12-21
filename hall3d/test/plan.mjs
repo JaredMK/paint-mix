@@ -100,6 +100,31 @@ assert.deepEqual(showFrom(at(entryYaw, 0, K.eye, doors - 2), entryYaw), [false, 
 assert.deepEqual(showFrom(at(entryYaw, 0, K.eye, nearEntrance.R - 3), entryYaw), [false, true]);
 console.log('Entrance and courtyard visibility passed.');
 
+// Turning anywhere in a hall: both halves of a passage are drawn whenever its arch is in view, at any angle.
+{
+  const root = makePlan(ex, { open: ex.slice(0, 10).map(x => x.id), done: {}, areas: { north: [], east: [], south: [], west: [] } });
+  const seen = new Map(), zones = new Map(), of = new Map();
+  for (const a of root.areas) if (a.sub) for (const k of [`pass:${a.id}`, `pass:${a.id}:in`]) { zones.set(k, [seen]); of.set(k, { area: a, link: a }); }
+  let views = 0;
+  for (const plan of root.areas) {
+    const c = { plan, byZone: zones, zoneOf: of, zoneOn: seen, camera: { fov: 80, aspect: 390 / 844 }, cullOn: true };
+    const arches = plan.sub ? [[plan.entry.psi, plan.id]] : root.areas.filter(a => a.sub).map(a => [a.via.psi, a.id]);
+    for (const r of [0.01, 0.4, 0.8]) for (let k = 0; k < 24; k++) for (let y = 0; y < 72; y++) {
+      const e = at(k * Math.PI / 12, 0, K.eye, plan.R * r), yaw = y * Math.PI / 36;
+      c.eye = { x: e[0], z: e[2], yaw, pitch: 0 };
+      World.prototype.cull.call(c);
+      for (const [psi, id] of arches) {
+        const q = at(psi, 0, K.eye, plan.R), off = Math.atan2(-(q[0] - e[0]), -(q[2] - e[2])) - yaw;
+        if (Math.cos(off) < Math.cos(20 * Math.PI / 180)) continue;
+        views++;
+        assert(seen.get(`pass:${id}`) && seen.get(`pass:${id}:in`), `passage to ${id} hidden while its arch is in view from ${plan.id}`);
+      }
+    }
+  }
+  assert(views > 1000);
+  console.log(`Passages stay drawn while turning (${views} views).`);
+}
+
 const cases = {
   fresh: mkSave(['first'], () => 0, () => 0),
   few: mkSave(['first', 'ukiyoe', 'masters', 'impress', 'vangogh', 'klimt'], x => ({ first: 1, ukiyoe: 0.58, masters: 0.75, impress: 0.5, vangogh: 0.5, klimt: 0 })[x.id], (p, i) => [96, 88, 74, 93, 86, 99, 71, 90][i % 8]),
