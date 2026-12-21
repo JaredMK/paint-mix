@@ -40,7 +40,8 @@ async function check(width, height) {
   }, { save, rooms });
   const add = key => page.locator(`.pmpot[data-v="${key}"]`).click();
   const mix = () => page.locator('[data-act="mix"]').click();
-  const fill = selector => page.locator(selector).evaluate(el => getComputedStyle(el).fill);
+  // Read in one step: a render between finding the element and reading it would leave a detached node with no style.
+  const fill = async selector => (await page.waitForFunction(sel => { const el = document.querySelector(sel); return el && getComputedStyle(el).fill; }, selector)).jsonValue();
   const picker = page.locator('[data-act="paintsets"]'), menu = page.locator('.unl.paintsets');
   const choices = menu.locator('[data-act="paintsetpick"]');
   async function openPaints(current) {
@@ -58,7 +59,7 @@ async function check(width, height) {
     assert.equal(await page.locator('[data-act="mix"]').innerText(), 'Finish');
     await mix();
     // Check the first result render. Waiting for the score could hide an extra swirl.
-    assert.equal(await page.locator('.pmswl, .pmblobs.go').count(), 0);
+    assert.equal(await page.locator('.pmswl, .pmblobs.go, .pmstir').count(), 0);
     assert.deepEqual(await page.locator('.pmline:not(.late) b:not(.cnt)').allTextContents(), [String(pct)]);
   }
   const blue = rgb(PM_PAINT.b.c), orange = rgb(paintMix({ r: 1, y: 1 }));
@@ -107,11 +108,14 @@ async function check(width, height) {
   assert.deepEqual(await opacity(), ['1', '1', '1']);
   await mix();
   assert.deepEqual(await page.locator('.pmarms path').evaluateAll(els => els.map(el => getComputedStyle(el).stroke)), [purple, blue]);
+  // The stir is painted on a canvas over the well and leaves once the bowl holds the mixed color.
+  await page.waitForSelector('.pmstir', { state: 'attached' });
   const final = rgb(paintMix({ r: 1, b: 7 }));
   assert.equal(await fill('.pmfin'), final);
   assert.equal(await fill('.pmdab'), final);
   await page.waitForSelector('.pmrec:not(.late)');
   assert.deepEqual(await opacity(), ['1', '1', '1']);
+  assert.equal(await page.locator('.pmstir').count(), 0);
   await openPaints('');
   const ids = await choices.evaluateAll(els => els.map(el => el.dataset.v));
   assert.deepEqual(ids.sort(), ['', ...rooms.map(x => x.id)].sort());

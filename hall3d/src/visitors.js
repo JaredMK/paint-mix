@@ -48,7 +48,7 @@ export function bindVisitors(zone, list) {
     const { x, z, yaw, seed } = a.who;
     const start = a.bounds[0] * 3, end = a.bounds[6] * 3;
     Object.assign(a, { clay, shade, zone: zone.name, area: zone.area, x, z, yaw, rand: rng(seed),
-      pos: clay.position.array.slice(start, end), norm: clay.normal.array.slice(start, end),
+      pos: a.pos || clay.position.array.slice(start, end), norm: a.norm || clay.normal.array.slice(start, end),
       shadow: shade.position.array.slice(a.shadowAt * 3, a.shadowEnd * 3) });
     pose(a, yaw);
   }

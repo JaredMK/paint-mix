@@ -89,6 +89,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 @keyframes pmswirl { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: rotate(620deg) scale(.7); opacity: 0; } }
 .pmfin.go { animation: appear calc(var(--tw) * .5) calc(var(--tm) + var(--tw) * .5) ease-in both; }
 .pmarms { fill: none; stroke-width: 9; stroke-linecap: round; opacity: 0; animation: pmswl var(--tw) var(--tm) cubic-bezier(.3, 0, .6, 1) both; }
+/* the stir itself is painted on a canvas over the well (src/swirl.js); the arms are what plays without one */
+.pmstir { z-index: 1; } .pmsvg.live .pmswl { visibility: hidden; }
 @keyframes pmswl { from { opacity: 0; transform: rotate(0deg) scale(1.15); } 18% { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; transform: rotate(800deg) scale(.9); } }
 .pmbowl.at { transform: translateX(-24px); } .pmbowl.go { animation: pmslide var(--tl) var(--tc) cubic-bezier(.4, 0, .2, 1) both; }
 @keyframes pmslide { from { transform: none; } to { transform: translateX(-24px); } }
