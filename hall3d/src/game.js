@@ -47,9 +47,14 @@ function thumbnail(it, px) {
 const ready = (it, px) => { const c = small.get(keyOf(it, px)); return c && !(c instanceof Promise) ? c : null; };
 
 // the shared sheet: every finished picture in the plan, the covers first, each in a cell kept to its own shape
-function makeAtlas(plan, maxTex) {
+const atlasList = plan => {
   const seen = new Set(), list = [];
   for (const it of [...plan.all.items.filter(i => i.hero), ...plan.all.items]) if (it.d && !seen.has(it.src)) { seen.add(it.src); list.push(it); }
+  return list;
+};
+// what the sheet holds, in order: while this stays the same the sheet does (a wall painted or a bench moved changes no picture)
+const atlasKey = (list, maxTex) => maxTex + '#' + list.map(it => keyOf(it, it.w + 'x' + it.h)).join(',');
+function makeAtlas(list, maxTex) {
   const n = Math.max(1, list.length), cols = Math.ceil(Math.sqrt(n)), G = 6;
   const long = Math.max(64, Math.min(SMALL, Math.floor(Math.min(2048, maxTex) / cols) - 2 * G)), cell = long + 2 * G;
   const rows = Math.ceil(n / cols), W = cols * cell, Hh = rows * cell;
@@ -122,16 +127,24 @@ function build(o) {
     a.deco = o.decoRoom || null;       // the room being done up: each of its pieces built apart, to be picked up
   }
   plan.revealRope = !!o.tour;
-  H.gen++;
-  const A = makeAtlas(plan, H.world.maxTex), tex = imageTexture(A.cv, 1);
-  H.atlasLong = A.long;
-  H.world.forget();
-  H.world.setAtlas(tex, { rects: A.rects });
+  // The pictures' sheet is drawn and sent to the graphics card again only when a picture changed: doing up a room keeps it
+  // (opening Decorate used to redraw and upload every picture, most of the wait).
+  const pics = atlasList(plan), key = atlasKey(pics, H.world.maxTex);
+  let fresh = null;
+  if (key !== H.atlasKey) {
+    H.atlasKey = key;
+    H.gen++;
+    const A = makeAtlas(pics, H.world.maxTex), tex = imageTexture(A.cv, 1);
+    H.atlasLong = A.long;
+    H.world.forget();
+    H.world.setAtlas(tex, { rects: A.rects });
+    fresh = [A, tex];
+  }
   H.world.build(plan);
   H.plan = plan;
   H.nav.setPlan(plan);
   H.ui.setPlan(plan);
-  fillAtlas(A, tex);
+  if (fresh) fillAtlas(...fresh);
   if (keep) { H.nav.restore(keep); H.nav.update(0); }
   land(plan);
   if (H.deco) spotsMake();

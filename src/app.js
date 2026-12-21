@@ -22,6 +22,7 @@ import { remote, setArea, startRemote, track } from './remote.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wallOf as flatHallWall, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
 import { closeViewer, openViewer, viewerOpen } from './viewer.js';
+import { startSwirl } from './swirl.js';
 import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, hallRooms, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
 import { CEILINGS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HEIGHTS, MOODS, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
 
@@ -1758,7 +1759,7 @@ function duetTry() {
   const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
   mixHaptic(0, T, PMT.drop); mixSound([], T, PMT.swirl, PMT.drop);
   render({ trial: true });
-  later(() => { r.tp = paintScore(preColor(r), r.target.c).pct; render(); }, T.col + 120);
+  later(() => { r.tp = paintScore(preColor(r), r.target.c).pct; render(); }, T.col + 260);                 // once the dab has landed on the chip (.24s from col)
 }
 function duetFinish() {
   const r = duet && duet.r; if (!r || r.res || !r.seq.length) return;
@@ -1810,6 +1811,7 @@ function render(opts = {}) {
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+  startSwirl(app);                                                       // a mix on show: the bowl's stir (src/swirl.js)
   if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
   setArea(shop ? 'shop' : areaOf(S.screen));
@@ -2082,7 +2084,7 @@ function tryMix() {
   const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
   mixHaptic(0, T, PMT.drop); mixSound([], T, PMT.swirl, PMT.drop);
   render({ trial: true });
-  later(() => render(), T.col + 120);
+  later(() => render(), T.col + 260);                 // once the dab has landed on the chip (.24s from col)
   return true;
 }
 const ACT = {

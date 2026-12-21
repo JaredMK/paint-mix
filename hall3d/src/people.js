@@ -24,12 +24,33 @@ const bend = (a, b, c, n = 5) => {
 
 // Each visitor is part of the room's clay mesh, including accessories.
 // Keep the vertex boundaries of the moving parts so walks need no extra draws.
+// A visitor's shape depends on their seed alone, and the museum is built again whenever a room is done up,
+// so each shape is kept once made (a third of the time a rebuild took went on making the same people again).
+const made = new Map();
+const KEEP = 400;
+const shadow = (zone, sc) => {
+  const shade = zone.geo('shade'), shadowAt = shade.verts;
+  patch(shade, 0, 0, 0.003, [[0, gain(0.52)], [0.2 * sc, gain(0.64)], [0.42 * sc, gain(1)]], 12, 1, 0.8, 0);
+  zone.geo('clay');
+  return { shadowAt, shadowEnd: shade.verts };
+};
+
 export function addPerson(zone, who) {
+  const was = made.get(who.seed);
+  if (was) {
+    const g = zone.geo('clay'), start = g.verts, { P, N, U, C, I } = was;
+    for (let i = 0; i < P.length; i++) { g.P.push(P[i]); g.N.push(N[i]); g.C.push(C[i]); }
+    for (let i = 0; i < U.length; i++) g.U.push(U[i]);
+    for (let i = 0; i < I.length; i++) g.I.push(I[i] + start);
+    who.height = was.height;
+    (zone.actors ||= []).push({ who, sc: was.sc, kind: was.kind, bounds: was.bounds.map(v => v + start), pos: P, norm: N, ...shadow(zone, was.sc) });
+    return;
+  }
   const r = rng(who.seed), pick = list => list[Math.floor(r() * list.length)];
   const { kind } = persona(who);
   const sc = (kind === 'nan' ? 0.86 : 0.89) + r() * 0.16, wd = 0.91 + r() * 0.24;
   const M = new THREE.Matrix4().makeScale(sc * wd, sc, sc * wd);
-  const g = zone.geo('clay', M), start = g.verts;
+  const g = zone.geo('clay', M), start = g.verts, first = g.I.length;
   const coat = pick(COATS), hair = kind === 'nan' ? HAIR[5] : pick(HAIR), skin = pick(SKIN), legs = pick(LEGS);
   const accent = pick(ACCENTS), folded = kind === 'grump', formal = kind === 'snob';
   const skirt = kind === 'nan' || kind === 'gush';
@@ -112,10 +133,12 @@ export function addPerson(zone, who) {
     if (formal) g.lathe([[0.153, 1.716], [0.155, 1.742]], 12, { z: -0.009, c: accent });
   } else if (kind === 'tired') g.ball([0, 1.524, 0.084], 0.121, 0.151, 0.075, 10, 6, hair);
 
-  const shade = zone.geo('shade'), shadowAt = shade.verts;
-  patch(shade, 0, 0, 0.003, [[0, gain(0.52)], [0.2 * sc, gain(0.64)], [0.42 * sc, gain(1)]], 12, 1, 0.8, 0);
-  zone.geo('clay');
   who.height = sc * (kind === 'wit' ? 1.88 : 1.81);
-  const actor = { who, sc, kind, bounds: [start, ...legsAt, ...armsAt, headAt, g.verts], shadowAt, shadowEnd: shade.verts };
-  (zone.actors ||= []).push(actor);
+  const bounds = [start, ...legsAt, ...armsAt, headAt, g.verts];
+  if (made.size >= KEEP) made.clear();
+  // (the unposed points and normals are the ones a visitor walks from, visitors.js: one copy serves both)
+  const P = Float32Array.from(g.P.slice(start * 3)), N = Float32Array.from(g.N.slice(start * 3));
+  made.set(who.seed, { sc, kind, height: who.height, bounds: bounds.map(v => v - start), P, N,
+    U: Float32Array.from(g.U.slice(start * 2)), C: Float32Array.from(g.C.slice(start * 3)), I: Uint16Array.from(g.I.slice(first), v => v - start) });
+  (zone.actors ||= []).push({ who, sc, kind, bounds, pos: P, norm: N, ...shadow(zone, sc) });
 }

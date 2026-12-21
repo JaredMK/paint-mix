@@ -19,6 +19,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Mixing is **spectral.js** (`src/spectral.js`, `src/mix.js`). Every pigment has a fitted `SPEC` strength and a one-line `PM_ABOUT` description. A new pigment needs both.
 - The bowl holds **8 squirts everywhere** (every Endless level, every painting `cap: 8`).
 - **Two-step mix is the default**: the first press is "Mix" (shows the color, no score, those squirts lock), the second is "Finish" (scores). Finish skips the second mix when all the paint is already mixed. A try that is already 100% scores at once. The one-step switch lives only in Debug tools.
+- The swirl is a stir drawn on a canvas over the bowl (`src/swirl.js`, started from `render()` whenever a mix with new paint plays): the squirts fold into streaks, soften, and end on the exact computed color, in the same 760 ms as before so sound and scoring timing are unchanged. It starts from the pre-mixed color when paint is added after the first Mix. No new paint means no swirl. With reduced motion or no canvas the older SVG arms play instead. Not yet checked on an iPhone.
 - Jared's paint rules. Check after ANY mixing, pot or recipe change with `node tools/audit-paints.mjs` (exits 1 on failure):
   1. Every painting color can be made from its room's pots within the bowl.
   2. No two colors in one painting are more than 92.5% alike.
@@ -82,6 +83,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 ## Museum (3D hall)
 
 - three.js source in `hall3d/src`. Build with `cd hall3d && npm run build`, which writes `src/hall3d.js`. Check the build output: tests can pass against a stale bundle.
+- The museum is built again whenever its plan changes, including opening and closing Decorate (`build(o)` in `hall3d/src/game.js`; about 1 million triangles and 0.5 s on a desktop for the fully furnished museum). Two things survive a rebuild: the pictures' sheet, unless a picture changed (`atlasKey`), and each visitor's shape (`made` in `people.js`, shared with the walk code). Next step if Decorate still feels slow on a phone: rebuild only the room being decorated. `hall3d/test/museum.mjs` fails on main at its first selector (`[data-act="hall"]`) and needs updating.
 - The great hall plus up to four paid compass wings. Halls can hold any number of exhibits and may be empty. New exhibits open in the great hall. Players can buy wings to arrange exhibits across halls and decorate each hall separately. Unused bays are solid walls. The four wing entrances are named and visibly closed until purchased. The Coming soon arch is used for the first free exhibit. The Exhibits button offers Add exhibit and Arrange exhibits. In Arrange exhibits, unbuilt wings have explicit add labels.
 - Each wing has Height options: Level free, Raised 300 drops, Lowered 300 drops. A short staircase of six steps raises or lowers the wing by 0.9 m; each option is per wing and previewed from the connecting hallway.
 - A fresh 3D museum visit starts outdoors, approaches the front door, and walks inside after the doors open.
