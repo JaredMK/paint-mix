@@ -428,7 +428,7 @@ export class UI {
     }
   }
 
-  // A crowded map needs room for full names along both sides. Keep labels in the same order as their room tips.
+  // A crowded map needs room for full names along both sides. Order labels by angle around the hall.
   mapCallouts(map, rooms, [x, z, width, height]) {
     const sides = [rooms.filter(r => r.x < 0), rooms.filter(r => r.x >= 0)];
     const h = Math.max(216, 25 * Math.max(...sides.map(side => side.length)));
@@ -440,7 +440,8 @@ export class UI {
     map.classList.add(C('map-crowded'));
     map.setAttribute('viewBox', `0 0 320 ${h}`);
     sides.forEach((side, column) => {
-      side.sort((a, b) => a.z - b.z);
+      const angle = room => Math.atan2(room.z, Math.abs(room.x));
+      side.sort((a, b) => angle(a) - angle(b));
       const center = column ? 274 : 46, edge = column ? 230 : 90;
       side.forEach((room, i) => {
         const y = h * (i + 0.5) / side.length;
