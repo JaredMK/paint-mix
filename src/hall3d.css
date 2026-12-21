@@ -176,13 +176,18 @@ body.h3card:has(.h3-rooms.h3-on) .h3chip { display: none; }
 .h3-manage { display: flex; gap: 10px; padding: 4px 3px 14px 0; }
 .h3-manage .h3-btn { height: 44px; padding: 0 5px; font-size: min(15px, 4vw); }
 .h3-manage .h3-arrange { flex-grow: 1.4; }
-.h3-map { display: block; width: 100%; height: auto; max-height: 36vh; margin: 2px 0 12px; }
+.h3-map { display: block; width: 100%; height: auto; max-height: 42dvh; margin: 2px 0 12px; }
+.h3-map.h3-map-crowded { max-height: none; }
+.h3-map-name { font-family: var(--font-text); font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #fffaf0; stroke: var(--ink); stroke-width: .28px; paint-order: stroke; pointer-events: none; }
+.h3-map-callout { cursor: pointer; }
+.h3-map-callout .h3-map-name { font-size: 11px; fill: var(--ink); stroke: none; }
+.h3-map-leader { stroke: var(--ink); stroke-opacity: .45; stroke-width: .8px; pointer-events: none; }
 .h3-map polygon { vector-effect: non-scaling-stroke; stroke: var(--ink); stroke-width: 1.5px; stroke-linejoin: round; }
 .h3-map polygon[role="button"] { cursor: pointer; }
 .h3-map polygon.h3-here { stroke: var(--gold); stroke-width: 3px; }
 .h3-map polygon.h3-soon { fill: transparent; stroke-dasharray: 3 3; stroke-opacity: .55; }
-.h3-map polygon.h3-cone { fill: rgba(246, 191, 28, .55); stroke: none; }
-.h3-map circle.h3-me { fill: var(--gold); stroke: var(--ink); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.h3-map polygon.h3-cone { fill: rgba(246, 191, 28, .55); stroke: none; pointer-events: none; }
+.h3-map circle.h3-me { fill: var(--gold); stroke: var(--ink); stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .h3-rlist { display: flex; flex-direction: column; gap: 6px; }
 .h3-rrow {
   display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 10px 6px 6px; border-radius: 12px; text-align: left;

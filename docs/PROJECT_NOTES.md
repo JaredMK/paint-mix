@@ -91,6 +91,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Visitors retain their cartoony design with seven distinct personalities and 299 witty contextual lines. They take short walks, turn to the player when tapped, and sometimes draw a nearby visitor into the conversation. Reduced motion is respected. Visitors leave paint drops for up to 24 hours while the game is closed.
 - Walking into a room never restarts its song.
 - Back button reads "Leave hall"; the player walks to the doors. No "Way out" heading above the front door.
+- The Exhibits button shows each room’s name directly on the map for the current hall.
 
 ## Sound, music, haptics
 
@@ -116,6 +117,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Tests: `node tools/audit-paints.mjs`; hall tests `node hall3d/test/<name>.mjs [--size 360x640]` (plan, game, museum, talk, tour, viewer, wings). Playwright with Chromium; serve files with `page.route`. Only Chromium is available in cloud sessions, so say when something hasn't been checked on an iPhone.
 - Debug mode: `#debug` on the address, or Settings > Debug tools. It edits the real save (backup first). Gallery > Finish all paintings backs up the save and fills every unfinished painting in the released catalog with a perfect match. Existing results and the wallet stay as they are. All exhibits are visible while the debug unlock is on. New locks are wrapped with `!unlockAll() && ...`.
 - Debug tools > Set up furnished museum backs up the save, opens and furnishes every released exhibit and all four wings, hangs the paintings, and starts a walk from the entrance. The setup keeps existing painting results and costs no paint drops. Use the save restore button to return to the previous museum.
+- Turning Unlimited brushes off in Debug tools ends any remaining welcome period on that save so regular brush limits apply immediately. Turning Debug mode off clears its unlimited brushes override.
 - Admin site `admin.html` (Firebase): remote switches to release or hide exhibits and paintings, plus anonymous play stats. A new event: `track()` in `src/app.js` and count it in `admin/stats.js`. Setup: `docs/admin.md`.
 
 ## Workflow
