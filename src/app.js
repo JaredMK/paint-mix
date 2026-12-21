@@ -2222,7 +2222,7 @@ const ACT = {
     haptic('tap'); viewPainting(p, el.dataset.v === 'orig' ? null : d.cols);
   },
   hallagain: () => { const id = hallPick; if (S.screen !== 'hall' || !paintingOf(id)) return; ptOpen(id, true); },
-  hallcollect: () => { if (!hallNote) return; const n = earn(S.econ, hallNote.drops, 'hall'); S.hall.at = Date.now(); S.hall.n++; S.hall.got += n; hallNote = null; touch(); haptic('perfect', 'coin'); render(); },
+  hallcollect: () => { if (!hallNote) return; const n = earn(S.econ, hallNote.drops, 'hall'); S.hall.at = Date.now(); S.hall.n++; S.hall.got += n; hallNote = null; touch(); haptic('perfect', 'collect'); render(); },
   ptgo: () => ptGift(),
   ptlater: () => ptGift(),
   // An exhibit's card in the gallery: into its room (its opening card first, the first time), or what it still needs.

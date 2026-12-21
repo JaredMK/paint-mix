@@ -193,6 +193,7 @@ const mixOf = (pops, end) => (seq, T, swirlMs, drop) => {
     play('water', { at: a, vol: 0.2, from: rnd(0.25, Math.max(0.25, room - len)), len, lp: 2600,
       shape: (g, t, v, d) => { g.linearRampToValueAtTime(v * 0.6, t + d * 0.2); g.linearRampToValueAtTime(v, t + d * 0.65); g.linearRampToValueAtTime(0.0001, t + d); } });
   }
+  if (end === 'two') { harp('C4', T.col / 1000, 0.26); harp('G4', T.col / 1000 + 0.09, 0.22); }   // the two notes from before, louder than the swirl (Jared, 2026-12-21: C3 alone is too low for a phone's speaker)
   if (end === 'harp') { harp('C4', T.col / 1000, 0.13); harp('G4', T.col / 1000 + 0.05, 0.1); }
   if (end === 'low') harp('C3', T.col / 1000, 0.28);   // 0.12 sat at the swirl's own level and went unheard (Jared, 2026-12-18)
   if (end === 'g3') harp('G3', T.col / 1000, 0.24);
@@ -210,7 +211,8 @@ const SLOTS = {
     qbub: { say: 'Quick low bubble', fn: (k, at = 0, vol = 0.3) => quick(['bub3', 'blup'], k, at, vol * 1.1, 0.6, 0.08, 2200) },
     qtick: { say: 'Soft low tick', fn: (k, at = 0, vol = 0.3) => quick(['woodLow', 'woodMid'], k, at, vol * 0.6, 0.7, 0.07, 1800) } } },
   mix: { say: 'Mixing', opts: {
-    low: { say: 'Swirl, then one very low harp note (now)', fn: mixOf(false, 'low') },
+    two: { say: 'Swirl, then two harp notes as the color lands (now)', fn: mixOf(false, 'two') },
+    low: { say: 'Swirl, then one very low harp note', fn: mixOf(false, 'low') },
     g3: { say: 'Swirl, then one low harp note (a little higher)', fn: mixOf(false, 'g3') },
     c4: { say: 'Swirl, then one middle harp note', fn: mixOf(false, 'c4') },
     swirl: { say: 'Swirl only', fn: mixOf(false, null) },
@@ -233,6 +235,10 @@ const SLOTS = {
     wood: { say: 'A soft wooden knock', fn: () => play('woodLow', { vol: 0.2, rate: 0.9 }) },
     woodLower: { say: 'Lower knock', fn: () => play('woodLow', { vol: 0.24, rate: 0.68, lp: 2400 }) },
     knock: { say: 'Dull, deeper knock', fn: () => play('knock', { vol: 0.2, rate: 0.8, lp: 2400 }) } } },
+  collect: { say: 'Collecting the visitors\' drops', opts: {
+    marRun: { say: 'Marimba, three notes rising (now)', fn: () => runOf(MAR, ['C5', 'E5', 'G5'], 0.09, 0.24) },
+    marLower: { say: 'Marimba, two notes', fn: () => { note(MAR, 'C5', 0, 0.22); note(MAR, 'G5', 0.1, 0.22); } },
+    harp: { say: 'Harp, three notes rising', fn: () => run(['G4', 'C5', 'E5'], 0.08, 0.24) } } },
   coin: { say: 'Paint drops earned', opts: {
     marLower: { say: 'Marimba, a little lower (now)', fn: () => { note(MAR, 'C5', 0, 0.2); note(MAR, 'G5', 0.1, 0.2); } },
     glock: { say: 'Glockenspiel', fn: () => { glock('G6', 0, 0.09); glock('C7', 0.09, 0.08); } },
@@ -288,8 +294,27 @@ const chosen = slot => { const S = SLOTS[slot], id = picks[slot]; return S.opts[
 function fire(slot, o, kind, ...a) { const f = o.fn; return (typeof f === 'function' ? f : f[kind])(...a); }
 export function sfx(kind, arg) {
   const slot = KIND_SLOT[kind] || kind;
-  if (!prefs.sfx || !ready() || !SLOTS[slot]) return;
-  try { fire(slot, chosen(slot), kind, arg); } catch (e) { /* a sound is never worth an error */ }
+  if (!prefs.sfx || !SLOTS[slot]) return;
+  const go = () => { try { fire(slot, chosen(slot), kind, arg); } catch (e) { /* a sound is never worth an error */ } };
+  if (ready() && kit) go(); else soon(go);
+}
+// A sound asked for while the context is still waking or the recordings still loading (the first tap after opening the
+// game or coming back to it: often the tap that collects the visitors' drops) waits for them, up to SOON_MS, instead of
+// being lost. Later than that it is dropped: a sound long after its tap is worse than none.
+const SOON_MS = 1500;
+let waiting = [], soonTimer = 0;
+function soon(go) {
+  if (!ctx) return;
+  waiting.push({ go, t: Date.now() });
+  if (soonTimer) return;
+  const check = () => {
+    soonTimer = 0; const now = Date.now();
+    waiting = waiting.filter(w => now - w.t < SOON_MS);
+    if (!waiting.length) return;
+    if (ready() && kit) { const w = waiting; waiting = []; w.forEach(x => x.go()); return; }
+    soonTimer = setTimeout(check, 40);
+  };
+  soonTimer = setTimeout(check, 40);
 }
 // For the picker page: the list, one option played, a pick kept (null: back to the game's own).
 export function sfxSlots() { optAsked = true; quiet = true; if (ctx) loadOpt(); return Object.entries(SLOTS).map(([id, S]) => ({ id, say: S.say, kinds: S.kinds || null, pick: S.opts[picks[id]] ? picks[id] : Object.keys(S.opts)[0], opts: Object.entries(S.opts).map(([oid, o]) => ({ id: oid, say: o.say })) })); }
