@@ -162,7 +162,7 @@ export class World {
       }
       this.visitors.actors.push(...bindVisitors(zone, list));
       meshes += list.length;
-      this.byZone.set(name, list); this.zoneOn.set(name, true); this.zoneOf.set(name, { area: zone.area, wing: zone.wing, fx: zone.fx });
+      this.byZone.set(name, list); this.zoneOn.set(name, true); this.zoneOf.set(name, { area: zone.area, wing: zone.wing, fx: zone.fx, link: zone.link });
     }
     this.root0 = plan;
     this.setArea(here);
@@ -219,7 +219,7 @@ export class World {
   cull() {
     const plan = this.plan, e = this.eye;
     if (!plan || !e) return;
-    const on = new Map(), halls = new Map();     // room id -> seen; hall id -> seen
+    const on = new Map(), halls = new Map(), links = new Map();     // room id -> seen; hall id -> seen; wing hall id -> the passage to it seen
     const [entryX, entryD] = into(plan.entry.psi, e.x, e.z);
     const atEntry = Math.abs(entryX) <= AH + 0.3;
     const beyondInnerArch = entryD >= plan.R - 0.4;
@@ -269,25 +269,36 @@ export class World {
       // From the rotunda or a gallery, the entire courtyard is behind the inner arch.
       if (!plan.sub && !beyondInnerArch)
         garden = !none(look) && hit(look, door(plan.entry, plan.R));
-      // the other halls: only through the way that joins this one to them, and their rooms through that and their own arches
+      // the other halls: each only through the way that joins it to the great hall. The passage shows as soon as its near
+      // arch does; the hall past it, and that hall's rooms, only through the far arch too.
+      const through = (from, view, via, there, theirs) => {       // -> [the passage's stretch, the far hall's]
+        if (!view || none(view)) return [null, null];
+        const [lx, d] = into(via.psi, e.x, e.z);
+        const near = from === plan && Math.abs(lx) < AH + 0.3 && d > plan.R - 0.4 ? view : cut(view, door(via, from.R, from));
+        if (none(near)) return [null, null];
+        const far = cut(near, door(theirs, there.R, there));
+        return [near, none(far) ? null : far];
+      };
+      const past = (o, gap) => {
+        halls.set(o.id, !!gap);
+        for (const w of o.wings) on.set(w.id, !!gap && hit(gap, door(w, o.R, o)));
+      };
+      const main = plan.sub ? plan.root : plan;
+      let view = look;
+      if (plan.sub) {
+        const [near, far] = through(plan, look, plan.entry, main, plan.via);
+        links.set(plan.id, !!near); past(main, far); view = far;
+      }
       for (const o of plan.areas) {
-        if (o === plan) continue;
-        const mine = plan.sub ? (o.sub ? null : plan.entry) : o.via, theirs = plan.sub ? plan.via : o.entry;
-        let seen = false;
-        if (mine && !none(look)) {
-          const [lx, d] = into(mine.psi, e.x, e.z);
-          let gap = Math.abs(lx) < AH + 0.3 && d > plan.R - 0.4 ? look : cut(look, door(mine, plan.R));
-          if (!none(gap)) gap = cut(gap, door(theirs, o.R, o));
-          seen = !none(gap);
-          for (const w of o.wings) on.set(w.id, seen && hit(gap, door(w, o.R, o)));
-        } else for (const w of o.wings) on.set(w.id, false);
-        halls.set(o.id, seen);
+        if (o === plan || o === main) continue;
+        const [near, far] = through(main, view, o.via, o, o.entry);
+        links.set(o.id, !!near); past(o, far);
       }
     }
     for (const [k, list] of this.byZone) {
       const z = this.zoneOf.get(k);
       const v = k === 'exterior' ? outside : k === 'door:garden' ? outside || (gardenClear && garden && halls.get(z.area.id) !== false)
-        : every || (z.wing ? on.get(z.wing.id) !== false : (z.fx && z.area === plan) || halls.get(z.area.id) !== false);
+        : every || (z.link ? links.get(z.link.id) !== false : z.wing ? on.get(z.wing.id) !== false : (z.fx && z.area === plan) || halls.get(z.area.id) !== false);
       if (this.zoneOn.get(k) === v) continue;
       this.zoneOn.set(k, v);
       for (const m of list) m.visible = v;
