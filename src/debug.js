@@ -18,6 +18,7 @@ import { LEVELS, levelAt, needAt, paintsAt, unlockAt } from './endless.js';
 import { deviceId, excluded, setExcluded } from './remote.js';
 import { WALL_PAINTS } from './curate.js';
 import { CEILINGS, DECOR, FINISHES, FIXTURES, FLOORS, MOODS, SLOTS, WINGS, placedAll, slotKind } from './decor.js';
+import { hasGrace } from './econ.js';
 
 const PREFS = 'paintmix.debug';                    // the switches below
 const COPY = 'paintmix.debug.save';                // the old test copy of the save (no longer used: removed)
@@ -58,6 +59,7 @@ export function mixerPeek(r, seq, m) {
 // ── The panel ────────────────────────────────────────────────────────────────────────────────────────────────────────
 let api = null, root = null, strip = null, open = false, armed = '', armT = 0, say = '';
 const S = () => api.state();
+const unlimitedBrushes = e => e.unlimited || hasGrace(e, Date.now());
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const xpFor = lv => { let xp = 0; for (let i = 1; i < lv; i++) xp += needAt(i); return xp; };
 // The real saves that "Replace the real save" wrote over: the last few, the newest last.
@@ -111,14 +113,15 @@ function html() {
   if (!DBG.on) body += `<p>Changes your real game. A backup of it is kept when this is turned on.</p>${restore}`;
   else {
     const at = levelAt(s.xp), keys = paintsAt(at.lv, s.own), p = api.painting(s.pt.open), r = p && s.pt.cur[p.id];
+    const unlimited = unlimitedBrushes(s.econ);
     const lvs = Array.from({ length: Math.max(LEVELS.length, 12) }, (_, i) => { const lv = i + 1, k = LEVELS[i] && LEVELS[i].add; return `<button class="${lv === at.lv ? 'at' : ''}" data-dbg="lv" data-v="${lv}" aria-label="Level ${lv}${k ? `: unlocks ${PM_PAINT[k].name}` : ''}">${lv}${k ? `<u style="background:rgb(${PM_PAINT[k].c.join(',')})"></u>` : ''}</button>`; }).join('');
     body += `<p>Changing your real game. A backup was kept when this was turned on.</p>
       <h4>Endless: level ${at.lv} · ${at.into} of ${at.need} points · ${keys.length} paints</h4>
       <div class="dbglv">${lvs}</div>
       <div class="dbgrow">${act('lvdown', '−1')}${act('lvup', '+1')}${act('almost', '1 point from level up')}</div>
-      <h4>Brushes ${s.econ ? `${s.econ.unlimited ? '∞' : s.econ.b} · drops ${s.econ.coins}` : ''}</h4>
+      <h4>Brushes ${unlimited ? '∞' : s.econ.b} · drops ${s.econ.coins}</h4>
       <div class="dbgrow">${act('brush0', 'None')}${act('brush1', '1 left')}${act('brushes', 'Full set')}</div>
-      <div class="dbgrow">${act('coins0', '0 drops')}${act('coins', '+100')}${act('unlim', s.econ && s.econ.unlimited ? 'Unlimited: on' : 'Unlimited: off')}</div>
+      <div class="dbgrow">${act('coins0', '0 drops')}${act('coins', '+100')}${act('unlim', unlimited ? 'Unlimited: on' : 'Unlimited: off')}</div>
       <h4>While mixing</h4>
       <button class="dbgsw${prefs.one ? '' : ' on'}" data-dbg="two" role="switch" aria-checked="${!prefs.one}"><span>Two-step mix (off: one Mix scores at once)</span><i>${prefs.one ? 'Off' : 'On'}</i></button>
       ${sw('auto', 'Auto-mix: fill the bowl and mix by itself')}
@@ -259,6 +262,7 @@ function backup() {
 function turn(on) {
   if (on && !backup()) { say = 'Could not keep a backup, so debug mode stayed off'; return; }
   DBG.on = on; keep();
+  if (!on && S().econ.unlimited) { S().econ.unlimited = false; api.save(); }
   api.render();
   say = on ? 'Backup kept. Changes go to your real game' : '';
 }
@@ -277,7 +281,13 @@ const DO = {
   brushes: () => { const e = S().econ; e.b = 10; e.at = Date.now(); commit(); },
   coins0: () => { S().econ.coins = 0; commit(); },
   coins: () => { S().econ.coins += 100; commit(); },
-  unlim: () => { const e = S().econ; e.unlimited = !e.unlimited; commit(); },
+  unlim: () => {
+    const e = S().econ;
+    e.unlimited = !unlimitedBrushes(e);
+    // Turning unlimited brushes off in Debug also ends the welcome period for this save.
+    if (!e.unlimited) { e.graceUntil = null; e.graceSeen = null; }
+    commit();
+  },
   almost: () => { const s = S(), at = levelAt(s.xp); s.xp += at.need - at.into - 1; close(); commit('play'); },
   last: () => { const p = api.painting(S().pt.open); if (!p) return; toLast(p); close(); commit('paint'); },
   room: v => { const x = api.rooms().find(o => o.id === v); if (!x) return; if (!DBG.all && api.locked(x)) { DBG.all = true; keep(); } almostRoom(x); close(); commit('paint'); },

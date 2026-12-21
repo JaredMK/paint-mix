@@ -100,6 +100,12 @@ async function uncappedRooms() {
   check(large.reservations.join() === 'East wing,North wing,South wing,West wing' && !large.rope, 'only the four named wing entrances remain closed after the first exhibit');
   // Open the sheet without waiting for the software-rendered entrance animation.
   await page.locator('.h3-place').evaluate(button => button.click());
+  await page.locator('.h3-map-name').first().waitFor();
+  const labels = await page.locator('.h3-map').evaluate(map => ({
+    text: [...map.querySelectorAll('.h3-map-name')].map(label => label.textContent),
+    rooms: [...map.querySelectorAll('.h3-room')].map(room => room.getAttribute('aria-label')),
+  }));
+  check(labels.text.length === 9 && labels.text.sort().join() === labels.rooms.sort().join(), 'every room on the Exhibits map shows its full name');
   await page.locator('.h3-arrange').evaluate(button => button.click());
   await page.locator('.cumap').waitFor();
   await page.waitForTimeout(500);

@@ -364,20 +364,34 @@ export class UI {
     if (p.rope) add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', go(() => this.soon()), 'Coming soon');
     if (!p.sub) add(pts(p.entry.psi, stub(p.R + K.vest)), 'stone', STONE);
     for (const b of p.bays) if (b.kind === 'link') add(pts(b.psi, stub(p.R + b.link.own + 1.2)), 'stone', STONE, go(() => nav.toLink(b)), b.link.name);
+    const names = [], crowded = p.wings.length > 8;
     for (const w of p.wings) {
       const shape = [[-AH, p.R - 0.3], [-AH, w.r0], [-w.hw, w.r0], [-w.hw, w.r1], [w.hw, w.r1], [w.hw, w.r0], [AH, w.r0], [AH, p.R - 0.3]];
       add(pts(w.psi, shape), 'room' + (here === w.id ? ' here' : ''), w.color, go(() => nav.toRoom(w.id)), w.x.name);
+      if (crowded) {
+        const [tx, , tz] = at(w.psi, 0, 0, w.r1);
+        names.push({ name: w.x.name, x: tx, z: tz, open: go(() => nav.toRoom(w.id)) });
+      } else {
+        // Follow the long wall, keeping each name right-side up and inside its room.
+        const [x, , z] = at(w.psi, 0, 0, (w.r0 + w.r1) / 2);
+        const angle = 90 - w.psi * 180 / Math.PI, turn = angle > 90 ? angle - 180 : angle;
+        const label = svg('text', { class: 'map-name', x, y: z, 'font-size': Math.min(2.15, (w.L - 1) / (w.x.name.length * 0.65)),
+          transform: `rotate(${turn} ${x} ${z})`, 'aria-hidden': 'true' });
+        label.textContent = w.x.name;
+        map.append(label);
+      }
     }
     const ring = [];
-    for (let k = 0; k < p.N; k++) { const a = (k + 0.5) * p.step; ring.push((-Math.sin(a) * p.Rc).toFixed(2) + ',' + (-Math.cos(a) * p.Rc).toFixed(2)); }
-    add(ring.join(' '), 'stone' + (here === 'hall' ? ' here' : ''), STONE, go(() => nav.toView()), p.sub ? p.name : this.hallName());
+    for (let k = 0; k < p.N; k++) { const a = (k + 0.5) * p.step; ring.push([-Math.sin(a) * p.Rc, Math.cos(a) * p.Rc]); }
+    add(pts(0, ring), 'stone' + (here === 'hall' ? ' here' : ''), STONE, go(() => nav.toView()), p.sub ? p.name : this.hallName());
     // the visitor: a dot, and the way they are looking
     const span = Math.max(x1 - x0, z1 - z0), r = Math.max(0.5, span * 0.019), reach = Math.max(2.2, span * 0.085), a = nav.yaw;
     const ray = t => (nav.x - Math.sin(a + t) * reach).toFixed(2) + ',' + (nav.z - Math.cos(a + t) * reach).toFixed(2);
     map.append(svg('polygon', { points: nav.x.toFixed(2) + ',' + nav.z.toFixed(2) + ' ' + ray(0.42) + ' ' + ray(-0.42), class: 'cone' }));
     map.append(svg('circle', { cx: nav.x.toFixed(2), cy: nav.z.toFixed(2), r: r.toFixed(2), class: 'me' }));
     const m = span * 0.045 + 0.6;
-    map.setAttribute('viewBox', [x0 - m, z0 - m, x1 - x0 + 2 * m, z1 - z0 + 2 * m].map(v => v.toFixed(2)).join(' '));
+    if (crowded) this.mapCallouts(map, names, [x0 - m, z0 - m, x1 - x0 + 2 * m, z1 - z0 + 2 * m]);
+    else map.setAttribute('viewBox', [x0 - m, z0 - m, x1 - x0 + 2 * m, z1 - z0 + 2 * m].map(v => v.toFixed(2)).join(' '));
 
     const row = (cls, tile, name, line, f, mark) => {
       const b = button('rrow ' + cls, '', tile, el('span', 't', el('b', '', name), line ? el('small', '', line) : null), mark ? el('span', 'pill', 'You are here') : null);
@@ -412,5 +426,39 @@ export class UI {
       action('arrange', 'Arrange exhibits', this.app.arrange);
       body.prepend(actions);
     }
+  }
+
+  // A crowded map needs room for full names along both sides. Keep labels in the same order as their room tips.
+  mapCallouts(map, rooms, [x, z, width, height]) {
+    const sides = [rooms.filter(r => r.x < 0), rooms.filter(r => r.x >= 0)];
+    const h = Math.max(216, 25 * Math.max(...sides.map(side => side.length)));
+    const scale = Math.min(138 / width, (h - 16) / height);
+    const left = 160 - (x + width / 2) * scale, top = h / 2 - (z + height / 2) * scale;
+    const plan = svg('g', { transform: `translate(${left} ${top}) scale(${scale})` });
+    plan.append(...map.children);
+    map.append(plan);
+    map.classList.add(C('map-crowded'));
+    map.setAttribute('viewBox', `0 0 320 ${h}`);
+    sides.forEach((side, column) => {
+      side.sort((a, b) => a.z - b.z);
+      const center = column ? 274 : 46, edge = column ? 230 : 90;
+      side.forEach((room, i) => {
+        const y = h * (i + 0.5) / side.length;
+        const line = svg('line', { class: 'map-leader', x1: left + room.x * scale, y1: top + room.z * scale, x2: edge, y2: y });
+        const callout = svg('g', { class: 'map-callout', role: 'button', 'aria-label': room.name });
+        callout.addEventListener('click', room.open);
+        const hit = svg('rect', { x: center - 44, y: y - 12, width: 88, height: 24, fill: 'transparent' });
+        const text = svg('text', { class: 'map-name', x: center, y, 'aria-hidden': 'true' });
+        const space = room.name.indexOf(' ');
+        if (room.name.length > 14 && space > 0) {
+          const first = svg('tspan', { x: center, y: y - 5.5 }), last = svg('tspan', { x: center, y: y + 5.5 });
+          first.textContent = room.name.slice(0, space + 1);
+          last.textContent = room.name.slice(space + 1);
+          text.append(first, last);
+        } else text.textContent = room.name;
+        callout.append(hit, text);
+        map.append(line, callout);
+      });
+    });
   }
 }

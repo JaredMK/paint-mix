@@ -180,6 +180,32 @@ async function check(width, height) {
     await miss(page, 'Endless', 4, 8, -1);
     assert.deepEqual(legacy.errors, []);
   } finally { await legacy.page.close(); }
+
+  const debug = await open(width, height);
+  try {
+    const { page } = debug;
+    await click(page, 'settings');
+    await click(page, 'debug');
+    const mode = page.locator('[data-dbg="sw"][data-v="on"]');
+    await mode.click();
+    const unlimited = page.locator('[data-dbg="unlim"]');
+    assert.equal(await unlimited.innerText(), 'Unlimited: on', 'Debug reflects the welcome period');
+    await unlimited.click();
+    assert.equal(await unlimited.innerText(), 'Unlimited: off');
+    assert.equal((await state(page)).econ.graceUntil, null);
+    await unlimited.click();
+    assert.equal((await state(page)).econ.unlimited, true);
+    await unlimited.click();
+    assert.equal((await state(page)).econ.unlimited, false);
+    await unlimited.click();
+    await mode.click();
+    assert.equal((await state(page)).econ.unlimited, false, 'leaving Debug clears its unlimited override');
+    await page.reload();
+    assert.equal(await wallet(page).getAttribute('data-free-brushes'), 'no');
+    await click(page, 'play');
+    await miss(page, 'Endless', 9, 1, -1);
+    assert.deepEqual(debug.errors, []);
+  } finally { await debug.page.close(); }
   console.log(`Brush grace browser tests passed at ${width}×${height}.`);
 }
 try {
