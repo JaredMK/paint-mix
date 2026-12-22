@@ -93,13 +93,13 @@ export const PM_ABOUT = {
 export const PMT = { drop: 95, pre: 160, swirl: 760, slide: 380, count: 520 };
 const PER = 3;                                   // distance units a point of match
 
-// The scoring bands (as Tic Tac Chaos's defaults): a match of at least band% scores pts.
+// The scoring bands (70, 80, 90, and Endless's 100: Jared, 2026-12-22; 70, 85, 95 before): a match of at least band% scores pts.
 export const BANDS = [
-  { at: 95, pts: 3, word: 'Perfect!' },
-  { at: 85, pts: 2, word: 'Great!' },
+  { at: 90, pts: 3, word: 'Perfect!' },
+  { at: 80, pts: 2, word: 'Great!' },
   { at: 70, pts: 1, word: 'Close' },
 ];
-export const GOOD = 85;                          // a match this good keeps the streak going
+export const GOOD = 80;                          // a match this good keeps the streak going
 
 export const paintSum = m => PM_ALL.reduce((s, k) => s + (m[k] || 0), 0);
 export const emptyRecipe = () => ({ r: 0, y: 0, b: 0, k: 0, w: 0 });

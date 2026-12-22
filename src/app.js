@@ -182,8 +182,8 @@ function ptMend(pt) {
 // Endless: e is the save's Endless format (2: the paints are unlocked on the way up; 3: the levels are earned with
 // points, xp, each costing more than the last, not counted in good mixes). own: paints a player has whatever their level. unlock: a paint just unlocked whose
 // moment has not been shown yet. teach: the lesson a new paint brings, { k: the paint, i: the step to come, used: the paints it has met } (must: its
-// older form, the one next target that had to hold the paint). good: mixes of 85% or better, a stat now.
-// perfect: mixes of 95% or better; exact: those of 100%.
+// older form, the one next target that had to hold the paint). good: mixes of 80% or better (85 before 2026-12-22), a stat now.
+// perfect: mixes of 90% or better (95 before 2026-12-22); exact: those of 100%.
 // The hall (src/hall.js): at (when the visitors' drops were last collected: what has come in since is owed), wing (the
 // exhibit's room last looked at), n and got (the notes collected and their drops, for the hidden stats).
 // v3: visits to the 3D hall (its hint shows on the first few). The museum as the player arranged it (src/curate.js):
@@ -955,7 +955,7 @@ function mixerParts(r, anim, o = {}) {
     // The recipe is on the match card (table), Endless and practice alone. A painting never shows it (Jared, 2026-12-11:
     // the % alone, so a painting played again can't be copied to 100%). o.recipeRow: a row of dots too. o.nudge: in its place
     // one gentle hint (Jared, the same day: to get a little better without being fed the answer), only under o.nudge %
-    // (the three-star line, so a good mix is not nagged).
+    // (the top scoring band, so a mix called Perfect is not nagged).
     if (o.recipeRow) recipe = `<div ${anim ? late('recipe', T.say) : 'class="recipe"'}>Recipe ${seqOf(r.target.m, o.order).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${pname(k)}"></i>`).join('')}</div>`;
     else if (o.nudge && res.pct < o.nudge) { const n = nudgeOf(r.target.m, res.m, r.target.c, pname); recipe = `<div ${anim ? late('recipe nudge', T.say) : 'class="recipe nudge"'}>${n.text}</div>`; }
     else recipe = '<div class="recipe"></div>';
@@ -991,7 +991,7 @@ function mixerParts(r, anim, o = {}) {
 }
 
 // ── Paintings ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-const STAR_AT = [70, 85, 92];                     // a painting's average match for one, two and three stars
+const STAR_AT = [70, 80, 92];                     // a painting's average match for one, two and three stars
 const starsOf = avg => STAR_AT.filter(a => avg >= a).length;
 const starSvg = on => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>`;
 const stars = (n, cls = '') => `<span class="stars ${cls}" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => starSvg(i < n)).join('')}</span>`;
@@ -1616,7 +1616,7 @@ function paintHtml(o = {}) {
   const i = Math.min(res ? res.i : r.cols.length, n - 1), k = p.colors[i], last = res && r.cols.length >= n;
   const art = o.fill ? true : o.anim ? false : (!!res !== peek);
   const shown = o.anim ? r.cols.slice(0, i) : r.cols;            // the new paint shows only once the mix has played
-  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nudge: STAR_AT[2], nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '' });
+  const M = mixerParts(r, !!o.anim, { justAdded: o.justAdded, keys: p.keys, order: p.keys, noPts: true, nudge: BANDS[0].at, nextLabel: last ? 'Finish ›' : 'Next ›', nextCls: res && !o.anim && !o.fill && ptAuto() ? ' auto' : '' });
 
   // A mix that reached a level: "Level N!" over the painting once its paint is on (the result at rest), which waits a little longer for it (PT_LV).
   const lvB = res && res.lvUp && art && !o.fill && !o.anim && !res.bfx ? `<div class="burst lv"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>` : '';
@@ -1700,7 +1700,7 @@ function statsText() {
     'Paint Mix test stats',
     `Exported ${when(Date.now())}`,
     `Sessions ${S.sessions.length} · Endless: rounds ${S.rounds} · points ${S.points} · level ${level()} (${levelAt(S.xp).into} of ${levelAt(S.xp).need} points into it)`,
-    `Best streak ${S.best} · perfect (100%) ${S.exact || 0} · 95%+ ${S.perfect} · good (85%+) ${S.good} · average match ${avg(all)}%`,
+    `Best streak ${S.best} · perfect (100%) ${S.exact || 0} · ${BANDS[0].at}%+ ${S.perfect} · good (${GOOD}%+) ${S.good} · average match ${avg(all)}%`,
     `Paints ${paints().length} of ${PM_ENDLESS.length}: ${paintNames(paints())}`,
     `Brushes ${S.econ.unlimited ? 'unlimited' : `${S.econ.b} of ${ECON.max}`} · drops ${S.econ.coins} · broken ${S.econ.st.broke} · given back ${S.econ.st.back} · ran out ${S.econ.st.outs} · refills ${S.econ.st.refills} · drops earned ${S.econ.st.coinsIn}, spent ${S.econ.st.coinsOut}${Object.keys(S.econ.open).length ? ` · exhibits bought: ${Object.keys(S.econ.open).join(', ')}` : ''}`,
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,

@@ -32,10 +32,10 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 
 ## Scoring
 
-- Endless: 100% = 5 points with a "Perfect!" splash, 95–99% = 3, 85% = 2, 70% = 1, under 70% = a miss ("Miss", including 0%).
-- Gallery paintings show **only the match %**. No recipe, no reveal. Below 92% one gentle hint names a specific addition, removal, or swap if it fits in the bowl and improves the score. Never "so close".
+- Endless: 100% = 5 points with a "Perfect!" splash, 90–99% = 3, 80% = 2, 70% = 1 (Jared, 2026-12-22; 95 and 85 before); 80% keeps the streak, under 70% = a miss ("Miss", including 0%).
+- Gallery paintings show **only the match %**. No recipe, no reveal. Below 90% one gentle hint names a specific addition, removal, or swap if it fits in the bowl and improves the score. Never "so close".
 - Endless shows the recipe after each mix. A painting below 100% waits for Next; 100% advances by itself.
-- Stars per painting at 70/85/92%. Frames by stars: 1 wood, 2 silver, 3 gold. The original shows in a plain dark frame.
+- Stars per painting at 70/80/92%. Frames by stars: 1 wood, 2 silver, 3 gold. The original shows in a plain dark frame.
 - Painting mixes earn level XP (same scale as Endless). Streaks are Endless only.
 - Level 1 costs 10 points, +2 per level, capped at 60. Level-up pop-ups stay.
 
