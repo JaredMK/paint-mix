@@ -105,6 +105,13 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Separate switches for sound, music, vibration, notifications. Refill alert is a local notification.
 - The sound picker page (`sounds.html`) stays until Jared says he's done. When he picks, move his picks first in `SLOTS` and their clips into `CLIPS`.
 
+## Game Center (iOS app only)
+
+- 15 achievements and one leaderboard, the longest Endless streak. No multiplayer. The list is `src/achieve.js`; `src/gamecenter.js` sends, `ios/App/App/GameCenter.swift` talks to Apple. The website has no trace of it.
+- Achievements are read from the save, so past play counts and anything missed offline goes later. Streaks touched by debug tools don't count, and nothing is sent while debug mode is on.
+- Quiet: nothing while mixing or painting, Apple's banner only for a single new achievement on a menu screen, and Apple's sign-in shows only from Settings > Game Center.
+- **An achievement's ID never changes, and its points can't change once live.** After editing the list: `npm run achievement-art`, `node tools/game-center.mjs` (writes `docs/game-center.md`, what to enter in App Store Connect), `node tools/test-game-center.mjs`.
+
 ## UI rules
 
 - Every screen uses `topBar(...)` in `src/app.js`.

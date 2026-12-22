@@ -12,12 +12,14 @@ import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonT
 import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf, LEVELS as DIFF_NAMES, ptLevel, exLevel, paintingsByLevel, exhibitsByLevel } from './exhibits.js';
 import { frameUrl, prepShare, shareNow } from './share.js';
-import { autoMix, canFill, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
+import { autoMix, canFill, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
 import { askNotify, canNotify, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
+import { facts } from './achieve.js';
+import { gcCheck, gcOpen, gcOn } from './gamecenter.js';
 import { remote, setArea, startRemote, track } from './remote.js';
 import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wallOf as flatHallWall, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
@@ -188,7 +190,7 @@ function ptMend(pt) {
 // areas (the wings that are theirs and the rooms in each: north, east, south, west), centres (each wing's centrepiece),
 // spots (the exhibit standing where a wing could go: { side: exhibit }).
 const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '', door: '', centres: {}, areas: {}, spots: {} });
-const freshEndless = () => ({ e: 4, xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, perfect: 0, exact: 0, round: null, recent: [], own: [], unlock: null, must: null, teach: null, set: null, setGood: {}, ptGift: false });
+const freshEndless = () => ({ e: 4, xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, clean: 0, helped: 0, perfect: 0, exact: 0, round: null, recent: [], own: [], unlock: null, must: null, teach: null, set: null, setGood: {}, ptGift: false });
 const fresh = () => ({ v: 1, screen: 'home', ...freshEndless(), sessions: [], pt: freshPt(), econ: freshEcon(Date.now()), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG } });
 // A save from before the pieces: its benches and plants become pieces the player owns, the wall paint in use is theirs.
 function decoMend(H) {
@@ -241,6 +243,7 @@ function load() {
       // A save from before level 1 cost 10 points: the same level, as far along it.
       else if (s.e === 3) out.xp = xpOfOld(out.xp);
       out.e = 4;
+      if (typeof s.clean !== 'number') out.clean = out.best || 0;      // the best streak sent to Game Center (mix())
       if (!(out.xp >= 0)) out.xp = 0;
       if (out.must && !out.teach) out.teach = { k: out.must, i: 0, used: [] };
       out.must = null;
@@ -678,6 +681,7 @@ function settingsHtml() {
       ${row('music', 'Music', prefs.music)}
       ${row('vib', 'Vibration', prefs.vib)}
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
+      ${gcOn() ? '<button class="setrow" data-act="gamecenter"><span><b>Game Center</b><small>Achievements and longest streak</small></span><i class="setgo">›</i></button>' : ''}
     ${remote.debugRow === false ? '' : `<button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>`}
     </div>
     <p class="credits">${credit}. From OpenGameArt (CC0).<br><br>${macLeodCredit}. Recordings by Kevin MacLeod (incompetech.com), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Previews are excerpts. Some tracks have adjusted levels or shortened silence.</p>
@@ -1824,7 +1828,15 @@ const DUET_ACT = {
 
 // ── Render ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 let peek = false;                                  // Paintings: the box swapped (the painting while mixing, the table after)
+// Game Center (the app only, src/gamecenter.js): looked at on the quiet screens, never while mixing or painting, so
+// nothing drops over a color. Not before a new player has played a little, and never with the debug tools on.
+const GC_QUIET = ['home', 'gallery', 'exhibit', 'settings'];
+function gameCenter(now = false) {
+  if (!gcOn() || debugOn() || (!now && !GC_QUIET.includes(S.screen)) || (!now && S.rounds < 10 && !Object.keys(S.pt.done).length)) return;
+  gcCheck(facts(S, { rooms: EXHIBITS, find: paintingOf, levelOf: ptLevel, starsOf }), !now);
+}
 function render(opts = {}) {
+  gameCenter();
   if (!opts.keepTimers) { clearTimers(); autoWait = false; }
   if (S.screen !== 'play' || (paintSetsOpen && !practiceSets().length)) paintSetsOpen = false;
   if (PT_SCREENS.includes(S.screen) && ptLocked()) S.screen = 'home';      // Paintings: not before its level
@@ -1938,6 +1950,9 @@ function mix() {
   if (good) { S.good++; S.streak++; } else S.streak = 0;
   if (good && r.set) { S.setGood = S.setGood || {}; S.setGood[r.set] = (S.setGood[r.set] || 0) + 1; }   // the set's own level climbs
   S.best = Math.max(S.best, S.streak);
+  // Game Center's leaderboard takes only streaks made with the debug tools off from start to end.
+  if (!S.streak) S.helped = 0; else if (debugOn()) S.helped = 1;
+  if (!S.helped) S.clean = Math.max(S.clean || 0, S.streak);
   s.rounds++; s.pts += pts; s.scores.push(sc.pct); s.best = Math.max(s.best, S.streak);
   const lvUp = level() > lvBefore ? level() : 0;
   const refills = lvUp ? awardLevelRefills(S.econ, lvBefore, lvUp) : 0;
@@ -2338,6 +2353,7 @@ const ACT = {
   settings: () => { haptic('tap'); if (S.screen !== 'settings') setFrom = S.screen; go('settings'); },
   setback: () => { const to = setFrom || 'home'; setFrom = null; go(to); },
   debug: () => { haptic('tap'); openDebug(); },
+  gamecenter: async () => { haptic('tap'); gameCenter(true); if (!(await gcOpen())) toast('Sign in to Game Center in iPhone Settings', 2600); },
   pref: el => {
     const k = el.dataset.v; if (S.screen !== 'settings') return;
     if (k === 'notif') { haptic('tap'); setNotif(!prefs.notif); return; }
@@ -2442,7 +2458,7 @@ document.addEventListener('touchmove', e => { if (!e.target.closest('pre, .scrol
 document.addEventListener('contextmenu', e => { if (!e.target.closest('pre')) e.preventDefault(); });
 let hidAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') { hidAt = Date.now(); if (S.econ.graceUntil != null) { tick(S.econ, hidAt); save(); } return; }
+  if (document.visibilityState !== 'visible') { gameCenter(true); hidAt = Date.now(); if (S.econ.graceUntil != null) { tick(S.econ, hidAt); save(); } return; }
   const had = hallNote; if (hidAt) hallCheck(Date.now() - hidAt);
   refreshClocks(); touch(); refillAlert();
   if (hallNote && !had && !shop && !timers.length && NOTE_ON.includes(S.screen)) render();

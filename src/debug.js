@@ -39,6 +39,7 @@ const keep = () => set(PREFS, JSON.stringify(DBG));
 // The key the save is read from and written to.
 export const saveKey = real => real;
 // Every painting and exhibit open?
+export const debugOn = () => DBG.on;
 export const unlockAll = () => DBG.on && DBG.all;
 // The recipe's tap fills the bowl?
 export const canFill = () => DBG.on && DBG.recipe;

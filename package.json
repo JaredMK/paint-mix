@@ -6,6 +6,7 @@
   "scripts": {
     "build:app": "node scripts/build-app.js",
     "app-art": "node scripts/make-app-art.js",
+    "achievement-art": "node scripts/make-achievement-art.js",
     "ios:build": "node scripts/ios-build.js",
     "ios:open": "npx cap open ios"
   },

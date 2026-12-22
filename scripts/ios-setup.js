@@ -58,7 +58,20 @@ const PRIVACY = `<?xml version="1.0" encoding="UTF-8"?>
 </dict>
 </plist>
 `;
-const ID = { privRef: '5A0F1A00C0DE0000000F0004', privBuild: '5A0F1A00C0DE0000000F0005' };
+// Game Center needs its entitlement; automatic signing turns the capability on for the App ID from it.
+const ENTITLEMENTS = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.game-center</key>
+	<true/>
+</dict>
+</plist>
+`;
+const ID = {
+  privRef: '5A0F1A00C0DE0000000F0004', privBuild: '5A0F1A00C0DE0000000F0005',
+  gcRef: '5A0F1A00C0DE0000000F0006', gcBuild: '5A0F1A00C0DE0000000F0007', entRef: '5A0F1A00C0DE0000000F0008',
+};
 function projectText(s, build) {
   const add = (marker, line) => { const head = line.slice(0, line.indexOf(' = {')).trim() + ' = {'; if (s.includes(head)) return; const at = s.indexOf(marker); if (at < 0) die(`project.pbxproj: no ${marker}`); s = s.slice(0, at + marker.length) + '\n' + line + s.slice(at + marker.length); };
   add('/* Begin PBXBuildFile section */', `\t\t${ID.privBuild} /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ${ID.privRef} /* PrivacyInfo.xcprivacy */; };`);
@@ -69,7 +82,15 @@ function projectText(s, build) {
   const res = s.match(/(\/\* Resources \*\/ = \{\s*isa = PBXResourcesBuildPhase;[\s\S]*?files = \(\n)/);
   if (!res) die('project.pbxproj: the Resources build phase was not found');
   if (!s.includes(`${ID.privBuild} /* PrivacyInfo.xcprivacy in Resources */,`)) s = s.replace(res[1], `${res[1]}\t\t\t\t${ID.privBuild} /* PrivacyInfo.xcprivacy in Resources */,\n`);
-  const settings = { DEVELOPMENT_TEAM: TEAM, CODE_SIGN_STYLE: 'Automatic', MARKETING_VERSION: PKG.appVersion, CURRENT_PROJECT_VERSION: String(build), TARGETED_DEVICE_FAMILY: '1' };
+  // Game Center: the plugin's Swift file (GameCenter.swift, compiled) and the entitlements file.
+  add('/* Begin PBXBuildFile section */', `\t\t${ID.gcBuild} /* GameCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = ${ID.gcRef} /* GameCenter.swift */; };`);
+  add('/* Begin PBXFileReference section */', `\t\t${ID.gcRef} /* GameCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenter.swift; sourceTree = "<group>"; };`);
+  add('/* Begin PBXFileReference section */', `\t\t${ID.entRef} /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };`);
+  for (const [ref, name] of [[ID.gcRef, 'GameCenter.swift'], [ID.entRef, 'App.entitlements']]) if (!s.includes(`${ref} /* ${name} */,`)) s = s.replace(grp[1], `${grp[1]}\t\t\t\t${ref} /* ${name} */,\n`);
+  const src = s.match(/(\/\* Sources \*\/ = \{\s*isa = PBXSourcesBuildPhase;[\s\S]*?files = \(\n)/);
+  if (!src) die('project.pbxproj: the Sources build phase was not found');
+  if (!s.includes(`${ID.gcBuild} /* GameCenter.swift in Sources */,`)) s = s.replace(src[1], `${src[1]}\t\t\t\t${ID.gcBuild} /* GameCenter.swift in Sources */,\n`);
+  const settings = { CODE_SIGN_ENTITLEMENTS: 'App/App.entitlements', DEVELOPMENT_TEAM: TEAM, CODE_SIGN_STYLE: 'Automatic', MARKETING_VERSION: PKG.appVersion, CURRENT_PROJECT_VERSION: String(build), TARGETED_DEVICE_FAMILY: '1' };
   let n = 0;
   s = s.replace(/(buildSettings = \{\n)((?:(?!\n\t\t\t\};)[\s\S])*?PRODUCT_BUNDLE_IDENTIFIER[\s\S]*?\n)(\t\t\t\};)/g, (m, a, body, z) => {
     n++;
@@ -84,6 +105,7 @@ function projectText(s, build) {
 }
 function project(build) {
   wr(path.join(APP, 'PrivacyInfo.xcprivacy'), PRIVACY);
+  wr(path.join(APP, 'App.entitlements'), ENTITLEMENTS);
   wr(PBX, projectText(rd(PBX), build));
   log(`project: team ${TEAM}, automatic signing, version ${PKG.appVersion} (${build}), iPhone only, PrivacyInfo.xcprivacy (nothing collected, no tracking)`);
 }
