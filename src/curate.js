@@ -246,25 +246,21 @@ function doorsTab(H, o) {
 function floorTab(x, H, o) {
   const { row, tr } = swatches(x, H, o);
   if (x.hall) return row('floor') + (o.half ? '' : buyBar(tr, o.coins));
-  const rug = pieceAt(H, x.id, 'rug'), tp = o.try && o.try.k === 'piece';
-  const take = rug && !tp ? '<button class="cutake" data-act="curtake">Take away</button>' : '';
-  if (o.half) { const fk = o.fk === 'rug' ? 'rug' : 'floor'; return `<div class="cukrow">${chipRow(FLOOR_KINDS, fk, 'curfk')}${fk === 'rug' ? take : ''}</div>${fk === 'rug' ? tray(x, H, 'rug', o) : row('floor')}`; }
+  if (o.half) { const fk = o.fk === 'rug' ? 'rug' : 'floor'; return `<div class="cukrow">${chipRow(FLOOR_KINDS, fk, 'curfk')}</div>${fk === 'rug' ? tray(x, H, 'rug', o) : row('floor')}`; }
   return `<p class="cush">Flooring</p>${row('floor')}${tray(x, H, 'rug', o)}${buyBar(o.try, o.coins)}`;
 }
 // Decor: the pieces that stand in a room (along its walls and in its corners), or the great hall's centrepiece.
 // In the 3D room the dock chooses a location, leaving the scene clear.
 export const decorKinds = x => (x.hall ? ['centre'] : ['side', 'corner']);
 function decorTab(x, H, o) {
-  const here = o.slot && pieceAt(H, x.id, o.slot), tr = o.try && o.try.k === 'piece' ? o.try : null;
+  const tr = o.try && o.try.k === 'piece' ? o.try : null;
   if (o.half) {
-    const take = here && !tr && !o.moveSlot ? '<button class="cutake" data-act="curtake">Take away</button>' : '';
-    if (x.hall) return `<div class="cukrow"><p class="cunow">${here ? `<b>${here.name}</b>` : tr ? 'See how it looks, then buy it.' : `Something for the middle of your ${x.area === 'main' ? 'hall' : x.name.toLowerCase()}.`}</p>${take}</div>${tray(x, H, o.slot, o, decorKinds(x))}`;
+    if (x.hall) return `<div class="cukrow"><p class="cunow">${tr ? 'See how it looks, then buy it.' : `Something for the middle of your ${x.area === 'main' ? 'hall' : x.name.toLowerCase()}.`}</p></div>${tray(x, H, o.slot, o, decorKinds(x))}`;
     // Wall slots first, then the corners as seen from the door. During preview, only offer places the piece fits.
     const source = tr?.slot || o.moveSlot;
     const slots = ['wl', 'wr', ...SLOTS.filter(s => s !== 'wl' && s !== 'wr')].filter(s => !source || slotKind(s) === slotKind(source));
     const spots = slots.map(s => `<button class="cukind cuspotpick${s === o.slot ? ' on' : ''}" data-act="curdockspot" data-v="${s}" aria-pressed="${s === o.slot}">${SLOT_NAME[s]}</button>`).join('');
-    const move = o.moveSlot ? '<button class="cutake" data-act="curdockmove">Cancel</button>' : here && !tr ? '<button class="cutake" data-act="curdockmove">Move</button>' : '';
-    return `<div class="cukrow cuspotbar">${o.moveSlot ? '<span class="cuspotprompt">Choose a new spot</span>' : ''}<div class="cukinds cuspotrow scroll" role="group" aria-label="Decor locations">${spots}</div>${move}${take}</div>${tray(x, H, o.slot, o, decorKinds(x))}`;
+    return `<div class="cukrow cuspotbar"><div class="cukinds cuspotrow scroll" role="group" aria-label="Decor locations">${spots}</div></div>${tray(x, H, o.slot, o, decorKinds(x))}`;
   }
   const c = x.hall ? pieceAt(o.preview, x.id, 'centre') : null, slot = o.slot || (x.hall ? 'centre' : '');
   const left = x.hall ? `<button class="cuslot hallc${slot === 'centre' ? ' on' : ''}${c ? ' full' : ''}${tr ? ' try' : ''}" data-act="curslot" data-v="centre">${c ? thumb(c) : '<b>+</b>'}<span>${x.name}</span></button>` : floorPlan(x, o.preview, slot, tr);
@@ -284,6 +280,18 @@ export const curTabs = x => (x.hall
 
 // Trying something before buying it: what it is and its price, Buy or put it back. Nothing is spent until Buy.
 const buyBar = (t, coins) => (t ? `<div class="cubuy"><span><b>${t.name}</b><small>${t.sub}</small></span><button class="cubno" data-act="curtryno" aria-label="Put it back"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="cubyes" data-act="curbuy">Buy · ${coins(t.cost)}</button></div>` : '');
+
+// The piece standing in the picked spot, and what can be done with it (Jared, 2026-12-22: Move and Take away blended in
+// beside the locations). In the 3D room only: it floats where the buy bar does, and gives way to it while trying something.
+function pieceBar(x, H, o, tab) {
+  const slot = tab === 'floor' ? (!x.hall && o.fk === 'rug' ? 'rug' : '') : tab === 'decor' ? o.moveSlot || o.slot : '';
+  const here = slot && !o.try ? pieceAt(H, x.id, slot) : null;
+  if (!here) return '';
+  const act = (a, t) => `<button class="cutake" data-act="${a}">${t}</button>`;
+  const where = o.moveSlot ? 'Choose a new spot' : x.hall ? x.name : slot === 'rug' ? 'Rug' : SLOT_NAME[slot];
+  const acts = o.moveSlot ? act('curdockmove', 'Cancel') : (tab === 'decor' && !x.hall ? act('curdockmove', 'Move') : '') + act('curtake', 'Take away');
+  return `<div class="cupbar"><span><b>${here.name}</b><small>${where}</small></span>${acts}</div>`;
+}
 
 // What a tap on a cost does is ask first (the app's confirm card); the sheet only shows the price.
 // The museum sheet for one room: its rooms to pick from, then what can be done to it, one tab at a time.
@@ -329,7 +337,7 @@ export function curateHtml(H, o) {
     <p class="cuh">${arranging ? 'Arrange exhibits' : 'Decorate'}</p>${rooms}${tabs ? `<div class="cutabs">${tabs}</div>` : ''}
     <div class="cubody${tab === 'music' ? ' scroll' : ''}">${body}</div>
     <p class="cuhave">You have ${coins(o.have)}</p>
-  </div>${o.half ? buyBar(o.try, coins) : ''}</div>`;
+  </div>${o.half ? buyBar(o.try, coins) || pieceBar(x, H, o, tab) : ''}</div>`;
 }
 
 // Hanging a painting just finished: its room's plan with it lit; a tap (or a drag) on a spot moves it there. Free.
