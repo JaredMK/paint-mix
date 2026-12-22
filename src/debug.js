@@ -125,6 +125,7 @@ function html() {
       <div class="dbgrow">${act('coins0', '0 drops')}${act('coins', '+100')}${act('unlim', unlimited ? 'Unlimited: on' : 'Unlimited: off')}</div>
       <h4>While mixing</h4>
       <button class="dbgsw${prefs.one ? '' : ' on'}" data-dbg="two" role="switch" aria-checked="${!prefs.one}"><span>Two-step mix (off: one Mix scores at once)</span><i>${prefs.one ? 'Off' : 'On'}</i></button>
+      ${act('mixes', `Mixes per color: ${prefs.mixes}${prefs.mixes > 2 ? ' (test)' : ''}`)}
       ${sw('auto', 'Auto-mix: fill the bowl and mix by itself')}
       ${sw('recipe', 'Show the recipe (tap it to fill the bowl)')}
       ${sw('live', 'Show the bowl’s match as it fills')}
@@ -142,6 +143,7 @@ function html() {
   // Duet mode (src/app.js): a screen to film beside a TikTok duet; touches no save, so it is here with debug off too.
   if (api.duet) body += `<h4>Promo</h4>${act('duet', 'Duet mode (film a TikTok duet)')}`;
   // The admin site's numbers: this phone can be left out of them (its events are marked, still sent).
+  if (api.lab) body += `<h4>Test games</h4>${act('lab', 'Open test games (2 mixes, 3 mixes, endless daily)')}`;
   body += `<h4>Admin stats · phone ${deviceId().slice(0, 8)}</h4>
       <button class="dbgsw${excluded() ? ' on' : ''}" data-dbg="mine" role="switch" aria-checked="${excluded()}"><span>Leave this phone out of the stats</span><i>${excluded() ? 'On' : 'Off'}</i></button>`;
   return `<div class="dbgp" role="dialog" aria-label="Debug tools"><div class="dbgh"><b>Debug</b><button class="dbgx" data-dbg="close" aria-label="Close">×</button></div><div class="dbgb scroll">${body}${say ? `<p class="ok" role="status">${esc(say)}</p>` : ''}</div></div>`;
@@ -273,6 +275,8 @@ const DO = {
   two: () => { setPref('one', !prefs.one); api.render(); },   // a player's pref, not a DBG switch: kept when debug is turned off
   close,
   duet: () => { close(); api.duet(); },
+  lab: () => { close(); api.lab(); },
+  mixes: () => { setPref('mixes', prefs.mixes > 3 ? 2 : prefs.mixes + 1); api.render(); },
   sw: v => { if (v === 'on') turn(!DBG.on); else if (v in DBG) { DBG[v] = !DBG[v]; keep(); if (v === 'auto' && DBG.auto) open = false; api.render(); } },
   lv: v => toLevel(+v),
   lvup: () => toLevel(levelAt(S().xp).lv + 1),
