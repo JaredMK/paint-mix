@@ -266,12 +266,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .paint .top { height: 52px; }
 .paint .ptname { flex: none; margin: 2px 0 0; font: 400 19px/1.1 var(--font-display); letter-spacing: .03em; text-align: center; color: var(--ink); padding: 0 8px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .pmbox.art { cursor: pointer; }
-/* while mixing: the painting over the table, sharing the box (the table 43% of its height at most) */
+/* while mixing: the painting has this box to itself, the mix is on the palette below; however short the box, the painting always shows */
 .pmbox.split { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-.split .pmsvg { flex: none; width: min(100cqw - 4px, (43cqh - 8px) * 200 / 124); }
-.ptview { flex: none; display: block; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
-.split .ptsvg.lg { width: min(100cqw - 4px, (100cqh - 24px - min((100cqw - 4px) * .62, 43cqh - 8px)) * var(--ar, 1.3333)); }
-@container (max-height: 239px) { .split .ptview { display: none; } .split .pmsvg { width: min(100cqw - 4px, (100cqh - 10px) * 200 / 124); } }
+.ptview { flex: none; display: grid; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 /* Paintings locked on the home screen (it opens at an Endless level), and the line that says it has opened */
 .mode { position: relative; }
 .mode.alt.locked { background: transparent; color: var(--muted); border-style: dashed; border-color: var(--muted); box-shadow: none; }
@@ -876,7 +873,6 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .paint .pal { flex: 1 0 auto; margin-block: 2px 6px; aspect-ratio: auto; min-height: min(362px, 43dvh); max-height: 440px; --say: 28px; }
 @media (max-height: 700px) {
   .paint .pal { flex: 0 0 42dvh; min-height: 0; --say: 22px; }
-  .paint .split .ptview { display: grid !important; }
   .paint .pal .pmline { height: 21px; font-size: 18px; line-height: 21px; } .paint .pal .recipe { height: 16px; font-size: 14px; }
 }
 

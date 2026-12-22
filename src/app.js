@@ -1727,8 +1727,8 @@ function exhibitHtml() {
 
 // A painting under way. While mixing, the box holds the painting (the part being painted pulsing) over the table (the
 // color to match, the bowl); after a mix the painting takes the whole box and the color just mixed is brushed into its
-// shapes. A tap on the painting swaps the two views (no button for it: both are on show; Jared's call). On a very short
-// screen the painting is left out of the mixing view (the stylesheet's doing). o: anim (the mix is playing on the table), fill (the paint
+// shapes. A tap on the painting swaps the two views (no button for it: both are on show; Jared's call).
+// The painting shows on every screen size. o: anim (the mix is playing on the table), fill (the paint
 // is going on), justAdded.
 function paintHtml(o = {}) {
   const p = paintingOf(S.pt.open), r = ptRound(), res = r.res, n = p.colors.length;
