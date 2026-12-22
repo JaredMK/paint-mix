@@ -60,17 +60,20 @@ export class UI {
     const on = (b, f, quiet) => { b.addEventListener('click', e => { e.stopPropagation(); if (!quiet) tick(); f(e); }); return b; };
     this.veil = el('div', 'veil');
 
-    // the top: the way back (the game's own chip sits at the right)
-    this.backTxt = el('b', '', 'Leave hall');
+    // the top: a small arrow out in the corner and, under it, Paint more (the game's own chip sits at the right)
+    this.backTxt = el('b');
     this.backBtn = on(button('leave', 'Leave hall', icon('back'), this.backTxt), () => this.goBack());
     this.top = el('div', 'top', this.backBtn);
+    // straight to the next unfinished painting (Jared, 2026-12-22); the game gives none on a visit, the first tour or with nothing left
+    this.paintBtn = on(button('paint', '', el('b', '', 'Paint more')), () => this.app.paintMore && this.app.paintMore());
+    this.paintBtn.hidden = true;
     // how many people are in the museum right now (the ones you can see walking it)
     this.visN = el('b', '', '0'); this.visT = el('span', '', 'visitors');
     this.vis = on(button('vis', '', icon('person'), this.visN, this.visT), () => this.visInfo());
     this.vis.setAttribute('aria-expanded', 'false');
     // tapped: a short card on what visitors do and what brings more of them (Jared: an overview, no rates or sums)
     this.visCard = el('div', 'visinfo'); this.visCard.setAttribute('role', 'status');
-    this.top.append(this.vis, this.visCard);
+    this.top.append(this.vis, this.paintBtn, this.visCard);
 
     this.toastEl = el('div', 'toast'); this.toastEl.setAttribute('role', 'status');
     this.hint = el('div', 'hint', 'Drag to look around. ' + (coarse() ? 'Tap' : 'Click') + ' where you want to go.');
@@ -236,7 +239,8 @@ export class UI {
     this.app.nav.locked = false; this.leaving = false;
   }
   // the way back always leaves the hall for the list of exhibits (a painting's card open: that is closed first)
-  // Leave hall: the visitor walks out to the doors, which swing open (Jared, 2026-12-16); a second press on the way leaves at once
+  syncPaint() { this.paintBtn.hidden = !this.app.paintMore; }
+  // The arrow in the corner: the visitor walks out to the doors, which swing open (Jared, 2026-12-16); a second press on the way leaves at once
   goBack() {
     if (this.visCard.classList.contains(C('on'))) { this.visInfo(false); return; }
     if (this.quick) { this.closeQuick(); return; }
@@ -256,7 +260,7 @@ export class UI {
   // ---- where the visitor is ----
   setCtx(c) {
     this.ctx = c;
-    { const t = this.guest() ? 'Leave museum' : 'Leave hall'; this.backBtn.setAttribute('aria-label', t); this.backTxt.textContent = t; }
+    { const t = this.guest() ? 'Leave museum' : 'Leave hall'; this.backBtn.setAttribute('aria-label', t); this.backTxt.textContent = this.guest() ? t : ''; }
     this.caption(c);
     if (this.quick && !c.walking && c.item !== this.quick) this.closeQuick(false);
   }

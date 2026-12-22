@@ -922,6 +922,7 @@ async function run(gl) {
     check(!(await page.$('.galgrid[data-scr="exhibitmasters"]')) && await page.evaluate(() => document.body.classList.contains('h3on')), '3d: an empty frame tapped from afar opens nothing yet');
     await page.waitForFunction(() => !window.__hall.nav.walk); await page.screenshot({ path: out + `3d-9-empty-${W}.png` });
     check(await page.evaluate(() => { const h = window.__hall, it = h.plan.items.find(i => !i.d && i.x && i.x.id === 'masters'); return h.nav.isAt(it) && document.body.classList.contains('h3on'); }), '3d: you are walked up to it instead');
+    await page.waitForTimeout(700);   // the turn to face it settles just after the walk ends
     const vp = page.viewportSize(); await page.mouse.click(vp.width / 2, vp.height * 0.42); await page.waitForTimeout(900);
     if (!(await page.$('.galgrid[data-scr="exhibitmasters"]'))) { await tapIt(); await page.waitForTimeout(900); }
     check(await page.$('.galgrid[data-scr="exhibitmasters"]') !== null, `3d: a tap on it once there opens the room's paintings (${where})`);

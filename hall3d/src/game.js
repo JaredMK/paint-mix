@@ -6,7 +6,7 @@
 //   hallOk()     false where there is no WebGL: the game keeps its flat hall then.
 //
 // o: { exhibits, open: [exhibit ids, in the order opened], done: { id: { cols, avg, at } }, draw(p, d, px) -> canvas
-//      (or a promise of one), sound: bool, hint: bool, leave(), paint(id), repaint(id), share(id), quick(id or null) }
+//      (or a promise of one), sound: bool, hint: bool, leave(), paintMore() or null, paint(id), repaint(id), share(id), quick(id or null) }
 import * as THREE from 'three';
 import { makePlan, at, into, K, xf, areaOf } from './plan.js';
 import { SLOT_NAME, slotKind } from '../../src/decor.js';
@@ -582,6 +582,7 @@ function make(o) {
     project,
     thumb,
     leave: () => H.o.leave(),
+    get paintMore() { return H.o.paintMore || null; },
     paint: id => H.o.paint(id),
     repaint: id => H.o.repaint(id),
     share: id => H.o.share(id),
@@ -698,6 +699,7 @@ export function openHall(o) {
   if (sig !== H.sig) { H.sig = sig; build(o); }
   setGuest(H.world, H.ui.app.guestBook ? o.guest : null);
   H.ui.syncGuest(H.world.guest);
+  H.ui.syncPaint();
   const focus = o.focus && H.plan.all.items.find(it => it.id === o.focus);
   const home = () => { if (H.nav.plan !== H.plan) { H.nav.useArea(H.plan); H.world.setArea(H.plan); H.ui.area(H.plan); if (o.area) o.area('main'); } };
   if (!again) { if (focus) H.nav.toItem(focus); return; }
