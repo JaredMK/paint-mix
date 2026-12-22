@@ -169,13 +169,14 @@ if (opt['last-room']) {
     }), 'the door opens during the approach and the visitor walks inside');
     await page.click('.h3-place');
     await page.click('.h3-arrange');
-    for (const direction of ['North', 'East', 'South', 'West']) {
-      const label = `Add ${direction} wing`;
+    for (const direction of ['north', 'east', 'south', 'west']) {
+      const label = `Empty spot, ${direction} side`;
       const button = page.getByRole('button', { name: label, exact: true });
-      check(await button.isVisible() && (await button.textContent()).trim() === label, `${label} is visible and accessible`);
+      check(await button.isVisible() && (await button.textContent()).trim() === 'Empty spot', `${label} is visible and accessible`);
     }
     check(await page.locator('.cumaproom').count() === 1, 'the Great hall has exactly one exhibit');
-    await page.getByRole('button', { name: 'Add East wing', exact: true }).click();
+    await page.getByRole('button', { name: 'Empty spot, east side', exact: true }).click();
+    await page.click('.unl.ask [data-act="askalt"]');
     await page.click('.unl.ask [data-act="askyes"]');
     const before = await save();
     check(before.hall.areas.east?.length === 0 && before.econ.coins === 2200, 'adding East wing creates an empty wing for 300 drops');
@@ -347,14 +348,56 @@ check(await page.$$eval('.cumapwing', b => b.map(x => x.dataset.v + (x.classList
   check(w1 !== w0 && sv.econ.coins === 960 && sv.hall.areas.east.length === 3, `two rooms of the great hall swap for 40 (${w0} to ${w1})`);
 }
 const c0 = (await save()).econ.coins;
+// the north side is an empty spot: an exhibit goes there, or a wing
+const main0 = await page.$$eval('.cumaproom', b => b.map(x => x.dataset.v));
+const inHall = side => page.evaluate(s => { const p = window.__hall.plan, b = p.bays[{ north: 0, east: p.bays.length / 2 - 1, west: p.bays.length / 2, south: p.bays.length - 2 }[s]]; return { kind: b.kind, id: b.wing && b.wing.id, niches: p.bays.filter(x => x.kind === 'niche').length }; }, side);
+const spotsNow = () => page.$$eval('.cumaproom', b => Object.fromEntries(b.map(x => [x.dataset.v, x.style.left + x.style.top]))), was = await spotsNow();
 await page.click('.cumapwing.add[data-v="north"]');
 await page.waitForSelector('.unl.ask');
+check(/What goes here\?/.test(await page.textContent('.unl.ask')) && /Put an exhibit here/.test(await page.textContent('.unl.ask [data-act="askyes"]')) && /Add North wing.*300/.test(await page.textContent('.unl.ask [data-act="askalt"]')), 'an empty spot offers an exhibit or a wing');
+await page.waitForTimeout(700);
+await page.screenshot({ path: out + `7a-choice-${W}.png` });
+await page.click('[data-act="askyes"]');
+await page.waitForSelector('.cumapwing.into');
+await page.screenshot({ path: out + `7b-into-${W}.png` });
+await page.click(`.cumaproom[data-v="${main0[0]}"]`); await page.waitForTimeout(1200);
+let sp = await save(), hb = await inHall('north');
+check(sp.hall.spots.north === main0[0] && sp.econ.coins === c0 && !(await page.$('.cumapwing[data-v="north"]')), `${main0[0]} takes the north spot, free`);
+check(hb.kind === 'wing' && hb.id === main0[0], `the hall has it at the north arch (${JSON.stringify(hb)})`);
+{ const now = await spotsNow(); check(main0.filter(id => was[id] !== now[id]).length <= 2, 'the other exhibits stay put (only the last one fills the gap)'); }
+await page.screenshot({ path: out + `7c-placed-${W}.png` });
+{ // a visitor to this museum sees it there too
+  const v = await page.evaluate(async () => { const m = await import('/src/museum.js'), key = Object.keys(localStorage).find(k => { try { return JSON.parse(localStorage[k]).hall?.spots; } catch { return false; } }), h = JSON.parse(localStorage[key]).hall; return m.unpackMuseum(JSON.parse(JSON.stringify(m.packMuseum(h, {}, ['first'], 't')))).spots; }).catch(e => String(e));
+  check(v.north === main0[0], `a visit link carries the spot (${JSON.stringify(v)})`);
+}
+// picked up, then another empty side
+await page.click(`.cumaproom[data-v="${main0[0]}"]`); await page.waitForSelector('[data-act="curunspot"]');
+await page.screenshot({ path: out + `7d-picked-${W}.png` });
+await page.click('.cumapwing.add[data-v="south"]'); await page.waitForTimeout(1200);
+sp = await save(); hb = await inHall('south');
+check(sp.hall.spots.south === main0[0] && !sp.hall.spots.north && hb.id === main0[0], 'picked up, it goes to another empty side');
+// back to a regular spot
+await page.click(`.cumaproom[data-v="${main0[0]}"]`); await page.click('[data-act="curunspot"]'); await page.waitForTimeout(1200);
+check(!Object.keys((await save()).hall.spots).length && (await inHall('south')).kind === 'niche', 'and back to a regular spot, free');
+// by drag onto the north side
+{
+  const a = await page.$eval(`.cumaproom[data-v="${main0[1]}"]`, e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  const b = await page.$eval('.cumapwing.add[data-v="north"]', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 5 }); await page.mouse.move(...b, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(1200);
+  check((await save()).hall.spots.north === main0[1], 'an exhibit dragged onto an empty spot goes there');
+}
+// buying the wing moves the exhibit standing there
+await page.click(`.cumaproom[data-v="${main0[1]}"]`); await page.click('[data-act="curaddhall"][data-v="north"]');
+await page.waitForSelector('.unl.ask');
+check(/moves to a regular spot/.test(await page.textContent('.unl.ask')), 'the card says the exhibit there moves');
 check(/Add a north wing\?/.test(await page.$eval('.unl.ask', e => e.textContent)), 'the card asks "Add a north wing?"');
 await page.screenshot({ path: out + `7-ask-${W}.png` });
 await page.click('[data-act="askyes"]');
 await page.waitForTimeout(800);
 let s = await save();
 check(Array.isArray(s.hall.areas.north) && s.econ.coins === c0 - 300, `a north wing is bought for 300`);
+check(!s.hall.spots.north && !s.hall.areas.north.length && (await page.$$eval('.cumaproom', b => b.map(x => x.dataset.v))).sort().join() === [...main0].sort().join(), 'the exhibit that stood there is back among the others');
+if (await page.$('.cumoveto')) { await page.click('.cumaproom.on'); await page.waitForTimeout(400); }
 // a room of the great hall goes to the north wing: pick it on the map, tap "North wing"
 const moved = await page.$eval('.cumaproom', b => b.dataset.v);
 await page.click(`.cumaproom[data-v="${moved}"]`); await page.waitForTimeout(400);

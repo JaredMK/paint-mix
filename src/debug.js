@@ -207,6 +207,7 @@ function furnishMuseum(s, rooms) {
   const wingIds = WINGS.map(([id]) => id);
   hall.wings = rooms.map(x => x.id);
   hall.areas = Object.fromEntries(wingIds.map(id => [id, []]));
+  hall.spots = {};
   const pieces = Object.fromEntries(['side', 'corner', 'rug'].map(kind =>
     [kind, DECOR.filter(p => p.kind === kind && !p.room).map(p => p.id)]));
   const choice = (rows, i) => rows[1 + i % (rows.length - 1)][0];

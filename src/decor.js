@@ -177,13 +177,27 @@ export const slotTurn = i => (i === 0 ? 0 : (i % 2 ? -1 : 1) * Math.ceil(i / 2))
 // Which arch is which, for a hall of n rooms. The great hall keeps an arch for each wing at its own side whether or not
 // the wing is there yet (so nothing moves when one is added), and its last arch is the way in. The first tour reserves
 // one more arch for the free pick, so the layout stays put as it opens. Wings keep two walls clear beside the way back.
+// held: { side: k }, the rooms the player put in the arch of a wing that is not there (heldSpots).
 // -> { N, rooms: [arch of room k], rope, wings: { north, east, south, west } }
-export function hallBays(n, sub, firstPick = false) {
+export function hallBays(n, sub, firstPick = false, held = {}) {
   if (sub) { let N = Math.max(6, n + 3); if (N % 2) N++; return { N, rooms: Array.from({ length: n }, (_, k) => k), rope: -1, wings: {} }; }
-  const N = Math.max(8, 4 * Math.ceil((n + 5 + (firstPick ? 1 : 0)) / 4)), m = N / 4;
+  const side = new Map(Object.entries(held).map(([w, k]) => [k, w])), rest = n - side.size;
+  const N = Math.max(8, 4 * Math.ceil((rest + 5 + (firstPick ? 1 : 0)) / 4)), m = N / 4;
   const wings = { north: 0, east: 2 * m - 1, west: 2 * m, south: N - 2 }, kept = new Set(Object.values(wings));
   const free = []; for (let i = 0; i < N - 1; i++) if (!kept.has(i)) free.push(i);
-  return { N, rooms: free.slice(0, n), rope: firstPick ? free[n] : -1, wings };
+  let next = 0;
+  const rooms = Array.from({ length: n }, (_, k) => (side.has(k) ? wings[side.get(k)] : free[next++]));
+  return { N, rooms, rope: firstPick ? free[rest] : -1, wings };
+}
+// The exhibits standing where a wing could go (H.spots: { side: exhibit id }). rooms: the great hall's exhibit ids, in
+// order. A spot counts only while its wing is not there and its exhibit is in the great hall. -> { side: k in rooms }
+export function heldSpots(H, rooms) {
+  const out = {}, spots = (H && H.spots) || {}, areas = (H && H.areas) || {};
+  for (const [w] of WINGS) {
+    const k = Array.isArray(areas[w]) ? -1 : rooms.indexOf(spots[w]);
+    if (k >= 0 && !Object.values(out).includes(k)) out[w] = k;
+  }
+  return out;
 }
 // a hall's row in the Decorate sheet is the room 'hall' (the great hall) or 'hall:<wing>': -> 'main', the wing, or null
 export const hallKey = room => (room === 'hall' ? 'main' : typeof room === 'string' && room.startsWith('hall:') ? room.slice(5) : null);

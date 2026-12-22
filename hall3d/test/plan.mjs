@@ -255,3 +255,29 @@ for (const [name, save] of Object.entries(cases)) {
 }
 console.log('\nproblems:', bad);
 assert.equal(bad, 0);
+
+// An exhibit can stand where a wing could go. The hall sizes itself by the other rooms, so nothing else moves arch.
+{
+  const ids = ex.slice(0, 5).map(x => x.id), at = (spots, areas = {}) => makePlan(ex, { open: ids, done: {}, spots, areas });
+  const armOf = (p, side) => p.bays[hallBays(p.wings.length, false).wings[side]];
+  const base = at({});
+  assert.deepEqual(at(undefined).bays.map(b => b.kind), base.bays.map(b => b.kind), 'an old save without spots is unchanged');
+  for (const [side] of WINGS) {
+    const p = at({ [side]: ids[1] }), k = p.wings.findIndex(w => w.id === ids[1]);
+    const arch = hallBays(5, false, false, { [side]: k }).wings[side];
+    assert.equal(p.bays[arch].wing?.id, ids[1], `${side}: the exhibit stands at its arch`);
+    assert.equal(p.bays.filter(b => b.kind === 'niche').length, 3);
+    assert.equal(new Set(p.bays.filter(b => b.wing).map(b => b.wing.id)).size, 5, 'every exhibit has one arch');
+    // once the wing is there the spot no longer counts
+    assert.equal(at({ [side]: ids[1] }, { [side]: [] }).bays.filter(b => b.kind === 'link').length, 1);
+  }
+  const all = at({ north: ids[0], east: ids[1], south: ids[2], west: ids[3] });
+  assert.equal(all.bays.filter(b => b.kind === 'niche').length, 0);
+  assert.equal(new Set(all.bays.filter(b => b.wing).map(b => b.wing.id)).size, 5);
+  const bad = at({ north: 'nothing', east: ids[1], south: ids[1] });
+  assert.equal(bad.bays.filter(b => b.kind === 'niche').length, 3, 'unknown and repeated exhibits are ignored');
+  const away = at({ north: ids[1] }, { east: [ids[1]] });
+  assert.equal(away.bays.filter(b => b.kind === 'niche').length, 3, 'an exhibit in a wing holds no spot');
+  assert.equal(armOf(base, 'north').kind, 'niche');
+}
+console.log('Exhibits in empty wing spots passed.');

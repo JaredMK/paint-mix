@@ -6,7 +6,7 @@
 //
 // Axes: y is up, the hall's middle is the origin. A direction is a yaw `psi`: 0 looks along -z, a positive yaw turns left.
 // Each bay has its own frame: `lx` to the right of its axis, `dist` out from the hall's middle.
-import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, DOORS, hallBays, slotTurn } from '../../src/decor.js';
+import { normDeco, pieceOf, charmOf, fontFamily, ROOM_WALLS, roomWall, WINGS, DOORS, hallBays, heldSpots, slotTurn } from '../../src/decor.js';
 
 export const K = {
   eye: 1.56,            // the visitor's eye height
@@ -96,7 +96,8 @@ function makeArea(exhibits, save, spec) {
   const open = spec.rooms.map(id => exhibits.find(x => x.id === id)).filter(Boolean);
   const n = open.length, sub = !!spec.back, links = spec.links || [];
   // which arch is whose: src/decor.js hallBays (the map of the museum reads the same)
-  const lay = hallBays(n, sub, save.firstPick), N = lay.N;
+  const held = sub ? {} : heldSpots(save, open.map(x => x.id));
+  const lay = hallBays(n, sub, save.firstPick, held), N = lay.N;
   const step = Math.PI * 2 / N, t = Math.tan(Math.PI / N);
   const hw = K.galW / 2, hwOut = hw + K.wallT, ah = K.archW / 2;
   let R = Math.max(K.hallMin, (K.archW + K.pier) / (2 * t));
@@ -116,7 +117,7 @@ function makeArea(exhibits, save, spec) {
     for (const [to, name] of WINGS) {
       const b = bays[lay.wings[to]], link = links.find(l => l.to === to);
       if (link) { b.kind = 'link'; b.link = link; }
-      else { b.kind = 'niche'; b.reserved = { to, name }; }
+      else if (!(to in held)) { b.kind = 'niche'; b.reserved = { to, name }; }
     }
   }
   const linkBays = bays.filter(b => b.kind === 'link');
@@ -341,7 +342,7 @@ function meet(p, q) {
 
 // exhibits: the game's own list. save: as above, and areas: { north: [exhibit ids], east, south, west }: the wings the
 // player has added (there once its list is there, even an empty one) and the rooms moved into each; centres: { wing: the
-// piece in its middle }. The great hall keeps the rest. (An old save's `down` is the north wing.)
+// piece in its middle }; spots: { side: the great hall's exhibit standing where that wing could go }. The great hall keeps the rest. (An old save's `down` is the north wing.)
 // The plan returned is the great hall's; plan.areas lists every hall (each a plan of its own, laid out round its own middle,
 // with frame: where it sits and how it is turned against the great hall), plan.all every hall's rooms, pictures and people.
 export function makePlan(exhibits, save) {
