@@ -896,4 +896,4 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pmsvg.solo { aspect-ratio: 1; } .solo .pmbowl { transform: none; animation: none; }
 .pal .pmline { height: 26px; line-height: 28px; } .pal .recipe { height: 20px; margin: 0; }
 .endl .ponp .burst { inset: 0 -30cqw; translate: 6cqw 0; }   /* the splash sits mid-board, so it never runs off a small screen */
-@media (max-width: 340px) { .paint .pal .pmline, .pal .pmline { font-size: 17px; } .pal .psay { right: 12%; } }
+@media (max-width: 340px) { .pal .pmnm { font-size: 9px; line-height: 1; margin-top: -2px; } .paint .pal .pmline, .pal .pmline { font-size: 17px; } .pal .psay { right: 12%; } }
