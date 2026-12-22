@@ -739,8 +739,6 @@ function topBar(o = {}) {
 let notifDenied = false, setFrom = null;          // setFrom: the screen Settings was opened from (its Back goes there)
 function settingsHtml() {
   const row = (k, name, on, note = '') => `<button class="setrow" data-act="pref" data-v="${k}" role="switch" aria-checked="${on}"><span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span><i class="tog${on ? ' on' : ''}"></i></button>`;
-  const credit = [...CALM, ...SONGS.filter(g => g.lic === 'CC0')].map(g => `${g.name} by ${g.by}`).join(', ');
-  const macLeodCredit = SONGS.filter(g => g.lic === 'CC BY 4.0').map(g => g.name).join(', ');
   return `<div class="scr settings scroll">${topBar({ back: backBtn('setback'), title: 'Settings', gear: false })}
     <div class="setlist">
       ${row('sfx', 'Sound', prefs.sfx)}
@@ -750,10 +748,24 @@ function settingsHtml() {
       ${gcOn() ? '<button class="setrow" data-act="gamecenter"><span><b>Game Center</b><small>Achievements and longest streak</small></span><i class="setgo">›</i></button>' : ''}
     ${remote.debugRow === false ? '' : `<button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>`}
     </div>
-    <p class="credits">${credit}. From OpenGameArt (CC0).<br><br>${macLeodCredit}. Recordings by Kevin MacLeod (incompetech.com), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Previews are excerpts. Some tracks have adjusted levels or shortened silence.</p>
+    <button class="aboutbtn" data-act="about">About</button>
     <p class="build">Build ${BUILD}</p>
   </div>`;
 }
+// About (a small button at the foot of Settings: Jared, 2026-12-22): the music credits its licenses ask for.
+let about = false;
+function aboutHtml() {
+  const free = [...CALM, ...SONGS.filter(g => g.lic === 'CC0')].map(g => `${g.name} by ${g.by}`).join(', ');
+  const macLeod = SONGS.filter(g => g.lic === 'CC BY 4.0').map(g => g.name).join(', ');
+  return `<div class="unl about" role="dialog" aria-label="About"><div class="unlcard scroll">
+    <button class="shopx" data-act="aboutx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p class="xinw">Music</p>
+    <p>${free}. From OpenGameArt (CC0).</p>
+    <p>${macLeod}. Recordings by Kevin MacLeod (incompetech.com), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Previews are excerpts. Some tracks have adjusted levels or shortened silence.</p>
+  </div></div>`;
+}
+function openAbout() { if (about || S.screen !== 'settings') return; about = true; haptic('tap'); app.insertAdjacentHTML('beforeend', aboutHtml()); }
+function closeAbout() { if (!about) return; about = false; haptic('tap'); app.querySelector('.unl.about')?.remove(); }
 // ── Songs: which plays where ─────────────────────────────────────────────────────────────────────────────────────────
 // S.tunes: { main: the hall's song, [exhibit id]: that room's song }. Songs play only in the gallery hall (Jared,
 // 2026-12-12): its lobby plays `main`, a room its own or else `main`. Everywhere else the calm tracks shuffle (CALM).
@@ -2161,6 +2173,8 @@ function render(opts = {}) {
   if (S.pt.tour === 'hang' && !shop && ['home', 'gallery', 'exhibit', 'done'].includes(S.screen)) app.insertAdjacentHTML('beforeend', hang && hang.intro ? hangSheet(paintingOf(hang.id)) : museumHtml(!!opts.anim && S.screen === 'done'));
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
   if (guide) { if (guideKeys().length) app.insertAdjacentHTML('beforeend', guideHtml()); else guide = false; }
+  if (S.screen !== 'settings') about = false;
+  if (about) app.insertAdjacentHTML('beforeend', aboutHtml());
   if (ask) app.insertAdjacentHTML('beforeend', askHtml());
   if (paintSetsOpen) {
     app.querySelector('.scr').inert = true;
@@ -2670,6 +2684,8 @@ const ACT = {
   shop: () => openShop(),
   settings: () => { haptic('tap'); if (S.screen !== 'settings') setFrom = S.screen; go('settings'); },
   setback: () => { const to = setFrom || 'home'; setFrom = null; go(to); },
+  about: () => openAbout(),
+  aboutx: () => closeAbout(),
   debug: () => { haptic('tap'); openDebug(); },
   gamecenter: async () => { haptic('tap'); gameCenter(true); if (!(await gcOpen())) toast('Sign in to Game Center in iPhone Settings', 2600); },
   pref: el => {
@@ -2726,6 +2742,7 @@ const OFF_CARD = [
   ['shop', () => closeShop()],
   ['paintsets', closePaintSets],
   ['pguide', () => closeGuide()],
+  ['about', () => closeAbout()],
   ['ask', () => ACT.askno()],
   ['mshare', () => ACT.mshclose()],
   ['hang', () => ACT.hangclose()],

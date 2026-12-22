@@ -141,6 +141,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Every screen uses `topBar(...)` in `src/app.js`.
 - Tap outside a popup closes it: a new popup needs a line in `OFF_CARD`.
 - Class names `.big` (buttons) and `.top` (header) are taken; don't reuse them.
+- Settings shows no credits: they are behind the small About button at its foot (Jared, 2026-12-22). New music or art that needs crediting goes there.
 - Test at 390×844 and 360×640.
 - TikTok Duet mode uses the home screen’s paint-splash background for both recording frames. Top/bottom is 9:8 and side by side is 9:16. Both mix on the palette (2026-12-22): top/bottom has the match card on the wood, side by side has the large target above it as Endless does. The score only shows after Finish, where the paints were.
 

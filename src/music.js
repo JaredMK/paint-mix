@@ -3,7 +3,7 @@
 // every player owns The Ancient Legend from the start; the rest are bought once with paint drops in the shop and can be
 // set for the hall itself or for any of its exhibit rooms (Settings › Songs). A room with no song plays the hall's.
 //
-// Songs are from OpenGameArt (CC0) and Kevin MacLeod (CC BY 4.0, credited in Settings and the README).
+// Songs are from OpenGameArt (CC0) and Kevin MacLeod (CC BY 4.0, credited in Settings > About and the README).
 // `preview` is a 15-second clip and `at` is its start in the full song, in seconds.
 const M = 'assets/music/';
 const song = (id, name, by, lic, at, price) => ({ id, name, by, lic, at, price, file: M + id + '.mp3', preview: M + 'preview/' + id + '.mp3' });
