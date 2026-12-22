@@ -20,7 +20,7 @@ function directory({ guests, records }) {
   }).join('');
   const rest = guests.map((g, i) => records[i].notes.length ? '' : portrait(i)).join('');
   return `<div class="gbheading"><h2>Special guests</h2></div>
-    <div class="gbpaper gblist">${met}${rest && `<div class="gbunmet" role="img" aria-label="Guests you haven't met">${rest}</div>`}</div>`;
+    <div class="gbpaper gblist scroll">${met}${rest && `<div class="gbunmet" role="img" aria-label="Guests you haven't met">${rest}</div>`}</div>`;
 }
 
 function detail({ index, next, nameOf }, g, r) {
@@ -30,7 +30,7 @@ function detail({ index, next, nameOf }, g, r) {
   return `<div class="gbwho">${portrait(index, g.bg)}<div><h2>${g.name}</h2><small>${g.room}</small>
     <span class="gbtag">${count(r.notes.length)}</span></div>
     <button class="gbx" data-act="gbexit" aria-label="Close guest book">${close}</button></div>
-    <div class="gbpaper gblog">${entries}</div>
+    <div class="gbpaper gblog scroll">${entries}</div>
     <div class="gbactions"><button class="gbbtn" data-act="gbgift">${gift} Gift</button>
     <button class="gbbtn${r.paid ? '' : ' gbyellow'}" data-act="gbrequest">Request ${r.paid ? icon('M5 12l4 4L19 6') : forward}</button></div>
     ${next == null ? '' : `<button class="gbnext" data-act="gbnext">${next === index ? 'Next visit' : 'Next guest'} ${forward}</button>`}`;
@@ -66,7 +66,7 @@ export function guestBookHtml(options) {
   const g = guests[index], r = records[index];
   const size = [18, 20, 18, 20, 23, 20, 16, 20, 18, 19, 18, 24][index];
   const pen = g ? ` style="--gbfont:'${g.font}';--gbink:${g.ink};--gbsize:${size}px"` : '';
-  const popup = !modal ? '' : `<div class="unl gbmodal"><div class="gbcard" role="dialog" aria-modal="true" aria-labelledby="gbtitle">
+  const popup = !modal ? '' : `<div class="unl gbmodal"><div class="gbcard scroll" role="dialog" aria-modal="true" aria-labelledby="gbtitle">
     <button class="gbx" data-act="gbclose" aria-label="Close">${close}</button>
     ${modal === 'gift' ? giftCard(options, g) : requestCard(options, g, r)}</div></div>`;
   return `<div class="scr guestbook"${pen}><div class="gbpage"${popup ? ' inert' : ''}>${top}

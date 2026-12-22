@@ -107,7 +107,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXE
 
 
 async function check(width, height) {
-  const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block' });
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block' });
+  const cdp = await page.context().newCDPSession(page);
   const errors = [];
   page.on('pageerror', e => {console.error(e); errors.push(e.message);});
   await page.route('**/*', route => {
@@ -123,10 +124,10 @@ async function check(width, height) {
   });
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
   const act = name => page.locator(`[data-act="${name}"]`);
-  async function load(s) {
+  async function load(s, there = '[data-act="gbopen"]') {
     await page.evaluate(seed => { sessionStorage.seed = JSON.stringify(seed); }, s);
     await page.reload();
-    await act('gbopen').waitFor();
+    await page.locator(there).waitFor();
   }
   await page.goto('https://palette.test/');
   await page.locator('.home').waitFor();
@@ -134,7 +135,7 @@ async function check(width, height) {
   page.setDefaultTimeout(12000);
   const tap = (name, v) => (v == null ? act(name).first() : page.locator(`[data-act="${name}"][data-v="${v}"]`)).click();
   delete fresh.guests;
-  Object.assign(fresh, { screen: 'gallery', xp: 200 });
+  Object.assign(fresh, { screen: 'hall', xp: 200 });
   fresh.econ.coins = 0;
   fresh.pt.tour = 'done';
   fresh.pt.freeRoom = 'masters';
@@ -187,8 +188,18 @@ async function check(width, height) {
   assert.equal(kit.econ.open.vangogh, true);
   assert.equal(kit.econ.brushRefills, fresh.econ.brushRefills + 1);
   assert.equal(kit.econ.coins, 130);
+  await load({ ...fresh, screen: 'gallery' }, '.galgrid');
+  assert.equal(await act('gbopen').count(), 0);      // never on the list of exhibits
   await load(fresh);
   await tap('gbopen');
+  // A finger moves the list: the game stops touch drags everywhere else.
+  const spot = await page.locator('.gblist').boundingBox();
+  await page.evaluate(() => { document.querySelector('.gblist').scrollTop = 0; });
+  const x = spot.x + spot.width / 2, y = spot.y + spot.height * .7;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let d = 15; d <= 150; d += 15) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - d }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForFunction(() => document.querySelector('.gblist').scrollTop > 60);
   // One scrolling list: every guest met is in it, and the rest are silhouettes with no words.
   const list = await page.evaluate(() => {
     const el = document.querySelector('.gblist'), rest = el.querySelector('.gbunmet');
@@ -237,7 +248,7 @@ async function check(width, height) {
   more.guests.visits.forEach(v => { v.read = true; });
   more.econ.open.vangogh = true;
   more.pt.done['vg-irises'] = results['vg-irises'];
-  more.screen = 'gallery';
+  more.screen = 'hall';
   await load(more);
   assert.deepEqual((await read()).guests.visits.at(-1).near, 'vg-irises');
   await tap('gbopen');

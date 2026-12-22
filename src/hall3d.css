@@ -274,32 +274,11 @@ body.h3deco .h3chip :is(.decobtn, .mshbtn) { display: none; }
 .scr.hall:not(.h3) .tourb { position: absolute; }
 body.h3card .tourb { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s, visibility 0s .15s; }
 
-/* The guest book sits between Exhibits and Decorate. Give all three labels
-   room on narrow phones. The badge counts visits awaiting a reader. */
-.h3-book, .h3-guest {
+.h3-guest {
   position: absolute; left: 50%; translate: -50% 0;
   display: flex; gap: 8px; align-items: center;
 }
-.h3-book[hidden], .h3-guest[hidden], .h3-unread[hidden] { display: none; }
-.h3-book {
-  height: 44px; padding: 0 12px; border-radius: 12px; background: var(--gold);
-  box-shadow: 3px 3px 0 var(--ink); white-space: nowrap;
-}
-.h3-book b { font: 400 16px/1 var(--font-display); }
-.h3-book .h3-ic { width: 21px; height: 21px; }
-.h3-unread {
-  position: absolute; top: -7px; right: -5px; min-width: 21px; height: 21px;
-  padding: 0 4px; border-radius: 12px; background: var(--ink); color: white;
-  font: 800 14px/21px var(--font-text); text-align: center;
-}
-@media (max-width: 460px) {
-  .h3-low:has(.h3-book:not([hidden])) .h3-ic, body:has(.h3-book:not([hidden])) .h3chip .decobtn svg { display: none; }
-  .h3-low:has(.h3-book:not([hidden])) button, body:has(.h3-book:not([hidden])) .h3chip .decobtn { padding: 0 10px; }
-}
-@media (max-width: 359px) {
-  .h3-low:has(.h3-book:not([hidden])) button, body:has(.h3-book:not([hidden])) .h3chip .decobtn { padding: 0 7px; }
-  .h3-low b, .h3chip .decobtn { font-size: 14px; }
-}
+.h3-guest[hidden] { display: none; }
 body.h3guest .h3chip :is(.h3top > :not(.tgear), .mshbtn), body.h3guest .h3-vis { display: none; }
 .h3-guest { bottom: calc(var(--sab) + 16px); width: min(440px, calc(100% - var(--sal) - var(--sar) - 32px)); gap: 12px; }
 .h3-guest .h3-ib { width: 44px; }
@@ -312,4 +291,4 @@ body.h3guest .h3chip :is(.h3top > :not(.tgear), .mshbtn), body.h3guest .h3-vis {
 .h3-read > .h3-ic { margin-left: auto; width: 20px; height: 20px; }
 .h3-stamp { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: var(--gold); }
 .h3-stamp .h3-ic { width: 20px; height: 20px; }
-.h3-read:active, .h3-book:active { box-shadow: none; transform: translate(3px, 3px); }
+.h3-read:active { box-shadow: none; transform: translate(3px, 3px); }

@@ -30,9 +30,9 @@
 .gbface { display: grid; place-items: center; flex: none; border-radius: 16px; width: 99px; height: 122px; }
 .gbface img { width: 90%; display: block; }
 .gbhidden img { filter: brightness(0) saturate(100%) invert(14%) sepia(19%) saturate(1952%) hue-rotate(183deg) brightness(95%); }
-.gbpage .gbpaper { background-color: #fffbf2; box-shadow: 3px 4px 0 var(--ink); border-radius: 16px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.gbpage .gbpaper { background-color: #fffbf2; box-shadow: 3px 4px 0 var(--ink); border-radius: 16px; flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
 
-/* Six guests to a page. The arrows stay outside the scrollable paper. */
+/* The guest list. app.js only lets a finger scroll inside `.scroll`. */
 .gbheading { margin: 22px 0 14px; }
 .gbheading small, .gbline small, .gbwho small { color: #58637b; font: 800 14px/1.15 var(--font-text); display: block; }
 .gblist { padding: 0 15px 0 12px; --gbrow: clamp(62px, (100dvh - var(--sat) - var(--sab) - 202px) / 6, 97px); }
