@@ -198,7 +198,7 @@ function ptMend(pt) {
 // spots (the exhibit standing where a wing could go: { side: exhibit }).
 const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '', door: '', centres: {}, areas: {}, spots: {} });
 const freshEndless = () => ({ e: 4, xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, clean: 0, helped: 0, perfect: 0, exact: 0, round: null, recent: [], own: [], unlock: null, must: null, teach: null, set: null, setGood: {}, ptGift: false });
-const fresh = () => ({ v: 1, screen: 'home', ...freshEndless(), sessions: [], pt: freshPt(), econ: freshEcon(Date.now()), guests: loadGuests(), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG }, daily: null, dailyLog: {} });
+const fresh = () => ({ v: 1, screen: 'home', ...freshEndless(), sessions: [], pt: freshPt(), econ: freshEcon(Date.now()), guests: loadGuests(), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG }, daily: null, dailyLog: {}, dend: null });
 // A save from before the pieces: its benches and plants become pieces the player owns, the wall paint in use is theirs.
 function decoMend(H) {
   for (const room of Object.keys(H.deco)) {
@@ -612,7 +612,11 @@ const peekRow = x => `<div class="buypeek">${x.paintings.slice(0, 4).map(p => pa
 // Two-step mixing (the default; one step only from the debug tools): the squirts already given their first mix (r.pre; 0 none yet), and their color.
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
 const preColor = r => paintMix(counts(r.seq.slice(0, preOf(r))));
-const twoOn = () => remote.twoStep !== false && !prefs.one;   // two-step mixing is the default; the admin site can switch it off for everyone, the debug tools on one phone
+const mixesOf = () => (prefs.one ? 1 : prefs.mixes > 2 ? prefs.mixes : remote.twoStep !== false ? 2 : 1);   // presses of Mix a color gets, the last one scored (3 and 4: a test, Jared 2026-12-22)
+const triesOf = r => (preOf(r) ? r.tn || 1 : 0);   // the presses already used on this bowl
+// Another press may show its color without scoring: one to spare, fresh paint, and room left in the bowl to answer it.
+const canTry = r => triesOf(r) < mixesOf() - 1 && r.seq.length > preOf(r) && r.seq.length < r.cap;
+const twoOn = () => mixesOf() > 1;   // two-step mixing is the default; the admin site can switch it off for everyone, the debug tools on one phone
 const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 
 // The table: the target on a paint chip at the left, the bowl at the right with a measure mark for every squirt it holds.
@@ -867,7 +871,7 @@ function homeHtml() {
     : `<button class="mode main" data-act="gallery"><b>Gallery</b>${psub}${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
       <div class="mrow">${daily}<button class="mode alt practice" data-act="play"><b>Endless</b>${started ? `<small>${mixNo(S.rounds + 1)}</small>` : ''}</button></div>`}
     </div>
-    <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
+    ${prefs.lab ? '<button class="aboutbtn labgo" data-act="lab">Test games</button>' : ''}<p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
 }
 
@@ -1011,7 +1015,7 @@ function mixerParts(r, anim, o = {}) {
   const potsAt = at => keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt, at(i))).join('');
   // The palette: the board, the table (`mix`) at its top, what is said under that, the paints along its lower edge.
   const palette = mix => `<div class="pmpots pal${count > 5 ? ' many' : ''} ${cls}" style="--hi:${spot(0, count)[1].toFixed(2)}">${board()}<div class="ponp">${mix}</div><div class="psay">${line}${recipe}</div>${potsAt(i => spot(i, count))}${o.ghost ? o.ghost(count - 1, spot(count - 1, count)) : ''}</div>`;
-  const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre ? 'Finish' : 'Mix';
+  const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre && !canTry(r) ? 'Finish' : mixesOf() > 2 ? `Mix ${triesOf(r) + 1}` : 'Mix';
   const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && r.seq.length > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && r.seq.length > pre ? '' : ' disabled'}>Clear</button>${go}</div>`;
   const vars = T ? `--tm:${T.mixAt}ms;--tw:${PMT.swirl}ms;--tc:${T.col}ms;--tl:${PMT.slide}ms;--ts:${T.side}ms` : '';
@@ -2050,20 +2054,36 @@ function dailyRound() {
   const m = dayRecipe(D.n); D.r.target = { m, c: paintMix(m) }; D.r.cap = 8; D.r.keys = PM_KEYS.slice();
   return D;
 }
+// Endless daily, a test (Jared, 2026-12-22: is it more fun than Endless's two mixes?): the daily's own play on one random
+// color after another, from the same list. S.dend: { n, r, tries } as S.daily's, last: colors dealt lately, log: the tries
+// each color took. Nothing here touches the real daily color, its record, brushes, points or the streak.
+const DEND_LAST = 40;
+function dendRound() {
+  let D = S.dend;
+  if (!D || !D.r || !Array.isArray(D.r.seq) || !Array.isArray(D.tries) || !Array.isArray(D.log)) D = S.dend = { n: null, last: [], log: [] };
+  if (D.n == null) {
+    let n; do n = dayNo() + 30 + Math.floor(Math.random() * 200); while (D.last.includes(n));   // never today's or the next month's daily color
+    Object.assign(D, { n, r: { seq: [], res: null, pre: 0 }, tries: [], last: [...D.last, n].slice(-DEND_LAST) }); dealt = true;
+  }
+  const m = dayRecipe(D.n); D.r.target = { m, c: paintMix(m) }; D.r.cap = 8; D.r.keys = PM_KEYS.slice();
+  return D;
+}
+const dendAvg = D => (D.log.reduce((a, b) => a + b, 0) / D.log.length).toFixed(1);
+const dayPlay = () => (S.screen === 'dend' ? S.dend : S.screen === 'daily' ? S.daily : null);   // the one being played
 function dailyHtml(o = {}) {
-  const D = dailyRound(), r = D.r, res = r.res, anim = !!o.anim, trial = !!o.trial;
-  if (res && !dailyWin) return dailyDoneHtml(D);
+  const end = S.screen === 'dend', D = end ? dendRound() : dailyRound(), r = D.r, res = r.res, anim = !!o.anim, trial = !!o.trial;
+  if (!end && res && !dailyWin) return dailyDoneHtml(D);
   const pre = preOf(r), n = r.seq.length, shown = D.tries.slice(0, D.tries.length - (anim || trial ? 1 : 0));   // a try joins the row once it has been seen
-  const line = res || trial ? '' : pre ? `<p class="pmline" role="status">${paintScore(preColor(r), r.target.c).pct}% match</p>` : !n && !shown.length && !Object.keys(S.dailyLog).length ? '<p class="pmline note">Reach 100% in the fewest tries</p>' : '';
+  const line = end && res && !anim ? `<p class="pmline ok" role="status">${triesWord(D.tries.length)} <span class="pmtail">· ${dendAvg(D)} average</span></p>` : res || trial ? '' : pre ? `<p class="pmline" role="status">${paintScore(preColor(r), r.target.c).pct}% match</p>` : !n && !shown.length && !(end ? D.log : Object.keys(S.dailyLog)).length ? '<p class="pmline note">Reach 100% in the fewest tries</p>' : '';
   const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: r.keys, line });
   // Each try is a button: its paints go back on the palette, mixed, to go on from (Jared, 2026-12-22). at: the one there now.
   const now = pre && r.seq.slice(0, pre).join(''), at = now ? shown.map(t => (t.seq || []).join('')).lastIndexOf(now) : -1;
   const chips = shown.map((t, i) => `<button data-act="dailytry" data-v="${i}"${t.seq && !res ? '' : ' disabled'} class="${i === at ? 'at' : ''}${i === shown.length - 1 && o.landed ? ' nw' : ''}" aria-label="Try ${i + 1}, ${t.pct}%: go on from it" style="background:${rgb(t.c)};color:${lum(t.c) < 125 ? '#fff8e8' : 'var(--ink)'}">${t.pct}</button>`).join('');
-  const row = `<div class="pmrow dtrail"><div class="streak"><div class="st"><small>Tries</small><b>${shown.length}</b></div></div><div class="dchips scroll" aria-label="Your tries">${chips || `<span>Daily color, ${dayName(D.n)}</span>`}</div></div>`;
+  const row = `<div class="pmrow dtrail"><div class="streak"><div class="st"><small>Tries</small><b>${shown.length}</b></div></div><div class="dchips scroll" aria-label="Your tries">${chips || `<span>${end ? `Color ${D.log.length + 1}${D.log.length ? ` · ${dendAvg(D)} average` : ''}` : `Daily color, ${dayName(D.n)}`}</span>`}</div></div>`;
   const full = pre && n >= r.cap;                  // no room to add to it: only Clear is left
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big${full ? ' dfull' : ''}" data-act="clear"${!res && n ? '' : ' disabled'}>Clear</button>`
-    + (res ? `<button class="big pmgo next" data-act="dailysee"${anim ? ' disabled' : ''}>See it ›</button>` : `<button class="big pmgo" data-act="mix"${n > pre ? '' : ' disabled'}>Mix</button>`) + '</div>';
-  return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn('home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, !!o.justAdded, false, trial, true) + M.burst)}${btns}</div>`;
+    + (res ? `<button class="big pmgo next" data-act="${end ? 'dendnext' : 'dailysee'}"${anim ? ' disabled' : ''}>${end ? 'Next' : 'See it'} ›</button>` : `<button class="big pmgo" data-act="mix"${n > pre ? '' : ' disabled'}>Mix</button>`) + '</div>';
+  return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn(end ? 'lab' : 'home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, !!o.justAdded, false, trial, true) + M.burst)}${btns}</div>`;
 }
 const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
 // Matched: Share copies the tries as emoji squares (Jared, 2026-12-22: as Wordle's), Picture sends the card on screen.
@@ -2091,7 +2111,7 @@ function dailyDoneHtml(D) {
     <div class="pmbtns"><button class="big" data-act="share">Picture</button><button class="big pmgo next" data-act="dailytext">Share</button></div></div>`;
 }
 function dailyMix() {
-  const D = S.daily, r = D && D.r; if (!r || r.res || r.seq.length <= preOf(r)) return;
+  const D = dayPlay(), r = D && D.r; if (!r || r.res || r.seq.length <= preOf(r)) return;
   const m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), p2 = preOf(r);
   D.tries.push({ c, pct: sc.pct, seq: r.seq.slice() });
   if (sc.pct < EXACT.at) {
@@ -2103,11 +2123,24 @@ function dailyMix() {
     return;
   }
   r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: 100, pts: 0, band: 0, exact: true, fx: 1 };
-  S.dailyLog[D.n] = D.tries.length; dailyWin = true; track('daily', { n: D.n, tries: D.tries.length }); touch();
+  if (D === S.dend) { D.log.push(D.tries.length); track('dend', { n: D.n, tries: D.tries.length }); }
+  else { S.dailyLog[D.n] = D.tries.length; dailyWin = true; track('daily', { n: D.n, tries: D.tries.length }); }
+  touch();
   const delay = playMix(r, m);
   render({ anim: true });
-  later(() => { haptic('exact', resultSound(sc, true)); render({ keepTimers: true, landed: true }); r.res.fx = 0; save(); later(() => ACT.dailysee(), 2200); }, delay + LAND_MS);
+  later(() => { haptic('exact', resultSound(sc, true)); render({ keepTimers: true, landed: true }); r.res.fx = 0; save(); if (S.screen === 'daily') later(() => ACT.dailysee(), 2200); }, delay + LAND_MS);
 }
+
+// ── Test games (Jared, 2026-12-22) ─────────────────────────────────────────────────────────────────────────────────────
+// Ways to play that friends are trying against each other, opened by a link with ?test (or the debug tools) and then from
+// home until Stop testing. Two and three mixes are the real Endless with prefs.mixes set, so the Gallery follows it too.
+function labHtml() {
+  const go = (act, v, name, sub) => `<button class="mode alt" data-act="${act}" data-v="${v}"><b>${name}</b><small>${sub}</small></button>`;
+  return `<div class="scr lab">${topBar({ back: backBtn('home'), title: 'Test games' })}
+    <div class="modes">${go('labmix', 2, '2 mixes', 'Endless, how it is now')}${go('labmix', 3, '3 mixes', 'Endless, one more mix before your score')}${go('dend', '', 'Endless daily', 'See your % every mix, until 100%')}</div>
+    <button class="aboutbtn" data-act="labstop">Stop testing</button></div>`;
+}
+function labOpen() { if (!prefs.lab) setPref('lab', true); go('lab'); }
 
 // ── Render ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 let peek = false;                                  // Paintings: the box swapped (the painting while mixing, the table after)
@@ -2145,7 +2178,7 @@ function render(opts = {}) {
   if (S.screen !== 'hall' && S.screen !== 'gallery') bookView = null;
   if (['gallery', 'hall', 'exhibit', 'home'].includes(S.screen)) syncGuests();
   app.innerHTML = bookView ? bookHtml() : S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
-    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'daily' ? dailyHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'daily' || S.screen === 'dend' ? dailyHtml(opts) : S.screen === 'lab' ? labHtml() : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
   const list = app.querySelector('.gblist');
   if (list) {
     if (bookView.scroll == null) {      // just opened: start at a guest who has written something new
@@ -2409,7 +2442,7 @@ function brush(ms) {
 }
 
 // ── Input ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.screen === 'duet' ? (duet && duet.r) : S.screen === 'daily' ? (S.daily && S.daily.r) : S.round);      // the round the pots and buttons act on
+const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.screen === 'duet' ? (duet && duet.r) : dayPlay() ? dayPlay().r : S.round);      // the round the pots and buttons act on
 // Debug mode: the bowl filled with the target's recipe (the recipe's tap, and auto-mix).
 const recipeSeq = r => { const p = S.screen === 'paint' ? paintingOf(S.pt.open) : null; return seqOf(r.target.m, (p && p.keys) || r.keys || PM_KEYS).slice(0, r.cap); };
 function dbgFill() { const r = round(); if (!r || r.res || !r.target) return; r.seq = recipeSeq(r); r.pre = 0; peek = false; touch(); haptic('tap'); render(); }
@@ -2434,12 +2467,11 @@ function autoKick() {
 // paint may go in up to the bowl's cap. Finish scores the result and only mixes again if there are fresh squirts.
 function tryMix() {
   const r = round();
-  if (!twoOn() || !r || r.res || !r.seq.length || preOf(r)) return false;
-  if (r.seq.length >= r.cap) return false;           // a full bowl: nothing could be added, so it is the real mix at once (Jared, 2026-12-14)
-  // a first mix that is already perfect is the real mix: scored 100% at once, no second press (Jared, 2026-12-14)
+  if (!r || r.res || !canTry(r)) return false;       // out of tries, nothing new in the bowl, or a full one. A full bowl: nothing could be added, so it is the real mix at once (Jared, 2026-12-14)
+  // a mix that is already perfect is the real mix: scored 100% at once, no second press (Jared, 2026-12-14)
   if (paintScore(paintMix(counts(r.seq)), r.target.c).pct >= EXACT.at) return false;
   if (S.screen === 'paint' && peek) peek = false;
-  r.pre = r.seq.length; touch(); save();
+  r.tn = triesOf(r) + 1; r.pp = preOf(r); r.pre = r.seq.length; touch(); save();
   const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
   mixHaptic(0, T, PMT.drop); mixSound([], T, PMT.swirl, PMT.drop);
   render({ trial: true });
@@ -2469,9 +2501,14 @@ const ACT = {
   daily: () => { dailyRound(); haptic('tap'); go('daily'); },
   // No try is spent by this: only the next Mix is one.
   dailytry: el => {
-    const D = S.screen === 'daily' && S.daily, t = D && D.tries[+el.dataset.v]; if (!t || !t.seq || D.r.res) return;
+    const D = dayPlay(), t = D && D.tries[+el.dataset.v]; if (!t || !t.seq || D.r.res) return;
     D.r.seq = t.seq.slice(); D.r.pre = t.seq.length; D.r.pp = 0; touch(); haptic('tap', 'squirt', t.seq[0]); render();
   },
+  lab: labOpen,
+  labmix: el => { setPref('one', false); setPref('mixes', +el.dataset.v); haptic('tap'); ACT.play(); },
+  labstop: () => { setPref('mixes', 2); setPref('lab', false); haptic('tap'); go('home'); },
+  dend: () => { dendRound(); haptic('tap'); go('dend'); },
+  dendnext: () => { const D = S.dend; if (S.screen !== 'dend' || !D || !D.r.res) return; D.n = null; haptic('tap'); render(); save(); },
   dailysee: () => { if (S.screen !== 'daily') return; dailyWin = false; render(); },
   dailytext: () => { const D = S.daily; if (S.screen !== 'daily' || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, APP_STORE_URL)); track('share', { from: 'daily', r: 'copy' }); },
   dailynew: () => { S.daily = null; haptic('tap'); render(); save(); },
@@ -2669,10 +2706,10 @@ const ACT = {
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
   add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
   undo: () => { const r = round(); if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
-  clear: () => { const r = round(); if (S.screen === 'daily' && r && !r.res) r.pre = 0; if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq = r.seq.slice(0, preOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
+  clear: () => { const r = round(); if (dayPlay() && r && !r.res) r.pre = 0; if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq = r.seq.slice(0, preOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
   dbgfill: () => { if (canFill()) dbgFill(); },
-  mix: () => (S.screen === 'duet' ? duetTry() : S.screen === 'daily' ? dailyMix() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
+  mix: () => (S.screen === 'duet' ? duetTry() : dayPlay() ? dailyMix() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
   next: () => (S.screen === 'paint' ? ptNext() : S.screen === 'warm' ? warmNext() : next()),
   ...DUET_ACT,
   got,
@@ -2828,9 +2865,11 @@ initDebug({
     if (h3Shown) { h3.closeHall(); h3Shown = false; }
     ACT.hall();
   },
-  duet: duetOpen,
+  duet: duetOpen, lab: labOpen,
 });
 if (/^#duet\b/.test(location.hash)) duetOpen();
+// The testers' link: Test games opens, and the address goes back to plain so a reload carries on where it was.
+if (new URLSearchParams(location.search).has('test')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* the address stays */ } labOpen(); }
 // The admin site: its switches downloaded for next time, the anonymous play log started (src/remote.js).
 startRemote(() => ({ lv: level(), drops: S.econ.coins, done: Object.keys(S.pt.done).length, rooms: Object.keys(S.econ.open || {}).length, two: twoOn() ? 1 : 0 }));
 startStore(packPaid, paintShop);

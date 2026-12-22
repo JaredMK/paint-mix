@@ -57,6 +57,13 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Home: the logo label lies on the big walnut palette, the five paints under it (Jared, 2026-12-22; no jars or shelf). A tap on a paint recolors PER, the next FECT. The logo is only `src/wordmark.js`, so a new one drops in there.
 - Home: Daily sits beside Endless, or beside the locked Gallery before level 6. Test: `node tools/test-daily.mjs`.
 
+## Test games (a test, 2026-12-22)
+- Jared asked for two experiments to try with friends: the daily puzzle played endlessly, and three mixes per color. Neither is part of the normal game.
+- A link ending in `?test` (or Debug tools > Test games) opens the choice: 2 mixes, 3 mixes, Endless daily. Home then has a "Test games" button until "Stop testing", which puts two mixes back.
+- 2 and 3 mixes are the real Endless and save (`prefs.mixes`; the Gallery follows it). Debug tools > "Mixes per color" goes up to 4. A mix before the last shows its color only, never a %.
+- Endless daily (`S.dend`) uses the daily's recipe list, never today's color or the next month's. It costs no brushes and gives no points, and never touches the real daily result or streak.
+- Test: `node tools/test-lab.mjs`.
+
 ## Gallery and exhibits
 
 - Gallery unlocks at Endless level 6.
