@@ -1,0 +1,3 @@
+const fs=require('fs'),{chromium}=require('playwright'),es=require('../../../hall3d/node_modules/esbuild')
+const js=es.buildSync({nodePaths:[require('path').resolve('../../../hall3d/node_modules')],entryPoints:['gift.js'],write:false,bundle:true}).outputFiles[0].text
+;(async()=>{let b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox','--enable-unsafe-swiftshader']});let p=await b.newPage();p.on('pageerror',console.log);await p.addScriptTag({content:js});for(let i=0;i<2;i++){let v=await p.evaluate(i=>window.paint(i),i);fs.writeFileSync('../out/object'+i+'.png',Buffer.from(v.split(',')[1],'base64'))}await b.close()})()
