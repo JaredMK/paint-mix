@@ -78,7 +78,7 @@ html.dbg #app { padding-top: calc(var(--sat) + 30px); }
 .recipe.dbgr:active { background: #f6c21b; }
 .recipe.dbgr::after { content: ''; position: absolute; inset: -7px -6px; }
 .pmline.dbgl { color: var(--ink); }
-#dbg { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(22, 18, 16, .6); }
+#dbg { position: fixed; inset: 0; z-index: 20; box-sizing: border-box; padding-top: calc(var(--sat) + 8px); display: flex; align-items: flex-end; justify-content: center; background: rgba(22, 18, 16, .6); }
 #dbg[hidden] { display: none; }
 .dbgp { width: 100%; max-width: 460px; max-height: 100%; display: flex; flex-direction: column; border: 3px solid var(--ink); border-bottom: 0; border-radius: 20px 20px 0 0; background: var(--panel); padding: 0 0 var(--sab); }
 .dbgh { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 12px 8px 16px; }
