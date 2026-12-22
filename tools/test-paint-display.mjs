@@ -185,7 +185,48 @@ async function check(width, height) {
   await page.close();
   console.log(`Passed at ${width}×${height} including ${rooms.length} practice sets.`);
 }
+// A painting under way is on show whole at every height: Safari's bars leave an iPhone about 660 to 780 tall, and a
+// landscape's box is short on any phone.
+async function checkPainting(width, height) {
+  const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block' });
+  await page.route('**/*', route => {
+    const u = new URL(route.request().url());
+    if (u.origin !== 'https://palette.test') return route.abort();
+    return route.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) });
+  });
+  await page.goto('https://palette.test/');
+  await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
+  const { save, ids } = await page.evaluate(async () => {
+    const { EXHIBITS } = await import('/src/exhibits.js');
+    const all = EXHIBITS.flatMap(x => x.paintings.map(p => ({ id: p.id, room: x.id, ar: (p.w || 200) / (p.h || 150) }))).sort((a, b) => a.ar - b.ar);
+    return { save: JSON.parse(localStorage.getItem('paintmix.v1')), ids: [all.find(p => p.id === 'boat'), all[0], all[all.length - 1]] };
+  });
+  await page.addInitScript(({ save: s, ids: list }) => {
+    const p = list[+location.search.slice(1)];
+    if (!p) return;
+    s.xp = 200; s.screen = 'exhibit'; s.pt.room = p.room; s.pt.seen[p.room] = true; s.econ.open[p.room] = true;
+    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+  }, { save, ids });
+  for (let i = 0; i < ids.length; i++) {
+    await page.goto('https://palette.test/?' + i);
+    await page.locator(`[data-act="open"][data-v="${ids[i].id}"]`).click();
+    await page.waitForSelector('.pal');
+    await page.waitForTimeout(500);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${ids[i].id}-${width}x${height}.png` });
+    const m = await page.evaluate(() => {
+      const box = s => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, w: r.width, h: r.height }; };
+      return { art: box('.ptview .ptsvg'), name: box('.ptname'), pal: box('.pal') };
+    });
+    const at = `${ids[i].id} at ${width}×${height}: ${Math.round(m.art.w)}×${Math.round(m.art.h)}`;
+    if (process.env.SHOTS) console.log(at);
+    assert.ok(m.art.w >= 40 && m.art.h >= 70, 'the painting shows while mixing: ' + at);
+    assert.ok(m.art.top >= m.name.bottom - 1 && m.art.bottom <= m.pal.top + 1, 'the painting is clear of its name and the palette: ' + at);
+  }
+  await page.close();
+  console.log(`Paintings show while mixing at ${width}×${height}.`);
+}
 try {
+  for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 664], [390, 701], [402, 690], [402, 714], [402, 750], [390, 844], [430, 932]]) await checkPainting(w, h);
   await check(390, 844);
   await check(360, 640);
 } finally { await browser.close(); }
