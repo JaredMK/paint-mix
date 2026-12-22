@@ -436,6 +436,11 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pdi { width: 20px; height: 20px; display: block; flex: none; overflow: visible; }
 .pdi .pdo { fill: var(--ink); } .pdi .pdf { fill: var(--blue); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
 .pdi .pdg { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; opacity: .85; } .pdi .pdg2 { fill: #fff; opacity: .85; }
+.rfi { width: 20px; height: 20px; display: block; flex: none; overflow: visible; }
+.rfi .rfo, .rfi .rfa { fill: none; stroke-linecap: round; } .rfi .rfo { stroke: var(--ink); stroke-width: 5; } .rfi .rfa { stroke: var(--green); stroke-width: 2.6; }
+.rfi .rfh, .rfi .rfw, .rfi .rft { stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; } .rfi .rfh { fill: var(--green); } .rfi .rfw { fill: #c98a4b; } .rfi .rft { fill: var(--red); }
+.rfl { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.toast.ic { display: flex; align-items: center; gap: 8px; }
 .pds { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
 .pds b { font: 400 20px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
 .brd { position: absolute; left: 50%; top: 100%; translate: -50% 0; font: 400 17px/1 var(--font-display); font-style: normal; color: var(--red); text-shadow: 1.5px 1.5px 0 var(--panel); pointer-events: none; animation: brd 1.3s ease-out both; }
@@ -467,32 +472,27 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .wchip.bump .brd { color: var(--green); }
 .wpill { border: 0; margin: 0; color: var(--ink); cursor: pointer; font: inherit; }
 .wpill:active { translate: 3px 3px; box-shadow: none; }
-/* the shop */
-.unl.shop .unlcard { position: relative; gap: 10px; max-height: 100%; overflow-y: auto; }
+/* the close button of the shop, the guide and the paints picker */
 .shopx { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; cursor: pointer; }
 .shopx svg { width: 20px; height: 20px; }
-.shave { margin: 0; font: 700 15px/1 var(--font-text); color: var(--muted); }
-.shave .pds b { font-size: 24px; color: var(--ink); } .shave .pdi { width: 24px; height: 24px; }
-.srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--panel-2); }
-.sbr { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 6px; text-align: left; }
-.sbr .bri { grid-row: span 2; width: 30px; height: 30px; }
-.sbr b { font: 400 22px/1 var(--font-display); padding-top: 3px; font-variant-numeric: tabular-nums; }
-.sgrace { font: 700 12px/1.2 var(--font-text); color: var(--muted); text-align: right; }
-.srefill { display: grid; justify-items: end; gap: 4px; }
-.sbr small { font: 700 12px/1.1 var(--font-text); color: var(--muted); font-variant-numeric: tabular-nums; }
-.srow .big { flex: none; width: auto; min-height: 46px; padding: 0 14px; font-size: 18px; }
-.soon { font: 700 12px/1 var(--font-text); font-style: normal; text-transform: uppercase; letter-spacing: .05em; padding: 5px 8px 4px; border-radius: 8px; background: var(--ink); color: var(--panel); }
-.shead { margin: 4px 0 0; font: 400 18px/1 var(--font-display); letter-spacing: .03em; align-self: flex-start; }
-.spacks { display: grid; gap: 7px; width: 100%; }
-.spack { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 50px; margin: 0; padding: 7px 10px 6px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); text-align: left; cursor: pointer; }
+/* The shop. Four colors (ink, parchment, sand, green), the two game fonts, three sizes: 24 the title, 18 names, amounts,
+   prices and the button, 14 everything else. Add nothing outside these (Jared, 2026-12-22). */
+.unl.shop .unlcard { position: relative; gap: 12px; max-height: 100%; overflow-y: auto; font: 700 14px/1.25 var(--font-text); color: var(--ink); }
+.unl.shop p { margin: 0; }
+.unl.shop b, .unl.shop .big, .spr { font: 400 18px/1 var(--font-display); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.unl.shop .xinw { height: auto; padding: 4px 0 0; background: none; font: 400 24px/1 var(--font-display); letter-spacing: .02em; text-transform: none; }
+.srow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px; border-radius: 14px; background: var(--panel-2); }
+.srow .bri { flex: none; width: 28px; height: 28px; }
+.sbr { display: grid; gap: 3px; margin-right: auto; text-align: left; font-variant-numeric: tabular-nums; }
+.srow .big { flex: none; width: auto; min-height: 44px; padding: 0 12px; }
+.ssec { display: grid; gap: 7px; width: 100%; }
+.shead { display: flex; align-items: center; gap: 6px; } .shead b { padding-top: 2px; } .shead > span { margin-left: auto; padding-top: 2px; }
+.spacks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding-right: 3px; }
+.spack { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 9px 6px 6px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); font: inherit; color: var(--ink); cursor: pointer; }
 .spack:active { translate: 3px 3px; box-shadow: none; }
-.spc { display: flex; align-items: center; } .spc .pdi { width: 22px; height: 22px; } .spc .pdi + .pdi { margin-left: -12px; }
-.spn { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; row-gap: 3px; } .spn b { font: 400 21px/1 var(--font-display); padding-top: 2px; font-variant-numeric: tabular-nums; } .spn small { font: 700 12px/1 var(--font-text); color: var(--muted); }
-.sbon { flex-basis: 100%; width: max-content; max-width: max-content; font: 700 10px/1 var(--font-text); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px 3px; border-radius: 7px; background: var(--green); color: var(--panel); white-space: nowrap; }
-.spr { min-width: 60px; padding: 6px 8px 4px; border-radius: 10px; background: var(--gold); font: 400 17px/1 var(--font-display); text-align: center; font-variant-numeric: tabular-nums; }
-.shead small { font: 700 12px/1 var(--font-text); color: var(--muted); letter-spacing: 0; margin-left: 4px; }
-.searn { margin: 2px 0 0; font: 700 13px/1.35 var(--font-text); color: var(--muted); }
-.searn .pds b { font: 700 13px/1 var(--font-text); padding: 0; color: var(--ink); } .searn .pdi { width: 14px; height: 14px; }
+.spc { display: flex; } .spc svg { width: 24px; height: 24px; } .spc .rfi { width: 21px; height: 21px; margin: 2px 1.5px 1px; } .spc .pdi + .pdi { margin-left: -4px; }
+.sbon { min-height: 1.25em; white-space: nowrap; }
+.spr { width: 100%; box-sizing: border-box; padding: 7px 0 5px; border-radius: 10px; background: var(--green); color: var(--panel); }
 /* the home screen's wallet */
 .wallet { display: flex; justify-content: space-between; gap: 10px; }
 .wpill { display: flex; align-items: center; gap: 7px; height: 42px; padding: 0 12px; border-radius: 14px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); }

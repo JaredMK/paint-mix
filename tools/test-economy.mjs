@@ -1,6 +1,6 @@
 // node tools/test-economy.mjs — welcome period, brush timers, saved wallets and Brush Refills.
 import assert from 'node:assert/strict';
-import { ECON, freshEcon, loadEcon, graceRemaining, hasGrace, tick, nextIn, fullIn, canMix, afterMix, awardLevelRefills, refill, starCoins, earn, spend } from '../src/econ.js';
+import { ECON, SHOP, packBonus, addRefills, freshEcon, loadEcon, graceRemaining, hasGrace, tick, nextIn, fullIn, canMix, afterMix, awardLevelRefills, refill, starCoins, earn, spend } from '../src/econ.js';
 
 const t = 1_800_000_000_000;
 const hour = 60 * 60 * 1000;
@@ -11,6 +11,16 @@ assert.equal(ECON.max, 10);
 assert.equal(ECON.regenMs, 20 * 60 * 1000);
 assert.equal(ECON.breakBelow, 70);
 assert.ok(!('refill' in ECON));
+
+// The packs: a bigger one is better value, and bought refills are kept until used.
+assert.deepEqual(SHOP.packs.map(k => [k.coins, k.price, packBonus(k)]), [[200, .99, 0], [1300, 4.99, 30], [8100, 19.99, 100]]);
+assert.deepEqual(SHOP.refills.map(k => [k.refills, k.price, packBonus(k)]), [[1, .99, 0], [7, 4.99, 30], [40, 19.99, 100]]);
+{
+  const E = freshEcon(t - 7 * hour);
+  assert.equal(addRefills(E, 7), 7);
+  assert.equal(addRefills(E, 0), 0);
+  assert.equal(loadEcon(save(E), t).brushRefills, 7);
+}
 
 // Fresh player can make arbitrarily many misses until the exact six-hour mark,
 // without using brushes, incurring costs, or increasing actual brush-break statistics.
