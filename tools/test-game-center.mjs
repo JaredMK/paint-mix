@@ -21,7 +21,7 @@ for (const a of ACHIEVEMENTS) {
 // The rules, on small made-up rooms.
 const room = (id, n) => ({ id, paintings: Array.from({ length: n }, (_, i) => ({ id: id + i, lv: i === n - 1 ? 2 : 0 })) });
 const rooms = ['a', 'b', 'c', 'd', 'e', 'f'].map(k => room(k, 10)), all = rooms.flatMap(r => r.paintings);
-const ctx = { rooms, find: id => all.find(p => p.id === id), levelOf: p => p.lv, starsOf: v => [70, 80, 92].filter(s => v >= s).length };
+const ctx = { rooms, find: id => all.find(p => p.id === id), levelOf: p => p.lv, starsOf: v => [70, 80, 90].filter(s => v >= s).length };
 const save = (o = {}) => ({ exact: 0, rounds: 0, clean: 0, pt: { done: {}, cur: {} }, hall: {}, ...o });
 const paint = (list, avg) => ({ done: Object.fromEntries(list.map(p => [p.id, { avg, pcts: [avg] }])), cur: {} });
 const got = s => keys(earned(facts(s, ctx)));
@@ -31,7 +31,7 @@ assert.deepEqual(got(save({ exact: 1 })), ['perfect1']);
 assert.deepEqual(got(save({ pt: { done: {}, cur: { a0: { pcts: [80, 100] } } } })), ['perfect1']);
 assert.deepEqual(got(save({ exact: 50, rounds: 1000, clean: 25 })), ['mix1000', 'perfect1', 'perfect50', 'streak10', 'streak25']);
 assert.deepEqual(got(save({ rounds: 999, clean: 9, best: 80 })), []);
-assert.deepEqual(got(save({ pt: paint([all[0]], 91) })), ['painting1']);
+assert.deepEqual(got(save({ pt: paint([all[0]], 89) })), ['painting1']);
 assert.deepEqual(got(save({ pt: paint(rooms[0].paintings, 80) })), ['exhibit1', 'master1', 'painting1', 'painting10']);
 assert.deepEqual(got(save({ pt: paint(all.slice(0, 50), 95) })), ['exhibit1', 'exhibit5', 'goldroom', 'master1', 'painting1', 'painting10', 'painting50', 'stars3']);
 assert.deepEqual(got(save({ hall: { areas: { north: ['a'], south: null } } })), ['wing1']);

@@ -15,7 +15,7 @@ import { CEILINGS, charmOf, fontFamily, normDeco } from './decor.js';
 export const HALL = { per: 1, gold: 2, wing: 5, perDrop: 10, capMs: 24 * 3600e3, awayMs: 30 * 60e3 };
 // The frames go with the stars (Jared: gold only for three stars): a painting's average match for each, the same as
 // its stars' (app.js STAR_AT), so one star is wood, two silver, three gold, and none a plain dark frame.
-export const TIERS = [['wood', 70, 'Wood'], ['silver', 80, 'Silver'], ['gold', 92, 'Gold']];
+export const TIERS = [['wood', 70, 'Wood'], ['silver', 80, 'Silver'], ['gold', 90, 'Gold']];
 export const FRAMES = ['plain', 'wood', 'silver', 'gold'];          // by the number of stars
 export const tierOf = avg => FRAMES[TIERS.filter(([, at]) => avg >= at).length];
 
