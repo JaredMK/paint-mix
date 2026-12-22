@@ -13,6 +13,9 @@ export const plugin = name => { const c = NATIVE && cap(); return (c && c.Plugin
 // never the website's; empty until then, so the message has no link at all.
 export const APP_STORE_URL = '';
 
+// Game Center: the app's own plugin (ios/App/App/GameCenter.swift), null on the web. Used by src/gamecenter.js.
+export const gameCenterPlugin = () => plugin('GameCenter');
+
 // ── Haptics ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The app: the Taptic Engine's own styles (the Haptics plugin). A phone browser: the Vibration API where there is one;
 // on iPhone Safari (no Vibration API), the tick iOS 18 gives a switch toggled by a tap (#hap in index.html).
