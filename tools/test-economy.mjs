@@ -7,7 +7,7 @@ const hour = 60 * 60 * 1000;
 const end = t + 6 * hour;
 const save = E => JSON.parse(JSON.stringify(E));
 assert.equal(ECON.graceMs, 6 * hour);
-assert.equal(ECON.max, 10);
+assert.equal(ECON.max, 7);
 assert.equal(ECON.regenMs, 20 * 60 * 1000);
 assert.equal(ECON.breakBelow, 70);
 assert.ok(!('refill' in ECON));
@@ -41,20 +41,20 @@ assert.equal(E.st.outs, 0);
 assert.equal(afterMix(E, 69, end - 1), 0);
 assert.equal(graceRemaining(E, end - 1), 1);
 assert.equal(afterMix(E, 69, end), -1);
-assert.equal(E.b, 9);
+assert.equal(E.b, 6);
 assert.equal(E.st.broke, 1);
 assert.equal(E.graceUntil, null);
 assert.equal(nextIn(E, end), ECON.regenMs);
 assert.equal(fullIn(E, end), ECON.regenMs);
 
-// The ordinary 10-brush set and precise 20-minute regeneration are unchanged.
+// The ordinary 7-brush set and precise 20-minute regeneration are unchanged.
 assert.equal(afterMix(E, 70, end), 0);
-for (let i = 0; i < 9; i++) assert.equal(afterMix(E, 69, end), -1);
+for (let i = 0; i < 6; i++) assert.equal(afterMix(E, 69, end), -1);
 assert.equal(E.b, 0);
 assert.equal(E.st.outs, 1);
 assert.equal(canMix(E, end + ECON.regenMs - 1), false);
 assert.equal(nextIn(E, end + ECON.regenMs - 1), 1);
-assert.equal(fullIn(E, end + ECON.regenMs - 1), 1 + 9 * ECON.regenMs);
+assert.equal(fullIn(E, end + ECON.regenMs - 1), 1 + 6 * ECON.regenMs);
 assert.equal(canMix(E, end + ECON.regenMs), true);
 assert.equal(E.b, 1);
 // Even a wallet with enough drops for the old price needs an earned refill.
@@ -143,7 +143,7 @@ assert.equal(E.brushRefills, 1);
 assert.equal(E.coins, ECON.start);
 assert.equal(tick(E, t + ECON.regenMs), 1);
 assert.equal(E.b, 1);
-assert.equal(tick(E, end), 9);
+assert.equal(tick(E, end), 6);
 assert.equal(E.b, ECON.max);
 
 // Established saves do not acquire a new grace period, and their inventory,

@@ -13,7 +13,7 @@
 // Pure: every function takes the wallet E (kept in the save as S.econ) and the time, and changes E in place.
 export const ECON = {
   graceMs: 6 * 60 * 60 * 1000,   // wall-clock welcome period, beginning at first open
-  max: 10,                       // brushes when full
+  max: 7,                       // brushes when full
   regenMs: 20 * 60 * 1000,       // a broken brush comes back after this long
   breakBelow: 70,                // a mix under this match (a miss: it scores nothing) breaks the brush
   refundAt: null,                // a mix this good gives a brush back; null: none ever does (Jared's call, 2026-12-09)
