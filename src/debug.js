@@ -70,6 +70,10 @@ const backupAt = () => { const b = backups(); return b.length ? b[b.length - 1] 
 
 const CSS = `
 html.dbg #app { padding-top: calc(var(--sat) + 30px); }
+/* what stands at the top of the screen by itself (the hall's bar and wallet, a painting's close-up) moves below the strip too */
+html.dbg :is(.h3chip, .h3-top, .pvx) { top: calc(var(--sat) + 34px); }
+html.dbg .pvhint { top: calc(var(--sat) + 44px); }
+html.dbg .h3-toast { top: calc(var(--sat) + 128px); }
 #dbgstrip { position: fixed; left: 0; right: 0; top: 0; z-index: 3; height: calc(var(--sat) + 24px); padding: var(--sat) 0 0; margin: 0; border: 0; border-bottom: 2.5px solid var(--ink); background: repeating-linear-gradient(135deg, #f6c21b 0 14px, #161210 14px 28px); cursor: pointer; display: grid; place-items: center; }
 #dbgstrip[hidden] { display: none; }
 #dbgstrip span { height: 18px; padding: 3px 10px 0; border-radius: 999px; background: #f6c21b; border: 2px solid var(--ink); font: 400 12px/12px var(--font-display); letter-spacing: .08em; color: var(--ink); white-space: nowrap; }

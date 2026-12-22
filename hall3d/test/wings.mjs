@@ -186,7 +186,7 @@ if (opt['last-room']) {
     const before = await save();
     check(before.hall.areas.east?.length === 0 && before.econ.coins === 2200, 'adding East wing creates an empty wing for 300 drops');
     await page.click('.cumaproom[data-v="first"]');
-    await page.click('[data-act="curmove"][data-v="east"]');
+    await page.click('[data-act="curhall"].cumapwing[data-v="east"]');
     const after = await save();
     check(after.hall.areas.east?.join() === 'first' && after.econ.coins === before.econ.coins,
       'moving the last exhibit to East wing updates the save and is free');
@@ -343,14 +343,14 @@ check(await page.$$eval('.cumapwing', b => b.map(x => x.dataset.v + (x.classList
   const n = await box('.cumapwing[data-v="north"]'), e = await box('.cumapwing[data-v="east"]'), w = await box('.cumapwing[data-v="west"]'), so = await box('.cumapwing[data-v="south"]');
   check(n.y < 0.2 && Math.abs(n.x - 0.5) < 0.05 && e.x > 0.8 && w.x < 0.2 && so.y > 0.7 && n.in && e.in && w.in && so.in, 'north is at the top, east right, west left, south at the foot, all on screen');
 }
-// two rooms of one hall still trade places for 40
+// two rooms of one hall trade places, free and without asking
 {
   const rs = await page.$$eval('.cumaproom', b => b.map(x => x.dataset.v)), w0 = await page.evaluate(() => window.__hall.plan.wings.map(w => w.id).join());
   await page.click(`.cumaproom[data-v="${rs[0]}"]`); await page.waitForTimeout(300);
-  await page.click(`.cumaproom[data-v="${rs[1]}"]`); await page.waitForSelector('.unl.ask');
-  await page.click('[data-act="askyes"]'); await page.waitForTimeout(1200);
+  await page.click(`.cumaproom[data-v="${rs[1]}"]`); await page.waitForTimeout(1200);
+  check(!await page.$('.unl.ask'), 'a swap never asks');
   const w1 = await page.evaluate(() => window.__hall.plan.wings.map(w => w.id).join()), sv = await save();
-  check(w1 !== w0 && sv.econ.coins === 960 && sv.hall.areas.east.length === 3, `two rooms of the great hall swap for 40 (${w0} to ${w1})`);
+  check(w1 !== w0 && sv.econ.coins === 1000 && sv.hall.areas.east.length === 3, `two rooms of the great hall swap for free (${w0} to ${w1})`);
 }
 const c0 = (await save()).econ.coins;
 // the north side is an empty spot: an exhibit goes there, or a wing
@@ -402,13 +402,14 @@ await page.waitForTimeout(800);
 let s = await save();
 check(Array.isArray(s.hall.areas.north) && s.econ.coins === c0 - 300, `a north wing is bought for 300`);
 check(!s.hall.spots.north && !s.hall.areas.north.length && (await page.$$eval('.cumaproom', b => b.map(x => x.dataset.v))).sort().join() === [...main0].sort().join(), 'the exhibit that stood there is back among the others');
-if (await page.$('.cumoveto')) { await page.click('.cumaproom.on'); await page.waitForTimeout(400); }
+if (await page.$('.cumaproom.on')) { await page.click('.cumaproom.on'); await page.waitForTimeout(400); }
 // a room of the great hall goes to the north wing: pick it on the map, tap "North wing"
 const moved = await page.$eval('.cumaproom', b => b.dataset.v);
 await page.click(`.cumaproom[data-v="${moved}"]`); await page.waitForTimeout(400);
 await page.screenshot({ path: out + `8-picked-${W}.png` });
-check(await page.$$eval('.cumoveto', b => b.map(x => x.dataset.v).join()) === 'north,east', 'a room picked up can go to the north or the east wing');
-await page.click('.cumoveto[data-v="north"]'); await page.waitForTimeout(800);
+check(!await page.$('.cumoveto') && await page.$$eval('.cumapwing:not(.add)', b => b.map(x => x.dataset.v).sort().join()) === 'east,north', 'a room picked up can go to the north or the east wing, each shown once on the map');
+await page.screenshot({ path: out + `6b-picked-${W}.png` });
+await page.click('.cumapwing[data-v="north"]'); await page.waitForTimeout(800);
 s = await save();
 check(s.hall.areas.north.includes(moved) && s.econ.coins === c0 - 300, `${moved} moved to the north wing, free`);
 await settle(25000);

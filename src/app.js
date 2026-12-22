@@ -1518,22 +1518,20 @@ function addHall(id) {
     touch(); haptic('perfect', 'coin'); paintCur(); toast(`${row[1]} added`);
   } });
 }
-// Two rooms trade places round the hall (asked first: it costs drops), seen on the map: each glides to its new arch.
+// Two rooms trade places round the hall, for free (Jared, 2026-12-22), seen on the map: each glides to its new arch.
 function swapRooms(a, b) {
   const ws = curWings(), A = ws.find(w => w.id === a), B = ws.find(w => w.id === b); if (!cur || !A || !B || A === B) return;
   const hall = hallOfRoom(S.hall, a); if (hallOfRoom(S.hall, b) !== hall) return;
-  confirmBuy({ title: 'Swap these rooms?', sub: `${A.name} and ${B.name} trade places.`, cost: CUR.wing, run: () => {
-    const now = savedRoomOrder(), i = now.indexOf(a), j = now.indexOf(b); if (i < 0 || j < 0 || !pay(CUR.wing)) return;
-    const at = id => { const c = app.querySelector(`.cumaproom[data-v="${id}"]`); return c ? c.getBoundingClientRect() : null; }, ra = at(a), rb = at(b);
-    const L = hall === 'main' ? null : S.hall.areas[hall];
-    if (L) { const u = L.indexOf(a), v = L.indexOf(b); [L[u], L[v]] = [L[v], L[u]]; } else { [now[i], now[j]] = [now[j], now[i]]; S.hall.wings = now; for (const [w, id] of Object.entries(S.hall.spots)) if (id === a || id === b) S.hall.spots[w] = id === a ? b : a; }
-    if (cur) cur.spot = null; touch(); paintCur();
-    if (ra && rb && !matchMedia('(prefers-reduced-motion: reduce)').matches) for (const [id, from] of [[a, ra], [b, rb]]) {
-      const c = app.querySelector(`.cumaproom[data-v="${id}"]`); if (!c) continue; const to = c.getBoundingClientRect();
-      c.animate([{ translate: `calc(-50% + ${from.left - to.left}px) calc(-50% + ${from.top - to.top}px)`, zIndex: 3 }, { translate: '-50% -50%', zIndex: 3 }], { duration: 420, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
-    }
-    haptic('good', 'ok');
-  } });
+  const now = savedRoomOrder(), i = now.indexOf(a), j = now.indexOf(b); if (i < 0 || j < 0) return;
+  const at = id => { const c = app.querySelector(`.cumaproom[data-v="${id}"]`); return c ? c.getBoundingClientRect() : null; }, ra = at(a), rb = at(b);
+  const L = hall === 'main' ? null : S.hall.areas[hall];
+  if (L) { const u = L.indexOf(a), v = L.indexOf(b); [L[u], L[v]] = [L[v], L[u]]; } else { [now[i], now[j]] = [now[j], now[i]]; S.hall.wings = now; for (const [w, id] of Object.entries(S.hall.spots)) if (id === a || id === b) S.hall.spots[w] = id === a ? b : a; }
+  if (cur) cur.spot = null; touch(); paintCur();
+  if (ra && rb && !matchMedia('(prefers-reduced-motion: reduce)').matches) for (const [id, from] of [[a, ra], [b, rb]]) {
+    const c = app.querySelector(`.cumaproom[data-v="${id}"]`); if (!c) continue; const to = c.getBoundingClientRect();
+    c.animate([{ translate: `calc(-50% + ${from.left - to.left}px) calc(-50% + ${from.top - to.top}px)`, zIndex: 3 }, { translate: '-50% -50%', zIndex: 3 }], { duration: 420, easing: 'cubic-bezier(.3, 1.2, .5, 1)' });
+  }
+  haptic('good', 'ok');
 }
 // Dragging a painting on the plan onto another spot (the museum sheet's or the hang sheet's): a ghost under the finger,
 // the spot under it lit, let go to swap. A press that does not move is a tap (the click carries on as ever).
@@ -2612,7 +2610,6 @@ const ACT = {
   },
   // the museum map: a room tapped is picked up, the next one tapped trades places with it (a drag does the same)
   curhall: el => { if (!cur) return; const id = el.dataset.v; if (cur.spot && hallOfRoom(S.hall, cur.spot) !== id) { moveRoom(cur.spot, id); return; } cur.spot = null; cur.hallv = id; haptic('tap'); paintCur(); },
-  curmove: el => { if (cur && cur.spot) moveRoom(cur.spot, el.dataset.v); },
   curaddhall: el => addHall(el.dataset.v),
   curside: el => openSide(el.dataset.v),
   curintono: () => { if (cur) { cur.into = null; haptic('tap'); paintCur(); } },
