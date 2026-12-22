@@ -1,0 +1,66 @@
+// node tools/test-daily.mjs — the daily color: the same for a date, played on the page to 100%, saved, shared, and new the next day.
+// SHOTS=dir keeps pictures of each step.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { dayNo, dayRecipe, dayName, dailyStats } from '../src/daily.js';
+import { paintMix, paintMatch } from '../src/mix.js';
+
+assert.equal(dayNo(new Date(2026, 11, 22, 23, 59)), 0); assert.equal(dayNo(new Date(2026, 11, 23, 0, 0)), 1); assert.equal(dayNo(new Date(2027, 6, 1, 1)), 191);
+assert.equal(dayName(10), 'January 1');
+for (let n = -3; n < 600; n++) {
+  const m = dayRecipe(n), q = Object.values(m).reduce((a, b) => a + b, 0);
+  assert(q >= 4 && q <= 7 && Object.keys(m).every(k => 'rybkw'.includes(k)));
+  assert(paintMatch(paintMix(m), paintMix(dayRecipe(n + 1))) < 90, `days ${n} and ${n + 1} look alike`);
+}
+
+assert.deepEqual(dailyStats({ 1: 4, 2: 12, 3: 4, 7: 1 }, 8), { played: 4, avg: 5.25, streak: 1, best: 3, bars: [1, 0, 0, 2, 0, 0, 0, 0, 0, 1] });
+assert.equal(dailyStats({ 1: 4 }, 3).streak, 0); assert.equal(dailyStats({}, 0).played, 0);
+
+const browser = await chromium.launch(), dir = process.env.SHOTS;
+async function play(width, height, veteran) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, serviceWorkers: 'block', acceptDownloads: true, timezoneId: 'America/New_York' });
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00-05:00') });
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
+  const shot = async n => { if (dir) { await page.screenshot({ path: `${dir}/${width}x${height}-${veteran ? 'later' : 'new'}-${n}.png` }); } };
+  const fits = async what => { const bad = await page.evaluate(() => [...document.querySelectorAll('#app button, #app .pmline, #app .dpic, #app .dnums, #app .dbars, #app .label')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < -1 || b.right > innerWidth + 1 || b.top < -1 || b.bottom > innerHeight + 1 || (e.matches('.mode, .mode *') && e.scrollWidth > e.clientWidth + 1)); }).map(e => e.className)); assert.deepEqual(bad, [], `${what} at ${width}x${height}`); };
+  await page.goto('https://palette.test/'); await page.waitForSelector('.home');
+  if (veteran) {                                   // the same phone, long past the Gallery's level
+    const s = await save(); Object.assign(s, { xp: 900, rounds: 1234, good: 300, screen: 'home', dailyLog: Object.fromEntries([4, 7, 5, 6, 12, 3, 6, 8, 5, 6, 9, 4, 6, 7].map((t, i) => [i - 15 + (i > 8 ? 1 : 0), t])) });
+    await page.addInitScript(x => { if (!sessionStorage.old) { sessionStorage.old = 1; localStorage.setItem('paintmix.v1', x); } }, JSON.stringify(s));
+    await page.reload(); await page.waitForSelector('.mode.main', { timeout: 5000 });
+  }
+  await fits('home'); await shot('1-home');
+  const brushes = (await save()).econ.b, xp = (await save()).xp;
+  await page.click('[data-act="daily"]'); await page.clock.runFor(1500);
+  await fits('empty'); await shot('2-empty');
+  const add = async m => { for (const [k, q] of Object.entries(m)) for (let i = 0; i < q; i++) { await page.click(`.pmpot[data-v="${k}"]`); await page.clock.runFor(350); } };
+  const mix = async () => { await page.click('[data-act="mix"]'); await page.clock.runFor(1700); };
+  await add({ r: 1, y: 1 }); await mix(); assert.equal((await save()).daily.tries.length, 1);
+  assert.equal(await page.locator('.dchips i').count(), 1);
+  assert(await page.locator('[data-act="mix"]').isDisabled(), 'nothing new to mix');
+  await add({ w: 2 }); await mix(); await fits('second try'); await shot('3-second-try');
+  await add({ b: 4 }); await mix(); assert(await page.locator('.dfull').count(), 'a full bowl points at Clear'); await shot('4-full');
+  await page.click('[data-act="clear"]', { force: true }); assert.equal((await save()).daily.r.seq.length, 0);
+  await add({ k: 1 }); await mix(); await page.reload(); await page.waitForSelector('.dchips i'); assert.equal(await page.locator('.dchips i').count(), 4, 'kept over a reload');
+  await page.click('[data-act="clear"]'); await add(dayRecipe(0)); await page.click('[data-act="mix"]'); await page.clock.runFor(3300); await shot('5-perfect');
+  assert.equal(await page.locator('.dchips i').count(), 5);
+  await page.clock.runFor(3000); await page.waitForSelector('.dpic img[src]'); await page.waitForTimeout(400);
+  await fits('done'); await shot('6-done');
+  const s = await save(); assert.equal(s.daily.tries.length, 5); assert.equal(s.daily.tries[4].pct, 100); assert.equal(s.econ.b, brushes, 'no brush broken'); assert.equal(s.xp, xp); assert.equal(s.dailyLog[0], 5);
+  assert.equal(await page.locator('.dnums b').first().innerText(), veteran ? '15' : '1'); assert.equal(await page.locator('.dbars .on b').innerText(), '5');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="share"]')]); const f = await dl.path();
+  const png = fs.readFileSync(f); assert.equal(png.readUInt32BE(16), 1080); assert.equal(png.readUInt32BE(20), 1350);
+  if (dir) fs.copyFileSync(f, `${dir}/share-${width}.png`);
+  await page.click('[data-act="home"]'); assert.match(await page.locator('.mode.daily').innerText(), /5 tries/); await shot('7-home-after');
+  await page.click('[data-act="daily"]'); assert(await page.locator('.dpic').count(), 'one play a day');
+  await page.clock.setSystemTime(new Date('2026-12-23T00:05:00-05:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.click('[data-act="dailynew"]'); assert.equal((await save()).daily.n, 1); assert.equal(await page.locator('.dchips i').count(), 0);
+  assert.deepEqual(errors, []); await ctx.close();
+}
+for (const v of [false, true]) await Promise.all([[390, 844], [360, 640], [320, 568], [430, 932]].map(([w, h]) => play(w, h, v)));
+await browser.close();
+console.log('ok daily color');
