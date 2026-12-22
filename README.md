@@ -39,8 +39,8 @@ mini-game in Tic Tac Chaos (its color maths, scoring bands and table are copied 
   game waits, or a full set costs 40 coins. Coins come from Endless levels (10 each) and from a painting's stars
   (10 a star, the first time). They also open an exhibit early (150). An exhibit with paints of its own starts with
   "Meet the paints": four small practice mixes with them, free the first time and 20 coins after that; they
-  break no brushes and score nothing. Ready for later purchases: a coin pack is `earn(E, n, 'pack')`, unlimited
-  brushes `E.unlimited = true`. From Endless level 6 the Gallery is the big home button and Endless a smaller
+  break no brushes and score nothing. The iOS app sells drop and refill packs
+  (`src/store.js`). From Endless level 6 the Gallery is the big home button and Endless a smaller
   Practice button.
 
 Plain static files: open `index.html` through any web server. Deployed by GitHub Pages from `main`.
@@ -54,7 +54,8 @@ The same files in a native shell ([Capacitor](https://capacitorjs.com), as Tic T
 `com.jarheadlabs.perfectpalette`. Everything that differs from the web page goes through `src/platform.js`: haptics
 (the Taptic Engine's own styles), the share sheet (the picture written to the app's cache, then the system sheet),
 the clipboard, and no service worker. The web page never loads Capacitor; in the app its native bridge provides
-`window.Capacitor`. The app reaches no network (`scripts/build-app.js` refuses a build with an outside URL).
+`window.Capacitor`. The app's files load nothing from outside (`scripts/build-app.js` refuses a build with an outside URL). Packs are bought
+through the App Store (`src/store.js`, the `@capgo/native-purchases` plugin).
 
 - `npm ci`, then `npm run ios:build` (Node 22+, Xcode 26): the web files into `_app/`, the iOS project's settings
   (`scripts/ios-setup.js`: team, version from `package.json` `appVersion`, a build number, Info.plist, the privacy

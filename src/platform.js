@@ -7,7 +7,7 @@ import { prefs } from './prefs.js';
 
 const cap = () => (typeof window !== 'undefined' && window.Capacitor) || null;
 export const NATIVE = (() => { try { const c = cap(); return !!(c && c.isNativePlatform && c.isNativePlatform()); } catch (e) { return false; } })();
-const plugin = name => { const c = NATIVE && cap(); return (c && c.Plugins && c.Plugins[name]) || null; };
+export const plugin = name => { const c = NATIVE && cap(); return (c && c.Plugins && c.Plugins[name]) || null; };
 
 // The App Store page, once the app is live (its id from App Store Connect). The share message carries this link and
 // never the website's; empty until then, so the message has no link at all.
