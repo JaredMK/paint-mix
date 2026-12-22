@@ -844,10 +844,10 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
   --band: calc(var(--hi) * 1cqh - (var(--pw) + var(--pk)) / 2 - 7px); --mix: min(80cqw, (var(--band) - var(--say) - 3cqh) * 200 / 124); display: block; flex: none; width: calc(100% + 12px); max-width: 412px; margin: 14px auto 8px; margin-inline: max(-6px, (100% - 412px) / 2); padding: 0; aspect-ratio: 360 / 350; container-type: size; }
 .pal::after { display: none; }
 .pboard { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.pbo { fill: var(--ink); } .pbf { fill: var(--pb); } .phole { fill: var(--bg); } .phin { fill: var(--ink); }
+.pbo, .pbf { fill: var(--ink); fill-rule: evenodd; } .pbf { fill: var(--pb); } .phole { fill: none; }
 .pal .ponp { position: absolute; left: calc(4.5% + (80cqw - var(--mix)) * .3); top: 3.5%; width: var(--mix); z-index: 1; }
 .pal .pmsvg { display: block; width: 100%; background: none; overflow: visible; }
-.pal .psay { position: absolute; left: 0; right: 0; top: calc(var(--band) - var(--say)); height: var(--say); z-index: 3; pointer-events: none; }
+.pal .psay { position: absolute; left: 3%; right: 15%; /* clear of the notch: the words are cream, lost off the wood */ top: calc(var(--band) - var(--say)); height: var(--say); z-index: 3; pointer-events: none; }
 .pgr { fill: none; stroke-linecap: round; } .pgd { stroke: #7f4e2d; } .pgl { stroke: #99623d; }
 /* the hollow the paint is mixed in: the board's own wood, carved (src/palette.js hollow) */
 .ppud { fill: var(--pbd); fill-opacity: .42; } .phsh { fill: #3d2414; fill-opacity: .72; } .phlip { fill: none; stroke: #b98457; stroke-width: 2.4; }
@@ -897,7 +897,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .play.endl > .pal { flex: 2.15 1 0; min-height: 0; max-height: 460px; aspect-ratio: auto; margin-block: 0 8px; --say: 28px; --mix: min(72cqw, var(--band) - var(--say) - 2cqh); }
 .endl .pal .ponp { left: calc(44% - var(--mix) / 2); top: 2.5%; } .endl .pal .recipe:empty { display: none; }
 .pmsvg.solo { aspect-ratio: 1; } .solo .pmbowl { transform: none; animation: none; }
-.pal .pmline { height: 26px; line-height: 28px; } .pal .recipe { height: 20px; margin: 0; }
-.endl .ponp .burst { inset: 0 -30cqw; translate: 6cqw 0; }   /* the splash sits mid-board, so it never runs off a small screen */
+.pal .pmline { height: 26px; line-height: 28px; } .pal .pmline:where(:not(.note)) { font-size: min(24px, 6.3cqw); } .pal .recipe { height: 20px; margin: 0; }
+.endl .ponp .burst { inset: 0 -30cqw; translate: 1.5cqw 0; }   /* the splash sits mid-board, so it never runs off a small screen */
 @media (max-height: 700px) { .play.endl > .pal { flex-grow: 3.2; } }
-@media (max-width: 340px) { .pal .pmnm { font-size: 9px; line-height: 1; margin-top: -2px; } .paint .pal .pmline, .pal .pmline { font-size: 17px; } .pal .psay { right: 12%; } }
+@media (max-width: 340px) { .pal .pmnm { font-size: 9px; line-height: 1; margin-top: -2px; } .paint .pal .pmline, .pal .pmline:where(:not(.note)) { font-size: 17px; } }

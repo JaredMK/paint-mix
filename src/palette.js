@@ -21,15 +21,18 @@ export function dab(c, i) {
   const b = body(i), lum = .3 * c[0] + .59 * c[1] + .11 * c[2], q = [0, .5, -.6, .9, -.3, .3, -.8][i % 7], dk = mixc(c, [28, 42, 74], lum > 200 ? .17 : .28), lt = mixc(c, [255, 255, 255], lum > 225 ? .9 : lum < 60 ? .2 : .3);
   return `<svg class="pdab" viewBox="0 0 60 60" aria-hidden="true"><path class="pdsh" d="${b}" transform="translate(2.4 3)"/><path d="${b}" fill="rgb(${c})" stroke="${mixc(c, [255, 255, 255], .34)}" stroke-width="1.5"/><path d="${swoop(17.5, 15.5, -.35 + q * .4, 2.5 + q * .4, 4.6)}" fill="${dk}"/><path d="${swoop(16, 13, 2.9 + q * .4, 5.3 + q * .4, 4.2)}" fill="${lt}"/><path d="${swoop(9.5, 6.5, .1 + q, 2.7 + q, 3)}" fill="${dk}"/><path d="${swoop(8.5, 4, 3.3 + q, 5.6 + q, 2.6)}" fill="${lt}"/></svg>`;
 }
-// The board: walnut (Jared, 2026-12-22: pale paints were lost on a white one), the grain in two flat tones. Tall, the thumb hole at the right between the mix and the dabs. It stretches to the room it is given.
-const BOARD = 'M5 150C0 92 2 34 42 15 92-4 196 0 250 6c52 6 94 28 102 68 3 17-3 28-13 35-11 8-12 19-3 28 17 13 25 36 22 66-4 48-36 74-88 82-62 9-150 9-202-1C20 272 6 226 5 150z';
+// The board: walnut (Jared, 2026-12-22: pale paints were lost on a white one), the grain in two flat tones. Its outline is what says "palette":
+// a round board with a thumb hole well inside the wood at the upper right and the notch for the fingers cut into the edge just under it.
+// The hole is cut right through, the page showing in it. It stretches to the room it is given.
+const HOLE = 'M318 58c8.6-3.4 18.4 3.2 21.8 14.6s-.8 23.4-9.4 26.8-18.4-3.2-21.8-14.6.8-23.4 9.4-26.8z';
+const BOARD = `M5 150C0 92 2 34 42 15 92-4 196 0 250 6c62 6 104 38 106 88 1 21-6 34-20 39-13 4-26 5-29 16-3 12 9 20 23 23 19 4 28 20 26 45-4 48-36 72-88 79-62 9-150 9-202-1C34 289 4 240 5 150z${HOLE}`;
 const GRAIN = [
   ['pgd', 5, 'M-10 34C60 22 128 40 196 30s110-14 180-4'], ['pgl', 3, 'M-10 52c70-12 142 8 206-2s112-12 176-2'], ['pgd', 2.5, 'M-10 76c52-8 96 6 142 4 62-2 120-16 240-6'],
   ['pgl', 5, 'M-10 104c64-10 120 10 190 4s120-12 190-4'], ['pgd', 3, 'M-10 128c80-10 130 12 206 6s112-10 176-4'], ['pgd', 6, 'M-10 158c60-10 118 8 186 6 70-2 122-14 200-6'],
   ['pgl', 3, 'M-10 182c66-10 120 6 180 8 66 2 128-14 200-8'], ['pgd', 2.5, 'M-10 204c60-8 84-4 110-10 26-7 58-7 84 1 30 9 100 0 190-3'], ['pgd', 2.5, 'M-10 232c60 0 86 4 112 9 26 6 56 6 82-1 32-9 100-8 190-6'],
   ['pgd', 2.5, 'M112 218c10-9 52-10 64 0-12 9-54 9-64 0z'], ['pgl', 5, 'M-10 256c80-6 140 12 206 6s112-12 176-6'], ['pgd', 4, 'M-10 278c80-6 140 8 206 4s112-8 176-4'],
 ].map(([c, w, d]) => `<path class="${c}" d="${d}" stroke-width="${w}"/>`).join('');
-export const board = () => `<svg class="pboard" viewBox="0 0 360 296" preserveAspectRatio="none" aria-hidden="true"><path class="pbo" d="${BOARD}" transform="translate(4 5)"/><clipPath id="pbclip"><path d="${BOARD}"/></clipPath><path class="pbf" d="${BOARD}"/><g class="pgr" clip-path="url(#pbclip)">${GRAIN}</g><ellipse class="phole" cx="326" cy="108" rx="12" ry="16" transform="rotate(20 326 108)"/><path class="phin" d="M298 98c3-9 12-14 19-11 5 2 9 8 9 15-5-7-10-10-16-9-5 0-9 2-12 5z" transform="translate(75.6 20.5) scale(.81 .84)"/></svg>`;
+export const board = () => `<svg class="pboard" viewBox="0 0 360 296" preserveAspectRatio="none" aria-hidden="true"><path class="pbo" d="${BOARD}" transform="translate(4 5)"/><clipPath id="pbclip"><path clip-rule="evenodd" d="${BOARD}"/></clipPath><path class="pbf" d="${BOARD}"/><g class="pgr" clip-path="url(#pbclip)">${GRAIN}</g><path class="phole" d="${HOLE}"/></svg>`;
 // Where dab i of n lies (its middle, % of the board): a shallow arc along the lower edge.
 export function spot(i, n) {
   const t = n > 1 ? i / (n - 1) * 2 - 1 : 0, half = Math.min(38, n < 6 ? 8.3 * (n - 1) : 6.2 * (n - 1));
