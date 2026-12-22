@@ -14,7 +14,7 @@ import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf,
 import { frameUrl, prepShare, shareNow } from './share.js';
 import { autoMix, canFill, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
-import { askNotify, canNotify, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
+import { askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
@@ -42,7 +42,8 @@ function playMix(r, m) {
   mixSound(r.seq.slice(), T, PMT.swirl, PMT.drop);
   return T.say;
 }
-import { ECON, SHOP, packBonus, afterMix, awardLevelRefills, canMix, clock, clockHM, earn, freshEcon, fullIn, graceRemaining, hasGrace, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
+import { ECON, SHOP, packBonus, afterMix, awardLevelRefills, canMix, clock, clockHM, earn, freshEcon, fullIn, graceRemaining, grantPack, hasGrace, loadEcon, nextIn, refill, spend, starCoins, tick } from './econ.js';
+import { buyPack, loadPrices, packBuying, packPrice, startStore, sweep } from './store.js';
 
 const KEY = 'paintmix.v1';
 const MUSEUM_AFTER = 2;
@@ -387,14 +388,14 @@ const refillCount = n => `${n} refill${n === 1 ? '' : 's'} left`;
 const refillsLeft = n => `<span class="rfl">${REFILL}<span>${refillCount(n)}</span></span>`;
 const showRefillReward = n => { if (n) toast(`+${n} brush refill${n === 1 ? '' : 's'}`, 1600, false, REFILL); };
 // The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes, then refills and paint drops,
-// each with what the player has, its packs and how to earn it free. The App Store version will sell the packs (SHOP in
-// src/econ.js, not on sale yet). One look throughout (Jared, 2026-12-22): ink on parchment and sand, green for what a tap
+// each with what the player has, its packs and how to earn it free. The iOS app sells the packs (src/store.js); on the web a
+// tap says so. One look throughout (Jared, 2026-12-22): ink on parchment and sand, green for what a tap
 // buys or uses, three sizes of type; only the symbols bring other colors.
 let shop = false;
 function shopHtml() {
   const E = S.econ, now = Date.now(); tick(E, now);
   const free = hasGrace(E, now), n = nextIn(E, now), full = free || E.unlimited || E.b >= ECON.max;
-  const packs = (list, icon) => `<div class="spacks">${list.map((k, i) => { const bonus = packBonus(k); return `<button class="spack" data-act="pack"><span class="spc">${icon.repeat(i + 1)}</span><b>${(k.refills || k.coins).toLocaleString('en-US')}</b><span class="sbon">${bonus ? `${bonus}% bonus` : ''}</span><span class="spr">$${k.price.toFixed(2)}</span></button>`; }).join('')}</div>`;
+  const packs = (list, icon) => `<div class="spacks">${list.map((k, i) => { const bonus = packBonus(k); return `<button class="spack" data-act="pack" data-v="${k.id}"${packBuying() ? ' disabled' : ''}><span class="spc">${icon.repeat(i + 1)}</span><b>${(k.refills || k.coins).toLocaleString('en-US')}</b><span class="sbon">${bonus ? `${bonus}% bonus` : ''}</span><span class="spr">${packBuying() === k.id ? '…' : NATIVE ? packPrice(k.id) || '—' : `$${k.price.toFixed(2)}`}</span></button>`; }).join('')}</div>`;
   const head = (icon, name, have) => `<p class="shead">${icon}<b>${name}</b><span>${have}</span></p>`;
   return `<div class="unl shop" role="dialog" aria-label="Shop"><div class="unlcard">
     <button class="shopx" data-act="shopx" aria-label="Close the shop"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -407,7 +408,7 @@ function shopHtml() {
     <section class="ssec drops">${head(DROP, 'Paint drops', `${E.coins.toLocaleString('en-US')} left`)}
       ${packs(SHOP.packs, DROP)}
       <p>Free: ${ECON.star} a star, ${ECON.level} a level</p></section>
-    <p>Packs go on sale in the App Store version</p>
+    ${NATIVE ? '' : '<p>Packs are sold in the App Store version</p>'}
   </div></div>`;
 }
 // The shop opens and closes over the screen in place, never by drawing the screen again, so it opens from any screen at
@@ -416,6 +417,7 @@ function shopHtml() {
 function openShop() {
   if (shop) return; shop = true; haptic('tap', 'shop'); track('shop'); setArea('shop');
   if (autoWait) { clearTimers(); autoWait = false; }
+  loadPrices();
   app.insertAdjacentHTML('beforeend', shopHtml()); refreshClocks(); clocks();
 }
 function closeShop() {
@@ -462,6 +464,22 @@ function paintShop() {
   const el = app.querySelector('.unl.shop'); if (el) el.outerHTML = shopHtml();
   app.querySelectorAll('.wchip').forEach(c => { c.outerHTML = walletChip(); });
 }
+// A tap on a pack in the app: Apple's own sheet asks and takes the payment. What was paid for lands through packPaid.
+const BUY_SAYS = { pending: 'Waiting for approval', offline: "Can't reach the App Store", failed: "That didn't go through",
+  unsaved: 'Paid. Reopen the game to get your pack' };
+async function buy(id) { const say = BUY_SAYS[await buyPack(id)]; if (say) { haptic('miss'); toast(say, 2200); } }
+// A paid pack, at any moment and on any screen. True once it is in the wallet and saved.
+function packPaid(id, tx) {
+  const k = grantPack(S.econ, id, tx);
+  if (!save()) return false;
+  if (k) {
+    haptic('perfect');
+    if (k.refills) showRefillReward(k.refills); else toast(`+${k.coins.toLocaleString('en-US')} paint drops`, 1600, false, DROP);
+    paintShop();
+    const out = app.querySelector('.unl.out'); if (out) out.outerHTML = outHtml();
+  }
+  return true;
+}
 // The out card's broken brush: a long brush snapped in two, both pieces (and two splinters) inside its own box.
 const BROKEN_BIG = `<svg class="brbig" viewBox="0 0 80 80" aria-hidden="true"><g transform="translate(20 0) rotate(38 20 40)">
   <path class="brt" d="M14 23C13 13 16.5 6 20 2c3.5 4 7 11 6 21z"/><rect class="brf" x="13" y="22" width="14" height="11" rx="2"/><path class="brl" d="M13 27.5h14"/>
@@ -475,7 +493,8 @@ function outHtml() {
     <p class="unlh">Out of brushes!</p>
     <div class="unlart sm"><div class="unlrays grey"></div><div class="outbr">${BROKEN_BIG}</div></div>
     <p class="outclk">All brushes restored in <b data-clock="full" data-hm>${clockHM(fullIn(E, now))}</b></p>
-    <button class="big pmgo next refill" data-act="refillnow"${E.brushRefills ? '' : ' disabled'}>Use a refill</button>
+    ${NATIVE && !E.brushRefills ? '<button class="big pmgo next refill" data-act="shop">Get refills</button>'
+      : `<button class="big pmgo next refill" data-act="refillnow"${E.brushRefills ? '' : ' disabled'}>Use a refill</button>`}
     <p class="outhave">${refillsLeft(E.brushRefills)}</p>
     ${canNotify() && prefs.notif == null ? '<button class="big ink pingme" data-act="notifyask">Remind me</button>' : ''}
     <button class="unlnot" data-act="home">Home</button>
@@ -2377,7 +2396,7 @@ const ACT = {
   curtune: el => curTune(el.dataset.v),
   songpv: el => songPv(el.dataset.v),
   songbuy: el => songBuy(el.dataset.v),
-  pack: () => { haptic('tap'); toast('Packs come with the App Store version'); },
+  pack: el => { haptic('tap'); if (NATIVE) buy(el.dataset.v); else toast('Packs come with the App Store version'); },
   buyx: () => {
     if (!museumOn()) return;
     const x = buyX && exhibitOf(buyX);
@@ -2460,7 +2479,7 @@ let hidAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { gameCenter(true); hidAt = Date.now(); if (S.econ.graceUntil != null) { tick(S.econ, hidAt); save(); } return; }
   const had = hallNote; if (hidAt) hallCheck(Date.now() - hidAt);
-  refreshClocks(); touch(); refillAlert();
+  refreshClocks(); touch(); refillAlert(); sweep(); loadPrices();
   if (hallNote && !had && !shop && !timers.length && NOTE_ON.includes(S.screen)) render();
 });
 window.addEventListener('resize', () => { fitHall(app); fitNames(); });
@@ -2491,4 +2510,5 @@ initDebug({
 if (/^#duet\b/.test(location.hash)) duetOpen();
 // The admin site: its switches downloaded for next time, the anonymous play log started (src/remote.js).
 startRemote(() => ({ lv: level(), drops: S.econ.coins, done: Object.keys(S.pt.done).length, rooms: Object.keys(S.econ.open || {}).length, two: twoOn() ? 1 : 0 }));
+startStore(packPaid, paintShop);
 registerServiceWorker();

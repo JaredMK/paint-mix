@@ -7,8 +7,8 @@
 // Every fifth level and each newly opened exhibit earn a Brush Refill. One restores the whole set.
 // Coins earned from levels and stars pay for exhibits, decorations, music and practice.
 //
-// Later, real money: a coin pack is earn(E, n, 'pack'), a refill pack is addRefills(E, n); "Unlimited brushes" is E.unlimited = true (no brush is ever
-// needed, broken or shown as short). Nothing else needs to change for any of them.
+// Real money (the iOS app only, src/store.js): a pack bought goes in by grantPack. "Unlimited brushes" would be
+// E.unlimited = true (no brush is ever needed, broken or shown as short); nothing sells it.
 //
 // Pure: every function takes the wallet E (kept in the save as S.econ) and the time, and changes E in place.
 export const ECON = {
@@ -24,20 +24,22 @@ export const ECON = {
   star: 10,                      // coins for each star a painting earns, the first time it earns it
 };
 
-// The coin and refill packs the shop shows, for the App Store version's in-app purchases (not on sale yet: a tap says so). A bigger
+// The coin and refill packs the shop shows. id: the consumable's product ID in App Store Connect (never reuse or rename one).
+// price: US dollars, shown on the web page, where nothing is on sale; the app shows Apple's own price. A bigger
 // pack gives more coins per dollar: the bonus over the smallest pack's rate grows with each (Jared's call: not linear).
-// A pack bought is earn(E, coins, 'pack') or addRefills(E, refills). No Unlimited brushes, and three packs of each only (Jared's calls).
+// No Unlimited brushes, and three packs of each only (Jared's calls).
 // The $4.99 packs are a 30% bonus and the $19.99 ones 100%. A 30% bonus is 6.5 refills: 7 are given, and it is still called 30%.
+const PRODUCT = 'com.jarheadlabs.perfectpalette.';
 export const SHOP = {
   packs: [
-    { coins: 200, price: 0.99 },
-    { coins: 1300, price: 4.99 },
-    { coins: 8100, price: 19.99 },
+    { id: PRODUCT + 'drops200', coins: 200, price: 0.99 },
+    { id: PRODUCT + 'drops1300', coins: 1300, price: 4.99 },
+    { id: PRODUCT + 'drops8100', coins: 8100, price: 19.99 },
   ],
   refills: [
-    { refills: 1, price: 0.99 },
-    { refills: 7, price: 4.99, bonus: 30 },
-    { refills: 40, price: 19.99 },
+    { id: PRODUCT + 'refills1', refills: 1, price: 0.99 },
+    { id: PRODUCT + 'refills7', refills: 7, price: 4.99, bonus: 30 },
+    { id: PRODUCT + 'refills40', refills: 40, price: 19.99 },
   ],
 };
 // A pack's bonus over the smallest pack's amount per dollar, in whole 5% steps (0 for the smallest), unless it names its own.
@@ -48,6 +50,7 @@ export const packBonus = (k, base = k.refills ? SHOP.refills[0] : SHOP.packs[0])
 export const freshEcon = now => ({
   b: ECON.max, at: now, graceUntil: now + ECON.graceMs, graceSeen: now,
   brushRefills: 0, refillLevel: 1, coins: ECON.start, unlimited: false, open: {}, songs: {},
+  tx: [],                                                            // App Store transactions already given (grantPack)
   st: { broke: 0, back: 0, outs: 0, refills: 0, coinsIn: 0, coinsOut: 0 },
 });
 
@@ -65,6 +68,7 @@ export function loadEcon(e, now, currentLevel = 1) {
   E.graceSeen = E.graceUntil === null ? null
     : Math.max(E.graceUntil - ECON.graceMs, Number.isFinite(e.graceSeen) ? e.graceSeen : 0);
   E.st = Object.assign(freshEcon(now).st, E.st && typeof E.st === 'object' ? E.st : null);
+  if (!Array.isArray(E.tx)) E.tx = [];
   if (!E.open || typeof E.open !== 'object') E.open = {};
   if (!(E.b >= 0)) E.b = ECON.max;
   E.b = Math.min(ECON.max, Math.floor(E.b));
@@ -120,6 +124,14 @@ export function afterMix(E, pct, now) {
 export function earn(E, n, why) { if (!(n > 0)) return 0; E.coins += n; E.st.coinsIn += n; return n; }
 // Refills bought: kept until they are used.
 export function addRefills(E, n) { if (!(n > 0)) return 0; E.brushRefills += n; return n; }
+// A pack paid for, once per App Store transaction. Returns the pack, or null if this transaction was already given.
+export function grantPack(E, id, tx) {
+  const k = SHOP.packs.concat(SHOP.refills).find(p => p.id === id);
+  if (!k || E.tx.includes(tx)) return null;
+  E.tx = E.tx.concat(tx).slice(-200);
+  if (k.refills) addRefills(E, k.refills); else earn(E, k.coins, 'pack');
+  return k;
+}
 export function spend(E, n) { if (!(n >= 0) || E.coins < n) return false; E.coins -= n; E.st.coinsOut += n; return true; }
 // Keep the highest level reached in the wallet so resetting Endless cannot earn a milestone twice.
 export function awardLevelRefills(E, before, after) {

@@ -6,5 +6,10 @@
     "contentInset": "never",
     "scheme": "App",
     "backgroundColor": "#f0ede6"
+  },
+  "plugins": {
+    "NativePurchases": {
+      "autoFinishTransactions": false
+    }
   }
 }

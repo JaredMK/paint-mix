@@ -490,6 +490,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .spacks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding-right: 3px; }
 .spack { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 9px 6px 6px; border: 0; border-radius: 14px; background: var(--panel-2); box-shadow: 3px 3px 0 var(--ink); font: inherit; color: var(--ink); cursor: pointer; }
 .spack:active { translate: 3px 3px; box-shadow: none; }
+.spack:disabled { opacity: .55; translate: none; }
 .spc { display: flex; } .spc svg { width: 24px; height: 24px; } .spc .rfi { width: 21px; height: 21px; margin: 2px 1.5px 1px; } .spc .pdi + .pdi { margin-left: -4px; }
 .sbon { min-height: 1.25em; white-space: nowrap; }
 .spr { width: 100%; box-sizing: border-box; padding: 7px 0 5px; border-radius: 10px; background: var(--green); color: var(--panel); }

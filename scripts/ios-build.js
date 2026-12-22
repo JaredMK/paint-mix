@@ -11,7 +11,13 @@ const { execSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..'), args = process.argv.slice(2);
 const run = cmd => { console.log(`\n$ ${cmd}`); execSync(cmd, { cwd: ROOT, stdio: 'inherit' }); };
 const i = args.indexOf('--build'), build = i >= 0 ? ` --build ${args[i + 1]}` : '';
-if (!fs.existsSync(path.join(ROOT, 'node_modules', '@capacitor', 'ios'))) run('npm ci');
+// The packages this checkout asks for, at the versions it asks for (a pull can bring a new plugin).
+const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+const lock = read('package-lock.json').packages;
+const current = Object.keys(read('package.json').devDependencies).every(n => {
+  try { return read(`node_modules/${n}/package.json`).version === lock[`node_modules/${n}`].version; } catch (e) { return false; }
+});
+if (!current) run('npm ci');
 run('node scripts/build-app.js');
 if (!fs.existsSync(path.join(ROOT, 'ios', 'App', 'App.xcodeproj'))) run('npx cap add ios');
 run(`node scripts/ios-setup.js${build}`);
