@@ -53,7 +53,7 @@
 import { prefs } from './src/prefs.js';
 import { sfxSlots, sfxTry, sfxPick } from './src/sound.js';
 
-const TIER = { ok: '70%', good: '85%', perfect: '95%', exact: '100%' };
+const TIER = { ok: '70%', good: '80%', perfect: '90%', exact: '100%' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const list = document.getElementById('list'), note = document.getElementById('note');
 let slots = sfxSlots();

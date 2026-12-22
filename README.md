@@ -5,8 +5,8 @@ Formerly "Paint Mix" (the repository keeps that name).
 Match the color by squirting red, yellow, blue, black and white into the bowl, then Mix. A spin-off of the Paint Mix
 mini-game in Tic Tac Chaos (its color maths, scoring bands and table are copied from there, `src/mix.js`).
 
-- **Endless**: a new color after every mix, no timer, no game over. A streak counts mixes of 85% or better; anything
-  under resets it. The points fill the level's bar (100% = 5 with a "Perfect!" splash, 95%+ = 3, 85%+ = 2, 70%+ = 1; Endless only: the Gallery shows no points, only each color's match and the stars at the end), and each level costs more than the last: 6 points to leave level 1, 2 more for every level after, 60 at most; the levels never end (`src/endless.js`). You start with red, yellow and blue;
+- **Endless**: a new color after every mix, no timer, no game over. A streak counts mixes of 80% or better; anything
+  under resets it. The points fill the level's bar (100% = 5 with a "Perfect!" splash, 90%+ = 3, 80%+ = 2, 70%+ = 1; Endless only: the Gallery shows no points, only each color's match and the stars at the end), and each level costs more than the last: 6 points to leave level 1, 2 more for every level after, 60 at most; the levels never end (`src/endless.js`). You start with red, yellow and blue;
   white comes at level 3 and black at 5 (the First paintings' five; no magenta or cyan since December 2026), each with its own moment, and the first color after
   it always needs the new paint. Between unlocks the targets get more involved (more paints, uneven amounts) and from
   level 8 the bowl holds 7, then 8 squirts. A target is always a recipe of the paints you have, so it can be mixed
@@ -14,7 +14,7 @@ mini-game in Tic Tac Chaos (its color maths, scoring bands and table are copied 
 - **Gallery** (formerly Paintings; opens at Endless level 6): eight coloring-book pictures, from 8 colors to 20 (`src/paintings.js`: flat SVG shapes drawn by
   hand, each color a recipe the bowl can make). One color at a time: match it, and the paint you actually mixed is
   brushed into its part of the picture. Finished, your version sits beside the original with its average match and
-  stars (70 / 85 / 92%). The gallery keeps your best version of each; a painting left part way waits where it was.
+  stars (70 / 80 / 92%). The gallery keeps your best version of each; a painting left part way waits where it was.
 - **Exhibits**: rooms of real art in the gallery, opened by finishing the eight paintings. The first is Japanese
   woodblock prints (`src/exhibit-woodblock.js`): twelve public-domain prints by Hokusai and
   Hiroshige, each a museum photograph of the print split into colors to mix (`tools/segment.py`, `tools/export.py`). An exhibit brings its own six pots, the pigments of

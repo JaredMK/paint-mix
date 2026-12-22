@@ -48,7 +48,7 @@ export function pickShape(level, nKeys, rnd = Math.random) {
   return [1];
 }
 // An exhibit's paints in Endless (a practice set) have a level of their own: they start gentle whatever the player's
-// level, and climb one level for every SET_STEP mixes of 85% or better made with them, up to the player's own level.
+// level, and climb one level for every SET_STEP mixes of 80% or better made with them, up to the player's own level.
 // It only picks the targets: points, levels and brushes are the player's as ever.
 export const SET_START = 2, SET_STEP = 3;
 export const setLevel = (playerLv, good) => Math.max(1, Math.min(clampLv(playerLv), SET_START + Math.floor(Math.max(0, good || 0) / SET_STEP)));
@@ -56,7 +56,7 @@ export const setLevel = (playerLv, good) => Math.max(1, Math.min(clampLv(playerL
 // the one before, 10 points to leave level 1 (6 before 2026-12-15: one perfect mix nearly cleared it) and 2 more for every level after, up to NEED_MAX, and the levels never end
 // (the recipes are as hard as they get from the last entry of LEVELS on).
 // Endless's own scoring on top of the bands: a match of 100% is worth EXACT.pts, and only it is called Perfect here
-// (95% and up without it: NEAR_WORD). Every target is a recipe the bowl can make, so 100% can always be had.
+// (90% and up without it: NEAR_WORD). Every target is a recipe the bowl can make, so 100% can always be had.
 export const EXACT = { at: 100, pts: 5, word: 'Perfect!' };
 export const NEAR_WORD = 'Excellent!';
 export const NEED_0 = 10, NEED_STEP = 2, NEED_MAX = 60;
