@@ -49,7 +49,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 ## Daily color
 
 - One color a day, the same for everyone, new at local midnight, offline (decided 2026-12-22). `src/daily.js` holds the baked list of days: **never reorder it**, only `tools/daily-list.mjs` writes it. Day 0 is December 22, 2026.
-- Every Mix is a try and shows its match; then add paint or Clear the bowl, with no limit, until 100%. The score is the number of tries. One play a day.
+- Every Mix is a try and shows its match; then add paint or Clear the bowl, with no limit, until 100%. A tap on an earlier try puts its paints back on the palette to go on from, spending no try. The score is the number of tries. One play a day.
 - The first paintings' five paints for everyone, whatever is unlocked. No brushes, points or streak at stake; no hints.
 - When matched: the share picture, then the player's record as Wordle keeps it: played, average, streak, best streak, a bar for 1 to 9 and 10+ tries, today's in green (`S.dailyLog`, `dailyStats`).
 - Share copies text, as Wordle does (decided 2026-12-22): `Perfect Palette #N`, the tries, a row of the nearest emoji square a try, one square per full 20% (`dailyText`); past 12 tries, the first 5 and last 6. The picture is the second button.
