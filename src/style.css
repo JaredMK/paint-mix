@@ -16,6 +16,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-user
 .scr > * { flex: none; }
 .boot-screen { justify-content: center; align-items: center; gap: 12px; text-align: center; }
 .boot-screen p { margin: 0; font-size: 20px; font-weight: 800; }
+.boot-screen small { max-width: 300px; font-size: 12px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .boot-screen a { color: var(--ink); padding: 10px; }
 
 /* buttons: an ink outline and a hard shadow, pressed in when tapped */

@@ -288,7 +288,10 @@ function load() {
       }
       return out;
     }
-  } catch (e) { /* a broken save: start again */ }
+  } catch (e) {      // a save this build can't read: start again, with the save kept aside, since the new one is written over it
+    console.error('The save could not be read', e);
+    try { localStorage.setItem(saveKey(KEY) + '.unread', localStorage.getItem(saveKey(KEY))); } catch (e2) { /* no room */ }
+  }
   return fresh();
 }
 function ownsSong(E, id) { const g = songOf(id); return !!g && (!g.price || !!(E.songs && E.songs[id])); }
@@ -2784,7 +2787,11 @@ try { for (const t of FRAMES) document.documentElement.style.setProperty(`--fram
 if (S.screen === 'stats' || S.screen === 'settings') S.screen = 'home';
 { const s = S.sessions[S.sessions.length - 1]; hallCheck(s ? Date.now() - s.last : 0); }
 touch();
-render();
+try { render(); } catch (e) {      // the screen it was left on won't draw: home, rather than not opening at all
+  console.error('Could not draw ' + S.screen, e);
+  S.screen = 'home'; bookView = null;
+  render();
+}
 refillAlert();
 // The debug tools: handed the save in memory, a way to load the save again (a backup put back) and show home, and the
 // rooms of paintings.
