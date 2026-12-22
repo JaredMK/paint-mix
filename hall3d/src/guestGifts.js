@@ -24,7 +24,7 @@ export function giftLettering(sheet) {
   };
 }
 
-function group(parent, x = 0, y = 0, z = 0, draw) {
+export function group(parent, x = 0, y = 0, z = 0, draw) {
   const node = new Object3D();
   parent?.add(node);
   node.position.set(x, y, z);
@@ -33,20 +33,20 @@ function group(parent, x = 0, y = 0, z = 0, draw) {
 }
 
 const metal = new Set(['#e6a342', '#ffce68', '#985727', '#efb443', '#ffda7b', '#ad6527', '#9da6b3', '#8197a9']);
-const part = (p,x,y,z,c,draw) => group(p,x,y,z, (geo,rug) => {
+export const part = (p,x,y,z,c,draw) => group(p,x,y,z, (geo,rug) => {
   const glossy = metal.has(c) && !rug;
   draw(geo(rug ? 'rug' : glossy ? 'gloss' : 'clay'), mul(lin(c), rug ? 0.86 : glossy ? GLOSS : CLAY));
 });
-const box = (p,x,y,z,w,h,d,c) => part(p,x,y,z,c, (g,col) =>
+export const box = (p,x,y,z,w,h,d,c) => part(p,x,y,z,c, (g,col) =>
   g.box([-w/2,-h/2,-d/2], [w/2,h/2,d/2], n => mul(col, n[1] > 0 ? 1.04 : n[1] < 0 ? 0.46 : 0.83)));
-const ball = (p,x,y,z,a,b,d,c) => part(p,x,y,z,c, (g,col) => g.ball([0,0,0],a,b,d,12,7,col));
-const cyl = (p,x,y,z,a,b,h,c,steps) => part(p,x,y,z,c, (g,col) => {
+export const ball = (p,x,y,z,a,b,d,c) => part(p,x,y,z,c, (g,col) => g.ball([0,0,0],a,b,d,12,7,col));
+export const cyl = (p,x,y,z,a,b,h,c,steps) => part(p,x,y,z,c, (g,col) => {
   const top = [a,h/2], base = [b,-h/2];
   g.lathe([[[0,-h/2],base], [base,top], [top,[0,h/2]]], steps || (Math.max(a,b) > 0.12 ? 24 : 12), { c:col });
 });
-const rod = (p,a,b,r,c) => part(p,0,0,0,c, (g,col) => g.tube([a,b],r,r > 0.05 ? 20 : 8,col,true));
-const path = (p,points,r,c) => part(p,0,0,0,c, (g,col) => g.tube(points,r,7,col,true));
-function ring(p,x,y,z,r,t,c) {
+export const rod = (p,a,b,r,c) => part(p,0,0,0,c, (g,col) => g.tube([a,b],r,r > 0.05 ? 20 : 8,col,true));
+export const path = (p,points,r,c) => part(p,0,0,0,c, (g,col) => g.tube(points,r,7,col,true));
+export function ring(p,x,y,z,r,t,c) {
   const n = r > 0.18 ? 36 : 20;
   const pts = Array.from({length:n+1}, (_,j) => [r*Math.cos(j*2*Math.PI/n),r*Math.sin(j*2*Math.PI/n),0]);
   return part(p,x,y,z,c, (g,col) => g.tube(pts,t,6,col));

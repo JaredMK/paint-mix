@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { at, into, makePlan, K, xf, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
+import { at, into, makePlan as planOf, K, xf, route, smoothWalk, stanceOf, walkable, whereIs, clearWalk, nearestWalk } from '../src/plan.js';
 import { World } from '../src/build.js';
 import { DECOR, WINGS, hallBays } from '../../src/decor.js';
+// every plan here with the guest book's stand by the way in: routes must go round it
+const makePlan = (exhibits, save) => planOf(exhibits, { book: true, ...save });
 const data = JSON.parse(fs.readFileSync(new URL('./exhibits.json', import.meta.url)));
 const ex = data.exhibits || data;
 const mkSave = (openIds, frac, avgOf) => {

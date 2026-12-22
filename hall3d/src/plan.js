@@ -245,6 +245,14 @@ function makeArea(exhibits, save, spec) {
   const golds = items.filter(it => it.stars === 3).length, hung = items.filter(it => it.d).length;
   const inHall = hung ? Math.min(2 + Math.floor(golds / 4), Math.max(2, Math.floor(N / 2))) : 0;
   const hallPeople = [];
+  // the guest book's stand: inside the hall on the right as you come in, turned to the way in
+  let book = null;
+  if (!sub && save.book) {
+    const psi = bays[N - 1].psi, lx = -1.45, d = R - 2.1;
+    const p = at(psi, lx, 0, d), q = at(psi, 0, 0, d + 1.25), l = Math.hypot(q[0] - p[0], q[2] - p[2]);
+    const fx = (q[0] - p[0]) / l, fz = (q[2] - p[2]) / l;
+    book = { x: p[0], z: p[2], r: 0.62, ry: Math.atan2(fx, fz), height: 1.3, hit: 0.42, read: [p[0] + fx, p[2] + fz] };
+  }
   const RH = rnd(seedOf('hall:' + n + ':' + hung));
   const lit = wings.filter(w => w.items.some(it => it.d));
   for (let j = 0; j < inHall && lit.length; j++) {
@@ -252,6 +260,7 @@ function makeArea(exhibits, save, spec) {
     const side = j % 2 ? 1 : -1, lx = side * (K.archW / 2 + 0.55 + RH() * 0.5), dist = R - 1.5 - RH() * 1.3;
     const p = at(w.psi, lx, 0, dist), tgt = at(w.psi, 0, 0, r0 + 3);
     const who = { x: p[0], z: p[2], yaw: yawTo(p[0], p[2], tgt[0], tgt[2]) + (RH() - 0.5) * 0.3, seed: seedOf('h:' + j + ':' + w.id), item: null, wing: null, r: 0.3 };
+    if (book && Math.hypot(book.x - who.x, book.z - who.z) < 1.3) continue;
     if (hallPeople.some(q => Math.hypot(q.x - who.x, q.z - who.z) < 0.9)) continue;
     hallPeople.push(who); people.push(who);
   }
@@ -298,7 +307,7 @@ function makeArea(exhibits, save, spec) {
   const { ceiling, floor, wall, fin, height } = normDeco(save.deco?.[sub ? 'hall:' + spec.id : 'hall']);
   return { id: spec.id, name: spec.name, sub, low: !!spec.low, ceiling, N, n, step, R, r0, fw, Rc, H, bays, wings, items, tour, people, hallPeople, regions, air, entry, start,
     floor: sub ? floor : '', wall, fin, height: sub ? height : '',
-    rope, links: linkBays, floorY, exhibits, save, centre, block, frame: { x: 0, y: 0, z: 0, rot: 0 } };
+    rope, links: linkBays, floorY, exhibits, save, centre, block, book, frame: { x: 0, y: 0, z: 0, rot: 0 } };
 }
 
 // a place in one hall's own frame -> another's: [x, z]; and a yaw
@@ -397,7 +406,7 @@ const inRegion = (rg, x, z, grow = 0) => {
 };
 export const regionAt = (plan, x, z) => plan.regions.find(rg => inRegion(rg, x, z, 0.02)) || null;
 // slack: how far past the floor's edge still counts (the edge keeps well clear of the walls, so a hand's width is nothing)
-export const walkable = (plan, x, z, slack = 0) => !(plan.block && x * x + z * z < (plan.block - slack) * (plan.block - slack)) && plan.regions.some(rg => inRegion(rg, x, z, 0.02 + slack));
+export const walkable = (plan, x, z, slack = 0) => !(plan.book && Math.hypot(x - plan.book.x, z - plan.book.z) < plan.book.r - slack) && !(plan.block && x * x + z * z < (plan.block - slack) * (plan.block - slack)) && plan.regions.some(rg => inRegion(rg, x, z, 0.02 + slack));
 // the nearest place to (x, z) where feet may go
 export function nearestWalk(plan, x, z) {
   let best = null, bd = Infinity;
@@ -416,6 +425,12 @@ export function nearestWalk(plan, x, z) {
   if (plan.block && best[0] * best[0] + best[1] * best[1] < plan.block * plan.block) {
     const l = Math.hypot(best[0], best[1]), k = (plan.block + 0.03) / (l || 1);
     if (l < 1e-4) { best[0] = 0; best[1] = plan.block + 0.03; } else { best[0] *= k; best[1] *= k; }
+  }
+  // and off the guest book's
+  const b = plan.book;
+  if (b) {
+    const dx = best[0] - b.x, dz = best[1] - b.z, l = Math.hypot(dx, dz);
+    if (l < b.r) { const k = (b.r + 0.03) / (l || 1); best[0] = b.x + (l ? dx * k : Math.sin(b.ry) * (b.r + 0.03)); best[1] = b.z + (l ? dz * k : Math.cos(b.ry) * (b.r + 0.03)); }
   }
   return best;
 }
