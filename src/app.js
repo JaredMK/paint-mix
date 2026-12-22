@@ -11,10 +11,12 @@ import { BUILD } from './build.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, setLevel, unlockAt, xpOfGood, xpOfOld } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf, LEVELS as DIFF_NAMES, ptLevel, exLevel, paintingsByLevel, exhibitsByLevel } from './exhibits.js';
-import { frameUrl, prepShare, shareNow } from './share.js';
+import { frameUrl, prepShare, shareNow, shareFile } from './share.js';
+import { dayName, dayNo, dayRecipe, dailyStats, dailyText, triesWord } from './daily.js';
+import { drawDaily } from './dailycard.js';
 import { autoMix, canFill, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
-import { askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
+import { APP_STORE_URL, askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
@@ -193,7 +195,7 @@ function ptMend(pt) {
 // spots (the exhibit standing where a wing could go: { side: exhibit }).
 const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '', door: '', centres: {}, areas: {}, spots: {} });
 const freshEndless = () => ({ e: 4, xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, clean: 0, helped: 0, perfect: 0, exact: 0, round: null, recent: [], own: [], unlock: null, must: null, teach: null, set: null, setGood: {}, ptGift: false });
-const fresh = () => ({ v: 1, screen: 'home', ...freshEndless(), sessions: [], pt: freshPt(), econ: freshEcon(Date.now()), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG } });
+const fresh = () => ({ v: 1, screen: 'home', ...freshEndless(), sessions: [], pt: freshPt(), econ: freshEcon(Date.now()), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG }, daily: null, dailyLog: {} });
 // A save from before the pieces: its benches and plants become pieces the player owns, the wall paint in use is theirs.
 function decoMend(H) {
   for (const room of Object.keys(H.deco)) {
@@ -828,6 +830,8 @@ function homeHtml() {
   const pdone = [].concat(...EXHIBITS.map(x => x.paintings)).filter(p => S.pt.done[p.id]).length;
   const psub = pdone ? `<small>${pdone.toLocaleString('en-US')} painting${pdone === 1 ? '' : 's'} completed</small>` : '';
   egg = { n: 0, a: 'r', b: 'y' };
+  const D = dailyRound(), dn = D.tries.length;
+  const daily = `<button class="mode alt practice daily" data-act="daily"><i class="dsw" style="background:${rgb(D.r.target.c)}"></i><span><b>Daily</b><small>${dn ? triesWord(dn) + (D.r.res ? '' : ' so far') : dayName(D.n)}</small></span></button>`;
   return `<div class="scr home">${topBar()}
     <div class="hero">
       <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
@@ -835,9 +839,9 @@ function homeHtml() {
     </div>
     <div class="modes">${ptLocked()
     ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b>${sub ? `<small>${sub}</small>` : ''}</button>
-      <button class="mode alt locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL}"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL} to unlock</small></button>`
+      <div class="mrow">${daily}<button class="mode alt practice locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL}"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL}</small></button></div>`
     : `<button class="mode main" data-act="gallery"><b>Gallery</b>${psub}${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
-      <button class="mode alt practice" data-act="play"><b>Endless</b>${started ? `<small>${mixNo(S.rounds + 1)}</small>` : ''}</button>`}
+      <div class="mrow">${daily}<button class="mode alt practice" data-act="play"><b>Endless</b>${started ? `<small>${mixNo(S.rounds + 1)}</small>` : ''}</button></div>`}
     </div>
     <p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
@@ -939,7 +943,7 @@ function pickSet(id) {
 // What Endless and Paintings share round the table: the result's line, the bands' key, the target's recipe after a mix,
 // the pots and the buttons (o: note, a line for an empty bowl; nextLabel, nextCls; nextNow, Next usable while the result
 // plays; keys, the pots shown, the five where none are given; order, the recipe's dots in the pots' order; tag, a pot's flag by its paint;
-// ghost, a place after the pots; noPts, no points said and no scoring key: Paintings, which goes by the match and the stars; bands, a scoring key of its own whose first entry is the 100% a result marked `exact` earned: Endless's).
+// ghost, a place after the pots; line, the result's line as the screen says it itself; noPts, no points said and no scoring key: Paintings, which goes by the match and the stars; bands, a scoring key of its own whose first entry is the 100% a result marked `exact` earned: Endless's).
 const FLAME = '<svg class="flame" viewBox="0 0 12 14" aria-hidden="true"><path d="M6.2.6c.5 2.3-.6 3.3-1.8 4.6C3.2 6.5 1.6 7.7 1.6 9.8a4.4 4.4 0 0 0 8.8 0c0-1.5-.6-2.6-1.3-3.5-.2 1-.7 1.6-1.4 1.9C8.3 5.6 7.9 2.5 6.2.6Z"/></svg>';
 function mixerParts(r, anim, o = {}) {
   const res = r.res, T = res ? times(res.m) : null;
@@ -965,6 +969,7 @@ function mixerParts(r, anim, o = {}) {
     if (live && res.exact) burst += `<div class="burst ace" style="--t:${t0}ms"><i class="bray"></i><div class="bdrops">${Array.from({ length: 10 }, (_, i) => `<b style="--a:${i * 36 + 8}deg;--d:${(i % 5) * 40}ms;background:${rgb(res.c)}"></b>`).join('')}</div><span>${band.word}<small>100%</small></span></div>`;
     else if (live && res.band === 0) burst += `<div class="burst" style="--t:${t0}ms"><span>${band.word}</span></div>`;
   } else if (o.note && !r.seq.length) line = `<p class="pmline note">${o.note}</p>`;
+  if (o.line) line = o.line;
   const pk = res ? null : mixerPeek(r, seqOf(r.target.m, o.order), counts(r.seq));   // debug mode: the recipe, the match so far
   if (pk) { recipe = pk.recipe || recipe; line = pk.line || line; }
   // Endless's key also says which matches keep the streak (GOOD or better): a flame in each of those pills, the same flame
@@ -1886,6 +1891,77 @@ const DUET_ACT = {
   },
 };
 
+// ── The daily color ────────────────────────────────────────────────────────────────────────────────────────────────────
+// One color a day, the same for everyone (src/daily.js), in the first paintings' five paints whatever the player has
+// unlocked. Every press of Mix is a try and says its match; between tries paint is added or the bowl cleared, until it is
+// 100%. The score is the number of tries (Jared, 2026-12-22). No brushes, points or streak. S.daily: { n: the day, r: the
+// round, tries: [{ c, pct }] }; S.dailyLog: every day finished, { day: tries }.
+let dailyWin = false;                              // the 100% still being shown, before the picture of the tries
+function dailyRound() {
+  const n = dayNo(); let D = S.daily;
+  const ok = D && Array.isArray(D.tries) && D.r && Array.isArray(D.r.seq);
+  // a new day's color; not on the screen itself (a color begun before midnight can be finished), nor a day back after flying west
+  if (!ok || (D.n !== n && D.n !== n + 1 && !(S.screen === 'daily' && D.tries.length))) { D = S.daily = { n, r: { seq: [], res: null, pre: 0 }, tries: [] }; dealt = true; }
+  const m = dayRecipe(D.n); D.r.target = { m, c: paintMix(m) }; D.r.cap = 8; D.r.keys = PM_KEYS.slice();
+  return D;
+}
+function dailyHtml(o = {}) {
+  const D = dailyRound(), r = D.r, res = r.res, anim = !!o.anim, trial = !!o.trial;
+  if (res && !dailyWin) return dailyDoneHtml(D);
+  const pre = preOf(r), n = r.seq.length, shown = D.tries.slice(0, D.tries.length - (anim || trial ? 1 : 0));   // a try joins the row once it has been seen
+  const last = shown[shown.length - 1], line = res || trial ? '' : pre ? `<p class="pmline" role="status">${last.pct}% match</p>` : !n && !shown.length && !Object.keys(S.dailyLog).length ? '<p class="pmline note">Reach 100% in the fewest tries</p>' : '';
+  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: r.keys, line });
+  const chips = shown.map((t, i) => `<i class="${i === shown.length - 1 && o.landed ? 'nw' : ''}" style="background:${rgb(t.c)};color:${darkPaint(rgb(t.c)) || lum(t.c) < 125 ? '#fff8e8' : 'var(--ink)'}">${t.pct}</i>`).join('');
+  const row = `<div class="pmrow dtrail"><div class="streak"><div class="st"><small>Tries</small><b>${shown.length}</b></div></div><div class="dchips scroll" aria-label="Your tries">${chips || `<span>Daily color, ${dayName(D.n)}</span>`}</div></div>`;
+  const full = pre && n >= r.cap;                  // no room to add to it: only Clear is left
+  const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big${full ? ' dfull' : ''}" data-act="clear"${!res && n ? '' : ' disabled'}>Clear</button>`
+    + (res ? `<button class="big pmgo next" data-act="dailysee"${anim ? ' disabled' : ''}>See it ›</button>` : `<button class="big pmgo" data-act="mix"${n > pre ? '' : ' disabled'}>Mix</button>`) + '</div>';
+  return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn('home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, !!o.justAdded, false, trial, false, true) + M.burst)}${btns}</div>`;
+}
+const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
+// Matched: Share copies the tries as emoji squares (Jared, 2026-12-22: as Wordle's), Picture sends the card on screen.
+function dailyShare(D) {
+  prepShare(`daily|${D.n}|${D.tries.length}`, { draw: drawDaily, name: `Daily color ${dayName(D.n)}`, text: `I matched today’s color in ${triesWord(D.tries.length)} in Perfect Palette. ${D.tries.length === 1 ? 'Can you match that?' : 'Can you do better?'}`, target: D.r.target.c, tries: D.tries, wordmark: WORDMARK });
+}
+let dailyPic = { key: '', url: '' };
+function dailyDoneHtml(D) {
+  dailyShare(D);
+  const key = `${D.n}|${D.tries.length}`, have = dailyPic.key === key;
+  if (!have) shareFile().then(f => {
+    if (!f) return;
+    if (dailyPic.url) URL.revokeObjectURL(dailyPic.url);
+    dailyPic = { key, url: URL.createObjectURL(f) };
+    const el = app.querySelector('.dpic img'); if (el) { el.src = dailyPic.url; el.hidden = false; }
+  });
+  const next = dayNo() > D.n, st = dailyStats(S.dailyLog, D.n), most = Math.max(...st.bars), at = Math.min(D.tries.length, 10) - 1;
+  const nums = [[st.played, 'Played'], [st.avg.toFixed(1), 'Average'], [st.streak, 'Streak'], [st.best, 'Best streak']].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
+  const bars = st.bars.map((v, i) => `<div class="${i === at ? 'on' : ''}" aria-label="${i === 9 ? '10 or more tries' : triesWord(i + 1)}: ${v}"><b>${i === 9 ? '10+' : i + 1}</b><span><i style="width:${most ? 100 * v / most : 0}%">${v}</i></span></div>`).join('');
+  return `<div class="scr dailyd">${topBar({ back: backBtn('home'), title: 'Daily color', sub: next ? dayName(D.n) : `${dayName(D.n)}. New color tomorrow`, below: true })}
+    <div class="dpic"><img alt="Your ${triesWord(D.tries.length)}" ${have ? `src="${dailyPic.url}"` : 'hidden'}></div>
+    <div class="dnums">${nums}</div>
+    <div class="dbars">${bars}</div>
+    ${next ? '<button class="big pmgo" data-act="dailynew">Today’s color ›</button>' : ''}
+    <div class="pmbtns"><button class="big" data-act="share">Picture</button><button class="big pmgo next" data-act="dailytext">Share</button></div></div>`;
+}
+function dailyMix() {
+  const D = S.daily, r = D && D.r; if (!r || r.res || r.seq.length <= preOf(r)) return;
+  const m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), p2 = preOf(r);
+  D.tries.push({ c, pct: sc.pct });
+  if (sc.pct < EXACT.at) {
+    r.pp = p2; r.pre = r.seq.length; touch();
+    const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
+    mixHaptic(0, T, PMT.drop); mixSound([], T, PMT.swirl, PMT.drop);
+    render({ trial: true });
+    later(() => { haptic(sc.pts ? 'good' : 'tap'); render({ landed: true }); }, T.col + PMT.slide + 40);
+    return;
+  }
+  r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: 100, pts: 0, band: 0, exact: true, fx: 1 };
+  S.dailyLog[D.n] = D.tries.length; dailyWin = true; track('daily', { n: D.n, tries: D.tries.length }); touch();
+  const delay = playMix(r, m);
+  render({ anim: true });
+  later(() => { haptic('exact', resultSound(sc, true)); render({ keepTimers: true, landed: true }); r.res.fx = 0; save(); later(() => ACT.dailysee(), 2200); }, delay + LAND_MS);
+}
+
 // ── Render ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 let peek = false;                                  // Paintings: the box swapped (the painting while mixing, the table after)
 // Game Center (the app only, src/gamecenter.js): looked at on the quiet screens, never while mixing or painting, so
@@ -1908,6 +1984,7 @@ function render(opts = {}) {
   if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && ptReleased(p.id) && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
   if (S.screen === 'done' && !(paintingOf(S.pt.open) && ptReleased(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
   if (S.screen === 'warm' && !(S.warm && S.warm.round && exhibitOf(S.warm.x) && exhibitOpen(exhibitOf(S.warm.x), S.pt.done))) { S.warm = null; S.screen = 'gallery'; }
+  if (S.screen !== 'daily') dailyWin = false;
   if (S.screen === 'duet' && !duet) S.screen = 'home';
   if (S.screen === 'exhibit' && !(exhibitOf(S.pt.room) && exhibitOpen(exhibitOf(S.pt.room), S.pt.done))) S.screen = 'gallery';
   const was = app.querySelector('.galgrid'), keep = was && was.dataset.scr === S.screen + (S.screen === 'exhibit' ? S.pt.room : '') ? was.scrollTop : 0;
@@ -1918,8 +1995,9 @@ function render(opts = {}) {
   if (S.screen !== 'done' && !(hang && hang.intro)) hang = null;
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
-    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+    : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'daily' ? dailyHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
   flyDab(app);
+  const chips = app.querySelector('.dchips'); if (chips) chips.scrollLeft = chips.scrollWidth;      // the daily color's latest try in view
   startSwirl(app);                                                       // a mix on show: the bowl's stir (src/swirl.js)
   if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
@@ -2162,7 +2240,7 @@ function brush(ms) {
 }
 
 // ── Input ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.screen === 'duet' ? (duet && duet.r) : S.round);      // the round the pots and buttons act on
+const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.screen === 'duet' ? (duet && duet.r) : S.screen === 'daily' ? (S.daily && S.daily.r) : S.round);      // the round the pots and buttons act on
 // Debug mode: the bowl filled with the target's recipe (the recipe's tap, and auto-mix).
 const recipeSeq = r => { const p = S.screen === 'paint' ? paintingOf(S.pt.open) : null; return seqOf(r.target.m, (p && p.keys) || r.keys || PM_KEYS).slice(0, r.cap); };
 function dbgFill() { const r = round(); if (!r || r.res || !r.target) return; r.seq = recipeSeq(r); r.pre = 0; peek = false; touch(); haptic('tap'); render(); }
@@ -2205,6 +2283,10 @@ const ACT = {
   paintsetsclose: closePaintSets,
   paintsetpick: el => pickSet(el.dataset.v),
   home: () => go('home'),
+  daily: () => { dailyRound(); haptic('tap'); go('daily'); },
+  dailysee: () => { if (S.screen !== 'daily') return; dailyWin = false; render(); },
+  dailytext: () => { const D = S.daily; if (S.screen !== 'daily' || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, APP_STORE_URL)); track('share', { from: 'daily', r: 'copy' }); },
+  dailynew: () => { S.daily = null; haptic('tap'); render(); save(); },
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} to unlock`); return; } go('gallery'); },
   room: toRoom,
@@ -2390,18 +2472,19 @@ const ACT = {
   open: el => { const id = el.dataset.v, p = paintingOf(id); if (!p) return; if (!S.pt.cur[id] && S.pt.done[id]) { S.pt.open = id; S.pt.last = null; S.pt.room = p.ex || null; go('done'); } else ptOpen(id); },
   again: () => ptOpen(S.pt.open, true),
   share: async () => {
-    if (S.screen !== 'done' && !(S.screen === 'hall' && hallPick)) return; haptic('tap');
-    const r = await shareNow(); track('share', { id: S.screen === 'done' ? S.pt.open : hallPick, from: S.screen, r: r || 'ok' });
+    const from = S.screen, id = from === 'done' ? S.pt.open : from === 'hall' ? hallPick : null;
+    if (from !== 'daily' && !id) return; haptic('tap');
+    const r = await shareNow(); track('share', { ...(id ? { id } : {}), from, r: r || 'ok' });
     if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
   },
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else if (n.g) { haptic('tap'); go('gallery'); } else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
   add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
   undo: () => { const r = round(); if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
-  clear: () => { const r = round(); if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq = r.seq.slice(0, preOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
+  clear: () => { const r = round(); if (S.screen === 'daily' && r && !r.res) r.pre = 0; if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq = r.seq.slice(0, preOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
   dbgfill: () => { if (canFill()) dbgFill(); },
-  mix: () => (S.screen === 'duet' ? duetTry() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
+  mix: () => (S.screen === 'duet' ? duetTry() : S.screen === 'daily' ? dailyMix() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
   next: () => (S.screen === 'paint' ? ptNext() : S.screen === 'warm' ? warmNext() : next()),
   ...DUET_ACT,
   got,
@@ -2522,6 +2605,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { gameCenter(true); hidAt = Date.now(); if (S.econ.graceUntil != null) { tick(S.econ, hidAt); save(); } return; }
   const had = hallNote; if (hidAt) hallCheck(Date.now() - hidAt);
   refreshClocks(); touch(); refillAlert(); sweep(); loadPrices();
+  if (['home', 'daily'].includes(S.screen) && S.daily && S.daily.n < dayNo() && !shop && !timers.length) render();   // a new day's color
   if (hallNote && !had && !shop && !timers.length && NOTE_ON.includes(S.screen)) render();
 });
 window.addEventListener('resize', () => { fitHall(app); fitNames(); });

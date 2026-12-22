@@ -19,7 +19,7 @@ const WM = { '--pa': '#e5432a', '--pb': '#f7c21a', '--m1': '#ea6325', '--m2': '#
 let made = null;                                       // { key, file: Promise<File|null> } for the screen on show
 
 // The page's colors and the painting rules from the stylesheet, so the card always matches the screen.
-const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+export const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const resolveVars = s => s.replace(/var\((--[\w-]+)(?:,\s*([^)]+))?\)/g, (m, n, d) => cssVar(n) || (d || '').trim());
 function paintingCss() {
   const keep = /\.pt(shapes|ink|on|new|bare)\b|\.dot\b/, skip = /\.(tiny|thumb|lg|xcard|split|dpair|ptcur|ptbr)\b|:/;
@@ -34,6 +34,9 @@ function paintingCss() {
 const blobToData = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
 const svgImg = svg => loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+
+// The wordmark as a picture, in the colors home first shows it in.
+export const wordmarkImg = svg => svgImg(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\((--[\w-]+)\)/g, (m, n) => WM[n] || cssVar('--ink')));
 
 // A painting's SVG made fit to draw on its own: the namespace, a size, the rules it is drawn by, and any photo of a real
 // painting it uses (art/*.jpg) put inside it, since an SVG drawn as a picture loads nothing from outside.
@@ -56,7 +59,7 @@ function star(g, cx, cy, r, on) {
   if (on) { g.save(); g.translate(4, 4); path(); g.fillStyle = ink; g.fill(); g.restore(); path(); g.fillStyle = cssVar('--gold'); g.fill(); }
   else { path(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill(); g.lineWidth = 4; g.strokeStyle = cssVar('--muted'); g.stroke(); }
 }
-function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+export function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
 // Text cut short with "…" to fit a width.
 function fit(g, text, max) { if (g.measureText(text).width <= max) return text; while (text.length > 1 && g.measureText(text + '…').width > max) text = text.slice(0, -1); return text.trimEnd() + '…'; }
 
@@ -133,7 +136,7 @@ async function drawCard(d) {
   const [mine, orig, wm, bg] = await Promise.all([
     paintingImage(paintingSvg(p, d.cols, { cls: 'lg' }), pw, ph),
     paintingImage(paintingSvg(p, p.colors.map(c => c.c), { cls: 'lg' }), pw, ph),
-    svgImg(d.wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\((--[\w-]+)\)/g, (m, n) => WM[n] || cssVar('--ink'))),
+    wordmarkImg(d.wordmark),
     (async () => { const m = /url\("?(data:image\/svg[^")]+)"?\)/.exec(getComputedStyle(document.body).backgroundImage || ''); return m ? loadImg(m[1]).catch(() => null) : null; })(),
   ]);
 
@@ -166,12 +169,15 @@ async function drawCard(d) {
 
 const fileName = name => `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'painting'}-perfect-palette.png`;
 
+// data.draw: a picture of its own instead of the painting's card, with data.text to go with it (the daily color).
 // Start making the card for what is on screen. key: anything that tells one finished painting (and version) from another.
 export function prepShare(key, data) {
   if (made && made.key === key) return;
-  const file = drawCard(data).then(b => (b ? new File([b], fileName(data.name), { type: 'image/png' }) : null)).catch(() => null);
+  const file = (data.draw || drawCard)(data).then(b => (b ? new File([b], fileName(data.name), { type: 'image/png' }) : null)).catch(() => null);
   made = { key, file, data };
 }
+// The picture being shared, to show on screen.
+export const shareFile = () => (made ? made.file : Promise.resolve(null));
 
 // The Share tap. Returns what happened, for the app to say: 'shared', 'cancelled', 'saved', 'again' (the sheet refused
 // because the card took too long: the next tap works), or 'failed'.
@@ -186,7 +192,7 @@ export async function shareNow() {
     file = await made.file;
   }
   if (!file) return 'failed';
-  const text = `I painted ${data.name} in Perfect Palette: ${data.avg}% match, ${data.stars} of 3 stars` + (APP_STORE_URL ? ` ${APP_STORE_URL}` : '');
+  const text = (data.text || `I painted ${data.name} in Perfect Palette: ${data.avg}% match, ${data.stars} of 3 stars`) + (APP_STORE_URL ? ` ${APP_STORE_URL}` : '');
   const native = await nativeShareFile(file, text);           // the app: the system share sheet (src/platform.js)
   if (native) return native;
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
