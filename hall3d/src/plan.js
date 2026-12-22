@@ -156,16 +156,14 @@ function makeArea(exhibits, save, spec) {
     const piece = (p, slot, lx, d, sd, ry) => wing.pieces.push({ id: p.id, p, kind: p.kind, slot, lx, d, side: sd, ry, pos: at(psi, lx, 0, d), seed: seedOf('pc:' + x.id + slot + p.id) });
     if (sideL) piece(sideL, 'wl', -(hw - (sideL.out || K.benchOut)), r0 + benchL.along, -1, Math.PI / 2);
     if (sideR) piece(sideR, 'wr', hw - (sideR.out || K.benchOut), r0 + benchR.along, 1, -Math.PI / 2);
-    // the corners: the far two, then the two by the door; whatever stands in one looks at the middle of the room
-    const PL = [[-1, r1 - K.plantOut], [1, r1 - K.plantOut], [-1, r0 + K.plantOut], [1, r0 + K.plantOut]];
+    // Keep the preview centered on each piece. A wider corner piece stands farther out from both walls.
+    wing.spots = { rug: [0, r0 + L / 2], wl: [-(hw - (sideL?.out || K.benchOut)), r0 + (sideL ? benchL.along : L / 2)], wr: [hw - (sideR?.out || K.benchOut), r0 + (sideR ? benchR.along : L / 2)] };
     for (let j = 0; j < 4; j++) {
-      const p = pieceOf(dc.at['c' + j]); if (!p) continue;
-      const [sd, d] = PL[j], lx = sd * (hw - K.plantOut);
-      piece(p, 'c' + j, lx, d, sd, Math.atan2(-lx, d - (r0 + L / 2)));
+      const slot = 'c' + j, p = pieceOf(dc.at[slot]), out = p?.out || K.plantOut;
+      const sd = j % 2 ? 1 : -1, d = j < 2 ? r1 - out : r0 + out, lx = sd * (hw - out);
+      wing.spots[slot] = [lx, d];
+      if (p) piece(p, slot, lx, d, sd, Math.atan2(-lx, d - (r0 + L / 2)));
     }
-    // where each spot is, filled or not (the Decorate view looks at the one being furnished): [across, in from the hall's middle]
-    wing.spots = { rug: [0, r0 + L / 2], wl: [-(hw - K.benchOut), r0 + (sideL ? benchL.along : L / 2)], wr: [hw - K.benchOut, r0 + (sideR ? benchR.along : L / 2)] };
-    PL.forEach(([sd, d], j) => { wing.spots['c' + j] = [sd * (hw - K.plantOut), d]; });
     bay.kind = 'wing'; bay.wing = wing;
     const low = dc.fin === 'panel' || dc.fin === 'tile' ? K.overDado : K.low;
     const yc = it => Math.max(K.hang, low + K.FA + it.h / 2);
@@ -218,7 +216,8 @@ function makeArea(exhibits, save, spec) {
   // gold draws three, silver two, wood one; but a room only holds so many before it stops being a quiet place to look,
   // so each room is filled in turn: everyone's first admirer (best frames first), then the seconds, then the thirds
   for (const w of wings) {
-    w.visitorSpace = (x, z, self) => freeAt(w, x, z, self);
+    w.visitorSpace = (x, z, self) => freeAt(w, x, z, self) &&
+      (!w.guest || w.guest === self || Math.hypot(x - w.guest.x, z - w.guest.z) >= w.guest.space + 0.3);
     // a prettier room: one more admirer at every painting hung (two, past a point), and room for them
     const extra = w.beauty >= 6 ? 2 : w.beauty >= 2 ? 1 : 0;
     const room = clamp(Math.round(w.L * 0.6), 3, 9) + extra * 2;
@@ -460,7 +459,7 @@ export function clearWalk(plan, a, b, skipEnds = 0.0) {
     if (!walkable(plan, x, z)) return false;
     const along = f * len;
     if (along < skipEnds || len - along < skipEnds) continue;
-    for (const q of ppl) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.5 * 0.5) return false;
+    for (const q of ppl) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (q.space || 0.5) ** 2) return false;
   }
   return true;
 }

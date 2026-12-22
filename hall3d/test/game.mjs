@@ -2,6 +2,7 @@
 // hall banner, the walk in, a picture's card (Repaint goes to the painting), Back to the Gallery, and the flat hall where
 // there is no WebGL. Serves the repo itself; shots go to hall3d/shots/game (not committed).
 //   node test/game.mjs [--size 390x844] [--keep]
+import { seedOnReload } from './fixture.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,13 +35,14 @@ async function run(gl) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.route('https://firestore.googleapis.com/**', route => route.fulfill({ json: { fields: {} } }));
+  await seedOnReload(page);
   await page.goto(url);
   await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
   // the save: level 10, the first paintings all finished, and a few in three other rooms, at every frame's score
   await page.evaluate(async () => {
     const { EXHIBITS } = await import('/src/exhibits.js');
     const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
-    s.xp = 2000; s.screen = 'gallery';
+    s.xp = 2000; s.screen = 'gallery'; s.econ.open = { ukiyoe: true, impress: true, masters: true };
     const avgs = [97, 88, 74, 93, 61, 99, 86, 72];
     const take = { first: 8, ukiyoe: 5, impress: 4, masters: 3 };
     for (const x of EXHIBITS) (x.paintings || []).slice(0, take[x.id] || 0).forEach((p, i) => {
@@ -48,7 +50,7 @@ async function run(gl) {
       s.pt.done[p.id] = { cols, pcts: cols.map(() => avgs[i % 8]), avg: avgs[i % 8], pts: 10, at: now - i * 3600e3, n: 1 };
       s.pt.seen[x.id] = true; s.pt.warmed[x.id] = true;
     });
-    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+    sessionStorage.setItem('museum-fixture', JSON.stringify(s));
   });
   await page.reload();
   await page.waitForSelector('[data-act="hall"]');
@@ -78,12 +80,13 @@ async function run(gl) {
   check(lit > 50, `the shared sheet has the pictures drawn on it (${lit} samples)`);
   // into the woodblock room, then a picture's card
   await page.evaluate(() => { const w = window.__hall.plan.wings.find(w => w.id === 'ukiyoe'); window.__hall.nav.toRoom(w.id); });
-  await page.waitForTimeout(3500);
+  await page.waitForFunction(() => !window.__hall.nav.walk);
   await page.screenshot({ path: out + `2-room-${W}.png` });
   // a visitor in view: a tap on them puts a line over their head, a tap on the floor puts it away
   const spot = await page.evaluate(() => {
     const H = window.__hall, cv = document.querySelector('.h3view'), r = cv.getBoundingClientRect();
     for (const who of H.plan.people) {
+      if (who.guest) continue;   // guest taps open the book, not a chat bubble
       const c = H.world.camera; c.updateMatrixWorld();
       const v = { x: who.x, y: 1.1, z: who.z };
       const t = c.position.clone().set(v.x, v.y, v.z).project(c);
@@ -135,7 +138,7 @@ async function run(gl) {
   // back to the hall, then Back to the Gallery
   await page.evaluate(() => { location.hash = ''; });
   const s = await page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')).screen);
-  if (s !== 'gallery') { await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); s.screen = 'gallery'; s.pt.open = null; localStorage.setItem('paintmix.v1', JSON.stringify(s)); }); await page.reload(); }
+  if (s !== 'gallery') { await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); s.screen = 'gallery'; s.pt.open = null; sessionStorage.setItem('museum-fixture', JSON.stringify(s)); }); await page.reload(); }
   await page.waitForSelector('[data-act="hall"]');
   await page.click('[data-act="hall"]');
   await page.waitForFunction(() => document.body.classList.contains('h3on'));

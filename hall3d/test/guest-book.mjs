@@ -1,0 +1,73 @@
+// Exercise the bundled hall, book and sponsored preview against a save from before guests.
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+try {
+  const errors = [];
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
+  await page.route('**/*', r => {
+    const u = new URL(r.request().url());
+    if (u.origin !== 'https://guest.test') return r.abort();
+    return r.fulfill({ path: fileURLToPath(new URL('../../' + (u.pathname.slice(1) || 'index.html'), import.meta.url)) });
+  });
+  await page.addInitScript(() => {
+    if (!sessionStorage.seed) return;
+    localStorage.setItem('paintmix.v1', sessionStorage.seed);
+    sessionStorage.removeItem('seed');
+  });
+  const tap = name => page.locator(`[data-act="${name}"]`).first().click();
+  const shot = name => process.env.GUEST_SHOTS ? page.screenshot({path: process.env.GUEST_SHOTS + '/' + name + '.png'}) : null;
+  await page.goto('https://guest.test/');
+  await page.waitForSelector('.scr.home');
+  await page.evaluate(async () => {
+    const { findPainting } = await import('/src/exhibits.js');
+    const s = JSON.parse(localStorage.getItem('paintmix.v1'));
+    delete s.guests;
+    s.xp = 2000; s.screen = 'hall'; s.econ.coins = 0; s.econ.open.masters = true;
+    s.pt.tour = 'done'; s.pt.freeRoom = 'masters'; s.hall.v3 = 5;
+    for (const id of ['cat','boat','ms-whistler']) {
+      const cols = findPainting(id).colors.map(c => c.c);
+      s.pt.done[id] = { cols, pcts: cols.map(() => 88), avg: 88, pts: 20, at: 1, n: 1 };
+    }
+    sessionStorage.seed = JSON.stringify(s);
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__hall?.world.guest?.guest.index === 0);
+  await page.waitForSelector('.h3-book');
+  await page.waitForFunction(() => !window.__hall.nav.walk);
+  const guest = await page.evaluate(() => {
+    const { nav, world, ui } = window.__hall;
+    const { x, z, cx, cz, yaw, height } = world.guest;
+    nav.jump(cx, cz, yaw, -.159); nav.update(0); world.render();
+    return ui.app.project(x, height * .55, z);
+  });
+  await shot('normal');
+  await page.mouse.click(guest.x, guest.y);
+  await page.waitForSelector('.h3-guest .h3-read');
+  assert.equal(await page.isVisible('.h3-bub.h3-on'), false);
+  await shot('focus');
+  await page.click('.h3-guest .h3-read');
+  await page.waitForSelector('.gbpresent');
+  await shot('gift');
+  await tap('gbplace');
+  await page.waitForSelector('#hall3d.deco');
+  await page.waitForFunction(() => !window.__hall.nav.walk);
+  await shot('preview');
+  await tap('gbconfirm');
+  await page.waitForFunction(() => window.__hall?.world.guest?.guest.index === 3);
+  await page.click('.h3-book');
+  await tap('gbguest');
+  await tap('gbrequest');
+  await tap('gbaccept');
+  await page.waitForSelector('#hall3d.deco');
+  await tap('gbconfirm');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
+  assert.equal(saved.econ.coins, 30);
+  assert.equal(saved.hall.deco.masters.at.c0, 'sg0');
+  assert.equal(saved.hall.deco.masters.at.wl, 'bench_oak');
+  assert.deepEqual(errors, []);
+  console.log('Guest in the bundled hall, tap, placement, next guest and sponsored request passed.');
+} finally { await browser.close(); }

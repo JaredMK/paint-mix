@@ -34,6 +34,7 @@ const IC = {
   sndOff: ['M4 9.5v5h3.2l4.8 4v-13l-4.8 4H4z', 'M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.8'],
   arch: ['M6.5 20V11a5.5 5.5 0 0111 0v9'],
   person: ['M12 4.5a3.2 3.2 0 110 6.4 3.2 3.2 0 010-6.4z', 'M5.5 20v-1.5a6.5 6.5 0 0113 0V20'],
+  book: ['M12 6Q6 3 2.5 5v14Q7 17 12 20Q17 17 21.5 19V5Q16 3 12 6v14'],
   zoom: ['M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13z', 'M15.5 15.5L21 21M8 10.5h5M10.5 8v5']
 };
 function icon(name, cls) {
@@ -83,7 +84,16 @@ export class UI {
     this.capNext = on(button('arrow', 'Next', icon('next')), () => this.capStep(1));
     this.cap = el('div', 'cap', this.capPrev, this.capMid, this.capGo, this.capNext);
     this.place = on(button('place', 'Exhibits', icon('map'), el('b', '', 'Exhibits')), () => this.show('rooms'));
-    this.foot = el('div', 'foot', this.cap, el('div', 'low', this.place));
+    this.unread = el('span', 'unread');
+    this.book = on(button('book', 'Guest book', icon('book'), el('b', '', 'Guest book'), this.unread), () => this.readBook());
+    this.foot = el('div', 'foot', this.cap, el('div', 'low', this.place, this.book));
+
+    // A guest has signed the book. Leave the picture and the guest in full view.
+    this.guestName = el('b');
+    const read = on(button('read', '', el('span', 'stamp', icon('book')),
+      el('span', '', this.guestName, el('small', '', 'Read guest book')), icon('next')), () => this.readBook(this.focused.guest.index));
+    this.link = el('div', 'guest', read, on(button('ib', 'Close guest link', icon('close')), () => this.closeGuest()));
+    this.link.hidden = true;
 
     // a picture's card
     this.qBody = el('div', 'qbody');
@@ -107,7 +117,7 @@ export class UI {
     this.bub.setAttribute('role', 'status');
     this.talker = null;
 
-    this.root.append(this.veil, this.top, this.toastEl, this.hint, this.bub, this.foot, this.qv, this.scrim, this.rooms.s);
+    this.root.append(this.veil, this.top, this.toastEl, this.hint, this.bub, this.foot, this.link, this.qv, this.scrim, this.rooms.s);
   }
 
   // a friend's museum seen through a visit link: no painting, no sharing, no picking
@@ -117,12 +127,20 @@ export class UI {
   // ---- small things ----
   setPlan(plan) {
     this.plan = plan; this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false);
+  }
+  syncBook(who, unread) {
+    if (this.focused && this.focused !== who) this.closeGuest();
+    this.book.hidden = !this.app.guestBook;
+    this.unread.hidden = !unread;
+    this.unread.textContent = unread || '';
+    this.book.setAttribute('aria-label', 'Guest book' + (unread ? ', ' + unread + ' unread' : ''));
+    const plan = this.plan;
     const n = plan.all.people.filter(q => !plan.deco || !q.wing || q.wing.id !== plan.deco).length;
     this.visN.textContent = n.toLocaleString('en-US'); this.visT.textContent = n === 1 ? 'visitor' : 'visitors';
     this.vis.setAttribute('aria-label', n + (n === 1 ? ' visitor' : ' visitors') + (this.guest() ? ' in this museum' : ' in your museum'));
   }
   // through to another hall: what is said of the place is said afresh
-  area() { this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false); }
+  area() { this.capKey = ''; this.hush(); this.closeGuest(); if (this.quick) this.closeQuick(false); }
   toast(text) {
     const t = this.toastEl;
     t.textContent = text; t.classList.add(C('on'));
@@ -142,10 +160,37 @@ export class UI {
     c.classList.toggle(C('on'), on);
     this.vis.setAttribute('aria-expanded', on ? 'true' : 'false');
   }
+  readBook(index) {
+    this.visInfo(false); this.hush(); this.hintStop(); this.closeGuest();
+    if (index == null) this.app.guestBook();
+    else this.app.guestBook(index);
+  }
+  focusGuest(who) {
+    this.app.sound.tick();
+    this.hintStop(); this.hush(); this.visInfo(false);
+    const { nav } = this.app, { x, z, yaw, cx, cz, height, guest } = who;
+    if (calmUI()) nav.jump(cx, cz, yaw, Math.atan2(height / 2 - K.eye, Math.hypot(x - cx, z - cz)));
+    else nav.goTo(cx, cz, { point: [x, height / 2, z], brisk: true });
+    this.focused = who;
+    this.guestName.textContent = guest.name;
+    this.link.hidden = false;
+    this.foot.classList.add(C('away'));
+    document.body.classList.add('h3guest');
+    this.busy();
+  }
+  closeGuest() {
+    if (!this.focused) return;
+    this.focused = null;
+    this.link.hidden = true;
+    this.foot.classList.remove(C('away'));
+    document.body.classList.remove('h3guest');
+    this.busy();
+  }
   // a visitor's line, held over their head while they are in view
   chat(who) {
     const plan = this.plan;
     if (!plan || !who) return;
+    if (who.guest) { this.focusGuest(who); return; }
     const line = nextLine(this.app.nav.plan || plan, who);
     if (!line) return;
     this.app.sound.tick();
@@ -180,8 +225,8 @@ export class UI {
   // out through the doors: the daylight takes the screen
   day(on) { this.veil.classList.toggle(C('day'), !!on); this.veil.classList.toggle(C('on'), !!on); this.busy(); }
   // the game's Decorate sits over the hall's own controls: it steps aside while a card, a sheet or the way out has the screen
-  busy() { document.body.classList.toggle('h3card', !!(this.quick || this.open || this.veil.classList.contains(C('day')))); }
-  used(what) { if (what === 'walk' && this.hintOn) this.hintStop(); }
+  busy() { document.body.classList.toggle('h3card', !!(this.focused || this.quick || this.open || this.veil.classList.contains(C('day')))); }
+  used(what) { this.closeGuest(); if (what === 'walk' && this.hintOn) this.hintStop(); }
   hintStart() {
     this.hintOn = true; this.hint.classList.add(C('on'));
     clearTimeout(this.ht); this.ht = setTimeout(() => this.hintStop(), 12000);
@@ -189,6 +234,7 @@ export class UI {
   hintStop() { this.hintOn = false; this.hint.classList.remove(C('on')); clearTimeout(this.ht); }
   // everything put away, as the hall is shown or hidden
   reset() {
+    this.closeGuest();
     if (this.quick) this.closeQuick(false);
     if (this.open) { this[this.open].s.classList.remove(C('on')); this.scrim.classList.remove(C('on')); this.top.inert = this.foot.inert = false; this.open = ''; }
     this.hintStop(); this.day(false); this.hush(); this.visInfo(false);
@@ -305,6 +351,7 @@ export class UI {
   // a tap on the hall itself: with a card up, it only puts the card away
   tapped() {
     this.leaving = false;                 // a tap on the hall on the way out: walking somewhere else instead
+    this.closeGuest();
     if (this.visCard.classList.contains(C('on'))) { this.visInfo(false); return true; }
     if (this.talker) this.hush();
     if (this.quick) { this.closeQuick(); return true; }
@@ -313,6 +360,7 @@ export class UI {
 
   // ---- sheets ----
   show(name) {
+    this.closeGuest();
     this.visInfo(false);
     if (this.quick) this.closeQuick(false);
     if (this.open) this[this.open].s.classList.remove(C('on'));
@@ -337,6 +385,7 @@ export class UI {
   }
   key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return false;
+    if (e.key === 'Escape' && this.focused) { this.closeGuest(); return true; }
     if (e.key === 'Escape') { if (this.open) { this.hide(); return true; } if (this.quick) { this.closeQuick(); return true; } this.goBack(); return true; }
     if (e.key === 'm' || e.key === 'M') { if (this.open === 'rooms') this.hide(); else if (!this.open) this.show('rooms'); return true; }
     return false;

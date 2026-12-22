@@ -263,7 +263,7 @@ export function buildWing(plan, w, zone, ctx) {
   // (the one just put down goes into a zone of its own, so it can be seen to land: ctx.fx)
   // (in the room being done up every piece is in a zone of its own, so each can be picked up and moved about)
   const fx = plan.fx && plan.fx.room === w.id && ctx.fx ? plan.fx.slot : null, apart = s => (ctx.fx && (plan.deco === w.id || fx === s) ? ctx.fx(s) : zone);
-  for (const b of w.pieces || []) addPiece(apart(b.slot), placeAt(M, b.lx, -b.d, b.ry), b.p, b.seed);
+  for (const b of w.pieces || []) addPiece(apart(b.slot), placeAt(M, b.lx, -b.d, b.ry), b.p, b.seed, true, ctx.giftLabels);
   if (w.rug) { const [rw, rl] = rugSize(w.rug, L); addRug(apart('rug'), M, w.rug, 0, -(r0 + L / 2), rw, rl); }
 
   // the room's name, lettered straight onto the wall by the door

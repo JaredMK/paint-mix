@@ -7,6 +7,9 @@
 // (src/remote.js), when there is one.
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_ABOUT, PM_PAINT, paintMix, nudgeOf, paintDist, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
+import { GUESTS, loadGuests, guestFinish, guestRecords, meetGuests, readVisit } from './guests.js';
+import { requestFor, collectTip, onWall, previewGuest, previewHtml } from './guest-requests.js';
+import { guestBookHtml } from './guestbook.js';
 import { BUILD } from './build.js';
 import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonTarget, levelAt, levelOf, newTarget, nextUnlock, paintNames, paintsAt, setLevel, unlockAt, xpOfGood, xpOfOld } from './endless.js';
 import { PAINTINGS, paintingSvg } from './paintings.js';
@@ -195,7 +198,7 @@ function ptMend(pt) {
 // spots (the exhibit standing where a wing could go: { side: exhibit }).
 const freshHall = () => ({ at: Date.now(), wing: null, n: 0, got: 0, v3: 0, wings: [], order: {}, deco: {}, hung: {}, own: {}, centre: '', door: '', centres: {}, areas: {}, spots: {} });
 const freshEndless = () => ({ e: 4, xp: 0, good: 0, rounds: 0, points: 0, streak: 0, best: 0, clean: 0, helped: 0, perfect: 0, exact: 0, round: null, recent: [], own: [], unlock: null, must: null, teach: null, set: null, setGood: {}, ptGift: false });
-const fresh = () => ({ v: 1, screen: 'home', ...freshEndless(), sessions: [], pt: freshPt(), econ: freshEcon(Date.now()), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG }, daily: null, dailyLog: {} });
+const fresh = () => ({ v: 1, screen: 'home', ...freshEndless(), sessions: [], pt: freshPt(), econ: freshEcon(Date.now()), guests: loadGuests(), hall: { ...freshHall(), dv: 3 }, hallGift: false, tunes: { main: DEFAULT_SONG }, daily: null, dailyLog: {} });
 // A save from before the pieces: its benches and plants become pieces the player owns, the wall paint in use is theirs.
 function decoMend(H) {
   for (const room of Object.keys(H.deco)) {
@@ -255,6 +258,7 @@ function load() {
       if (out.round && !Array.isArray(out.round.keys)) out.round.keys = PM_KEYS.slice();
       // A round left open keeps its recipe; its color is mixed afresh, never trusted from the save (the mixing changed).
       for (const r of [out.round, out.warm && out.warm.round]) if (r && r.target && r.target.m && typeof r.target.m === 'object') r.target.c = paintMix(r.target.m);
+      out.guests = loadGuests(s.guests);
       out.hall = curFields(Object.assign(freshHall(), s.hall && typeof s.hall === 'object' ? s.hall : null));   // a save from before the hall: its visitors start now
       if (!out.hall.dv) { decoMend(out.hall); out.hall.dv = 2; }
       if (out.hall.dv < 3) { styleMend(out.hall); out.hall.dv = 3; }
@@ -1032,12 +1036,121 @@ function exhibitCard(x) {
   return `<button class="xcard${open ? '' : ' locked'}${free ? ' free' : ''}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open || free ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b>${levelChip(exLevel(x))}<small>${sub}</small></span>${fresh ? '<i class="pmnew">New</i>' : free ? '<i class="pmnew xfree">Free</i>' : ''}</button>`;
 }
 // The gallery: every exhibit as a card, the open ones before the locked, each group easiest first.
+// The book is transient. Its visits, queue and rewards are saved with the museum.
+let bookView = null;
+const guestReady = () => S.pt.tour === 'done' || (unlockAll() && !touring() && S.pt.tour !== 'hang');
+const unreadGuest = () => S.guests.visits.find(v => !v.read)?.i ?? null;
+const unreadCount = () => S.guests.visits.filter(v => !v.read).length;
+function syncGuests() {
+  if (!guestReady()) return;
+  const arrived = meetGuests(S.guests, S.hall, g => ptReleased(g.trigger) && (g.ex === FIRST_ID || S.econ.open[g.ex]) && onWall(S, g.trigger));
+  if (arrived) save();
+}
+function guestLink() {
+  if (!guestReady()) return '';
+  const n = unreadCount();
+  return `<button class="sg-book" data-act="gbopen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q6 3 2 5v14Q7 17 12 20Q17 17 22 19V5Q16 3 12 6v14"/></svg>Guest book${n ? `<b>${n}</b>` : ''}<span>›</span></button>`;
+}
+function guestOptions() {
+  if (!guestReady() || cur) return { guest: null, guestBook: null, guestUnread: 0 };
+  const index = unreadGuest(), g = GUESTS[index];
+  return { guestBook: openBook, guestUnread: unreadCount(),
+    guest: g && exhibitOf(g.ex) ? { index, room: g.ex, name: g.name } : null };
+}
+function openBook(i) {
+  if (!guestReady() || cur || !['gallery', 'hall'].includes(S.screen)) return;
+  const index = Number.isInteger(i) && S.guests.visits.some(v => v.i === i) ? i : null;
+  const page = Math.floor((index ?? unreadGuest() ?? 0) / 6);
+  bookView = { index, page, modal: '' };
+  if (index !== null) {
+    const record = guestRecords(S.guests)[index];
+    if (!record.seenGift) bookView.modal = 'gift';
+    bookView.latest = record.seenGift && record.unread > 0;
+    readVisit(S.guests, index);
+    touch();
+  }
+  haptic('tap'); render();
+}
+function bookHtml() {
+  const { index } = bookView;
+  const request = index == null ? null : requestFor(S, index, freeDue());
+  if (request && bookView.modal === 'request') {
+    const g = GUESTS[index];
+    const p = g.kind === 'hang' ? paintingOf(g.target) : g.kind === 'open' ? paintingOf(exhibitOf(g.target)?.cover) : null;
+    if (p && ptReleased(p.id)) request.art = paintingSvg(p, [], { cls: 'thumb', label: p.name });
+  }
+  return guestBookHtml({ ...bookView, top: topBar({ title: 'Guest book', back: backBtn('gbback') }),
+    guests: GUESTS, records: guestRecords(S.guests), next: unreadGuest(), request,
+    remaining: 3 - S.guests.finishes,
+    placed: index != null && placedAll(S.hall).some(([id]) => id === 'sg' + index), drops: DROP });
+}
+function bookModal(modal) {
+  if (bookView?.index == null) return;
+  bookView.modal = modal; haptic('tap'); render();
+}
+function showGuestPreview(gift) {
+  const i = bookView.index;
+  const preview = previewGuest(S, i, gift);
+  if (!preview) { toast('Exhibit unavailable'); return; }
+  if (gift && preview.move) return;
+  cur = { ...preview, back: S.screen };
+  bookView = null;
+  cur.previousWing = S.hall.wing;
+  S.hall.wing = cur.x.id;
+  h3Enter = false; haptic('tap'); go('hall');
+}
+function guestPaid(i) {
+  const amount = collectTip(S, i);
+  if (amount) { touch(); haptic('good', 'coin'); toast(`+${amount} paint drops`, 2000, false, DROP); }
+}
+function acceptGuest() {
+  if (bookView?.modal !== 'request') return;
+  const i = bookView.index, g = GUESTS[i], r = requestFor(S, i, freeDue());
+  if (r.disabled || S.guests.paid[i]) return;
+  if (r.met) { guestPaid(i); bookModal(''); return; }
+  if (g.kind === 'hang') {
+    if (S.pt.done[g.target]) { S.hall.hung[g.target] = true; guestPaid(i); bookModal(''); return; }
+    S.guests.accepted[i] = true;
+    bookView = null;
+    ptOpen(g.target); return;
+  }
+  if (g.kind === 'open') {
+    grantExhibit(exhibitOf(g.target));
+    guestPaid(i); bookView = null; go('exhibit'); return;
+  }
+  showGuestPreview(false);
+}
+function finishGuestPreview(confirm) {
+  if (cur?.guest == null) return;
+  const { guest: i, gift, x, try: t, move, back } = cur;
+  if (confirm) {
+    if (t.k === 'piece') {
+      if (move) setSlot(move[1], move[2], '');
+      if (!gift && !S.hall.own[t.id]) S.hall.own[t.id] = 1;
+      setSlot(x.id, t.slot, t.id);
+    } else {
+      const key = t.k + ':' + t.v;
+      if (!S.hall.own[key + '@' + x.id]) delete S.hall.own[key];
+      S.hall.own[key + '@' + x.id] = 1;
+      setStyle(x.id, t.k, t.v);
+    }
+    if (gift) { touch(); haptic('good', 'ok'); } else guestPaid(i);
+  }
+  if (!confirm) S.hall.wing = cur.previousWing;
+  cur = null;
+  if (!confirm) {
+    bookView = { index: i, page: Math.floor(i / 6), modal: gift ? 'gift' : 'request' };
+    go(back); return;
+  }
+  render();
+}
+
 function galleryHtml() {
   const live = [].concat(...EXHIBITS.map(x => x.paintings)), done = live.filter(p => S.pt.done[p.id]).length;
   const rooms = exhibitsByLevel(EXHIBITS), open = rooms.filter(x => exhibitOpen(x, S.pt.done)), shut = museumOn() ? rooms.filter(x => !exhibitOpen(x, S.pt.done)) : [];
   const head = t => `<h3 class="galh">${t}</h3>`;
   const museum = museumOn() && hallAny(S.pt.done) ? bannerHtml(S.pt.done) : museumPreview() ? bannerHtml(S.pt.done, true) : '';
-  const body = (freeDue() && freeLater() ? freeBanner() : '') + museum + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
+  const body = (freeDue() && freeLater() ? freeBanner() : '') + museum + (museum ? guestLink() : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
   return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: !done ? 'Pick an exhibit' : open.some(x => !x.first) ? `${done} of ${live.length} painted` : '', below: true })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater() ? freeHtml() : ''}</div>`;
 }
@@ -1183,7 +1296,7 @@ function putPiece(p) {
   cur.moveSlot = null;
   // where it goes: the spot picked if it is one of its kind, else where the piece being tried stands, else a free spot of its kind
   let slot = cur.slot && slotKind(cur.slot) === p.kind ? cur.slot : null;
-  if (slot && !cur.try && (pieceAt(S.hall, x.id, slot) || {}).id === p.id) slot = freeSlot(x.id, p) || slot;      // one already stands there: another goes to a free spot
+  if (p.m !== 'guest' && slot && !cur.try && (pieceAt(S.hall, x.id, slot) || {}).id === p.id) slot = freeSlot(x.id, p) || slot;      // one already stands there: another goes to a free spot
   if (!slot && cur.try && cur.try.k === 'piece' && slotKind(cur.try.slot) === p.kind) slot = cur.try.slot;
   if (!slot) slot = freeSlot(x.id, p) || (p.kind === 'centre' ? 'centre' : p.kind === 'rug' ? 'rug' : SLOTS.find(s => slotKind(s) === p.kind));
   if (!slot || (slot === 'centre') !== !!x.hall) return;
@@ -1192,7 +1305,7 @@ function putPiece(p) {
   const here = pieceAt(S.hall, x.id, slot); if (here && here.id === p.id) { if (was) { haptic('tap'); paintCur(); } return; }
   if (spareCount(S.hall, p.id, giftEarned) > 0) { setSlot(x.id, slot, p.id); placed(slot); return; }
   const cost = priceOf(p.id);
-  if (p.room && ownCount(S.hall, p.id, giftEarned) > 0) {
+  if ((p.room || p.m === 'guest') && ownCount(S.hall, p.id, giftEarned) > 0) {
     const at = placedAll(S.hall).find(a => a[0] === p.id); if (at) setSlot(at[1], at[2], '');
     setSlot(x.id, slot, p.id); placed(slot); return;
   }
@@ -1264,6 +1377,7 @@ const curPieces = () => !!cur && (cur.tab === 'decor' || cur.tab === 'floor');
 // The spot Furnish opens on: the first empty one (a wall first: it shows best), else the left wall.
 const curHtml = () => {
   if (!cur) return '';
+  if (cur.guest != null) return previewHtml(S, cur, curHalf(), coins);
   // Flat hall: the rooms are already listed below the paintings.
   if (cur.tab === 'exhibits') return `<div class="unl cu" role="dialog" aria-label="Exhibits"><div class="unlcard">
     <p class="cuh">Exhibits</p>
@@ -1466,7 +1580,7 @@ function hallHtml() {
     return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
   }
   const chips = wings.length > 1 ? `<div class="hwings scroll">${wings.map(w => `<button class="hwing${w === x ? ' on' : ''}" data-act="hallwing" data-v="${w.id}">${w.name}</button>`).join('')}</div>` : '';
-  return `<div class="scr hall">${top}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done, S.hall)}</div></div>${chips}${tour ? '' : `<div class="hdeco"><button class="exbtn" data-act="exhibits">Exhibits</button>${mshareBtn()}${decoBtn()}</div>`}${pick || tb}${curHtml()}${mshareHtml()}</div>`;
+  return `<div class="scr hall">${top}${tour ? '' : guestLink()}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done, S.hall)}</div></div>${chips}${tour ? '' : `<div class="hdeco"><button class="exbtn" data-act="exhibits">Exhibits</button>${mshareBtn()}${decoBtn()}</div>`}${pick || tb}${curHtml()}${mshareHtml()}</div>`;
 }
 // The 3D walk-through (src/hall3d.js, built from hall3d/ with `npm run build` there): loaded the first time the hall opens,
 // it lies under #app, which goes see-through over it. Where there is no WebGL (or it fails to load) the flat hall stays.
@@ -1478,6 +1592,7 @@ function h3On() {
 function h3Opts() {
   const pv = pvHall();
   return {
+    ...guestOptions(),
     exhibits: EXHIBITS, open: hallWings().map(x => x.id).filter(id => !tourBuild || id !== S.pt.tourTo), done: S.pt.done, draw: hallPicture, sound: !!prefs.sfx, hint: !touring() && (S.hall.v3 || 0) <= 3,
     guide: S.pt.tour === 'walk' ? FIRST_ID : S.pt.tour === 'soon' && !tourFree ? 'soon' : null,
     tour: touring(), reveal: S.pt.tour === 'new' && !tourBuild ? S.pt.tourTo : null,
@@ -1540,7 +1655,7 @@ function leaveHall() { tourFree = false; if (touring()) { S.pt.tour = 'done'; sa
 // The hall opened on one painting: the 3D hall walks to it; the flat one opens its room.
 function hallFocus(id) { const p = paintingOf(id); if (!p || !S.pt.done[id]) return; h3Focus = id; if (p.ex) S.hall.wing = p.ex; }
 function h3Sync() {
-  const want = S.screen === 'hall' && h3On();
+  const want = !bookView && S.screen === 'hall' && h3On();
   if (!want) { if (h3 && h3Shown) { decoSync(); h3.closeHall(); h3Shown = false; } document.body.classList.remove('h3on', 'h3deco', 'cutall', 'h3card', 'h3tour'); return; }
   document.body.classList.add('h3on');
   if (!h3) {
@@ -1690,6 +1805,9 @@ function nextStop(p) {
 function toRoom() { const p = paintingOf(S.pt.open); if (p && p.ex) { S.pt.room = p.ex; go('exhibit'); } else go('gallery'); }
 function hangFinished(p) {
   S.hall.hung[p.id] = true;
+  GUESTS.forEach((g, i) => {
+    if (g.kind === 'hang' && g.target === p.id && S.guests.accepted[i]) guestPaid(i);
+  });
   hang = null;
   if (S.pt.last?.id === p.id) S.pt.last = null;
   S.hallGift = false;
@@ -1997,8 +2115,17 @@ function render(opts = {}) {
   if (S.screen !== 'done' && !(hang && hang.intro)) hang = null;
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   const row = app.querySelector('.dchips'), rowX = row && !opts.landed ? row.scrollLeft : null;
-  app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
+  if (S.screen !== 'hall' && S.screen !== 'gallery') bookView = null;
+  if (['gallery', 'hall', 'exhibit', 'home'].includes(S.screen)) syncGuests();
+  app.innerHTML = bookView ? bookHtml() : S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'daily' ? dailyHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+  if (bookView?.latest) {
+    const log = app.querySelector('.gblog');
+    if (log) {
+      log.scrollTop = log.scrollHeight;
+      document.fonts.ready.then(() => { if (log.isConnected) log.scrollTop = log.scrollHeight; });
+    }
+  }
   flyDab(app);
   const chips = app.querySelector('.dchips'); if (chips) chips.scrollLeft = rowX == null ? chips.scrollWidth : rowX;      // the daily color's latest try in view
   startSwirl(app);                                                       // a mix on show: the bowl's stir (src/swirl.js)
@@ -2202,6 +2329,7 @@ function ptNext() {
   const best = !d || avg > d.avg || (avg === d.avg && r.pts > d.pts);
   const got = earn(S.econ, starCoins(starsOf(avg), d ? starsOf(d.avg) : 0), 'stars');   // coins for the stars it had not earned before
   if (museumOn() && !hallAny(S.pt.done)) { S.hall.at = Date.now(); S.hallGift = true; }   // the first painting hung: the visitors start coming now, and the hall says so
+  if (guestReady()) guestFinish(S.guests);
   if (best) S.pt.done[p.id] = fin; else d.n++;
   if (!S.pt.tour && !unlockAll() && starters().length >= MUSEUM_AFTER) S.pt.tour = 'hang';
   S.pt.last = { id: p.id, cols: r.cols, pcts: r.pcts, avg, pts: r.pts, best, first: !d, coins: got, xp: r.xp || 0 };
@@ -2282,6 +2410,20 @@ function tryMix() {
 }
 let sharedAt = 0;
 const ACT = {
+  gbopen: () => openBook(),
+  gbpage: el => { bookView.page = +el.dataset.v; haptic('tap'); render(); },
+  gbguest: el => openBook(+el.dataset.v),
+  gbnext: () => openBook(unreadGuest()),
+  gbback: () => { if (bookView.index == null) bookView = null; else { bookView.index = null; bookView.modal = ''; } haptic('tap'); render(); },
+  gbexit: () => { bookView = null; haptic('tap'); render(); },
+  gbgift: () => bookModal('gift'),
+  gbrequest: () => bookModal('request'),
+  gbclose: () => bookModal(''),
+  gbaccept: acceptGuest,
+  gbplace: () => { if (bookView?.modal === 'gift') showGuestPreview(true); },
+  gbslot: el => { if (cur?.slots?.includes(el.dataset.v)) selectDecorSpot(el.dataset.v); },
+  gbcancel: () => finishGuestPreview(false),
+  gbconfirm: () => finishGuestPreview(true),
   play: () => { go('play'); if (S.unlock && S.round && !S.round.res && !S.round.gift) { S.round.gift = true; haptic('perfect'); render(); } },
   paintsets: () => { if (S.screen === 'play' && practiceSets().length) { paintSetsOpen = true; haptic('tap'); render({ keepTimers: true }); } },
   paintsetsclose: closePaintSets,
@@ -2556,6 +2698,8 @@ app.addEventListener('keydown', e => {
 // closes it. Kept: the out-of-brushes card (nothing to go back to: the bowl is under it) and the museum's half sheet in
 // the 3D room (no dim: the room itself takes those taps).
 const OFF_CARD = [
+  ['gbmodal', () => bookModal('')],
+  ['sg-preview', () => finishGuestPreview(false)],
   ['shop', () => closeShop()],
   ['paintsets', closePaintSets],
   ['pguide', () => closeGuide()],

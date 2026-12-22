@@ -2,6 +2,7 @@
 // a room moved to another spot, each paid in drops), the plan built again with them; hanging a painting just finished
 // (free the first time) and the hall opening on it; the flat hall with the same order and sheet.
 //   node test/museum.mjs [--size 390x844] [--walls | --lighting | --placement | --doors] [--flat | --3d]
+import { seedOnReload } from './fixture.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,16 +30,16 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 
 const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
 async function setup(page) {
+  await seedOnReload(page);
   await page.goto(url);
   await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
   await page.evaluate(async ({ walls, funds }) => {
     const { EXHIBITS } = await import('/src/exhibits.js');
     const s = JSON.parse(localStorage.getItem('paintmix.v1')), now = Date.now();
-    s.xp = 2000; s.screen = 'gallery'; s.econ.coins = funds;
+    s.xp = 2000; s.screen = 'gallery'; s.econ.open = { ukiyoe: true, impress: true, masters: true }; s.econ.coins = funds;
     if (walls) {
       // This save already uses purchased exhibits. The legacy migration would open Egypt from the completed starters.
       s.pt.mig.buy = true;
-      s.econ.open = { ukiyoe: true, impress: true, masters: true };
     }
     const avgs = [97, 88, 74, 93, 61, 99, 86, 72], take = { first: 8, ukiyoe: 5, impress: 4, masters: 3 };
     for (const x of EXHIBITS) (x.paintings || []).slice(0, take[x.id] || 0).forEach((p, i) => {
@@ -46,7 +47,7 @@ async function setup(page) {
       s.pt.done[p.id] = { cols, pcts: cols.map(() => avgs[i % 8]), avg: avgs[i % 8], pts: 10, at: now - i * 3600e3, n: 1 };
       s.pt.seen[x.id] = true; s.pt.warmed[x.id] = true;
     });
-    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+    sessionStorage.setItem('museum-fixture', JSON.stringify(s));
   }, { walls: !!(opt.walls || opt.lighting || opt.placement || opt.doors), funds: opt.doors ? 24000 : opt.walls || opt.lighting || opt.placement ? 6000 : 1000 });
   await page.reload();
 }
@@ -138,18 +139,18 @@ async function furn3d(page, check, save, price, buy, sw, out, W) {
   for (const t of tabs) { await page.click(`.cutab[data-v="${t}"]`); same = same && await page.$('.unl.cu.half') !== null && await page.evaluate(() => document.body.classList.contains('h3deco')); }
   check(tabs.join(' ') === 'art wall decor floor ceiling lighting music' && same, '3d: all seven exhibit tabs share one dock');
   await page.click('[data-act="curtab"][data-v="decor"]');
-  await page.click('.cuchip[data-v="masters"]'); await page.waitForTimeout(3500);
+  await page.click('.cuchip[data-v="masters"]'); await page.waitForFunction(() => !window.__hall.nav.walk);
   check(await page.evaluate(() => window.__hall.nav.bookmark().room === 'masters') && /Masterpiece/i.test(await page.textContent('.cuchip.on')), '3d: picking another room takes you to it');
   await page.click('[data-act="curtab"][data-v="wall"]'); await page.click('.cukind[data-v="wall"]');
   check(!/Yours/.test(await page.textContent('.cuwall[data-v="#7a3f8c"] small')), '3d: a paint bought for one room costs again in another');
   await page.click('[data-act="curtab"][data-v="decor"]');
   const chips = await page.$$eval('.cuchip', b => b.map(x => x.dataset.v));
-  await page.click('.cuchip[data-v="hall"]'); await page.waitForTimeout(3500);
+  await page.click('.cuchip[data-v="hall"]'); await page.waitForFunction(() => !window.__hall.nav.walk);
   const htabs = (await page.$$eval('.cutab', b => b.map(x => x.dataset.v))).join(' ');
   check(chips[0] === 'hall' && htabs === 'decor wall door ceiling music' && !(await page.evaluate(() => window.__hall.nav.bookmark().room)), `3d: the great hall leads the rooms and picking it takes you there (${htabs})`);
   check(!(await dockSpots(page)).length && await clearView(page) && await page.$('.cupiece[data-kind="centre"]') !== null && !(await page.$('.cupiece[data-kind="side"]')), '3d: Great hall shows its centrepiece catalog without a location picker');
   await page.screenshot({ path: out + `3d-3g-hall-${W}.png` });
-  await page.click('.cuchip[data-v="ukiyoe"]'); await page.waitForTimeout(3000);
+  await page.click('.cuchip[data-v="ukiyoe"]'); await page.waitForFunction(() => !window.__hall.nav.walk);
   check(await page.evaluate(() => window.__hall.nav.bookmark().room === 'ukiyoe') && (await dockSpots(page)).length === 6 && await clearView(page), '3d: back in the room, its own six picker locations again');
 }
 // Off-screen placement uses dock controls, so even when looking away the corner labels remain reachable.
@@ -470,7 +471,7 @@ async function monumentalDoors(page, gl, tag) {
     check(bought.hall.door === id && bought.hall.own[`door:${id}@hall`] && bought.econ.coins === before.econ.coins - price, `${tag}: ${name} purchase charges exactly ${price} and equips the door`);
     if (gl) {
       // Enter anew from Gallery, so this uses the ordinary walking/hinged-door animation, not a simulated rotation.
-      await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); s.screen = 'gallery'; localStorage.setItem('paintmix.v1', JSON.stringify(s)); });
+      await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); s.screen = 'gallery'; sessionStorage.setItem('museum-fixture', JSON.stringify(s)); });
       await page.reload(); await page.click('[data-act="hall"]'); await page.waitForFunction(() => window.__hall?.nav.walk?.approach, null, { timeout: 30000 });
       const motion = await page.evaluate(hinge => new Promise(resolve => {
         const h = window.__hall, p = h.plan, t0 = performance.now(), cs = Math.cos(p.entry.psi), sn = Math.sin(p.entry.psi), de = p.R + 5.2 - 0.035;
@@ -680,7 +681,11 @@ async function run(gl) {
     const { enter, psi } = plan.wings.find(w => w.id === 'ukiyoe');
     nav.jump(enter.x, enter.z, psi);
   });
-  else if (gl) await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe')), await page.waitForTimeout(3000);
+  else if (gl) {
+    await page.waitForFunction(() => !window.__hall.nav.walk);
+    await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe'));
+    await page.waitForFunction(() => !window.__hall.nav.walk);
+  }
   else await page.click('[data-act="hallwing"][data-v="ukiyoe"]');
   await page.click('.decobtn');
   await page.waitForSelector('.unl.cu');
@@ -852,7 +857,7 @@ async function run(gl) {
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('paintmix.v1')), id = 'uk-wave', d = s.pt.done[id] || Object.values(s.pt.done)[0];
     s.pt.open = id in s.pt.done ? id : Object.keys(s.pt.done)[0]; s.pt.last = { id: s.pt.open, ...d, first: true, xp: 0, coins: 0 }; s.screen = 'done';
-    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+    sessionStorage.setItem('museum-fixture', JSON.stringify(s));
   });
   await page.reload();
   await page.waitForSelector('.hangbtn');
@@ -860,9 +865,12 @@ async function run(gl) {
   const hb = await page.evaluate(() => { const b = document.querySelector('.hangbtn').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
   check(hb, `${tag}: Hang it is on screen`);
   const only = await page.evaluate(() => [...document.querySelectorAll('.scr.done button')].filter(b => getComputedStyle(b).visibility !== 'hidden' && b.offsetWidth && !b.closest('.wchip') && !b.classList.contains('wchip') && b.dataset.act !== 'settings').map(b => b.dataset.act));
-  check(only.length === 2 && only.includes('hang') && only.includes('share'), `${tag}: only Hang it and Share (${only.join(', ')})`);
-  const row = await page.evaluate(() => { const a = document.querySelector('.hangbtn').getBoundingClientRect(), b = document.querySelector('.hangrow .share').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.right <= innerWidth && a.width > 150; });
-  check(row, `${tag}: Share sits beside Hang it, on screen`);
+  check(only.length === 3 && ['hang', 'share', 'hangnext'].every(action => only.includes(action)), `${tag}: Hang it, Share and Choose next painting (${only.join(', ')})`);
+  const visible = await page.evaluate(() => ['hang', 'share', 'hangnext'].every(action => {
+    const b = document.querySelector(`.scr.done [data-act="${action}"]`).getBoundingClientRect();
+    return b.width > 0 && b.left >= 0 && b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth;
+  }));
+  check(visible, `${tag}: all painting actions are on screen`);
   await page.waitForTimeout(1800);
   await page.click('.hangbtn');
   await page.waitForSelector('.unl.hang');
@@ -903,7 +911,7 @@ async function run(gl) {
     const where = await tapIt();
     await page.waitForTimeout(600);
     check(!(await page.$('.galgrid[data-scr="exhibitmasters"]')) && await page.evaluate(() => document.body.classList.contains('h3on')), '3d: an empty frame tapped from afar opens nothing yet');
-    await page.waitForTimeout(5000); await page.screenshot({ path: out + `3d-9-empty-${W}.png` });
+    await page.waitForFunction(() => !window.__hall.nav.walk); await page.screenshot({ path: out + `3d-9-empty-${W}.png` });
     check(await page.evaluate(() => { const h = window.__hall, it = h.plan.items.find(i => !i.d && i.x && i.x.id === 'masters'); return h.nav.isAt(it) && document.body.classList.contains('h3on'); }), '3d: you are walked up to it instead');
     const vp = page.viewportSize(); await page.mouse.click(vp.width / 2, vp.height * 0.42); await page.waitForTimeout(900);
     if (!(await page.$('.galgrid[data-scr="exhibitmasters"]'))) { await tapIt(); await page.waitForTimeout(900); }

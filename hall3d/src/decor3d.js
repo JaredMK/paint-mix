@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { lin, mul, clamp } from './geo.js';
 import { CLAY, GLOSS, UP, patch, stain } from './kit.js';
+import { addGift } from './guestGifts.js';
 
 const cl = (hex, k = 1) => mul(lin(hex), CLAY * k);
 const gs = (hex, k = 1) => mul(lin(hex), GLOSS * k);
@@ -439,14 +440,18 @@ const MODELS = {
 // the shadow each throws: [across, front to back] on the floor
 const SHADOW = { bench: [0.84, 0.39], slab: [0.84, 0.39], settee: [0.9, 0.42], console: [0.76, 0.3], plinths: [0.75, 0.28], bigpalm: [0.9, 0.9], armillary: [0.78, 0.78], fountain: [1.45, 1.45], marbleurn: [0.76, 0.76], orrery: [0.79, 0.79], crystalobelisk: [0.85, 0.85] };
 
-export const hasModel = m => !!MODELS[m];
+export const hasModel = m => m === 'guest' || !!MODELS[m];
 // Set a piece down: p from src/decor.js, m the matrix of the place it stands on (its front along that matrix's +z).
-export function addPiece(zone, m, p, seed = 1, shadow = true) {
-  const fn = MODELS[p.m]; if (!fn) return;
+export function addPiece(zone, m, p, seed = 1, shadow = true, letters) {
+  const fn = MODELS[p.m]; if (!fn && p.m !== 'guest') return;
+  if (shadow) {
+    const [sx, sz] = SHADOW[p.m] || (p.m === 'guest' && p.w ? [p.w / 2 + 0.12, p.out] : [0.42, 0.42]);
+    patch(zone.geo('shade', m), 0, 0, 0.003, [[0, stain('#3b2a1c', 0.55)], [1, [1, 1, 1]]], 14, sx, sz);
+  }
+  if (p.m === 'guest') return addGift(zone, p.scale ? sub(m, 0, 0, 0, 0, 0, 0, p.scale) : m, p.guest, letters);
   // each handle keeps its own place: a part made through it lands there whatever was made in between
   const part = bucket => mm => { const at = mm || m, h = new Proxy({}, { get: (_, k) => (k === 'm' ? at : (...a) => { const g = zone.geo(bucket, at), r = g[k](...a); return r === g ? h : r; }) }); return h; };
   const e = { m, t: p.t || {}, seed, clay: part('clay'), gloss: part('gloss'), flat: part('flat'), light: part('light') };
-  if (shadow) { const [sx, sz] = SHADOW[p.m] || [0.42, 0.42]; patch(zone.geo('shade', m), 0, 0, 0.003, [[0, stain('#3b2a1c', 0.55)], [1, [1, 1, 1]]], 14, sx, sz); }
   fn(e);
 }
 export const placeAt = (M, x, z, ry = 0) => (M ? M.clone() : new THREE.Matrix4()).multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z));
@@ -477,8 +482,9 @@ const PATTERN = {
     return u + v < 0.12 ? 'd' : 'a';
   }
 };
-export const rugSize = (p, L) => (p.m === 'runner' ? [0.62, clamp((L - 3.4) / 2, 1.2, 2.7)] : [1.05, clamp((L - 3.6) / 2, 1.2, 1.95)]);
+export const rugSize = (p, L) => (p.m === 'guest' ? [0.435, 1.2] : p.m === 'runner' ? [0.62, clamp((L - 3.4) / 2, 1.2, 2.7)] : [1.05, clamp((L - 3.6) / 2, 1.2, 1.95)]);
 export function addRug(zone, M, p, x0, z0, hw, hl, y = 0.004, k = 0.82) {
+  if (p.m === 'guest') return addGift(zone, sub(M || new THREE.Matrix4(), x0, y, z0), p.guest);
   const fn = PATTERN[p.m]; if (!fn) return;
   const g = zone.geo('rug', M), S = 0.04, cols = {}; for (const key of Object.keys(p.t || {})) cols[key] = mul(lin(p.t[key]), k);
   const nx = Math.round(2 * hw / S), nz = Math.round(2 * hl / S);

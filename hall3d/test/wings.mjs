@@ -118,7 +118,12 @@ async function uncappedRooms() {
   check(labels.text.length === 9 && labels.text.sort().join() === labels.rooms.sort().join(), 'every room on the Exhibits map shows its full name');
   await page.locator('.h3-arrange').evaluate(button => button.click());
   await page.locator('.cumap').waitFor();
-  await page.waitForTimeout(500);
+  // Check hit targets once the Arrange sheet has actually slid into place on software WebGL.
+  await page.locator(".cumap").evaluate(async map => {
+    await document.fonts.ready;
+    const sheet = map.closest(".unl");
+    await Promise.allSettled(sheet.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished));
+  });
   const covered = await page.locator('.cumaproom, .cumapwing').evaluateAll(buttons => buttons.flatMap(button => {
     const box = button.getBoundingClientRect();
     const atCenter = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
