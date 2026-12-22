@@ -666,8 +666,8 @@ function make(o) {
       revealStep(t);
       if (!H.shown) return;
     }
-    if (!reduced?.matches && !H.deco && !H.reveal && !H.door && !nav.locked && !nav.walk && !nav.drag && !nav.tele) {
-      world.visitors.update(world, real, H.ui.talker);
+    if (!reduced?.matches && !H.deco && !H.reveal && !H.door && !nav.locked && !nav.tele) {
+      world.visitors.update(world, real, H.ui.talker, { visiting: H.ui.focused, going: nav.walk?.end });
     }
     if (world.dirty) world.render();
     if (H.deco) spotsPlace();

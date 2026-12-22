@@ -1,9 +1,12 @@
 // One guest book pose at a time. The pose and its reflection share geometry,
 // and belong to the room's visibility zone just like the walking visitors.
+// guestMotion.js brings them to life.
 import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { patch, gain } from './kit.js';
 import { areaOf, at, into, yawTo } from './plan.js';
+import { guestMaterial } from './guestRig.js';
+import { GuestMotion } from './guestMotion.js';
 import { cast } from './guests/cast.js';
 
 // Stand beside the aisle near the far painting. Prefer an unobstructed view
@@ -70,11 +73,7 @@ export function setGuest(world, guest) {
   const area = areaOf(world.root0, wing.area);
   const who = guestSpot(wing, index, area === world.plan && world.eye, guest.near);
   const { x, z, yaw } = who;
-  if (!world.M.guest) {
-    const mat = world.M.guest = world.M.clay.clone();
-    mat.color.multiplyScalar(2.12);
-    mat.side = THREE.DoubleSide;
-  }
+  world.M.guest ||= guestMaterial(world.M.clay);
   const body = cast(index, world.M.guest);
   body.rotation.y += yaw + Math.PI;
   body.position.set(x, 0, z);
@@ -88,8 +87,7 @@ export function setGuest(world, guest) {
   };
   const shadow = new Geo();
   for (const dx of index === 5 ? [-0.29, 0.29] : [0]) {
-    patch(shadow, x + dx * Math.cos(yaw), z - dx * Math.sin(yaw), 0.003,
-      [[0, gain(0.52)], [0.2, gain(0.64)], [0.46, gain(1)]], 18, 1, 0.86, yaw);
+    patch(shadow, dx, 0, 0.003, [[0, gain(0.52)], [0.2, gain(0.64)], [0.46, gain(1)]], 18, 1, 0.86, 0);
   }
   const shade = new THREE.Mesh(shadow.build(), world.M.shade);
   shade.renderOrder = 1;
@@ -99,12 +97,10 @@ export function setGuest(world, guest) {
   groups.real.add(body, shade);
   groups.mirror.add(twin);
   who.meshes = [body, shade, twin];
-  for (const mesh of who.meshes) {
-    mesh.visible = world.zoneOn.get(wing.id);
-    mesh.updateMatrixWorld(true);
-  }
-  world.byZone.get(wing.id).push(...who.meshes);
   who.guest = guest;
+  who.motion = new GuestMotion(who, world.M.guest.userData.pose);
+  for (const mesh of who.meshes) mesh.visible = world.zoneOn.get(wing.id);
+  world.byZone.get(wing.id).push(...who.meshes);
   wing.guest = world.guest = who;
   area.people.push(who);
   area.all.people.push(who);

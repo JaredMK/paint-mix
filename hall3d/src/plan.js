@@ -198,10 +198,13 @@ function makeArea(exhibits, save, spec) {
     if (d < 0 || d > back) return false;
     return Math.abs(l) < (it.ow / 2 + 0.1) * (1 - d / back) + 0.3;
   };
+  const near = (q, x, z, r) => (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < r * r;
+  // somewhere to stand, and (looser: the aisle, and in front of a picture) somewhere to walk through
   const freeAt = (w, x, z, self) => {
     const [lx, d] = into(w.psi, x, z);
     if (Math.abs(lx) > hw - 0.4 || Math.abs(lx) < 0.62 || d < r0 + 0.55 || d > w.r1 - 0.4) return false;
-    for (const q of taken) if (q !== self && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < 0.68 * 0.68) return false;
+    // where someone is on their way to counts as taken too
+    for (const q of taken) if (q !== self && (near(q, x, z, 0.68) || q.to && near(q.to, x, z, 0.68))) return false;
     for (const it of w.items) if (inView(it, x, z)) return false;
     return true;
   };
@@ -216,8 +219,16 @@ function makeArea(exhibits, save, spec) {
   // gold draws three, silver two, wood one; but a room only holds so many before it stops being a quiet place to look,
   // so each room is filled in turn: everyone's first admirer (best frames first), then the seconds, then the thirds
   for (const w of wings) {
-    w.visitorSpace = (x, z, self) => freeAt(w, x, z, self) &&
-      (!w.guest || w.guest === self || Math.hypot(x - w.guest.x, z - w.guest.z) >= w.guest.space + 0.3);
+    const offGuest = (x, z, self, gap) => {
+      const q = w.guest;
+      return !q || q === self || !near(q, x, z, q.space + gap) && !(q.to && near(q.to, x, z, q.space + gap));
+    };
+    w.visitorSpace = (x, z, self) => freeAt(w, x, z, self) && offGuest(x, z, self, 0.3);
+    w.visitorWay = (x, z, self) => {
+      const [lx, d] = into(w.psi, x, z);
+      return Math.abs(lx) < hw - 0.4 && d > r0 + 0.4 && d < w.r1 - 0.4 && offGuest(x, z, self, 0.2) &&
+        taken.every(q => q === self || !near(q, x, z, q.seed === undefined ? 0.66 : 0.52));
+    };
     // a prettier room: one more admirer at every painting hung (two, past a point), and room for them
     const extra = w.beauty >= 6 ? 2 : w.beauty >= 2 ? 1 : 0;
     const room = clamp(Math.round(w.L * 0.6), 3, 9) + extra * 2;
