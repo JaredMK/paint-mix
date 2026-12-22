@@ -1,6 +1,6 @@
 // The caller supplies the visible visits in reading order.
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
-const forward = icon('M9 5l7 7-7 7'), back = icon('M15 5l-7 7 7 7'), close = icon('M6 6l12 12M18 6L6 18');
+const forward = icon('M9 5l7 7-7 7'), close = icon('M6 6l12 12M18 6L6 18');
 const gift = icon('M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8c-8 1-9-6-4-5q2 0 4 5c8 1 9-6 4-5q-2 0-4 5');
 const roller = icon('M4 3h14v6H4zM18 6h2v5h-8v3M10.5 14h3v7h-3z');
 const date = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' });
@@ -9,19 +9,18 @@ const shortName = g => g.name.includes('&') ? g.name : g.name.split(' ')[0];
 const portrait = (i, bg) => `<span class="gbface${bg ? '' : ' gbhidden'}" style="background:${bg || '#e9e3d7'}"><img alt="" src="assets/guests/pose${i}.webp"></span>`;
 const handwriting = text => `<div class="gbpen">${text.replace(/\n(Sal · .*)/, '<span class="gbsal">$1</span>')}</div>`;
 
-function directory({ guests, records, page }) {
-  const start = page * 6, pages = Math.ceil(guests.length / 6);
-  const lines = guests.slice(start, start + 6).map((g, offset) => {
-    const i = start + offset, r = records[i], n = r.notes.length;
-    if (!n) return `<div class="gbline">${portrait(i)}<span>${g.hint}</span></div>`;
+// One list to scroll: the guests met, then the rest as silhouettes, with nothing said about them.
+function directory({ guests, records }) {
+  const met = guests.map((g, i) => {
+    const r = records[i], n = r.notes.length;
+    if (!n) return '';
     const badge = r.unread ? `<span class="gbnew" aria-label="${r.unread} unread">${r.unread}</span>` : '';
     return `<button class="gbline" data-act="gbguest" data-v="${i}">${portrait(i, g.bg)}
       <span><b>${g.name}</b><small>${count(n)}${r.paid ? '' : ' · Request'}</small></span>${badge}${forward}</button>`;
   }).join('');
-  const arrow = (p, label, svg) => `<button class="gbbtn gbyellow" data-act="gbpage" data-v="${p}" aria-label="${label} page"${p < 0 || p >= pages ? ' disabled' : ''}>${svg}</button>`;
+  const rest = guests.map((g, i) => records[i].notes.length ? '' : portrait(i)).join('');
   return `<div class="gbheading"><h2>Special guests</h2></div>
-    <div class="gbpaper gblist">${lines}</div>
-    <div class="gbnav">${arrow(page - 1, 'Previous', back)}<span>${page + 1} of ${pages}</span>${arrow(page + 1, 'Next', forward)}</div>`;
+    <div class="gbpaper gblist">${met}${rest && `<div class="gbunmet" role="img" aria-label="Guests you haven't met">${rest}</div>`}</div>`;
 }
 
 function detail({ index, next, nameOf }, g, r) {

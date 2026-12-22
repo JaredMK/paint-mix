@@ -189,9 +189,21 @@ async function check(width, height) {
   assert.equal(kit.econ.coins, 130);
   await load(fresh);
   await tap('gbopen');
-  await tap('gbpage', 1);
+  // One scrolling list: every guest met is in it, and the rest are silhouettes with no words.
+  const list = await page.evaluate(() => {
+    const el = document.querySelector('.gblist'), rest = el.querySelector('.gbunmet');
+    el.scrollTop = 1e4;
+    return { met: el.querySelectorAll('.gbline').length, rest: rest?.children.length ?? 0, words: rest?.textContent.trim() ?? '', top: el.scrollTop,
+      over: el.scrollHeight - el.clientHeight, wide: el.scrollWidth - el.clientWidth };
+  });
+  assert.equal(list.met + list.rest, 12);
+  assert.equal(list.words, '');
+  assert(list.over > 0 && Math.abs(list.top - list.over) < 2 && list.wide <= 0);
   await tap('gbguest', 11);
   await tap('gbclose');
+  await tap('gbback');
+  assert(Math.abs(await page.evaluate(() => document.querySelector('.gblist').scrollTop) - list.top) < 2);
+  await tap('gbguest', 11);
   await tap('gbrequest');
   assert.match(await page.locator('.gbcard').innerText(), /500/);
   await tap('gbaccept');

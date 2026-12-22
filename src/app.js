@@ -1037,6 +1037,8 @@ function exhibitCard(x) {
 // The gallery: every exhibit as a card, the open ones before the locked, each group easiest first.
 // The book is transient. Its visits, queue and rewards are saved with the museum.
 let bookView = null;
+// how far down the guest list is, kept while one guest's page is open
+const bookScroll = () => app.querySelector('.gblist')?.scrollTop ?? bookView?.scroll;
 const guestReady = () => S.pt.tour === 'done' || (unlockAll() && !touring() && S.pt.tour !== 'hang');
 const unreadGuest = () => nextVisit(S.guests)?.i ?? null;
 const unreadCount = () => S.guests.visits.filter(v => !v.read).length;
@@ -1061,8 +1063,7 @@ function guestOptions() {
 function openBook(i) {
   if (!guestReady() || cur || !['gallery', 'hall'].includes(S.screen)) return;
   const index = Number.isInteger(i) && S.guests.visits.some(v => v.i === i) ? i : null;
-  const page = Math.floor((index ?? unreadGuest() ?? 0) / 6);
-  bookView = { index, page, modal: '' };
+  bookView = { index, modal: '', scroll: bookScroll() };
   if (index !== null) {
     const record = guestRecords(S.guests)[index];
     if (!record.seenGift) bookView.modal = 'gift';
@@ -1141,7 +1142,7 @@ function finishGuestPreview(confirm) {
   if (!confirm) S.hall.wing = cur.previousWing;
   cur = null;
   if (!confirm) {
-    bookView = { index: i, page: Math.floor(i / 6), modal: gift ? 'gift' : 'request' };
+    bookView = { index: i, modal: gift ? 'gift' : 'request' };
     go(back); return;
   }
   render();
@@ -2123,6 +2124,13 @@ function render(opts = {}) {
   if (['gallery', 'hall', 'exhibit', 'home'].includes(S.screen)) syncGuests();
   app.innerHTML = bookView ? bookHtml() : S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'daily' ? dailyHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+  const list = app.querySelector('.gblist');
+  if (list) {
+    if (bookView.scroll == null) {      // just opened: start at a guest who has written something new
+      const line = list.querySelector('.gbnew')?.closest('.gbline');
+      if (line) list.scrollTop = line.offsetTop + line.offsetHeight - list.offsetTop - list.clientHeight;
+    } else list.scrollTop = bookView.scroll;
+  }
   if (bookView?.latest) {
     const log = app.querySelector('.gblog');
     if (log) {
@@ -2417,7 +2425,6 @@ function tryMix() {
 let sharedAt = 0;
 const ACT = {
   gbopen: () => openBook(),
-  gbpage: el => { bookView.page = +el.dataset.v; haptic('tap'); render(); },
   gbguest: el => openBook(+el.dataset.v),
   gbnext: () => openBook(unreadGuest()),
   gbback: () => { if (bookView.index == null) bookView = null; else { bookView.index = null; bookView.modal = ''; } haptic('tap'); render(); },
