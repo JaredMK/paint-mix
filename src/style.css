@@ -895,7 +895,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .play.endl > .pal { flex: 2.15 1 0; min-height: 0; max-height: 460px; aspect-ratio: auto; margin-block: 0 8px; --say: 28px; --mix: min(72cqw, var(--band) - var(--say) - 2cqh); }
 .endl .pal .ponp { left: calc(44% - var(--mix) / 2); top: 2.5%; } .endl .pal .recipe:empty { display: none; }
 .pmsvg.solo { aspect-ratio: 1; } .solo .pmbowl { transform: none; animation: none; }
-.pal .pmline { height: 26px; line-height: 28px; } .pal .pmline:where(:not(.note)) { font-size: min(24px, 6.3cqw); } .pal .recipe { height: 20px; margin: 0; }
+.pal .pmline { height: 26px; line-height: 28px; } .pal .pmline:where(:not(.note)) { font-size: min(24px, 5.7cqw); } .pal .recipe { height: 20px; margin: 0; }
 .endl .ponp .burst { inset: 0 -30cqw; translate: 1.5cqw 0; }   /* the splash sits mid-board, so it never runs off a small screen */
 @media (max-height: 700px) { .play.endl > .pal { flex-grow: 3.2; } }
 @media (max-width: 340px) { .pal .pmnm { font-size: 9px; line-height: 1; margin-top: -2px; } .paint .pal .pmline, .pal .pmline:where(:not(.note)) { font-size: 17px; } }
