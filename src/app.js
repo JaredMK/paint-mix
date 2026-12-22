@@ -607,7 +607,8 @@ const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 // After a mix: the squirts drop in, swirl into one color, the bowl slides to the chip and dabs the mix beside the target.
 // secret: a painting's table, where the recipe is never shown (Jared: the % alone, so a painting can't be learnt and replayed to 100%).
 // The mix is a puddle on the palette; bowl: Duet's table, which keeps the bowl.
-function table(r, anim, justAdded, secret = false, trial = false, bowled = false) {
+// big: Endless's table, the puddle alone and larger; its target is the swatch above the palette (targetHtml).
+function table(r, anim, justAdded, secret = false, trial = false, bowled = false, big = false) {
   // Two-step mixing: the squirts already mixed lie in the bowl as one color (base), the ones added after it on top.
   const pool = (cls, fill) => (bowled ? `<circle class="${cls}" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}" fill="${fill}"/>` : `<path class="${cls}" d="${PUD}" fill="${fill}"/>`);
   const res = r.res, pre = res ? res.pre || 0 : preOf(r), base = pre ? (res ? res.preC : preColor(r)) : null;
@@ -639,7 +640,18 @@ function table(r, anim, justAdded, secret = false, trial = false, bowled = false
     : base ? `<g clip-path="url(#pmclip)"><circle class="pmdab${trial ? ' go trial' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${CHIP.y + top / 2}" r="25" fill="${rgb(base)}"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''}/></g>` : '';
   const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${CHIP.y + top}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2${res && !secret ? (anim ? ' out' : ' gone') : ''}"${res && anim && !secret ? ` style="--t:${Math.round(times(res.m).say)}ms"` : ''} x="${CHIP.x + CHIP.w / 2}" y="${CHIP.y + CHIP.h - 8}" text-anchor="middle">MATCH</text>${res && !secret ? chipRecipe(r, anim) : ''}</g>`;
   const defs = `<defs><clipPath id="pmclip"><path d="M${CHIP.x} ${CHIP.y + R}a${R} ${R} 0 0 1 ${R}-${R}h${CHIP.w - 2 * R}a${R} ${R} 0 0 1 ${R} ${R}v${top - R}h-${CHIP.w}z"/></clipPath><clipPath id="pmwellc">${bowled ? `<circle cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>` : `<path d="${PUD}"/>`}</clipPath></defs>`;
+  if (big) return `<svg class="pmsvg pud solo" viewBox="98 13 98 98" role="img" aria-label="The mix">${defs}${bowl}</svg>`;
   return `<svg class="pmsvg${bowled ? '' : ' pud'}" viewBox="0 0 200 124" role="img" aria-label="The color to match, and the mix">${defs}${chip}${bowl}</svg>`;
+}
+
+// Endless's target, where a painting would hang (Jared, 2026-12-22): the color as large as the room allows. The mix is
+// dabbed onto its right side to compare, and the strip under it turns from MATCH to the recipe once the result is said.
+function targetHtml(r, anim, trial) {
+  const res = r.res, pre = res ? 0 : preOf(r), c = res ? res.c : pre ? preColor(r) : null, go = anim || trial;
+  const dab = c ? `<svg class="tgdab${go ? ' go' : ''}" viewBox="100 16 94 92"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''} aria-hidden="true"><path d="${PUD}" fill="${rgb(c)}"/></svg>` : '';
+  const t = res && anim ? ` style="--t:${Math.round(times(res.m).say)}ms"` : '';
+  const dots = res ? `<span class="tgrec${anim ? ' late' : ''}"${t} role="img" aria-label="Recipe">${seqOf(r.target.m, r.keys || PM_ALL).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}"></i>`).join('')}</span>` : '';
+  return `<div class="tgt"><div class="tgc" role="img" aria-label="The color to match" style="background:${rgb(r.target.c)}">${dab}</div><div class="tgs"><b class="tglab${res ? (anim ? ' out' : ' gone') : ''}"${t}>MATCH</b>${dots}</div></div>`;
 }
 
 // The knife's marks in a worked puddle.
@@ -873,11 +885,11 @@ function playHtml(anim, justAdded, popKey, trial) {
   const stats = `<div class="pmrow">${setPicker(r, anim || trial)}<div class="streak${early ? ' hid' : ''}"${early ? ' aria-hidden="true"' : ''}><div class="st mixn" aria-label="${mixNo(res ? S.rounds : S.rounds + 1)}"><small>Mix</small><b>#${(res ? S.rounds : S.rounds + 1).toLocaleString('en-US')}</b></div><div class="st${streak >= 3 ? ' hot' : ''}${stCls}"><small>${FLAME}Streak</small><b>${streak}</b></div><div class="st"><small>${FLAME}Best</small><b>${best}</b></div></div></div>`;
   const gift = S.unlock && (res || r.gift) ? S.unlock : null;    // this mix unlocked a paint (Next leads to its moment), or a painting's level did (its moment on arrival)
   const onSet = !!r.set, newKey = onSet ? null : unlockAt(r.lv, S.own), nx = onSet ? null : nextUnlock(r.lv, S.own);
-  const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the color on the card' : '', keys: r.keys, bands: EBANDS, hideKey: early, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
+  const M = mixerParts(r, anim, { justAdded, first: S.rounds === 0 && !gift, note: S.rounds === 0 ? 'Match the color above' : '', keys: r.keys, bands: EBANDS, hideKey: early, tag: k => (k === newKey ? (k === popKey ? 'pop' : 'new') : ''),
     ghost: nx && r.lv >= 2 ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>`;
-  return `<div class="scr play" style="${M.vars}">${top}${stats}${M.key}${M.palette(table(r, anim, justAdded, false, trial) + burst)}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
+  return `<div class="scr play endl" style="${M.vars}">${top}${stats}${targetHtml(r, anim, trial)}${M.key}${M.palette(table(r, anim, justAdded, false, trial, false, true) + burst)}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
 }
 
 // The practice picker is available once the player has an exhibit of their own.
@@ -957,7 +969,7 @@ function mixerParts(r, anim, o = {}) {
   const count = keys.length + (o.ghost ? 1 : 0), cls = `n${count}${cue}${dealt ? ' deal' : ''}`;
   const potsAt = at => keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt, at(i))).join('');
   // The palette: the board, the table (`mix`) at its top, what is said under that, the paints along its lower edge. Duet keeps a row of tins.
-  const palette = mix => `<div class="pmpots pal ${cls}">${board()}<div class="ponp">${mix}</div><div class="psay">${line}${recipe}</div>${potsAt(i => spot(i, count))}${o.ghost ? o.ghost(count - 1, spot(count - 1, count)) : ''}</div>`;
+  const palette = mix => `<div class="pmpots pal${count > 5 ? ' many' : ''} ${cls}" style="--hi:${spot(0, count)[1].toFixed(2)}">${board()}<div class="ponp">${mix}</div><div class="psay">${line}${recipe}</div>${potsAt(i => spot(i, count))}${o.ghost ? o.ghost(count - 1, spot(count - 1, count)) : ''}</div>`;
   const pots = o.tins ? `<div class="pmpots ${cls}">${potsAt(() => null)}</div>` : '';
   const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre ? 'Finish' : 'Mix';
   const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;

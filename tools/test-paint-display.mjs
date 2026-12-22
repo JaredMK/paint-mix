@@ -67,7 +67,7 @@ async function check(width, height) {
   await page.waitForSelector('.pmpot');
   assert.equal(await picker.count(), 0, 'No practice picker until an exhibit opens');
   await page.goto('https://palette.test/?limited');
-  assert.equal(await fill('.pmchip rect[clip-path]'), orange);
+  assert.equal(await page.locator('.tgc').evaluate(el => getComputedStyle(el).backgroundColor), orange);
   await add('r');
   // The limited account should have just First paintings and one open exhibit.
   await openPaints('');
@@ -101,7 +101,7 @@ async function check(width, height) {
   const purple = rgb(paintMix({ r: 1, b: 1 }));
   await page.waitForSelector('.pmbase');
   assert.equal(await fill('.pmbase'), purple);
-  assert.equal(await fill('.pmdab'), purple);
+  assert.equal(await fill('.tgdab path'), purple);
   for (let i = 0; i < 6; i++) await add('b');
   const disabled = '.pmpot:disabled .pmtn svg';
   const opacity = () => page.locator(disabled).evaluateAll(els => els.map(el => getComputedStyle(el).opacity));
@@ -112,8 +112,8 @@ async function check(width, height) {
   await page.waitForSelector('.pmstir', { state: 'attached' });
   const final = rgb(paintMix({ r: 1, b: 7 }));
   assert.equal(await fill('.pmfin'), final);
-  assert.equal(await fill('.pmdab'), final);
-  await page.waitForSelector('.pmrec:not(.late)');
+  assert.equal(await fill('.tgdab path'), final);
+  await page.waitForSelector('.tgrec:not(.late)');
   assert.deepEqual(await opacity(), ['1', '1', '1']);
   assert.equal(await page.locator('.pmstir').count(), 0);
   await openPaints('');
