@@ -67,7 +67,7 @@ async function check(width, height) {
   await page.waitForSelector('.pmpot');
   assert.equal(await picker.count(), 0, 'No practice picker until an exhibit opens');
   await page.goto('https://palette.test/?limited');
-  assert.equal(await fill('.pmchip rect[clip-path]'), orange);
+  assert.equal(await page.locator('.tgc').evaluate(el => getComputedStyle(el).backgroundColor), orange);
   await add('r');
   // The limited account should have just First paintings and one open exhibit.
   await openPaints('');

@@ -5,7 +5,7 @@
 // Everything is read from the table's own SVG (src/app.js table()), so every mixing screen gets it.
 const BOWL = { x: 147, y: 62, r: 39 };
 const PUDDLE = 43.6;                     // half the square that holds the palette's puddle (src/palette.js PUD)
-const WELL = [230, 223, 205], PATCH = [232, 226, 210];   // under the paint: .pmwell, or .ppud on the palette
+const WELL = [230, 223, 205], PATCH = [221, 211, 191];   // under the paint: .pmwell, or .ppud on the palette
 const TURNS = 2.3;                       // how far the paint by the middle is carried round, at the rim about a third of it
 const SHARP = 28;                        // a fresh squirt's edge
 const EPS = 6;
@@ -104,9 +104,9 @@ export function startSwirl(root) {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext && canvas.getContext('2d');
   if (!ctx) return;
   const place = () => {
-    const a = svg.getBoundingClientRect(), b = box.getBoundingClientRect(), s = a.width / 200, half = sc.pud ? PUDDLE : BOWL.r - 0.9, d = 2 * half * s;
+    const a = svg.getBoundingClientRect(), b = box.getBoundingClientRect(), vb = svg.viewBox.baseVal, s = a.width / vb.width, half = sc.pud ? PUDDLE : BOWL.r - 0.9, d = 2 * half * s;
     const edge = sc.pud ? `clip-path:${outline(sc.pud, half, s)}` : 'border-radius:50%';
-    canvas.style.cssText = `position:absolute;left:${(a.left - b.left + BOWL.x * s - d / 2).toFixed(2)}px;top:${(a.top - b.top + BOWL.y * s - d / 2).toFixed(2)}px;width:${d.toFixed(2)}px;height:${d.toFixed(2)}px;${edge};pointer-events:none;visibility:${canvas.style.visibility || 'hidden'}`;
+    canvas.style.cssText = `position:absolute;left:${(a.left - b.left + (BOWL.x - vb.x) * s - d / 2).toFixed(2)}px;top:${(a.top - b.top + (BOWL.y - vb.y) * s - d / 2).toFixed(2)}px;width:${d.toFixed(2)}px;height:${d.toFixed(2)}px;${edge};pointer-events:none;visibility:${canvas.style.visibility || 'hidden'}`;
     return d;
   };
   canvas.className = 'pmstir'; canvas.setAttribute('aria-hidden', 'true');
