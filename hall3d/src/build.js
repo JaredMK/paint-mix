@@ -10,8 +10,9 @@ import { buildHall } from './hall.js';
 import { buildWing, itemMatrix } from './gallery.js';
 import { Visitors, bindVisitors } from './visitors.js';
 import { addPerson } from './people.js';
-import { addPiece } from './decor3d.js';
+import { addPiece, placeAt } from './decor3d.js';
 import { hasGuestGifts, giftLettering } from './guestGifts.js';
+import { addBook, bookLettering } from './guestBook.js';
 
 const DEG = Math.PI / 180;
 // the upright angle of view: wide enough across on a broad screen, never a fish-eye on a tall phone
@@ -21,7 +22,7 @@ const SHEETS = {
   // [sheet width, cell width, cell height, how many cells the plan needs, options]
   label: p => [p.all.items.length > 160 ? 4096 : 2048, 384, 128, p.all.items.length, {}],
   plaque: p => [2048, 682, 150, p.areas.reduce((n, a) => n + a.bays.filter(b => b.wing || b.link || b === a.rope).length, 0), {}],
-  title: p => [2560, 640, 480, p.all.wings.length + Number(hasGuestGifts(p)), { mask: true }]
+  title: p => [2560, 640, 480, p.all.wings.length + Number(hasGuestGifts(p)) + Number(!!p.book), { mask: true }]
 };
 const HI_KEEP = 22;        // full-size pictures kept ready at once
 
@@ -120,6 +121,7 @@ export class World {
     this.visitors = new Visitors();
     this.sizeSheets(plan);
     const giftLabels = hasGuestGifts(plan) ? giftLettering(this.sheets.title) : null;
+    const bookLabel = plan.book ? bookLettering(this.sheets.title) : null;
     const zones = new Map();
     for (const a of plan.areas) {
       const f = a.frame, G = { g: new THREE.Group(), real: new THREE.Group(), mirror: new THREE.Group(), over: new THREE.Group() };
@@ -140,6 +142,7 @@ export class World {
         if (a.deco !== w.id) for (const who of w.people) addPerson(Z(w.id, w), who);      // the room being done up is cleared of visitors
       }
       for (const who of a.hallPeople) addPerson(Z('hall'), who);
+      if (a.book) addBook(Z('hall'), placeAt(null, a.book.x, a.book.z, a.book.ry), bookLabel);
       const mine = a.sub ? 'hall:' + a.id : 'hall';      // one hall's centrepiece at a time is built apart: the one being done up
       if (a.centre) addPiece(Z(a.deco === mine || (a.fx && a.fx.slot === 'centre' && a.fx.room === mine) ? 'fx:centre' : 'hall'), new THREE.Matrix4(), a.centre.p, 7);
     }

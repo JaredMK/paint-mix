@@ -38,6 +38,24 @@ try {
   await page.waitForFunction(() => window.__hall?.world.guest?.guest.index === 0);
   await page.waitForSelector('.h3-book');
   await page.waitForFunction(() => !window.__hall.nav.walk);
+  // The book on its stand: seen from the way in, nobody walks through it, a tap walks up and opens the guest list.
+  const stand = (from) => page.evaluate(from => {
+    const { nav, world, ui, plan } = window.__hall, b = plan.book;
+    if (from === 'door') nav.jump(plan.start.x, plan.start.z, plan.start.yaw, 0);
+    else nav.jump(b.read[0], b.read[1], b.ry, -.5);
+    nav.update(0); world.render();
+    return ui.app.project(b.x, .95, b.z);
+  }, from);
+  await stand('read'); await shot('book-close');
+  const book = await stand('door');
+  await shot('book-door');
+  assert(book.x > 20 && book.x < 370, `the book is out of view from the door: ${book.x}`);
+  await page.mouse.click(book.x, book.y);
+  await page.waitForSelector('.gbunmet');
+  const near = await page.evaluate(() => { const { nav, plan } = window.__hall; return Math.hypot(nav.x - plan.book.x, nav.z - plan.book.z); });
+  assert(near < 1.3 && near > .6, `stands ${near} m from the book`);
+  await tap('gbback');
+  await page.waitForFunction(() => window.__hall?.world.guest && !window.__hall.nav.walk);
   const guest = await page.evaluate(() => {
     const { nav, world, ui } = window.__hall;
     const { x, z, cx, cz, yaw, height } = world.guest;

@@ -73,6 +73,7 @@ function stroll(a, eye) {
     const clear = (x, z) => {
       if (Math.hypot(eye.x - x, eye.z - z) < 0.95) return false;
       if (p.wing) return p.wing.visitorSpace(x, z, p);
+      if (area.book && Math.hypot(x - area.book.x, z - area.book.z) < area.book.r + 0.4) return false;
       const radius = Math.hypot(x, z);
       return radius > Math.max(area.block + 0.25, area.R * 0.5) && radius < area.R - 0.7 &&
         area.hallPeople.every(q => q === p || Math.hypot(q.x - x, q.z - z) > 0.77);

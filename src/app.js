@@ -1054,10 +1054,11 @@ function guestLink() {
   return `<button class="sg-book" data-act="gbopen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q6 3 2 5v14Q7 17 12 20Q17 17 22 19V5Q16 3 12 6v14"/></svg>Guest book${n ? `<b>${n}</b>` : ''}<span>›</span></button>`;
 }
 function guestOptions() {
-  if (!guestReady() || cur) return { guest: null, guestBook: null, guestUnread: 0 };
+  const book = guestReady();      // its stand by the way in, there while decorating too
+  if (!book || cur) return { book, guest: null, guestBook: null, guestUnread: 0 };
   const visit = nextVisit(S.guests), g = visit && GUESTS[visit.i];
   const room = visit?.near ? paintingOf(visit.near).ex : g?.ex;      // a drop-in stands by the painting they came for
-  return { guestBook: openBook, guestUnread: unreadCount(),
+  return { book, guestBook: openBook, guestUnread: unreadCount(),
     guest: g && exhibitOf(room) ? { index: visit.i, room, near: visit.near || null, name: g.name } : null };
 }
 function openBook(i) {

@@ -224,6 +224,14 @@ export class Nav {
     }
     return best && best.it;
   }
+  // is the guest book under a point on the screen? (how far off, or 0)
+  pickBook(o, d, slopPx) {
+    const b = this.plan.book, hl2 = d[0] * d[0] + d[2] * d[2];
+    if (!b || hl2 < 1e-4) return 0;
+    const t = ((b.x - o[0]) * d[0] + (b.z - o[2]) * d[2]) / hl2, y = o[1] + d[1] * t, slop = slopPx * 2 * this.tans()[1] / this.h * t;
+    if (t < 0.2 || t > 16 || y < -slop || y > b.height + slop || Math.hypot(o[0] + d[0] * t - b.x, o[2] + d[2] * t - b.z) > b.hit + slop) return 0;
+    return sight(this.plan, [o[0], o[2]], [b.x, b.z]) < 0.999 ? 0 : t;
+  }
   // the visitor under a point on the screen, if one is nearer than anything else in the way
   pickPerson(o, d, slopPx) {
     const p = this.plan, px = 2 * this.tans()[1] / this.h, hl2 = d[0] * d[0] + d[2] * d[2];
@@ -248,6 +256,8 @@ export class Nav {
   pick(px, py, slop = 6) {
     const o = [this.x, K.eye + this.plan.floorY(this.x, this.z), this.z], d = this.ray(px, py);
     const pp = this.pickPerson(o, d, slop);
+    const bk = this.pickBook(o, d, slop);
+    if (bk && !(pp && pp.t < bk)) return { kind: 'book' };
     if (pp) return { kind: 'person', who: pp.who };
     const it = this.pickItem(o, d, slop);
     if (it) return { kind: 'item', item: it };
@@ -326,6 +336,7 @@ export class Nav {
       case 'out': this.toHall(pk.wing); break;
       case 'spot': this.goTo(pk.x, pk.z, { yaw: pk.yaw }); break;
       case 'person': this.say('chat', pk.who); break;
+      case 'book': this.toBook(); break;
       case 'soon': this.say('soon'); break;
       case 'door': this.toDoor(); break;
       case 'link': this.toLink(pk.bay); break;
@@ -382,6 +393,13 @@ export class Nav {
     this.jump(p.x, p.z, p.yaw);
   }
   // the way out: up to the doors, which then open (the hall's own doing)
+  // up to the guest book, then open it
+  toBook() {
+    const b = this.plan.book, open = () => this.say('book');
+    if (!b) return;
+    if (Math.hypot(b.x - this.x, b.z - this.z) < 1.7) open();
+    else this.goTo(b.read[0], b.read[1], { point: [b.x, 0.95, b.z], done: open });
+  }
   toDoor(o = {}) { if (this.plan.sub) { this.cross(this.root, () => this.toDoor(o)); return; } const p = this.plan, q = at(p.entry.psi, 0, 0, p.R + K.vest - 3.5); this.goTo(q[0], q[2], { yaw: p.entry.psi, brisk: !!o.brisk, done: () => this.say('door') }); }
   toView() { const v = this.viewSpot(); this.goTo(v.x, v.z, { yaw: v.yaw }); }
   // to the picture before or after this one, on the round of the whole hall
