@@ -377,25 +377,33 @@ function walletChip(b = S.econ.b, d = 0) {
   const E = S.econ, free = hasGrace(E, Date.now()), unlimited = E.unlimited || free, n = unlimited ? '∞' : b, low = !unlimited && b <= 2;
   return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" data-free-brushes="${free ? 'yes' : 'no'}" aria-label="${free ? 'Free brushes during your first six hours' : `${n} brush${b === 1 ? '' : 'es'}`}, ${E.coins} paint drops: the shop"><span class="wcb">${d < 0 ? `<i class="brsw">${brushSvg(true)}${brushSvg(false)}</i>` : brushSvg(false)}<b${d < 0 && !unlimited ? ` class="wsw" data-was="${b + 1}"` : ''}>${n}</b>${d > 0 ? '<em class="brd">+1</em>' : ''}</span><span class="wcc">${DROP}<b>${E.coins}</b></span></button>`;
 }
+// A Brush Refill: a green refill arrow round a brush.
+const REFILL = '<svg class="rfi" viewBox="0 0 24 24" aria-hidden="true"><path class="rfo" d="M17.6 4.1A9.7 9.7 0 1 0 21.7 12"/><path class="rfh" d="M15.2 8.2l7.6-.6-3-7z"/><path class="rfa" d="M17.6 4.1A9.7 9.7 0 1 0 21.7 12"/><g transform="rotate(35 12 12)"><rect class="rfw" x="10.7" y="12" width="2.6" height="6.6" rx="1.3"/><path class="rft" d="M9.6 12.4c-.3-3 1-5.2 2.4-7 1.4 1.8 2.7 4 2.4 7z"/></g></svg>';
 const refillCount = n => `${n} refill${n === 1 ? '' : 's'} left`;
-const showRefillReward = n => { if (n) toast(`+${n} brush refill${n === 1 ? '' : 's'}`); };
-// The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes and saved refills, then
-// the coin packs the App Store version will sell (SHOP in src/econ.js, not on sale yet), then the ways to earn coins free.
+const refillsLeft = n => `<span class="rfl">${REFILL}<span>${refillCount(n)}</span></span>`;
+const showRefillReward = n => { if (n) toast(`+${n} brush refill${n === 1 ? '' : 's'}`, 1600, false, REFILL); };
+// The shop, over any screen (the wallet chip, or the home screen's wallet): the brushes, then refills and paint drops,
+// each with what the player has, its packs and how to earn it free. The App Store version will sell the packs (SHOP in
+// src/econ.js, not on sale yet). One look throughout (Jared, 2026-12-22): ink on parchment and sand, green for what a tap
+// buys or uses, three sizes of type; only the symbols bring other colors.
 let shop = false;
 function shopHtml() {
   const E = S.econ, now = Date.now(); tick(E, now);
   const free = hasGrace(E, now), n = nextIn(E, now), full = free || E.unlimited || E.b >= ECON.max;
-  const packs = SHOP.packs.map((k, n) => { const b = packBonus(k); return `<button class="spack" data-act="pack"><span class="spc">${DROP.repeat(Math.min(n + 1, 4))}</span><span class="spn"><b>${k.coins.toLocaleString('en-US')}</b><small>drops</small>${b ? `<i class="sbon">+${b}% bonus</i>` : ''}</span><span class="spr">$${k.price.toFixed(2)}</span></button>`; }).join('');
+  const packs = (list, icon) => `<div class="spacks">${list.map((k, i) => { const bonus = packBonus(k); return `<button class="spack" data-act="pack"><span class="spc">${icon.repeat(i + 1)}</span><b>${(k.refills || k.coins).toLocaleString('en-US')}</b><span class="sbon">${bonus ? `${bonus}% bonus` : ''}</span><span class="spr">$${k.price.toFixed(2)}</span></button>`; }).join('')}</div>`;
+  const head = (icon, name, have) => `<p class="shead">${icon}<b>${name}</b><span>${have}</span></p>`;
   return `<div class="unl shop" role="dialog" aria-label="Shop"><div class="unlcard">
     <button class="shopx" data-act="shopx" aria-label="Close the shop"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <p class="xinw">Shop</p>
-    <p class="shave">You have ${coins(E.coins)}</p>
-    <div class="srow"><span class="sbr">${brushSvg(!full && E.b === 0)}<b>${free ? 'Free brushes' : E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><small>${free ? `Ends in <span data-clock="grace">${clock(graceRemaining(E, now))}</span>` : E.unlimited ? 'Unlimited' : n == null ? 'Brushes full' : `+1 in <span data-clock="next">${clock(n)}</span>`}</small></span>
-      <div class="srefill"><span class="sgrace">${refillCount(E.brushRefills)}</span>${free ? '<span class="sgrace">Your first 6 hours</span>' : `<button class="big pmgo next refill" data-act="refill"${full || !E.brushRefills ? ' disabled' : ''}>Use a refill</button>`}</div></div>
-    <p class="searn">Earn a refill every 5 levels and whenever you open an exhibit.</p>
-    <p class="shead">Paint drop packs <small>on sale in the App Store version</small></p>
-    <div class="spacks">${packs}</div>
-    <p class="searn">Earn drops free: ${coins(ECON.star)} a star on a painting, ${coins(ECON.level)} a level.</p>
+    <div class="srow">${brushSvg(!full && E.b === 0)}<span class="sbr"><b>${free ? 'Free brushes' : E.unlimited ? '∞' : `${E.b}/${ECON.max}`}</b><span>${free ? `Ends in <span data-clock="grace">${clock(graceRemaining(E, now))}</span>` : E.unlimited ? 'Unlimited' : n == null ? 'Brushes full' : `+1 in <span data-clock="next">${clock(n)}</span>`}</span></span>
+      ${free ? '<span>Your first 6 hours</span>' : `<button class="big pmgo next refill" data-act="refill"${full || !E.brushRefills ? ' disabled' : ''}>Use a refill</button>`}</div>
+    <section class="ssec refills">${head(REFILL, 'Refills', refillCount(E.brushRefills))}
+      ${packs(SHOP.refills, REFILL)}
+      <p>Free: every 5 levels, each new exhibit</p></section>
+    <section class="ssec drops">${head(DROP, 'Paint drops', `${E.coins.toLocaleString('en-US')} left`)}
+      ${packs(SHOP.packs, DROP)}
+      <p>Free: ${ECON.star} a star, ${ECON.level} a level</p></section>
+    <p>Packs go on sale in the App Store version</p>
   </div></div>`;
 }
 // The shop opens and closes over the screen in place, never by drawing the screen again, so it opens from any screen at
@@ -464,7 +472,7 @@ function outHtml() {
     <div class="unlart sm"><div class="unlrays grey"></div><div class="outbr">${BROKEN_BIG}</div></div>
     <p class="outclk">All brushes restored in <b data-clock="full" data-hm>${clockHM(fullIn(E, now))}</b></p>
     <button class="big pmgo next refill" data-act="refillnow"${E.brushRefills ? '' : ' disabled'}>Use a refill</button>
-    <p class="outhave">${refillCount(E.brushRefills)}</p>
+    <p class="outhave">${refillsLeft(E.brushRefills)}</p>
     ${canNotify() && prefs.notif == null ? '<button class="big ink pingme" data-act="notifyask">Remind me</button>' : ''}
     <button class="unlnot" data-act="home">Home</button>
   </div></div>`;
@@ -1058,7 +1066,7 @@ function pay(n) {
 function short() {
   haptic('miss'); toast('Not enough paint drops');
   if (!shop) { openShop(); return; }
-  const el = app.querySelector('.unl.shop .spacks'); if (!el) return;
+  const el = app.querySelector('.unl.shop .drops .spacks'); if (!el) return;
   el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ transform: 'none' }, { transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
 }
@@ -1068,7 +1076,7 @@ function askHtml() {
   return `<div class="unl ask" role="dialog" aria-label="${ask.title}"><div class="unlcard">
     ${sw}<p class="askh">${ask.title}</p>${ask.sub ? `<p class="asksay">${ask.sub}</p>` : ''}
     <button class="big pmgo next" data-act="askyes">${ask.refill ? 'Use a refill' : `Buy · ${coins(ask.cost)}`}</button>
-    <p class="outhave">${ask.refill ? refillCount(S.econ.brushRefills) : `You have ${coins(S.econ.coins)}`}</p>
+    <p class="outhave">${ask.refill ? refillsLeft(S.econ.brushRefills) : `You have ${coins(S.econ.coins)}`}</p>
     <button class="unlnot" data-act="askno">Cancel</button>
   </div></div>`;
 }
@@ -1869,7 +1877,7 @@ function countUp() {
     requestAnimationFrame(step);
   });
 }
-function toast(text, ms = 1600, top = false) { const t = document.createElement('div'); t.className = top ? 'toast up' : 'toast'; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function toast(text, ms = 1600, top = false, icon = '') { const t = document.createElement('div'); t.className = top ? 'toast up' : 'toast'; t.textContent = text; if (icon) { t.classList.add('ic'); t.insertAdjacentHTML('afterbegin', icon); } document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 
 // ── Play ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 let dealt = false;                                 // a new round's first drawing: its pots hop in one after another
@@ -2320,7 +2328,7 @@ const ACT = {
   curtune: el => curTune(el.dataset.v),
   songpv: el => songPv(el.dataset.v),
   songbuy: el => songBuy(el.dataset.v),
-  pack: () => { haptic('tap'); toast('Paint drop packs come with the App Store version'); },
+  pack: () => { haptic('tap'); toast('Packs come with the App Store version'); },
   buyx: () => {
     if (!museumOn()) return;
     const x = buyX && exhibitOf(buyX);

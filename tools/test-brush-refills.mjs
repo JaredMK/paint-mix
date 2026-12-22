@@ -79,6 +79,22 @@ async function check(width, height) {
   await page.reload();
   await act('shop').click();
   await checkStock('shop', 1);
+
+  // The Shop's look stays plain: at most four text and background colors, two fonts, three type sizes.
+  const look = await page.locator('.unl.shop .unlcard').evaluate(card => {
+    const colors = new Set(), fonts = new Set(), sizes = new Set();
+    for (const el of [card, ...card.querySelectorAll('*')]) {
+      if (el.closest('svg')) continue;
+      const c = getComputedStyle(el);
+      if (c.backgroundColor !== 'rgba(0, 0, 0, 0)') colors.add(c.backgroundColor);
+      if ([...el.childNodes].some(n => n.nodeType === 3 && n.data.trim())) { colors.add(c.color); fonts.add(c.fontFamily); sizes.add(c.fontSize); }
+    }
+    return { colors: [...colors], fonts: [...fonts], sizes: [...sizes] };
+  });
+  assert.ok(look.colors.length <= 4 && look.fonts.length <= 2 && look.sizes.length <= 3, JSON.stringify(look));
+  assert.deepEqual(await page.locator('.shop .refills [data-act="pack"] .spr').allInnerTexts(), ['$0.99', '$4.99', '$19.99']);
+  assert.equal(await page.locator('.shop .refills .shead .rfi').count(), 1);
+
   await act('refill').click();
   await checkStock('ask', 1);
   assert.equal(await act('askyes').innerText(), 'Use a refill');

@@ -96,7 +96,7 @@ async function noRefill(page, ms) {
   await checkCountdown(shop(page), ms);
   const refill = shop(page).locator('[data-act="refill"]');
   assert.ok(!(await refill.count()) || !(await refill.isEnabled()), 'shop disables refill use during grace');
-  assert.equal(await shop(page).locator('[data-act="pack"]').count(), 3, 'drop shop remains accessible');
+  assert.equal(await shop(page).locator('.drops [data-act="pack"]').count(), 3, 'drop shop remains accessible');
   await click(page, 'shopx');
 }
 

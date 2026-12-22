@@ -7,8 +7,8 @@
 // Every fifth level and each newly opened exhibit earn a Brush Refill. One restores the whole set.
 // Coins earned from levels and stars pay for exhibits, decorations, music and practice.
 //
-// Later, real money: a coin pack is earn(E, n, 'pack'); "Unlimited brushes" is E.unlimited = true (no brush is ever
-// needed, broken or shown as short). Nothing else needs to change for either.
+// Later, real money: a coin pack is earn(E, n, 'pack'), a refill pack is addRefills(E, n); "Unlimited brushes" is E.unlimited = true (no brush is ever
+// needed, broken or shown as short). Nothing else needs to change for any of them.
 //
 // Pure: every function takes the wallet E (kept in the save as S.econ) and the time, and changes E in place.
 export const ECON = {
@@ -24,18 +24,25 @@ export const ECON = {
   star: 10,                      // coins for each star a painting earns, the first time it earns it
 };
 
-// The coin packs the shop shows, for the App Store version's in-app purchases (not on sale yet: a tap says so). A bigger
+// The coin and refill packs the shop shows, for the App Store version's in-app purchases (not on sale yet: a tap says so). A bigger
 // pack gives more coins per dollar: the bonus over the smallest pack's rate grows with each (Jared's call: not linear).
-// A pack bought is earn(E, coins, 'pack'). No Unlimited brushes, and three packs only (Jared's calls). The $19.99 pack is a 100% bonus.
+// A pack bought is earn(E, coins, 'pack') or addRefills(E, refills). No Unlimited brushes, and three packs of each only (Jared's calls).
+// The $4.99 packs are a 30% bonus and the $19.99 ones 100%. A 30% bonus is 6.5 refills: 7 are given, and it is still called 30%.
 export const SHOP = {
   packs: [
     { coins: 200, price: 0.99 },
     { coins: 1300, price: 4.99 },
     { coins: 8100, price: 19.99 },
   ],
+  refills: [
+    { refills: 1, price: 0.99 },
+    { refills: 7, price: 4.99, bonus: 30 },
+    { refills: 40, price: 19.99 },
+  ],
 };
-// A pack's bonus over the smallest pack's coins per dollar, in whole 5% steps (0 for the smallest).
-export const packBonus = (k, base = SHOP.packs[0]) => Math.round((k.coins / k.price) / (base.coins / base.price) * 20 - 20) * 5;
+// A pack's bonus over the smallest pack's amount per dollar, in whole 5% steps (0 for the smallest), unless it names its own.
+export const packBonus = (k, base = k.refills ? SHOP.refills[0] : SHOP.packs[0]) => k.bonus
+  ?? Math.round(((k.refills || k.coins) / k.price) / ((base.refills || base.coins) / base.price) * 20 - 20) * 5;
 
 // stats: what the wallet has seen, for the hidden stats screen (tuning the numbers above).
 export const freshEcon = now => ({
@@ -111,6 +118,8 @@ export function afterMix(E, pct, now) {
 }
 
 export function earn(E, n, why) { if (!(n > 0)) return 0; E.coins += n; E.st.coinsIn += n; return n; }
+// Refills bought: kept until they are used.
+export function addRefills(E, n) { if (!(n > 0)) return 0; E.brushRefills += n; return n; }
 export function spend(E, n) { if (!(n >= 0) || E.coins < n) return false; E.coins -= n; E.st.coinsOut += n; return true; }
 // Keep the highest level reached in the wallet so resetting Endless cannot earn a milestone twice.
 export function awardLevelRefills(E, before, after) {
