@@ -5,7 +5,7 @@
 // Everything is read from the table's own SVG (src/app.js table()), so every mixing screen gets it.
 const BOWL = { x: 147, y: 62, r: 39 };
 const PUDDLE = 43.6;                     // half the square that holds the palette's puddle (src/palette.js PUD)
-const WELL = [230, 223, 205], PATCH = [221, 211, 191];   // under the paint: .pmwell, or .ppud on the palette
+const WELL = [230, 223, 205];            // under the paint in a bowl: .pmwell. On the palette the wood shows through
 const TURNS = 2.3;                       // how far the paint by the middle is carried round, at the rim about a third of it
 const SHARP = 28;                        // a fresh squirt's edge
 const EPS = 6;
@@ -36,7 +36,7 @@ function outline(d, half, s) {
 }
 
 function painter(sc, N) {
-  const { blobs, base, pre, final, pud } = sc, under = pud ? PATCH : WELL, nb = blobs.length, total = nb + pre;
+  const { blobs, base, pre, final, pud } = sc, under = WELL, nb = blobs.length, total = nb + pre;
   // the distinct colors in the bowl and each one's share of the squirts
   const cols = [], share = [], of = new Uint8Array(nb);
   const slotOf = c => { let i = cols.findIndex(o => o[0] === c[0] && o[1] === c[1] && o[2] === c[2]); if (i < 0) { i = cols.length; cols.push(c); share.push(0); } return i; };
@@ -88,8 +88,9 @@ function painter(sc, N) {
         }
         let m = 1 - Math.sqrt(off / far); m = m <= 0 ? 0 : m * Math.sqrt(m);
         let r = Math.exp(l0 + m * corr[0]) - EPS, gg = Math.exp(l1 + m * corr[1]) - EPS, b = Math.exp(l2 + m * corr[2]) - EPS;
-        if (!base && cover < 1) { r = under[0] + (r - under[0]) * cover; gg = under[1] + (gg - under[1]) * cover; b = under[2] + (b - under[2]) * cover; }
-        data[o] = r; data[o + 1] = gg; data[o + 2] = b; data[o + 3] = 255;
+        let a = 255;
+        if (!base && cover < 1) { if (pud) a = cover * 255; else { r = under[0] + (r - under[0]) * cover; gg = under[1] + (gg - under[1]) * cover; b = under[2] + (b - under[2]) * cover; } }
+        data[o] = r; data[o + 1] = gg; data[o + 2] = b; data[o + 3] = a;
       }
     }
   };
@@ -124,7 +125,7 @@ export function startSwirl(root) {
     const a = performance.now();
     draw(Math.min(1, u), img.data); ctx.putImageData(img, 0, 0);
     // a phone that can't keep up paints a smaller picture rather than drop frames
-    if (++frames <= 4 && performance.now() - a > 9 && ++slow === 2 && N > 104) size(Math.round(N * 0.62 / 8) * 8);
+    if (++frames <= 4 && performance.now() - a > 9 && ++slow === 2 && N > 104) { size(Math.round(N * 0.62 / 8) * 8); draw(Math.min(1, u), img.data); ctx.putImageData(img, 0, 0); }   // resizing clears it
     return u < 1;
   };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; canvas.remove(); svg.classList.remove('live'); };

@@ -167,7 +167,20 @@ async function check(width, height) {
   await mix();
   await page.locator('.play [data-act="home"]').click();
   assert.equal(await buttons.count(), 0);
-  assert.deepEqual(await footer(), before, 'returning from the mixer repaints the bottom of Home');
+  // Antialiased edges may differ by a few levels between rasters; leftover buttons differ by far more.
+  const after = await footer();
+  const off = await page.evaluate(async shots => {
+    const [a, b] = await Promise.all(shots.map(async src => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + src;
+      await img.decode();
+      const c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+      c.drawImage(img, 0, 0);
+      return c.getImageData(0, 0, img.width, img.height).data;
+    }));
+    return a.length === b.length ? a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0) : 255;
+  }, [before, after].map(x => x.toString('base64')));
+  assert.ok(off <= 12, `returning from the mixer repaints the bottom of Home (off by ${off})`);
   assert.deepEqual(errors, []);
   await page.close();
   console.log(`Passed at ${width}×${height} including ${rooms.length} practice sets.`);

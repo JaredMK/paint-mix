@@ -25,7 +25,7 @@ import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtm
 import { hallPicture } from './hallpics.js';
 import { closeViewer, openViewer, viewerOpen } from './viewer.js';
 import { startSwirl } from './swirl.js';
-import { dab as paintDab, blankDab, board, spot, PUD } from './palette.js';
+import { dab as paintDab, blankDab, board, spot, PUD, hollow } from './palette.js';
 import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, hallRooms, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
 import { CEILINGS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HEIGHTS, MOODS, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
 
@@ -632,35 +632,47 @@ function table(r, anim, justAdded, secret = false, trial = false, bowled = false
   const arms = [...new Set(colors)];
   const arm = `M${BOWL.x} ${BOWL.y}m0-5a5 5 0 0 1 5 5a10 10 0 0 1-10 10a16 16 0 0 1-16-16a23 23 0 0 1 23-23a30 30 0 0 1 30 30`;
   const swirl = anim || trial ? `<g class="pmswl" clip-path="url(#pmwellc)"><g class="pmarms">${arms.map((color, i) => `<path d="${arm}" stroke="${color}" transform="rotate(${Math.round(360 * i / arms.length)} ${BOWL.x} ${BOWL.y})"/>`).join('')}</g></g>` : '';
-  // Under the paint: the bowl, or the pale patch of the palette the paint is worked on. A stirred puddle keeps inside its outline.
-  const dish = bowled ? `<circle class="pmoff" cx="${BOWL.x + 3}" cy="${BOWL.y + 3}" r="${BOWL.rim}"/><circle class="pmrim" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.rim}"/><circle class="pmwell" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>` : `<path class="ppud" d="${PUD}"/>`, stirred = !bowled && (anim || trial);
+  // Under the paint: the bowl, or the hollow carved in the palette (it stays when the paint slides to the card). A stirred puddle keeps inside its outline.
+  const dish = bowled ? `<circle class="pmoff" cx="${BOWL.x + 3}" cy="${BOWL.y + 3}" r="${BOWL.rim}"/><circle class="pmrim" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.rim}"/><circle class="pmwell" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>` : '', well = bowled ? '' : hollow(), stirred = !bowled && (anim || trial);
   const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"${trial ? ` style="--tm:${PMT.pre}ms;--tw:${PMT.swirl}ms"` : ''}>${dish}<g class="pmblobs${res ? (anim ? ' go' : ' gone') : trial ? ' go' : ''}">${stirred ? `<g clip-path="url(#pmwellc)">${blobs}</g>` : blobs}${flecks}</g>${swirl}${fin}${bowled ? `<circle class="pmedge" cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>` : ''}${marks}</g>`;
-  const top = CHIP.h - CHIP.strip, R = CHIP.rx;
-  const dab = res ? `<g clip-path="url(#pmclip)"><circle class="pmdab${anim ? ' go' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${CHIP.y + top / 2}" r="25" fill="${rgb(mixed)}"/></g>`
-    : base ? `<g clip-path="url(#pmclip)"><circle class="pmdab${trial ? ' go trial' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${CHIP.y + top / 2}" r="25" fill="${rgb(base)}"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''}/></g>` : '';
-  const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${CHIP.y + top}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2${res && !secret ? (anim ? ' out' : ' gone') : ''}"${res && anim && !secret ? ` style="--t:${Math.round(times(res.m).say)}ms"` : ''} x="${CHIP.x + CHIP.w / 2}" y="${CHIP.y + CHIP.h - 8}" text-anchor="middle">MATCH</text>${res && !secret ? chipRecipe(r, anim) : ''}</g>`;
-  const defs = `<defs><clipPath id="pmclip"><path d="M${CHIP.x} ${CHIP.y + R}a${R} ${R} 0 0 1 ${R}-${R}h${CHIP.w - 2 * R}a${R} ${R} 0 0 1 ${R} ${R}v${top - R}h-${CHIP.w}z"/></clipPath><clipPath id="pmwellc">${bowled ? `<circle cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>` : `<path d="${PUD}"/>`}</clipPath></defs>`;
-  if (big) return `<svg class="pmsvg pud solo" viewBox="98 13 98 98" role="img" aria-label="The mix">${defs}${bowl}</svg>`;
-  return `<svg class="pmsvg${bowled ? '' : ' pud'}" viewBox="0 0 200 124" role="img" aria-label="The color to match, and the mix">${defs}${chip}${bowl}</svg>`;
+  const top = CHIP.h - CHIP.strip, cy0 = CHIP.y + CHIP.strip, R = CHIP.rx;   // MATCH along the card's top, the color under it (Jared, 2026-12-22)
+  const dab = res ? `<g clip-path="url(#pmclip)"><circle class="pmdab${anim ? ' go' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${cy0 + top / 2}" r="25" fill="${rgb(mixed)}"/></g>`
+    : base ? `<g clip-path="url(#pmclip)"><circle class="pmdab${trial ? ' go trial' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${cy0 + top / 2}" r="25" fill="${rgb(base)}"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''}/></g>` : '';
+  const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${cy0}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${cy0}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2${res && !secret ? (anim ? ' out' : ' gone') : ''}"${res && anim && !secret ? ` style="--t:${Math.round(times(res.m).say)}ms"` : ''} x="${CHIP.x + CHIP.w / 2}" y="${cy0 - 8}" text-anchor="middle">MATCH</text>${res && !secret ? chipRecipe(r, anim) : ''}</g>`;
+  const defs = `<defs><clipPath id="pmclip"><path d="M${CHIP.x} ${cy0}h${CHIP.w}v${top - R}a${R} ${R} 0 0 1-${R} ${R}h-${CHIP.w - 2 * R}a${R} ${R} 0 0 1-${R}-${R}z"/></clipPath><clipPath id="pmwellc">${bowled ? `<circle cx="${BOWL.x}" cy="${BOWL.y}" r="${BOWL.r}"/>` : `<path d="${PUD}"/>`}</clipPath></defs>`;
+  if (big) return `<svg class="pmsvg pud solo" viewBox="98 13 98 98" role="img" aria-label="The mix">${defs}${well}${bowl}</svg>`;
+  return `<svg class="pmsvg${bowled ? '' : ' pud'}" viewBox="0 0 200 124" role="img" aria-label="The color to match, and the mix">${defs}${well}${chip}${bowl}</svg>`;
 }
 
 // Endless's target, where a painting would hang (Jared, 2026-12-22): the color as large as the room allows. The mix is
-// dabbed onto its right side to compare, and the strip under it turns from MATCH to the recipe once the result is said.
+// carried up from the palette onto its right side to compare (flyDab), and the strip over it turns from MATCH to the recipe once the result is said.
 function targetHtml(r, anim, trial) {
   const res = r.res, pre = res ? 0 : preOf(r), c = res ? res.c : pre ? preColor(r) : null, go = anim || trial;
-  const dab = c ? `<svg class="tgdab${go ? ' go' : ''}" viewBox="100 16 94 92"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''} aria-hidden="true"><path d="${PUD}" fill="${rgb(c)}"/></svg>` : '';
+  const dab = c ? `<svg class="tgdab${go ? ' go' : ''}" viewBox="100 16 94 92"${trial ? ` style="--tc:${PMT.pre + PMT.swirl}ms;--tl:${PMT.slide}ms"` : ''} aria-hidden="true"><path d="${PUD}" fill="${rgb(c)}"/>${go ? strokes(false) : ''}</svg>` : '';
   const t = res && anim ? ` style="--t:${Math.round(times(res.m).say)}ms"` : '';
   const dots = res ? `<span class="tgrec${anim ? ' late' : ''}"${t} role="img" aria-label="Recipe">${seqOf(r.target.m, r.keys || PM_ALL).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}"></i>`).join('')}</span>` : '';
-  return `<div class="tgt"><div class="tgc" role="img" aria-label="The color to match" style="background:${rgb(r.target.c)}">${dab}</div><div class="tgs"><b class="tglab${res ? (anim ? ' out' : ' gone') : ''}"${t}>MATCH</b>${dots}</div></div>`;
+  return `<div class="tgt${c && go ? ' fly' : ''}"><div class="tgs"><b class="tglab${res ? (anim ? ' out' : ' gone') : ''}"${t}>MATCH</b>${dots}</div><div class="tgc" role="img" aria-label="The color to match" style="background:${rgb(r.target.c)}">${dab}</div></div>`;
 }
 
-// The knife's marks in a worked puddle.
-const strokes = go => `<path class="pstk${go ? ' go' : ''}" d="M117 58c5-6 8-13 18-19M134 83c13 4 26-3 35-14M141 93c9 1 16-2 22-7"/>`;
+// The mix leaves its hollow for the target: the dab on the card starts out exactly over the puddle, at the puddle's size (CSS pmfly2).
+function flyDab(root) {
+  const el = root.querySelector('.tgdab.go'), pool = root.querySelector('.pmsvg.solo');
+  if (!el || !pool) return;
+  el.style.animation = 'none';
+  const a = pool.getBoundingClientRect(), b = el.getBoundingClientRect(), v = pool.viewBox.baseVal, w = el.viewBox.baseVal, k = a.width / v.width;
+  el.style.setProperty('--fx', `${(a.left + (BOWL.x - v.x) * k - b.left - b.width / 2).toFixed(1)}px`);
+  el.style.setProperty('--fy', `${(a.top + (BOWL.y - v.y) * k - b.top - b.height / 2).toFixed(1)}px`);
+  el.style.setProperty('--fs', (k * w.width / b.width).toFixed(3));
+  el.style.animation = '';
+}
 
-// After a mix the match card's strip shows the target's recipe, a dot a squirt, in place of MATCH (Jared: under the color).
+// The knife's marks in a worked puddle, and its lit edge, which keeps a brown mix apart from the wood.
+const strokes = go => `<path class="pstk edge${go ? ' go' : ''}" d="${PUD}"/><path class="pstk${go ? ' go' : ''}" d="M117 58c5-6 8-13 18-19M134 83c13 4 26-3 35-14M141 93c9 1 16-2 22-7"/>`;
+
+// After a mix the match card's strip shows the target's recipe, a dot a squirt, in place of MATCH.
 function chipRecipe(r, anim) {
   const seq = seqOf(r.target.m, r.keys || PM_ALL), n = seq.length, rr = n <= 5 ? 4.6 : n <= 7 ? 4 : 3.5, gap = rr * 2 + (n <= 6 ? 3 : 2);
-  const x0 = CHIP.x + CHIP.w / 2 - (gap * (n - 1)) / 2, y = CHIP.y + CHIP.h - CHIP.strip / 2, t = anim ? times(r.res.m).say : 0;
+  const x0 = CHIP.x + CHIP.w / 2 - (gap * (n - 1)) / 2, y = CHIP.y + CHIP.strip / 2, t = anim ? times(r.res.m).say : 0;
   return `<g class="pmrec${anim ? ' late' : ''}" style="--t:${Math.round(t)}ms" aria-label="Recipe">${seq.map((k, i) => `<circle cx="${(x0 + i * gap).toFixed(1)}" cy="${y}" r="${rr}" fill="${rgb(PM_PAINT[k].c)}"/>`).join('')}</g>`;
 }
 
@@ -889,7 +901,7 @@ function playHtml(anim, justAdded, popKey, trial) {
     ghost: nx && r.lv >= 2 ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>`;
-  return `<div class="scr play endl" style="${M.vars}">${top}${stats}${targetHtml(r, anim, trial)}${M.key}${M.palette(table(r, anim, justAdded, false, trial, false, true) + burst)}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
+  return `<div class="scr play endl" style="${M.vars}">${top}${stats}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, justAdded, false, trial, false, true) + burst)}${M.key}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
 }
 
 // The practice picker is available once the player has an exhibit of their own.
@@ -1907,6 +1919,7 @@ function render(opts = {}) {
   const strip = app.querySelector('.hstrip'), hx = strip && S.screen === 'hall' && strip.dataset.wing === S.hall.wing ? strip.scrollLeft : 0;
   app.innerHTML = S.screen === 'play' ? playHtml(!!opts.anim, !!opts.justAdded, opts.pop, !!opts.trial) : S.screen === 'paint' ? paintHtml(opts) : S.screen === 'gallery' ? galleryHtml()
     : S.screen === 'exhibit' ? exhibitHtml() : S.screen === 'warm' ? warmHtml(opts) : S.screen === 'duet' ? duetHtml(opts) : S.screen === 'done' ? doneHtml(!!opts.anim) : S.screen === 'stats' ? statsHtml() : S.screen === 'settings' ? settingsHtml() : S.screen === 'hall' ? hallHtml() : homeHtml();
+  flyDab(app);
   startSwirl(app);                                                       // a mix on show: the bowl's stir (src/swirl.js)
   if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
@@ -2183,7 +2196,7 @@ function tryMix() {
   const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
   mixHaptic(0, T, PMT.drop); mixSound([], T, PMT.swirl, PMT.drop);
   render({ trial: true });
-  later(() => render(), T.col + 260);                 // once the dab has landed on the chip (.24s from col)
+  later(() => render(), T.col + (S.screen === 'play' ? PMT.slide + 40 : 260));   // once the dab has landed on the card (.24s from col; Endless's flies up there)
   return true;
 }
 const ACT = {

@@ -22,18 +22,22 @@ export function dab(c, i) {
   return `<svg class="pdab" viewBox="0 0 60 60" aria-hidden="true"><path class="pdsh" d="${b}" transform="translate(2.4 3)"/><path d="${b}" fill="rgb(${c})" stroke="${mixc(c, [255, 255, 255], .34)}" stroke-width="1.5"/><path d="${swoop(17.5, 15.5, -.35 + q * .4, 2.5 + q * .4, 4.6)}" fill="${dk}"/><path d="${swoop(16, 13, 2.9 + q * .4, 5.3 + q * .4, 4.2)}" fill="${lt}"/><path d="${swoop(9.5, 6.5, .1 + q, 2.7 + q, 3)}" fill="${dk}"/><path d="${swoop(8.5, 4, 3.3 + q, 5.6 + q, 2.6)}" fill="${lt}"/></svg>`;
 }
 // The board: walnut (Jared, 2026-12-22: pale paints were lost on a white one), the grain in two flat tones. Tall, the thumb hole at the right between the mix and the dabs. It stretches to the room it is given.
-const BOARD = 'M5 150C0 92 10 34 62 14 110-4 196 0 250 6c52 6 94 28 102 68 3 17-3 28-13 35-11 8-12 19-3 28 17 13 25 36 22 66-4 48-36 74-88 82-62 9-150 9-202-1C20 272 6 226 5 150z';
+const BOARD = 'M5 150C0 92 2 34 42 15 92-4 196 0 250 6c52 6 94 28 102 68 3 17-3 28-13 35-11 8-12 19-3 28 17 13 25 36 22 66-4 48-36 74-88 82-62 9-150 9-202-1C20 272 6 226 5 150z';
 const GRAIN = [
   ['pgd', 5, 'M-10 34C60 22 128 40 196 30s110-14 180-4'], ['pgl', 3, 'M-10 52c70-12 142 8 206-2s112-12 176-2'], ['pgd', 2.5, 'M-10 76c52-8 96 6 142 4 62-2 120-16 240-6'],
   ['pgl', 5, 'M-10 104c64-10 120 10 190 4s120-12 190-4'], ['pgd', 3, 'M-10 128c80-10 130 12 206 6s112-10 176-4'], ['pgd', 6, 'M-10 158c60-10 118 8 186 6 70-2 122-14 200-6'],
   ['pgl', 3, 'M-10 182c66-10 120 6 180 8 66 2 128-14 200-8'], ['pgd', 2.5, 'M-10 204c60-8 84-4 110-10 26-7 58-7 84 1 30 9 100 0 190-3'], ['pgd', 2.5, 'M-10 232c60 0 86 4 112 9 26 6 56 6 82-1 32-9 100-8 190-6'],
   ['pgd', 2.5, 'M112 218c10-9 52-10 64 0-12 9-54 9-64 0z'], ['pgl', 5, 'M-10 256c80-6 140 12 206 6s112-12 176-6'], ['pgd', 4, 'M-10 278c80-6 140 8 206 4s112-8 176-4'],
 ].map(([c, w, d]) => `<path class="${c}" d="${d}" stroke-width="${w}"/>`).join('');
-export const board = () => `<svg class="pboard" viewBox="0 0 360 296" preserveAspectRatio="none" aria-hidden="true"><path class="pbo" d="${BOARD}" transform="translate(4 5)"/><clipPath id="pbclip"><path d="${BOARD}"/></clipPath><path class="pbf" d="${BOARD}"/><g class="pgr" clip-path="url(#pbclip)">${GRAIN}</g><ellipse class="phole" cx="311" cy="104" rx="15" ry="19" transform="rotate(24 311 104)"/><path class="phin" d="M298 98c3-9 12-14 19-11 5 2 9 8 9 15-5-7-10-10-16-9-5 0-9 2-12 5z"/></svg>`;
+export const board = () => `<svg class="pboard" viewBox="0 0 360 296" preserveAspectRatio="none" aria-hidden="true"><path class="pbo" d="${BOARD}" transform="translate(4 5)"/><clipPath id="pbclip"><path d="${BOARD}"/></clipPath><path class="pbf" d="${BOARD}"/><g class="pgr" clip-path="url(#pbclip)">${GRAIN}</g><ellipse class="phole" cx="326" cy="108" rx="12" ry="16" transform="rotate(20 326 108)"/><path class="phin" d="M298 98c3-9 12-14 19-11 5 2 9 8 9 15-5-7-10-10-16-9-5 0-9 2-12 5z" transform="translate(75.6 20.5) scale(.81 .84)"/></svg>`;
 // Where dab i of n lies (its middle, % of the board): a shallow arc along the lower edge.
 export function spot(i, n) {
-  const t = n > 1 ? i / (n - 1) * 2 - 1 : 0, half = Math.min(36.6, 12.6 * (n - 1) / 2 * (n < 6 ? 1.3 : 1));
-  return [50 + t * half, 80 - 8 * t * t * (half / 41) ** 2];
+  const t = n > 1 ? i / (n - 1) * 2 - 1 : 0, half = Math.min(38, n < 6 ? 8.3 * (n - 1) : 6.2 * (n - 1));
+  return [50 + t * half, 80 - (n < 6 ? 11 : 8) * t * t * (half / 41) ** 2];
 }
 // Paint worked into a puddle: a loose round, never quite a circle (about the bowl's middle, 147,62).
 export const PUD = 'M107 60c-1-9 5-13 10-19 4-6 6-13 15-16 8-3 14 1 22 0 10-1 18 3 24 10 5 6 4 12 8 19 4 8 3 17-2 24-4 6-10 7-15 13-6 7-15 9-24 8-8-1-12-6-19-9-8-3-15-8-17-16-1-5-2-9-2-14z';
+// The hollow carved into the board for the mix (Jared, 2026-12-22: the same wood, not a pale patch). It is a shade laid over the board,
+// so the board's own grain runs through it: the near wall in shadow at the upper left, the far lip catching the light. It stays put when the paint is lifted out.
+const HOL = `transform="translate(147 62) scale(1.13) translate(-147 -62)"`, HOLs = `transform="translate(150 65.4) scale(1.13) translate(-147 -62)"`;
+export const hollow = () => `<g class="phol"><mask id="pholm" maskUnits="userSpaceOnUse" x="90" y="5" width="120" height="120"><path d="${PUD}" ${HOL} fill="#fff"/><path d="${PUD}" ${HOLs} fill="#000"/></mask><path class="phlip" d="${PUD}" ${HOL}/><path class="ppud" d="${PUD}" ${HOL}/><rect class="phsh" x="90" y="5" width="120" height="120" mask="url(#pholm)"/></g>`;
