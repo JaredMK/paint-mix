@@ -683,11 +683,11 @@ function chipRecipe(r, anim) {
 }
 
 // ── Screens ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// The home screen's jars and the printer's color bar under the wordmark.
-const INK = ['r', 'y', 'b', 'w', 'k'];                                    // the jars: the game's own paints, so a jar is the pot's color
+// The home screen's paints on the palette and the printer's color bar under the wordmark.
+const INK = ['r', 'y', 'b', 'w', 'k'];                                    // the game's own paints
 const INK_NAME = { r: 'Red', y: 'Yellow', b: 'Blue', w: 'White', k: 'Black' };
 const CBAR = ['#e2452b', '#ef8a24', '#f6bf1c', '#3f8f5a', '#2a56c6', '#1c2a4a'];
-// The Easter egg: a tap on a jar repaints PER, the next tap FECT, and so on in turn; PALETTE's ends follow and its middle
+// The Easter egg: a tap on a paint repaints PER, the next tap FECT, and so on in turn; PALETTE's ends follow and its middle
 // letters take the two mixed as paints mix. Red to yellow again whenever the home screen is drawn.
 let egg = { n: 0, a: 'r', b: 'y' };
 function eggTap(k) {
@@ -838,8 +838,10 @@ function homeHtml() {
   const daily = `<button class="mode alt practice daily" data-act="daily"><i class="dsw" style="background:${rgb(D.r.target.c)}"></i><span><b>Daily</b><small>${dn ? triesWord(dn) + (D.r.res ? '' : ' so far') : dayName(D.n)}</small></span></button>`;
   return `<div class="scr home">${topBar()}
     <div class="hero">
-      <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
-      <div class="shelf"><div class="jars">${INK.map(k => `<button class="jar" data-act="jar" data-v="${k}" aria-label="${INK_NAME[k]} paint">${tin(rgb(PM_PAINT[k].c))}</button>`).join('')}</div><i class="plank"></i></div>
+      <div class="hpal">${board()}
+        <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
+        ${INK.map((k, i) => { const [x, y] = spot(i, INK.length); return `<button class="hdab" data-act="ink" data-v="${k}" style="left:${x.toFixed(2)}%;top:${(y + 3).toFixed(2)}%" aria-label="${INK_NAME[k]} paint">${paintDab(PM_PAINT[k].c, i)}</button>`; }).join('')}
+      </div>
     </div>
     <div class="modes">${ptLocked()
     ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b>${sub ? `<small>${sub}</small>` : ''}</button>
@@ -2452,7 +2454,7 @@ const ACT = {
   dailysee: () => { if (S.screen !== 'daily') return; dailyWin = false; render(); },
   dailytext: () => { const D = S.daily; if (S.screen !== 'daily' || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, APP_STORE_URL)); track('share', { from: 'daily', r: 'copy' }); },
   dailynew: () => { S.daily = null; haptic('tap'); render(); save(); },
-  jar: el => { haptic('tap'); eggTap(el.dataset.v); },
+  ink: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} to unlock`); return; } go('gallery'); },
   room: toRoom,
   hall: () => { if (!museumOn() || !hallAny(S.pt.done)) return; haptic('tap'); h3Enter = true; curArea = 'main'; go('hall'); },   // in from the exhibits: seen walking in at the door

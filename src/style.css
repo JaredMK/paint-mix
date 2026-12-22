@@ -1,6 +1,6 @@
 /* Perfect Palette: the Print Shop look (flat inks, no outlines, a hard navy offset under everything raised, pale paint
    splashes on warm white), one-handed and portrait. */
-:root {
+:root { --wood: #8f5a36; --wood-d: #5c3820;
   --bg: #f0ede6; --panel: #f2e6cc; --panel-2: #e5dfd1; --ink: #1c2a4a; --muted: #68708a; --green: #3f8f5a; --gold: #f6bf1c; --red: #e2452b; --blue: #2a56c6;
   --font-display: 'Titan One', 'Arial Black', sans-serif;
   --font-text: 'Karla', system-ui, sans-serif;
@@ -313,9 +313,9 @@ body, .dustage { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='htt
 .toast.up { bottom: auto; top: calc(var(--sat) + 68px); }
 .toast { box-shadow: 3px 3px 0 var(--ink); padding: 8px 16px; white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.15; border-radius: 18px; }
 
-/* Home: the wordmark on a printed label taped to the wall, the jars on their shelf, the two modes */
+/* Home: the wordmark on a printed label taped to the palette, the paints under it, the modes */
 .home { --pa: #e5432a; --pb: #f7c21a; --m1: #ea6325; --m2: #f1851f; --m3: #f5a51c; justify-content: flex-start; gap: 0; padding-bottom: 0; }
-.hero { flex: 1 1 0 !important; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 4dvh, 34px); }
+.hero { flex: 1 1 0 !important; min-height: 0; padding: 4px 0 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 4dvh, 34px); }
 .label { position: relative; width: min(100% - 12px, 336px); padding: 12px; background: var(--panel); border-radius: 10px; box-shadow: 6px 6px 0 var(--ink); rotate: -2deg; }
 .tape { position: absolute; top: -9px; left: 50%; width: 54px; height: 20px; margin-left: -27px; background: rgba(246, 191, 28, .8); rotate: -4deg; }
 .lin { border: 2.5px solid var(--ink); border-radius: 5px; padding: 12px 10px 10px; }
@@ -324,23 +324,25 @@ body, .dustage { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='htt
 .wm path { transition: fill .35s, stroke .35s; }
 .cbar { display: flex; gap: 3px; height: 16px; }
 .cbar i { flex: 1; }
-.shelf { width: 100%; max-width: 360px; padding: 0 6px; }
-.jars { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 6px; }
-.jar { width: 56px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
-.jar svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(3px 3px 0 var(--ink)); }
-.jar:active { translate: 0 3px; }
-.plank { display: block; height: 10px; margin-top: 2px; border-radius: 5px; background: var(--ink); }
+/* the label lies on the palette the game mixes on, over the paints (Jared, 2026-12-22). Everything is sized from the board, which gives way on a short phone */
+.hpal { position: relative; flex: none; width: min(100% + 8px, 412px); max-height: 100%; aspect-ratio: 360 / 376; margin-inline: -4px; container-type: size; --lw: min(74cqw, 72cqh); --dw: min(19.5cqw, 23cqh); }
+.hpal .label { position: absolute; z-index: 1; top: 8%; left: 44.5%; width: var(--lw); margin-left: calc(var(--lw) / -2); padding: calc(var(--lw) * .032); rotate: -3deg; }
+.hpal .lin { padding: calc(var(--lw) * .034) calc(var(--lw) * .03) calc(var(--lw) * .028); }
+.hpal h1 { margin: calc(var(--lw) * .01) 0 calc(var(--lw) * .034); }
+.hpal .cbar { height: calc(var(--lw) * .04); }
+.hdab { position: absolute; z-index: 2; width: var(--dw); margin: calc(var(--dw) / -2) 0 0 calc(var(--dw) / -2); padding: 0; border: 0; background: none; cursor: pointer; }
+.hdab svg { display: block; width: 100%; overflow: visible; }
+.hdab:active { translate: 0 3px; }
 .pmband { fill: var(--panel); } .pmlid { fill: var(--ink); opacity: .16; }
 .pmdot { stroke: var(--ink); stroke-width: 1.6; }
 /* a dark tin (black): a slate shadow and a pale rim on its lid, so its shape and its round top show */
 svg.dk .pmlid { fill: var(--panel); opacity: .45; }
-.jar svg.dk { filter: drop-shadow(3px 3px 0 #8d95ab); } .pmpot svg.dk { filter: drop-shadow(2.5px 2.5px 0 #8d95ab); } .unltin svg.dk { filter: drop-shadow(4px 4px 0 #8d95ab); }
+.pmpot svg.dk { filter: drop-shadow(2.5px 2.5px 0 #8d95ab); } .unltin svg.dk { filter: drop-shadow(4px 4px 0 #8d95ab); }
 .pmsh { fill: none; stroke: var(--panel); stroke-width: 2.5; stroke-linecap: round; opacity: .7; }
 .mode { background: var(--red); color: var(--panel); box-shadow: 5px 5px 0 var(--ink); padding: 6px 12px; }
 .mode.alt { background: var(--blue); color: var(--panel); box-shadow: 5px 5px 0 var(--ink); }
 .mode.alt small { color: inherit; opacity: .85; }
 .mode.alt.locked { box-shadow: none; }
-@media (max-height: 620px) { .label { width: min(100% - 12px, 264px); padding: 9px; } .lin { padding: 8px 8px 7px; } .home h1 { margin: 2px 0 8px; } .cbar { height: 11px; } .jar { width: 44px; } }
 
 /* Play: the top bar, the table (a flat tile; the chip and the bowl carry the offset), pots on a shelf */
 .lvl b { padding-top: 0; }
@@ -835,28 +837,28 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 /* The palette the paints lie on while mixing (Jared, 2026-12-22; src/palette.js): the match card and the mix at its top,
    the paints as dabs along its lower edge. Duet's frame too (below). Pots are centered by margins, so that the
    press, hop and deal animations above keep `translate` and `transform` to themselves. */
-.pal { --pb: #8f5a36; --pbd: #5c3820; --pw: 14.4cqw; --pk: 20px; --say: 46px;
+.pal { --pw: 14.4cqw; --pk: 20px; --say: 46px;
   /* the score has a band of its own: under the mix, over the highest dab (--hi, its middle in % of the board), so the two can never meet */
   --band: calc(var(--hi) * 1cqh - (var(--pw) + var(--pk)) / 2 - 7px); --mix: min(80cqw, (var(--band) - var(--say) - 3cqh) * 200 / 124); display: block; flex: none; width: calc(100% + 12px); max-width: 412px; margin: 14px auto 8px; margin-inline: max(-6px, (100% - 412px) / 2); padding: 0; aspect-ratio: 360 / 350; container-type: size; }
 .pal::after { display: none; }
 .pboard { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.pbo, .pbf { fill: var(--ink); fill-rule: evenodd; } .pbf { fill: var(--pb); } .phole { fill: none; }
+.pbo, .pbf { fill: var(--ink); fill-rule: evenodd; } .pbf { fill: var(--wood); } .phole { fill: none; }
 .pal .ponp { position: absolute; left: calc(4.5% + (80cqw - var(--mix)) * .3); top: 3.5%; width: var(--mix); z-index: 1; }
 .pal .pmsvg { display: block; width: 100%; background: none; overflow: visible; }
 .pal .psay { position: absolute; left: 3%; right: 15%; /* clear of the notch: the words are cream, lost off the wood */ top: calc(var(--band) - var(--say)); height: var(--say); z-index: 3; pointer-events: none; }
 .pgr { fill: none; stroke-linecap: round; } .pgd { stroke: #7f4e2d; } .pgl { stroke: #99623d; }
 /* the hollow the paint is mixed in: the board's own wood, carved (src/palette.js hollow) */
-.ppud { fill: var(--pbd); fill-opacity: .42; } .phsh { fill: #3d2414; fill-opacity: .72; } .phlip { fill: none; stroke: #b98457; stroke-width: 2.4; }
+.ppud { fill: var(--wood-d); fill-opacity: .42; } .phsh { fill: #3d2414; fill-opacity: .72; } .phlip { fill: none; stroke: #b98457; stroke-width: 2.4; }
 .pud.live :is(.pmblobs, .pmfin) { visibility: hidden; }   /* the stir is on its canvas, and the wood shows where no paint has reached */
 .pal .pmnm, .pal .pmline, .pal .recipe { color: #fbf3e2; } .pal .pmline.ok .pmtail { color: #cdeaa6; } .pal .pmline.no .pmtail, .pal .pmline.note { color: #f0dfc4; }
 .pal .pmpot:disabled .pmnm { opacity: .8; }
 .pstk { fill: none; stroke: #fff; stroke-opacity: .28; stroke-width: 3; stroke-linecap: round; } .pstk.edge { stroke-opacity: .34; stroke-width: 1.4; } .pstk.go { animation: appear .25s calc(var(--tm) + var(--tw)) ease-out both; }
-.pal .pmmk:not(.on) { fill: var(--pbd); stroke: #c9986c; stroke-width: 1; }
+.pal .pmmk:not(.on) { fill: var(--wood-d); stroke: #c9986c; stroke-width: 1; }
 .pal .pmarms { stroke-width: 15; }
 .pal .pmpot { position: absolute; display: block; width: var(--pw); max-width: none; height: auto; margin: calc((var(--pw) + var(--pk)) / -2) 0 0 calc(var(--pw) / -2); padding: 0; z-index: 2; }
 .pal:is(.n3, .n4, .n5) { --pw: min(19cqw, 23.5cqh); } .pal:is(.n6, .n7) { --pw: min(16cqw, 21cqh); }
 .pal .pmtn { height: auto; }
-.pal .pmpot svg.pdab { width: 100%; height: auto; filter: none; } .pdsh { fill: var(--pbd); }
+.pal .pmpot svg.pdab { width: 100%; height: auto; filter: none; } .pdsh { fill: var(--wood-d); }
 .pal .pmnm { margin-top: -2px; font-size: 10.5px; }
 .pal:is(.n6, .n7) .pmnm { width: 12.2cqw; margin-inline: calc((var(--pw) - 12.2cqw) / 2); height: 33px; align-items: flex-start; padding: 0; letter-spacing: -.25px; }
 .pal .at .pmmk:not(.on), .pal .go .pmmk:not(.on) { opacity: 0; transition: opacity .2s; }
