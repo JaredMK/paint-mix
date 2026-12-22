@@ -4,7 +4,8 @@
 // The mixed color itself is never worked out here: the last frames are exactly the color the SVG's .pmfin holds.
 // Everything is read from the table's own SVG (src/app.js table()), so every mixing screen gets it.
 const BOWL = { x: 147, y: 62, r: 39 };
-const WELL = [230, 223, 205];            // .pmwell
+const PUDDLE = 43.6;                     // half the square that holds the palette's puddle (src/palette.js PUD)
+const WELL = [230, 223, 205], PATCH = [232, 226, 210];   // under the paint: .pmwell, or .ppud on the palette
 const TURNS = 2.3;                       // how far the paint by the middle is carried round, at the rim about a third of it
 const SHARP = 28;                        // a fresh squirt's edge
 const EPS = 6;
@@ -23,11 +24,19 @@ function scene(svg) {
   const delay = ms('--tm'), dur = ms('--tw');
   if (!(dur > 50)) return null;
   const pre = base ? Math.max(1, svg.querySelectorAll('.pmmk.on').length - blobs.length) : 0;
-  return { blobs, base, pre, final: num(fin.getAttribute('fill')).slice(0, 3), delay, dur };
+  return { blobs, base, pre, final: num(fin.getAttribute('fill')).slice(0, 3), delay, dur, pud: fin.tagName === 'path' ? fin.getAttribute('d') : '' };
+}
+
+// The puddle's outline as a clip for a canvas whose corner lies `half` up and left of the bowl's middle, at s px a unit.
+// (The path is one absolute start and then relative curves.)
+function outline(d, half, s) {
+  const from = [half - BOWL.x, half - BOWL.y, 0];
+  let i = 0;
+  return `path("${d.replace(/-?\d+(\.\d+)?/g, v => ((+v + from[Math.min(i++, 2)]) * s).toFixed(2))}")`;
 }
 
 function painter(sc, N) {
-  const { blobs, base, pre, final } = sc, nb = blobs.length, total = nb + pre;
+  const { blobs, base, pre, final, pud } = sc, under = pud ? PATCH : WELL, nb = blobs.length, total = nb + pre;
   // the distinct colors in the bowl and each one's share of the squirts
   const cols = [], share = [], of = new Uint8Array(nb);
   const slotOf = c => { let i = cols.findIndex(o => o[0] === c[0] && o[1] === c[1] && o[2] === c[2]); if (i < 0) { i = cols.length; cols.push(c); share.push(0); } return i; };
@@ -41,8 +50,8 @@ function painter(sc, N) {
   // with paint already mixed under them, the fresh squirts spread to about their share of the bowl; alone, they fill it
   const area = blobs.reduce((s, b) => s + b.r * b.r, 0);
   const grow = base ? Math.max(0.25, Math.sqrt(Math.min(0.8, nb / total) * BOWL.r * BOWL.r / area) - 1) : 5;
-  const D = new Float32Array(nb), acc = new Float32Array(nc), half = BOWL.r - 0.9, px = 2 * half / N;
-  const lim = (half + px * 0.2) * (half + px * 0.2);
+  const D = new Float32Array(nb), acc = new Float32Array(nc), half = pud ? PUDDLE : BOWL.r - 0.9, px = 2 * half / N;
+  const lim = pud ? Infinity : (half + px * 0.2) * (half + px * 0.2);
   return function draw(u, data) {
     if (u >= 1) { for (let i = 0; i < data.length; i += 4) { data[i] = final[0]; data[i + 1] = final[1]; data[i + 2] = final[2]; data[i + 3] = 255; } return; }
     const e1 = 1 - (1 - u) * (1 - u), turn = Math.PI * 2 * TURNS * (0.25 * u + 0.75 * e1 * smooth(0, 0.25, u) + 0.75 * e1 * (1 - smooth(0, 0.25, u)) * u * 4);
@@ -79,7 +88,7 @@ function painter(sc, N) {
         }
         let m = 1 - Math.sqrt(off / far); m = m <= 0 ? 0 : m * Math.sqrt(m);
         let r = Math.exp(l0 + m * corr[0]) - EPS, gg = Math.exp(l1 + m * corr[1]) - EPS, b = Math.exp(l2 + m * corr[2]) - EPS;
-        if (!base && cover < 1) { r = WELL[0] + (r - WELL[0]) * cover; gg = WELL[1] + (gg - WELL[1]) * cover; b = WELL[2] + (b - WELL[2]) * cover; }
+        if (!base && cover < 1) { r = under[0] + (r - under[0]) * cover; gg = under[1] + (gg - under[1]) * cover; b = under[2] + (b - under[2]) * cover; }
         data[o] = r; data[o + 1] = gg; data[o + 2] = b; data[o + 3] = 255;
       }
     }
@@ -95,8 +104,9 @@ export function startSwirl(root) {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext && canvas.getContext('2d');
   if (!ctx) return;
   const place = () => {
-    const a = svg.getBoundingClientRect(), b = box.getBoundingClientRect(), s = a.width / 200, d = 2 * (BOWL.r - 0.9) * s;
-    canvas.style.cssText = `position:absolute;left:${(a.left - b.left + BOWL.x * s - d / 2).toFixed(2)}px;top:${(a.top - b.top + BOWL.y * s - d / 2).toFixed(2)}px;width:${d.toFixed(2)}px;height:${d.toFixed(2)}px;border-radius:50%;pointer-events:none;visibility:${canvas.style.visibility || 'hidden'}`;
+    const a = svg.getBoundingClientRect(), b = box.getBoundingClientRect(), s = a.width / 200, half = sc.pud ? PUDDLE : BOWL.r - 0.9, d = 2 * half * s;
+    const edge = sc.pud ? `clip-path:${outline(sc.pud, half, s)}` : 'border-radius:50%';
+    canvas.style.cssText = `position:absolute;left:${(a.left - b.left + BOWL.x * s - d / 2).toFixed(2)}px;top:${(a.top - b.top + BOWL.y * s - d / 2).toFixed(2)}px;width:${d.toFixed(2)}px;height:${d.toFixed(2)}px;${edge};pointer-events:none;visibility:${canvas.style.visibility || 'hidden'}`;
     return d;
   };
   canvas.className = 'pmstir'; canvas.setAttribute('aria-hidden', 'true');

@@ -834,3 +834,45 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dustage.lr .duwm { width: 64%; margin-bottom: 12px; }
 .dustage.lr .pmline { font-size: min(28px, 8cqw); margin: 12px 0 8px; }
 .dustage.lr .pmpots { margin-bottom: 16px; }
+
+/* The palette the paints lie on while mixing (Jared, 2026-12-22; src/palette.js): the match card and the mix at its top,
+   the paints as dabs along its lower edge. Duet keeps the bowl and the tins. Pots are centered by margins, so that the
+   press, hop and deal animations above keep `translate` and `transform` to themselves. */
+.pal { --pb: #fbf7ec; --pbd: #c9bfa8; --pw: 14.4cqw; --mix: min(79cqw, 59cqh * 200 / 124); display: block; flex: none; width: calc(100% + 12px); max-width: 412px; margin: 14px auto 8px; margin-inline: max(-6px, (100% - 412px) / 2); padding: 0; aspect-ratio: 360 / 350; container-type: size; }
+.pal::after { display: none; }
+.pboard { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pbo { fill: var(--ink); } .pbf { fill: var(--pb); } .phole { fill: var(--bg); } .phin { fill: var(--ink); }
+.pal .ponp { position: absolute; left: 3.5%; top: 3.5%; width: var(--mix); z-index: 1; }
+.pal .pmsvg { display: block; width: 100%; background: none; overflow: visible; }
+.pal .psay { position: absolute; left: 0; right: 0; top: calc(3.5% + var(--mix) * .62); z-index: 3; pointer-events: none; }
+.ppud { fill: var(--pbd); opacity: .38; }
+.pstk { fill: none; stroke: #fff; stroke-opacity: .28; stroke-width: 3; stroke-linecap: round; } .pstk.go { animation: appear .25s calc(var(--tm) + var(--tw)) ease-out both; }
+.pal .pmmk:not(.on) { fill: var(--pb); stroke: var(--pbd); stroke-width: 1.2; }
+.pal .pmarms { stroke-width: 15; }
+.pal .pmpot { position: absolute; display: block; width: var(--pw); max-width: none; height: auto; margin: calc((var(--pw) + 20px) / -2) 0 0 calc(var(--pw) / -2); padding: 0; z-index: 2; }
+.pal:is(.n3, .n4, .n5) { --pw: 16.5cqw; } .pal:is(.n6, .n7) { --pw: min(14.4cqw, 20cqh); }
+.pal .pmtn { height: auto; }
+.pal .pmpot svg.pdab { width: 100%; height: auto; filter: none; } .pdsh { fill: var(--pbd); }
+.pal .pmnm { margin-top: -2px; font-size: 10.5px; }
+.pal:is(.n6, .n7) .pmnm { width: 12.2cqw; margin-inline: calc((var(--pw) - 12.2cqw) / 2); height: 33px; align-items: flex-start; padding: 0; letter-spacing: -.25px; }
+.pal .at .pmmk:not(.on), .pal .go .pmmk:not(.on) { opacity: 0; transition: opacity .2s; }
+.pal .pmn { right: -3px; top: -4px; } .pal .pmnew { left: 0; top: -8px; }
+.pal .pmpot.ghost { border: 0; background: none; } .pdblank { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 4 3; }
+.pal .ghost .pmlv { position: static; display: block; margin-top: 1px; }
+.pal .ghost.ready .pdblank { fill: var(--gold); stroke: var(--ink); }
+.play:not(.paint, .duet) > .pmlegend { margin-top: auto; } .warm > .pal { margin-block: auto; }
+@media (min-height: 780px) { .play:not(.paint) .pal { aspect-ratio: 360 / 400; } .play:not(.paint) .pal:is(.n3, .n4, .n5) { --pw: 18.5cqw; } }
+/* A painting: its box is only as tall as the picture, and the palette takes the rest */
+.paint .pmbox.split { flex: 0 1 calc((min(100vw, 430px) - 66px) / var(--ar, 1.3333) + 16px) !important; }
+.paint .split .ptsvg.lg { width: min(100cqw - 4px, (100cqh - 14px) * var(--ar, 1.3333)); }
+.paint .pal { flex: 1 0 auto; margin-block: 2px 6px; aspect-ratio: auto; min-height: min(330px, 42dvh); max-height: 440px; }
+@media (min-height: 701px) {
+  .paint .pal .psay { margin-top: -8px; }
+  .paint .pal:is(.n3, .n4, .n5) { --pw: 15cqw; } .paint .pal .pmpot { margin-top: calc((var(--pw) + 6px) / -2); }
+}
+@media (max-height: 700px) {
+  .paint .pal { flex: 0 0 42dvh; min-height: 0; --mix: min(79cqw, 50cqh * 200 / 124); }
+  .paint .split .ptview { display: grid !important; }
+  .paint .pal .psay { top: 52%; }
+  .paint .pal .pmline { height: 24px; font-size: 20px; line-height: 24px; } .paint .pal .recipe { height: 17px; font-size: 14px; }
+}
