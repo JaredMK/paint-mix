@@ -35,14 +35,17 @@ body{font-size:17px}.phone{position:relative;height:844px;overflow:hidden;width:
 .pen{font:400 18px/1.48 f0;color:#243763}.twobtn{gap:12px;margin-top:18px}.twobtn .btn{flex:1;height:51px}
 .hallbg{background:center center/cover no-repeat url(${blob('../out/hall0.png')})}.hallhead{gap:5px}.hallhead .tright{display:flex;gap:6px}.hallhead .btn{gap:2px;font-size:15px;padding:0 10px 0 6px}
 .hallhead .lvb{width:80px}.hallhead .gear{width:42px}
-.counts{display:flex;flex-direction:column;align-items:flex-start;gap:12px;position:relative;margin-top:12px}.phone .visit{background:var(--panel);height:32px;padding:0 12px;border-radius:18px;box-shadow:2px 2px 0 var(--ink);font:800 15px Karla;gap:5px}.phone .read{height:40px;font-size:15px}.phone .send{position:absolute;right:0;top:0}
-.bottoms{position:absolute;bottom:43px;left:14px;right:16px}.bottoms .nav{height:55px;margin-bottom:10px;justify-content:space-between}.bottoms .btn{font-size:17px}
-.said{width:266px;position:absolute;top:211px;left:62px;padding:15px 17px;text-align:center;border-radius:15px;background:#fff9ec}.said:after{content:'';width:18px;height:18px;background:#fff9ec;position:absolute;left:calc(50% - 9px);bottom:-9px;transform:rotate(45deg);box-shadow:4px 1px var(--ink)}.said .pen{margin-top:7px;font-size:17px}
+.focus{position:absolute;left:16px;right:16px;bottom:45px;display:flex;align-items:center;gap:12px}
+.focus .paper{display:flex;align-items:center;gap:13px;flex:1;padding:14px 16px}
+.focus .paper>svg:last-child{margin-left:auto}
+.focus .lil{margin-top:5px;font-size:15px}
+.focus .btn{width:44px;flex:none}
+.stamp{display:grid;place-items:center;border-radius:11px;background:#f6bf1c;width:42px;height:42px}
 .shade{position:absolute;inset:0;background:#11193379;display:grid;place-items:center;z-index:3}.pop{width:345px;box-shadow:4px 5px 0 var(--ink);background:#fffbf1;border-radius:22px;padding:22px 19px;text-align:center}.pop .btn{height:52px;font:400 18px var(--title);display:flex;align-items:center;justify-content:center;gap:9px;background:#f6bf1c;box-shadow:3px 3px var(--ink);border-radius:13px}.pop .btn svg{width:22px;height:22px}.pop .popx{position:absolute;top:10px;right:11px;width:38px;height:38px;display:grid;place-items:center}
 .pop .who{text-align:left;gap:14px;margin:1px 0 18px}.pop .portrait{height:96px;width:82px}.pop .portrait img{width:69px}
 .pop .who h2{font-size:21px}.pop .who .lil{font-size:15px}
 .pop .pen{text-align:left;margin:12px 5px 18px;font-size:19px}
-.order{padding:8px 12px;display:flex;gap:11px;text-align:left;align-items:center;background:var(--panel);border-radius:13px}.order img{width:92px}.order h3{font-size:17px}.order .lil{font-size:15px;margin-top:4px}.payment{padding:13px 3px;font:700 16px Karla}.payment b{font:400 18px var(--title);display:flex;gap:3px;align-items:center}.payment+.payment{border-top:1px solid #e2d7c6;margin-bottom:7px}.payment:last-child b{color:#286743}
+.order{padding:8px 12px;display:flex;gap:11px;text-align:left;align-items:center;background:var(--panel);border-radius:13px}.order img{width:92px}.order h3{font-size:17px}.order .lil{font-size:15px;margin-top:4px}.payment{padding:13px 3px;font:700 16px Karla}.payment b{font:400 18px var(--title);display:flex;gap:3px;align-items:center}.payment+.payment{border-top:1px solid #e2d7c6;margin-bottom:7px}.payment+.payment b{color:#286743}
 .later{font:800 17px Karla;margin-top:19px}.present .lil{margin:8px 0 0;font-size:16px}
 .present .seat{background:radial-gradient(ellipse at 50% 89%,#a2602c42,transparent 21%),#f9e7c1;border-radius:18px;margin:20px auto 17px;display:grid;place-items:center;height:207px}.seat img{width:214px}.present h3{font-size:21px}.present .pen{margin:12px auto 20px;text-align:center;font-size:18px}
 `
@@ -55,16 +58,16 @@ const bookpage='<div class=phone>'+bg+top+'<div class=titlebar><h2>Special guest
 }).join('')+'</div><div class=row2>'+btn(back,'dimmed')+'<div class=pag>1 of 2</div>'+btn(chevron,'golden')+'</div></div>'
 const hero='<div class=portrait><img src="'+pose(0)+'"></div>'
 const guest='<div class=phone>'+bg+top+'<div class=who>'+hero+'<div><h2>Vera I. Saye</h2><div class=lil>Masterpieces</div><div class=tag>4 visits</div></div></div><div class="paper log">'+v.entries.map((s,i)=>'<div class=note><div class=spread><span>'+['First visit','Second visit','Third visit','Fourth visit'][i]+'</span><span>'+['May 4','May 19','May 23','June 7'][i]+'</span></div><div class=pen>'+s+'</div></div>').join('')+'</div><div class=twobtn>'+btn(gift+'Gift')+btn('Request '+chevron,'golden')+'</div></div>'
-const hall='<div class="phone hallbg"><div class=hallhead>'+btn(back+'Leave hall')+'<div class=tright>'+lvBadge()+walletChip()+GEAR_TOP+'</div></div><div class=counts><div class=visit>'+person+'9 visitors</div>'+btn(book+'Guest book','read')+btn(SHARE_IC+'Share','send')+'</div><div class="paper said"><h3>Vera I. Saye</h3><div class=pen>'+v.entries[0]+'</div></div><div class=bottoms>'+btn(back+'Masterpieces'+chevron,'nav golden')+'<div class=spread>'+btn(map+'Exhibits','golden')+btn(DECO_IC+'Decorate','golden')+'</div></div></div>'
+const hall='<div class="phone hallbg"><div class=hallhead>'+btn(back+'Leave hall')+GEAR_TOP+'</div><div class=focus><div class=paper><div class=stamp>'+book+'</div><div><h3>Vera I. Saye</h3><div class=lil>Read guest book</div></div>'+chevron+'</div>'+btn(close)+'</div></div>'
 const card=(x,t='')=>'<div class=shade><div class="pop '+t+'"><div class=popx>'+close+'</div>'+x+'</div></div>'
-const req=card('<div class=who>'+hero+'<div><h2>Vera’s request</h2><div class=lil>Masterpieces</div></div></div><div class=pen>'+v.ask+'</div><div class=order><img src="'+obj(1)+'"><div><h3>Oak bench</h3><div class=lil>Either side wall</div></div></div><div class="payment spread">Bench price<b>'+DROP+'50</b></div><div class="payment spread">Vera pays you<b>'+DROP+'+30</b></div>'+btn(DECO_IC+'Decorate room','golden')+'<div class=later>Maybe later</div>')
+const req=card('<div class=who>'+hero+'<div><h2>Vera’s request</h2><div class=lil>Masterpieces</div></div></div><div class=pen>'+v.ask+'</div><div class=order><img src="'+obj(1)+'"><div><h3>Oak bench</h3><div class=lil>Either side wall</div></div></div><div class="payment spread">Vera covers the bench<b>'+DROP+v.cost+'</b></div><div class="payment spread">You earn<b>'+DROP+'+'+v.pay+'</b></div>'+btn(DECO_IC+'Choose a spot','golden')+'<div class=later>Maybe later</div>')
 const present=card('<h2>A gift from Vera</h2><div class=lil>First visit · Masterpieces</div><div class=seat><img src="'+obj(0)+'"></div><h3>Vera’s folding stool</h3><div class=pen>I’ve put my initials underneath.\u0020<br>In case it goes to the college.</div>'+btn('Place in a corner','golden')+'<div class=later>Keep for later</div>','present')
 const screens=[bookpage,guest,hall,hall+req,hall+present]
 browser(async b=>{
 const p=await b.newPage({viewport:{width:390,height:844}})
 for(let i=0;i<5;i++){
  await load(p,doc(css,screens[i]))
- console.log(i,await p.evaluate(()=>[...document.querySelectorAll('.row2,.twobtn,.said,.pop,.hallhead,.line h3,.lvl b')].map(a=>[a.className,a.offsetTop,a.offsetHeight,a.scrollWidth-a.clientWidth])))
+ console.log(i,await p.evaluate(()=>[...document.querySelectorAll('.row2,.twobtn,.focus,.pop,.hallhead,.line h3,.lvl b')].map(a=>[a.className,a.offsetTop,a.offsetHeight,a.scrollWidth-a.clientWidth])))
  await p.screenshot({path:'../out/ui'+i+'.png'})
 }
 })

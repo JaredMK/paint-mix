@@ -1,23 +1,56 @@
 # Perfect Palette · Special guests
 
-This is the design handoff for the museum in [JaredMK/paint-mix](https://github.com/JaredMK/paint-mix). The studies use **pm-v235** (1683935d2bd2809c01c2a0a5309b604dce2c3fa7). The game has no special-guest feature yet. Read the current [project notes](https://github.com/JaredMK/paint-mix/blob/main/docs/PROJECT_NOTES.md) before working on the game. The present scope is design and mockups only.
+Design studies for [Perfect Palette](https://github.com/JaredMK/paint-mix) at **pm-v235**. Read [the project notes](https://github.com/JaredMK/paint-mix/blob/main/docs/PROJECT_NOTES.md) first. These are proposed designs and static scenes. They are not in the live game.
 
-[Read the illustrated PDF](Perfect-Palette-Guests.pdf) · [Read the writing and design scripts in one file](Perfect-Palette-Claude.md)
-
-## What to open
-
-1. [All 12 guests](Perfect-Palette-Cast.jpg) and the full writing below. [Offline reading copy](Perfect-Palette-Guests.html) includes the cast, four visits each, gifts, requests and 13 cuts.
-2. [Five screens](Perfect-Palette-Screens.png) at 390 × 844 each. See the individual images after the character sheets.
-3. [Character data](source/data.cjs), [cut candidates](source/cut.cjs), [3D models](source/models/) and [design scripts](source/). File indices start at 0. Each character has a transparent portrait, a sheet with a silhouette, and an uncropped 780 × 1688 hall view. The 12 entries represent 13 people because one pair signs together.
+[Illustrated PDF](Perfect-Palette-Guests.pdf) · [All 12 gifts](Perfect-Palette-Gifts.jpg) · [Cast](Perfect-Palette-Cast.jpg) · [Five screens](Perfect-Palette-Screens.png) · [Offline copy](Perfect-Palette-Guests.html) · [Writing and scripts](Perfect-Palette-Claude.md)
 
 ## Player experience
 
-- Ordinary visitors keep their seven personalities, dialogue and behavior. The new characters are recognizable at walking distance by build, posture and expression. The reference scenes use the game's own 3D hall, with existing visitors on either side. These are staged stills in Chromium. Walking, touch interactions and performance on iPhone remain untested.
-- A silhouette and a short clue appear before the first meeting. The exact arrival conditions below are for designers. Kit, Jo, Nils and the bowling partners can all arrive through First paintings alone, after the museum introduction.
-- A first visit brings a signature and a unique gift unavailable in the store. Place the gift or keep it. The next three visits add entries to that same guest page. Show the whole history in order with dates, scrolling when needed. A return may be weeks later.
-- Requests are optional. The guest pays the listed bonus once from their own pocket. Count existing progress and placements. Declining never blocks a story. A purchase has its usual cost and moving an owned piece is free. No streaks, timers or expiring offers. Payouts are proposals.
-- Keep the individual voices. Vera counts four letters in Anna. Artie prints ZAMROA instead of ZAMORA on his sister’s posters. That typo is intentional. His final entry switches to lowercase. Kit’s mother is moving to a smaller apartment. Jo is eight. Lottie and Sal sign in different hands. Minna stays unpleasant, Nils is happily wrong and Odell’s call never resolves.
-- Use the game's Titan One and Karla, cream panels, navy ink and yellow buttons. Only guest handwriting varies. Keep the humor specific and the sentences plain. American spelling. No stock figures, real living subjects, borrowed characters, inspirational lines or default exclamation marks.
+Ordinary visitors keep their seven personalities, behavior and dialogue. Unmet special guests appear in the book as silhouettes with a clue. Kit, Jo, Nils and the bowling partners can all arrive through First paintings alone.
+
+The first signature brings a gift unavailable in the store. Place it or keep it. Three more entries follow on the same page, in order, with dates. Scroll if needed. Lottie and Sal share a page and sign in different hands.
+
+Vera counts four letters in Anna. Artie prints ZAMROA instead of ZAMORA on his sister’s posters. The typo is intentional. Kit’s mother is moving to a smaller apartment. Nils mistakes the lighthouse beam for a signal to the sun. Keep his confidence.
+
+## Return visits
+
+- **First meeting** — After the museum introduction, a guest comes when their painting is hanging. Auto-hanging counts. Check existing saves too. They sign and leave a gift immediately, even if you keep painting. A first meeting never uses up a return.
+- **Every third finish** — Once someone has a story in progress, count finished exhibit paintings across the whole museum. Any star rating counts. A full repaint counts too, so a completed museum can still see every ending. Reopening a result, rehanging, individual mixes, Endless rounds and admin shortcuts earn nothing.
+- **Whose turn** — Every three finishes, bring back one guest with an unfinished story. Pick whoever has waited longest since their last scheduled visit. Break ties by guest book order. Reset the count after each return. When all stories are complete, start fresh at the next first meeting.
+- **One at a time** — Keep one special guest on the floor. Save additional visits in order, including their entries. Opening the book or tapping the visitor lets you read the next unread visit without another walk. Close it or choose Next guest to move on. Walking away leaves the visit waiting. Never interrupt a painting.
+- **No deadline** — Record the finish count, each reserved visit number and the unread queue with the save. After three returns the story is complete. Requests, redecorating and time away never cancel a visit. No gifts or tips repeat.
+- **Example** — Jo signs first. One painting later Nils signs. After three paintings Jo returns. At six it’s Nils’s turn. At nine it’s Jo’s. If you painted all nine in one sitting, the three returns are waiting in that order.
+
+## What each guest pays
+
+- **The guest pays the shop** — Preview the exact change and ask before placing it. On confirmation the guest covers the actual price directly, even with zero drops in your wallet. You keep the item or room and receive the tip once. No advance to spend elsewhere. Canceling a preview changes nothing.
+- **Already yours** — Use an owned finish for that room or a spare bench for free. Ask before moving anything. If the request is already met, collect the same tip immediately. Moving things back later is free and never repeats the payout.
+- **Kit’s invitation** — Wait until the free Apprentice selection is settled before offering Van Gogh. Kit never spends the player’s free choice. If Van Gogh is already open, she just pays the tip.
+- **Your choice** — Requests are optional and stay in the guest book. They never unlock a story or a gift. The requested actions already exist. Guest payment and visit tracking would be new features.
+
+| Guest | Request | Covered up to | Tip |
+|---|---|---:|---:|
+| Vera I. Saye | Place an Oak bench in Masterpieces | 50 | +30 |
+| Artie Zamora | Hang Jane Avril in Poster Art | 0 | +25 |
+| Kit Navarro | Open the Van Gogh exhibit | 150 | +75 |
+| Jo Bell | Hang Fruit bowl in First paintings | 0 | +15 |
+| Nils Pike | Hang Sailboat in First paintings | 0 | +20 |
+| Lottie & Sal | Paint the walls of First paintings Navy | 60 | +35 |
+| Minna Voss | Paint the walls of Old Masters Parchment | 90 | +45 |
+| Odell Finch | Use Pale oak flooring in Impressionists | 50 | +30 |
+| Inez Cole | Hang Blue Marble in Space | 0 | +30 |
+| Basil Ngo | Hang Young Hare in Renaissance | 0 | +25 |
+| Faye Okeke | Hang Gust of Wind in Woodblock prints | 0 | +25 |
+| Remy Sol | Use Checkered tile flooring in Abstract Art | 500 | +150 |
+| **Total drops** | | **900** | **+505** |
+
+Remy buys the 500-drop tile for Abstract Art, then leaves 150 drops. If you already own the tile in that room, he only pays the 150. Either way your balance goes up by 150.
+
+## The gifts
+
+![Twelve modeled gifts](Perfect-Palette-Gifts.jpg)
+
+Shown at different scales for readability. Each guest has a full-size gift study below.
 
 ## Character sheets
 
@@ -25,11 +58,11 @@ This is the design handoff for the museum in [JaredMK/paint-mix](https://github.
 
 ![Vera I. Saye and ordinary visitors](out/card0.jpg)
 
-[Hall view](out/hall0.png) · [Portrait](out/pose0.png)
+[Hall view](out/hall0.png) · [Portrait](out/pose0.png) · [Gift study](out/object0.png)
 
 Vera has sat for the Tuesday drawing class for eleven years. She wants her name beside the students’ work. A portrait belongs as much to the sitter as to the painter, and Vera will write on someone else’s property to make the point.
 
-Ramrod straight in plum, one eyebrow up. She carries her own folding stool. Even her small blue handwriting stays on the line. Handwriting study uses edu-nsw-act-foundation.
+High silver hair, cat-eye glasses, a plum swing coat and a long gold scarf. Ramrod straight, one eyebrow up. She carries her own folding stool. Even her small blue handwriting stays on the line. Handwriting study uses edu-nsw-act-foundation.
 
 **Clue** — The woman in the chair had a name.
 
@@ -53,7 +86,7 @@ Ramrod straight in plum, one eyebrow up. She carries her own folding stool. Even
 
 **Exclusive gift** — Vera’s folding stool (corner). A canvas seat on crossed wooden legs. V.I.S. is written underneath in permanent marker.
 
-**Request · 30 paint drops** — Place an Oak bench in Masterpieces.
+**Request · +30 drops** — Place an Oak bench in Masterpieces. Guest covers up to 50 drops.
 
 > An oak bench in here, please. I’d like to see someone else sit for a change.
 
@@ -61,7 +94,7 @@ Ramrod straight in plum, one eyebrow up. She carries her own folding stool. Even
 
 ![Artie Zamora and ordinary visitors](out/card1.jpg)
 
-[Hall view](out/hall1.png) · [Portrait](out/pose1.png)
+[Hall view](out/hall1.png) · [Portrait](out/pose1.png) · [Gift study](out/gift1.png)
 
 Artie prints ads for laundromats, used car lots and amateur boxing matches. He wants a full house for his sister’s first paid fight. He measures every letter twice and seldom reads the whole word. A poster that makes you stop walking has failed.
 
@@ -91,7 +124,7 @@ Square shoulders, rolled sleeves, three uneven rolls of paper. He leans forward 
 
 **Exclusive gift** — Box office (side wall). A narrow ticket counter with a brass cash drawer, a punch and a roll of faded pink tickets.
 
-**Request · 25 paint drops** — Hang Jane Avril in Poster Art.
+**Request · +25 drops** — Hang Jane Avril in Poster Art. Hanging is free.
 
 > Put up Jane Avril. I want to see how much room he gave her name.
 
@@ -99,11 +132,11 @@ Square shoulders, rolled sleeves, three uneven rolls of paper. He leans forward 
 
 ![Kit Navarro and ordinary visitors](out/card2.jpg)
 
-[Hall view](out/hall2.png) · [Portrait](out/pose2.png)
+[Hall view](out/hall2.png) · [Portrait](out/pose2.png) · [Gift study](out/gift2.png)
 
 Mom’s moving to a smaller apartment. Kit and her brother both want the kitchen picture. Kit’s already been telling people how much it’s worth. She’s sure that if you can feel the paint with your fingernail, you have an original.
 
-Rust jacket, one heel up. Kit hooks her fingers over an empty frame and picks at her braid, eyebrows lifted. Her lowercase letters bunch up at the margin. Handwriting study uses handlee.
+A yellow polka-dot scarf knotted over her braid, a short rust jacket, one heel up. Kit hooks her fingers over an empty gold frame and picks at her braid, eyebrows lifted. Her lowercase letters bunch up at the margin. Handwriting study uses handlee.
 
 **Clue** — Three sunflowers and a cup of tea.
 
@@ -127,7 +160,7 @@ Rust jacket, one heel up. Kit hooks her fingers over an empty frame and picks at
 
 **Exclusive gift** — Paint box No. 14 (corner). An open paint box on a wooden stand. Two stiff brushes, rows of numbered pots and a gap where the yellow goes.
 
-**Request · 75 paint drops** — Open the Van Gogh exhibit.
+**Request · +75 drops** — Open the Van Gogh exhibit. Guest covers up to 150 drops.
 
 > could you open the van gogh room? there’s something i’d like to check before we get an appraiser involved.
 
@@ -135,7 +168,7 @@ Rust jacket, one heel up. Kit hooks her fingers over an empty frame and picks at
 
 ![Jo Bell and ordinary visitors](out/card3.jpg)
 
-[Hall view](out/hall3.png) · [Portrait](out/pose3.png)
+[Hall view](out/hall3.png) · [Portrait](out/pose3.png) · [Gift study](out/gift3.png)
 
 Jo is eight. She wants her cat, Dennis, cleared of breaking a butter dish. She keeps changing the conditions of the test. She thinks a good picture gives you enough evidence to tell what happened next.
 
@@ -163,7 +196,7 @@ Yellow hood up, red boots apart, hands planted on knees. She gets down to the he
 
 **Exclusive gift** — Dennis’s windowsill (side wall). A low wooden shelf with a plastic cup screwed down through the bottom.
 
-**Request · 15 paint drops** — Hang Fruit bowl in First paintings.
+**Request · +15 drops** — Hang Fruit bowl in First paintings. Hanging is free.
 
 > Can I see the fruit bowl? I need to know how far the grapes are from the edge.
 
@@ -171,7 +204,7 @@ Yellow hood up, red boots apart, hands planted on knees. She gets down to the he
 
 ![Nils Pike and ordinary visitors](out/card4.jpg)
 
-[Hall view](out/hall4.png) · [Portrait](out/pose4.png)
+[Hall view](out/hall4.png) · [Portrait](out/pose4.png) · [Gift study](out/gift4.png)
 
 Nils is making a coastal audio tour for his carpool. He wants the passengers to ask for the long way home. He accepts the first explanation that occurs to him. Marine painters, he says, have to pass the same exam as harbor pilots.
 
@@ -187,7 +220,7 @@ Long legs, striped cap, chin up. He beams through the wrong end of his binocular
 
 **Return 1**
 
-> The small boat in the distance is a young one. You can tell by the size.
+> See how the lamp’s already lit? That’s the signal for the sun to go down. I’ve timed it twice.
 
 **Return 2**
 
@@ -199,7 +232,7 @@ Long legs, striped cap, chin up. He beams through the wrong end of his binocular
 
 **Exclusive gift** — Nils’s tide clock (corner). A brass dial on a tall post. Both hands point to HIGH.
 
-**Request · 20 paint drops** — Hang Sailboat in First paintings.
+**Request · +20 drops** — Hang Sailboat in First paintings. Hanging is free.
 
 > Could you find me a sailboat? I’d like to record what the white triangle does.
 
@@ -207,7 +240,7 @@ Long legs, striped cap, chin up. He beams through the wrong end of his binocular
 
 ![Lottie & Sal and ordinary visitors](out/card5.jpg)
 
-[Hall view](out/hall5.png) · [Portrait](out/pose5.png)
+[Hall view](out/hall5.png) · [Portrait](out/pose5.png) · [Gift study](out/gift5.png)
 
 Bowling partners Lottie Reed and Sal Costa need a team photo they both like. Lottie stages everything and thinks still lifes are the only honest pictures. Sal moves things the second she turns around. He only likes candid shots.
 
@@ -243,7 +276,7 @@ Matching red league shirts. Short, solid Lottie hides a comment behind her hand.
 
 **Exclusive gift** — Lane six (side wall). A maple bench with two pairs of rental shoes beneath it. One pair is still tied together.
 
-**Request · 35 paint drops** — Paint the walls of First paintings Navy.
+**Request · +35 drops** — Paint the walls of First paintings Navy. Guest covers up to 60 drops.
 
 > Lottie · Could we have the walls in Navy for the picture?
 >
@@ -253,7 +286,7 @@ Matching red league shirts. Short, solid Lottie hides a comment behind her hand.
 
 ![Minna Voss and ordinary visitors](out/card6.jpg)
 
-[Hall view](out/hall6.png) · [Portrait](out/pose6.png)
+[Hall view](out/hall6.png) · [Portrait](out/pose6.png) · [Gift study](out/gift6.png)
 
 Minna wants sole control of the supper club’s guest list. She studies paintings of kitchens for faults she can bring up at other people’s tables. She keeps a record of who serves store-bought bread.
 
@@ -281,7 +314,7 @@ Tall, stiff and chin high under a brim wider than her shoulders. An ivory fan hi
 
 **Exclusive gift** — Reserved (side wall). A single place setting on white linen. The name card faces the wall.
 
-**Request · 45 paint drops** — Paint the walls of Old Masters Parchment.
+**Request · +45 drops** — Paint the walls of Old Masters Parchment. Guest covers up to 90 drops.
 
 > Parchment on these walls, if you please. This red does Mrs. Vale a great many favors.
 
@@ -289,7 +322,7 @@ Tall, stiff and chin high under a brim wider than her shoulders. An ivory fan hi
 
 ![Odell Finch and ordinary visitors](out/card7.jpg)
 
-[Hall view](out/hall7.png) · [Portrait](out/pose7.png)
+[Hall view](out/hall7.png) · [Portrait](out/pose7.png) · [Gift study](out/gift7.png)
 
 Odell works the night desk at the Lark. He wants a room number for a suitcase nobody has claimed. He treats a painted interior as a floor plan and opens other people’s mail if it looks relevant.
 
@@ -317,7 +350,7 @@ A short, stooped bellman in burgundy, eyes darting sideways. He holds up a ring 
 
 **Exclusive gift** — Night desk (side wall). A brass bell on a pigeonhole cabinet. The slot between 15 and 17 is just wide enough for a postcard.
 
-**Request · 30 paint drops** — Use Pale oak flooring in Impressionists.
+**Request · +30 drops** — Use Pale oak flooring in Impressionists. Guest covers up to 50 drops.
 
 > Could you try Pale oak in the Impressionists room? That’s what we had upstairs before the carpet.
 
@@ -325,11 +358,11 @@ A short, stooped bellman in burgundy, eyes darting sideways. He holds up a ring 
 
 ![Inez Cole and ordinary visitors](out/card8.jpg)
 
-[Hall view](out/hall8.png) · [Portrait](out/pose8.png)
+[Hall view](out/hall8.png) · [Portrait](out/pose8.png) · [Gift study](out/gift8.png)
 
 Inez photographs whole schools for a living. She wants the entire graduating class in one exposure, including the twins who keep appearing at both ends of her panoramas. She judges photographs by what the photographer allowed at the edges. She can’t resist a rematch.
 
-Long blue coveralls, round Afro, head tipped to level the horizon. She supports the lens with one palm. Her square pencil letters leave a wide margin. Handwriting study uses architects-daughter.
+Tangerine coveralls, round Afro, head tipped to level the horizon. She supports the lens with one palm. Her square pencil letters leave a wide margin. Handwriting study uses architects-daughter.
 
 **Clue** — From the Moon, it’s our turn to rise.
 
@@ -353,7 +386,7 @@ Long blue coveralls, round Afro, head tipped to level the horizon. She supports 
 
 **Exclusive gift** — Class camera (corner). A black panoramic camera on a wooden tripod. The long shutter cable coils around one leg.
 
-**Request · 30 paint drops** — Hang Blue Marble in Space.
+**Request · +30 drops** — Hang Blue Marble in Space. Hanging is free.
 
 > I’d like Blue Marble next. I want to see what they did with the bottom edge.
 
@@ -361,7 +394,7 @@ Long blue coveralls, round Afro, head tipped to level the horizon. She supports 
 
 ![Basil Ngo and ordinary visitors](out/card9.jpg)
 
-[Hall view](out/hall9.png) · [Portrait](out/pose9.png)
+[Hall view](out/hall9.png) · [Portrait](out/pose9.png) · [Gift study](out/gift9.png)
 
 Basil is tailoring his first suit for a customer who will be carrying a dachshund down the aisle. He agrees to every alteration before he knows what it entails. In a portrait he looks for the shoulder that’s doing the work.
 
@@ -389,7 +422,7 @@ Short, barrel-chested, eyes squeezed into a pleased smile. Measuring tape at his
 
 **Exclusive gift** — Basil’s dress form (corner). A half-finished dinner jacket on a linen form. One sleeve is still pinned and the left pocket bulges.
 
-**Request · 25 paint drops** — Hang Young Hare in Renaissance.
+**Request · +25 drops** — Hang Young Hare in Renaissance. Hanging is free.
 
 > May I see Young Hare? That’s much closer to the shape I was given over the phone.
 
@@ -397,7 +430,7 @@ Short, barrel-chested, eyes squeezed into a pleased smile. Measuring tape at his
 
 ![Faye Okeke and ordinary visitors](out/card10.jpg)
 
-[Hall view](out/hall10.png) · [Portrait](out/pose10.png)
+[Hall view](out/hall10.png) · [Portrait](out/pose10.png) · [Gift study](out/gift10.png)
 
 Faye wants the fastest time on the footbridge between her office and the train. She calls it a race even when the other commuter hasn’t agreed. She thinks a picture of somebody running ought to tell you which foot lands next.
 
@@ -427,7 +460,7 @@ Weight over one hip, high ponytail, visor, a folded blue umbrella held like a re
 
 **Exclusive gift** — Finish line (floor). A narrow woven runner with two white stripes. A small green shopping bag is stitched into the winning lane.
 
-**Request · 25 paint drops** — Hang Gust of Wind in Woodblock prints.
+**Request · +25 drops** — Hang Gust of Wind in Woodblock prints. Hanging is free.
 
 > Could I see Gust of Wind? I want to know what they’re doing with their arms.
 
@@ -435,7 +468,7 @@ Weight over one hip, high ponytail, visor, a folded blue umbrella held like a re
 
 ![Remy Sol and ordinary visitors](out/card11.jpg)
 
-[Hall view](out/hall11.png) · [Portrait](out/pose11.png)
+[Hall view](out/hall11.png) · [Portrait](out/pose11.png) · [Gift study](out/gift11.png)
 
 Remy has a paid dance job between courses at a restaurant. The owner has given him one floor tile. He thinks abstract paintings are perfectly serviceable choreography and has a bad habit of counting out loud during other people’s performances.
 
@@ -463,7 +496,7 @@ Heavy shoulders, shaved head, copper beard, gold headphones. Eyes shut, balancin
 
 **Exclusive gift** — Table nine (corner). A tiny round table set for one. There’s a pair of gold headphones where the plate should be.
 
-**Request · 150 paint drops** — Use Checkered tile flooring in Abstract Art.
+**Request · +150 drops** — Use Checkered tile flooring in Abstract Art. Guest covers up to 500 drops.
 
 > Could you try Checkered tile in Abstract Art? I want to see how much of the next square my shoe gets into.
 
@@ -485,13 +518,13 @@ All four visits are visible together.
 
 ![Vera in Masterpieces](out/ui2.png)
 
-Tap the guest for her entry. The book opens from the hall.
+Tap Vera to replace the walking controls with a guest book link at the bottom. The painting stays clear. Close the link or start walking to restore the usual controls.
 
 ### 4. Request
 
 ![Request](out/ui3.png)
 
-The Oak bench costs 50 paint drops. Vera pays 30. A bench you already own can be moved for free.
+Vera covers the 50-drop bench and pays 30 more when you place it. If you own one, the first row reads “Bench owned” and the tip stays +30.
 
 ### 5. Gift arriving
 
@@ -515,10 +548,10 @@ The stool is a first-visit gift independent of the request.
 12. **Alma Rice** — A grandmother recognizes her childhood garden in the water lilies. “We had those by the gate.” Every return was another wistful recollection. The first three guests already carry enough of that mood.
 13. **Walt Senn** — A photographer takes a picture of every exhibit entrance. “One more for the album.” His only goal was finishing a list. Inez has two people actively trying to spoil her work.
 
-## Requests that need other features
+## Scope
 
-Custom ceiling colors, free placement outside the current décor slots and rewriting artwork labels would require new controls. As built, Warm plaster, Midnight blue and Gilt coffers already exist. All twelve proposed requests use current actions. Timing of returns, save handling and shared museum behavior are still open design questions.
+Custom ceiling colors, free placement outside décor slots and rewriting labels would require new controls. All twelve requests use existing actions. The guest system, including sponsorship, still needs implementation.
 
-## Working files
+The 12 static gift models use separate studio lighting. In-room placement and collisions remain untested. The guest studies use the game’s hall and ordinary visitors in Chromium. They have no walk rig. Performance on iPhone remains untested.
 
-See [source instructions](source/README.md). The files are concept studies. Only Vera’s exclusive gift has a separate 3D study. The other eleven gifts have written specifications. The Oak bench is the existing museum item.
+See [the source guide](source/README.md) for reproduction steps.

@@ -1,21 +1,56 @@
 # Perfect Palette · Special guests
 
-This is the design handoff for the museum in [JaredMK/paint-mix](https://github.com/JaredMK/paint-mix). The studies use **pm-v235** (1683935d2bd2809c01c2a0a5309b604dce2c3fa7). The game has no special-guest feature yet. Read the current [project notes](https://github.com/JaredMK/paint-mix/blob/main/docs/PROJECT_NOTES.md) before working on the game. The present scope is design and mockups only.
+Design studies for [Perfect Palette](https://github.com/JaredMK/paint-mix) at **pm-v235**. Read [the project notes](https://github.com/JaredMK/paint-mix/blob/main/docs/PROJECT_NOTES.md) first. These are proposed designs and static scenes. They are not in the live game.
 
-## What to open
-
-1. [All 12 guests](Perfect-Palette-Cast.jpg) and the full writing below. [Offline reading copy](Perfect-Palette-Guests.html) includes the cast, four visits each, gifts, requests and 13 cuts.
-2. [Five screens](Perfect-Palette-Screens.png) at 390 × 844 each. See the individual images after the character sheets.
-3. [Character data](source/data.cjs), [cut candidates](source/cut.cjs), [3D models](source/models/) and [design scripts](source/). File indices start at 0. Each character has a transparent portrait, a sheet with a silhouette, and an uncropped 780 × 1688 hall view. The 12 entries represent 13 people because one pair signs together.
+[Illustrated PDF](Perfect-Palette-Guests.pdf) · [All 12 gifts](Perfect-Palette-Gifts.jpg) · [Cast](Perfect-Palette-Cast.jpg) · [Five screens](Perfect-Palette-Screens.png) · [Offline copy](Perfect-Palette-Guests.html) · [Writing and scripts](Perfect-Palette-Claude.md)
 
 ## Player experience
 
-- Ordinary visitors keep their seven personalities, dialogue and behavior. The new characters are recognizable at walking distance by build, posture and expression. The reference scenes use the game's own 3D hall, with existing visitors on either side. These are staged stills in Chromium. Walking, touch interactions and performance on iPhone remain untested.
-- A silhouette and a short clue appear before the first meeting. The exact arrival conditions below are for designers. Kit, Jo, Nils and the bowling partners can all arrive through First paintings alone, after the museum introduction.
-- A first visit brings a signature and a unique gift unavailable in the store. Place the gift or keep it. The next three visits add entries to that same guest page. Show the whole history in order with dates, scrolling when needed. A return may be weeks later.
-- Requests are optional. The guest pays the listed bonus once from their own pocket. Count existing progress and placements. Declining never blocks a story. A purchase has its usual cost and moving an owned piece is free. No streaks, timers or expiring offers. Payouts are proposals.
-- Keep the individual voices. Vera counts four letters in Anna. Artie prints ZAMROA instead of ZAMORA on his sister’s posters. That typo is intentional. His final entry switches to lowercase. Kit’s mother is moving to a smaller apartment. Jo is eight. Lottie and Sal sign in different hands. Minna stays unpleasant, Nils is happily wrong and Odell’s call never resolves.
-- Use the game's Titan One and Karla, cream panels, navy ink and yellow buttons. Only guest handwriting varies. Keep the humor specific and the sentences plain. American spelling. No stock figures, real living subjects, borrowed characters, inspirational lines or default exclamation marks.
+Ordinary visitors keep their seven personalities, behavior and dialogue. Unmet special guests appear in the book as silhouettes with a clue. Kit, Jo, Nils and the bowling partners can all arrive through First paintings alone.
+
+The first signature brings a gift unavailable in the store. Place it or keep it. Three more entries follow on the same page, in order, with dates. Scroll if needed. Lottie and Sal share a page and sign in different hands.
+
+Vera counts four letters in Anna. Artie prints ZAMROA instead of ZAMORA on his sister’s posters. The typo is intentional. Kit’s mother is moving to a smaller apartment. Nils mistakes the lighthouse beam for a signal to the sun. Keep his confidence.
+
+## Return visits
+
+- **First meeting** — After the museum introduction, a guest comes when their painting is hanging. Auto-hanging counts. Check existing saves too. They sign and leave a gift immediately, even if you keep painting. A first meeting never uses up a return.
+- **Every third finish** — Once someone has a story in progress, count finished exhibit paintings across the whole museum. Any star rating counts. A full repaint counts too, so a completed museum can still see every ending. Reopening a result, rehanging, individual mixes, Endless rounds and admin shortcuts earn nothing.
+- **Whose turn** — Every three finishes, bring back one guest with an unfinished story. Pick whoever has waited longest since their last scheduled visit. Break ties by guest book order. Reset the count after each return. When all stories are complete, start fresh at the next first meeting.
+- **One at a time** — Keep one special guest on the floor. Save additional visits in order, including their entries. Opening the book or tapping the visitor lets you read the next unread visit without another walk. Close it or choose Next guest to move on. Walking away leaves the visit waiting. Never interrupt a painting.
+- **No deadline** — Record the finish count, each reserved visit number and the unread queue with the save. After three returns the story is complete. Requests, redecorating and time away never cancel a visit. No gifts or tips repeat.
+- **Example** — Jo signs first. One painting later Nils signs. After three paintings Jo returns. At six it’s Nils’s turn. At nine it’s Jo’s. If you painted all nine in one sitting, the three returns are waiting in that order.
+
+## What each guest pays
+
+- **The guest pays the shop** — Preview the exact change and ask before placing it. On confirmation the guest covers the actual price directly, even with zero drops in your wallet. You keep the item or room and receive the tip once. No advance to spend elsewhere. Canceling a preview changes nothing.
+- **Already yours** — Use an owned finish for that room or a spare bench for free. Ask before moving anything. If the request is already met, collect the same tip immediately. Moving things back later is free and never repeats the payout.
+- **Kit’s invitation** — Wait until the free Apprentice selection is settled before offering Van Gogh. Kit never spends the player’s free choice. If Van Gogh is already open, she just pays the tip.
+- **Your choice** — Requests are optional and stay in the guest book. They never unlock a story or a gift. The requested actions already exist. Guest payment and visit tracking would be new features.
+
+| Guest | Request | Covered up to | Tip |
+|---|---|---:|---:|
+| Vera I. Saye | Place an Oak bench in Masterpieces | 50 | +30 |
+| Artie Zamora | Hang Jane Avril in Poster Art | 0 | +25 |
+| Kit Navarro | Open the Van Gogh exhibit | 150 | +75 |
+| Jo Bell | Hang Fruit bowl in First paintings | 0 | +15 |
+| Nils Pike | Hang Sailboat in First paintings | 0 | +20 |
+| Lottie & Sal | Paint the walls of First paintings Navy | 60 | +35 |
+| Minna Voss | Paint the walls of Old Masters Parchment | 90 | +45 |
+| Odell Finch | Use Pale oak flooring in Impressionists | 50 | +30 |
+| Inez Cole | Hang Blue Marble in Space | 0 | +30 |
+| Basil Ngo | Hang Young Hare in Renaissance | 0 | +25 |
+| Faye Okeke | Hang Gust of Wind in Woodblock prints | 0 | +25 |
+| Remy Sol | Use Checkered tile flooring in Abstract Art | 500 | +150 |
+| **Total drops** | | **900** | **+505** |
+
+Remy buys the 500-drop tile for Abstract Art, then leaves 150 drops. If you already own the tile in that room, he only pays the 150. Either way your balance goes up by 150.
+
+## The gifts
+
+![Twelve modeled gifts](Perfect-Palette-Gifts.jpg)
+
+Shown at different scales for readability. Each guest has a full-size gift study below.
 
 ## Character sheets
 
@@ -23,11 +58,11 @@ This is the design handoff for the museum in [JaredMK/paint-mix](https://github.
 
 ![Vera I. Saye and ordinary visitors](out/card0.jpg)
 
-[Hall view](out/hall0.png) · [Portrait](out/pose0.png)
+[Hall view](out/hall0.png) · [Portrait](out/pose0.png) · [Gift study](out/object0.png)
 
 Vera has sat for the Tuesday drawing class for eleven years. She wants her name beside the students’ work. A portrait belongs as much to the sitter as to the painter, and Vera will write on someone else’s property to make the point.
 
-Ramrod straight in plum, one eyebrow up. She carries her own folding stool. Even her small blue handwriting stays on the line. Handwriting study uses edu-nsw-act-foundation.
+High silver hair, cat-eye glasses, a plum swing coat and a long gold scarf. Ramrod straight, one eyebrow up. She carries her own folding stool. Even her small blue handwriting stays on the line. Handwriting study uses edu-nsw-act-foundation.
 
 **Clue** — The woman in the chair had a name.
 
@@ -51,7 +86,7 @@ Ramrod straight in plum, one eyebrow up. She carries her own folding stool. Even
 
 **Exclusive gift** — Vera’s folding stool (corner). A canvas seat on crossed wooden legs. V.I.S. is written underneath in permanent marker.
 
-**Request · 30 paint drops** — Place an Oak bench in Masterpieces.
+**Request · +30 drops** — Place an Oak bench in Masterpieces. Guest covers up to 50 drops.
 
 > An oak bench in here, please. I’d like to see someone else sit for a change.
 
@@ -59,7 +94,7 @@ Ramrod straight in plum, one eyebrow up. She carries her own folding stool. Even
 
 ![Artie Zamora and ordinary visitors](out/card1.jpg)
 
-[Hall view](out/hall1.png) · [Portrait](out/pose1.png)
+[Hall view](out/hall1.png) · [Portrait](out/pose1.png) · [Gift study](out/gift1.png)
 
 Artie prints ads for laundromats, used car lots and amateur boxing matches. He wants a full house for his sister’s first paid fight. He measures every letter twice and seldom reads the whole word. A poster that makes you stop walking has failed.
 
@@ -89,7 +124,7 @@ Square shoulders, rolled sleeves, three uneven rolls of paper. He leans forward 
 
 **Exclusive gift** — Box office (side wall). A narrow ticket counter with a brass cash drawer, a punch and a roll of faded pink tickets.
 
-**Request · 25 paint drops** — Hang Jane Avril in Poster Art.
+**Request · +25 drops** — Hang Jane Avril in Poster Art. Hanging is free.
 
 > Put up Jane Avril. I want to see how much room he gave her name.
 
@@ -97,11 +132,11 @@ Square shoulders, rolled sleeves, three uneven rolls of paper. He leans forward 
 
 ![Kit Navarro and ordinary visitors](out/card2.jpg)
 
-[Hall view](out/hall2.png) · [Portrait](out/pose2.png)
+[Hall view](out/hall2.png) · [Portrait](out/pose2.png) · [Gift study](out/gift2.png)
 
 Mom’s moving to a smaller apartment. Kit and her brother both want the kitchen picture. Kit’s already been telling people how much it’s worth. She’s sure that if you can feel the paint with your fingernail, you have an original.
 
-Rust jacket, one heel up. Kit hooks her fingers over an empty frame and picks at her braid, eyebrows lifted. Her lowercase letters bunch up at the margin. Handwriting study uses handlee.
+A yellow polka-dot scarf knotted over her braid, a short rust jacket, one heel up. Kit hooks her fingers over an empty gold frame and picks at her braid, eyebrows lifted. Her lowercase letters bunch up at the margin. Handwriting study uses handlee.
 
 **Clue** — Three sunflowers and a cup of tea.
 
@@ -125,7 +160,7 @@ Rust jacket, one heel up. Kit hooks her fingers over an empty frame and picks at
 
 **Exclusive gift** — Paint box No. 14 (corner). An open paint box on a wooden stand. Two stiff brushes, rows of numbered pots and a gap where the yellow goes.
 
-**Request · 75 paint drops** — Open the Van Gogh exhibit.
+**Request · +75 drops** — Open the Van Gogh exhibit. Guest covers up to 150 drops.
 
 > could you open the van gogh room? there’s something i’d like to check before we get an appraiser involved.
 
@@ -133,7 +168,7 @@ Rust jacket, one heel up. Kit hooks her fingers over an empty frame and picks at
 
 ![Jo Bell and ordinary visitors](out/card3.jpg)
 
-[Hall view](out/hall3.png) · [Portrait](out/pose3.png)
+[Hall view](out/hall3.png) · [Portrait](out/pose3.png) · [Gift study](out/gift3.png)
 
 Jo is eight. She wants her cat, Dennis, cleared of breaking a butter dish. She keeps changing the conditions of the test. She thinks a good picture gives you enough evidence to tell what happened next.
 
@@ -161,7 +196,7 @@ Yellow hood up, red boots apart, hands planted on knees. She gets down to the he
 
 **Exclusive gift** — Dennis’s windowsill (side wall). A low wooden shelf with a plastic cup screwed down through the bottom.
 
-**Request · 15 paint drops** — Hang Fruit bowl in First paintings.
+**Request · +15 drops** — Hang Fruit bowl in First paintings. Hanging is free.
 
 > Can I see the fruit bowl? I need to know how far the grapes are from the edge.
 
@@ -169,7 +204,7 @@ Yellow hood up, red boots apart, hands planted on knees. She gets down to the he
 
 ![Nils Pike and ordinary visitors](out/card4.jpg)
 
-[Hall view](out/hall4.png) · [Portrait](out/pose4.png)
+[Hall view](out/hall4.png) · [Portrait](out/pose4.png) · [Gift study](out/gift4.png)
 
 Nils is making a coastal audio tour for his carpool. He wants the passengers to ask for the long way home. He accepts the first explanation that occurs to him. Marine painters, he says, have to pass the same exam as harbor pilots.
 
@@ -185,7 +220,7 @@ Long legs, striped cap, chin up. He beams through the wrong end of his binocular
 
 **Return 1**
 
-> The small boat in the distance is a young one. You can tell by the size.
+> See how the lamp’s already lit? That’s the signal for the sun to go down. I’ve timed it twice.
 
 **Return 2**
 
@@ -197,7 +232,7 @@ Long legs, striped cap, chin up. He beams through the wrong end of his binocular
 
 **Exclusive gift** — Nils’s tide clock (corner). A brass dial on a tall post. Both hands point to HIGH.
 
-**Request · 20 paint drops** — Hang Sailboat in First paintings.
+**Request · +20 drops** — Hang Sailboat in First paintings. Hanging is free.
 
 > Could you find me a sailboat? I’d like to record what the white triangle does.
 
@@ -205,7 +240,7 @@ Long legs, striped cap, chin up. He beams through the wrong end of his binocular
 
 ![Lottie & Sal and ordinary visitors](out/card5.jpg)
 
-[Hall view](out/hall5.png) · [Portrait](out/pose5.png)
+[Hall view](out/hall5.png) · [Portrait](out/pose5.png) · [Gift study](out/gift5.png)
 
 Bowling partners Lottie Reed and Sal Costa need a team photo they both like. Lottie stages everything and thinks still lifes are the only honest pictures. Sal moves things the second she turns around. He only likes candid shots.
 
@@ -241,7 +276,7 @@ Matching red league shirts. Short, solid Lottie hides a comment behind her hand.
 
 **Exclusive gift** — Lane six (side wall). A maple bench with two pairs of rental shoes beneath it. One pair is still tied together.
 
-**Request · 35 paint drops** — Paint the walls of First paintings Navy.
+**Request · +35 drops** — Paint the walls of First paintings Navy. Guest covers up to 60 drops.
 
 > Lottie · Could we have the walls in Navy for the picture?
 >
@@ -251,7 +286,7 @@ Matching red league shirts. Short, solid Lottie hides a comment behind her hand.
 
 ![Minna Voss and ordinary visitors](out/card6.jpg)
 
-[Hall view](out/hall6.png) · [Portrait](out/pose6.png)
+[Hall view](out/hall6.png) · [Portrait](out/pose6.png) · [Gift study](out/gift6.png)
 
 Minna wants sole control of the supper club’s guest list. She studies paintings of kitchens for faults she can bring up at other people’s tables. She keeps a record of who serves store-bought bread.
 
@@ -279,7 +314,7 @@ Tall, stiff and chin high under a brim wider than her shoulders. An ivory fan hi
 
 **Exclusive gift** — Reserved (side wall). A single place setting on white linen. The name card faces the wall.
 
-**Request · 45 paint drops** — Paint the walls of Old Masters Parchment.
+**Request · +45 drops** — Paint the walls of Old Masters Parchment. Guest covers up to 90 drops.
 
 > Parchment on these walls, if you please. This red does Mrs. Vale a great many favors.
 
@@ -287,7 +322,7 @@ Tall, stiff and chin high under a brim wider than her shoulders. An ivory fan hi
 
 ![Odell Finch and ordinary visitors](out/card7.jpg)
 
-[Hall view](out/hall7.png) · [Portrait](out/pose7.png)
+[Hall view](out/hall7.png) · [Portrait](out/pose7.png) · [Gift study](out/gift7.png)
 
 Odell works the night desk at the Lark. He wants a room number for a suitcase nobody has claimed. He treats a painted interior as a floor plan and opens other people’s mail if it looks relevant.
 
@@ -315,7 +350,7 @@ A short, stooped bellman in burgundy, eyes darting sideways. He holds up a ring 
 
 **Exclusive gift** — Night desk (side wall). A brass bell on a pigeonhole cabinet. The slot between 15 and 17 is just wide enough for a postcard.
 
-**Request · 30 paint drops** — Use Pale oak flooring in Impressionists.
+**Request · +30 drops** — Use Pale oak flooring in Impressionists. Guest covers up to 50 drops.
 
 > Could you try Pale oak in the Impressionists room? That’s what we had upstairs before the carpet.
 
@@ -323,11 +358,11 @@ A short, stooped bellman in burgundy, eyes darting sideways. He holds up a ring 
 
 ![Inez Cole and ordinary visitors](out/card8.jpg)
 
-[Hall view](out/hall8.png) · [Portrait](out/pose8.png)
+[Hall view](out/hall8.png) · [Portrait](out/pose8.png) · [Gift study](out/gift8.png)
 
 Inez photographs whole schools for a living. She wants the entire graduating class in one exposure, including the twins who keep appearing at both ends of her panoramas. She judges photographs by what the photographer allowed at the edges. She can’t resist a rematch.
 
-Long blue coveralls, round Afro, head tipped to level the horizon. She supports the lens with one palm. Her square pencil letters leave a wide margin. Handwriting study uses architects-daughter.
+Tangerine coveralls, round Afro, head tipped to level the horizon. She supports the lens with one palm. Her square pencil letters leave a wide margin. Handwriting study uses architects-daughter.
 
 **Clue** — From the Moon, it’s our turn to rise.
 
@@ -351,7 +386,7 @@ Long blue coveralls, round Afro, head tipped to level the horizon. She supports 
 
 **Exclusive gift** — Class camera (corner). A black panoramic camera on a wooden tripod. The long shutter cable coils around one leg.
 
-**Request · 30 paint drops** — Hang Blue Marble in Space.
+**Request · +30 drops** — Hang Blue Marble in Space. Hanging is free.
 
 > I’d like Blue Marble next. I want to see what they did with the bottom edge.
 
@@ -359,7 +394,7 @@ Long blue coveralls, round Afro, head tipped to level the horizon. She supports 
 
 ![Basil Ngo and ordinary visitors](out/card9.jpg)
 
-[Hall view](out/hall9.png) · [Portrait](out/pose9.png)
+[Hall view](out/hall9.png) · [Portrait](out/pose9.png) · [Gift study](out/gift9.png)
 
 Basil is tailoring his first suit for a customer who will be carrying a dachshund down the aisle. He agrees to every alteration before he knows what it entails. In a portrait he looks for the shoulder that’s doing the work.
 
@@ -387,7 +422,7 @@ Short, barrel-chested, eyes squeezed into a pleased smile. Measuring tape at his
 
 **Exclusive gift** — Basil’s dress form (corner). A half-finished dinner jacket on a linen form. One sleeve is still pinned and the left pocket bulges.
 
-**Request · 25 paint drops** — Hang Young Hare in Renaissance.
+**Request · +25 drops** — Hang Young Hare in Renaissance. Hanging is free.
 
 > May I see Young Hare? That’s much closer to the shape I was given over the phone.
 
@@ -395,7 +430,7 @@ Short, barrel-chested, eyes squeezed into a pleased smile. Measuring tape at his
 
 ![Faye Okeke and ordinary visitors](out/card10.jpg)
 
-[Hall view](out/hall10.png) · [Portrait](out/pose10.png)
+[Hall view](out/hall10.png) · [Portrait](out/pose10.png) · [Gift study](out/gift10.png)
 
 Faye wants the fastest time on the footbridge between her office and the train. She calls it a race even when the other commuter hasn’t agreed. She thinks a picture of somebody running ought to tell you which foot lands next.
 
@@ -425,7 +460,7 @@ Weight over one hip, high ponytail, visor, a folded blue umbrella held like a re
 
 **Exclusive gift** — Finish line (floor). A narrow woven runner with two white stripes. A small green shopping bag is stitched into the winning lane.
 
-**Request · 25 paint drops** — Hang Gust of Wind in Woodblock prints.
+**Request · +25 drops** — Hang Gust of Wind in Woodblock prints. Hanging is free.
 
 > Could I see Gust of Wind? I want to know what they’re doing with their arms.
 
@@ -433,7 +468,7 @@ Weight over one hip, high ponytail, visor, a folded blue umbrella held like a re
 
 ![Remy Sol and ordinary visitors](out/card11.jpg)
 
-[Hall view](out/hall11.png) · [Portrait](out/pose11.png)
+[Hall view](out/hall11.png) · [Portrait](out/pose11.png) · [Gift study](out/gift11.png)
 
 Remy has a paid dance job between courses at a restaurant. The owner has given him one floor tile. He thinks abstract paintings are perfectly serviceable choreography and has a bad habit of counting out loud during other people’s performances.
 
@@ -461,7 +496,7 @@ Heavy shoulders, shaved head, copper beard, gold headphones. Eyes shut, balancin
 
 **Exclusive gift** — Table nine (corner). A tiny round table set for one. There’s a pair of gold headphones where the plate should be.
 
-**Request · 150 paint drops** — Use Checkered tile flooring in Abstract Art.
+**Request · +150 drops** — Use Checkered tile flooring in Abstract Art. Guest covers up to 500 drops.
 
 > Could you try Checkered tile in Abstract Art? I want to see how much of the next square my shoe gets into.
 
@@ -483,13 +518,13 @@ All four visits are visible together.
 
 ![Vera in Masterpieces](out/ui2.png)
 
-Tap the guest for her entry. The book opens from the hall.
+Tap Vera to replace the walking controls with a guest book link at the bottom. The painting stays clear. Close the link or start walking to restore the usual controls.
 
 ### 4. Request
 
 ![Request](out/ui3.png)
 
-The Oak bench costs 50 paint drops. Vera pays 30. A bench you already own can be moved for free.
+Vera covers the 50-drop bench and pays 30 more when you place it. If you own one, the first row reads “Bench owned” and the tip stays +30.
 
 ### 5. Gift arriving
 
@@ -513,16 +548,15 @@ The stool is a first-visit gift independent of the request.
 12. **Alma Rice** — A grandmother recognizes her childhood garden in the water lilies. “We had those by the gate.” Every return was another wistful recollection. The first three guests already carry enough of that mood.
 13. **Walt Senn** — A photographer takes a picture of every exhibit entrance. “One more for the album.” His only goal was finishing a list. Inez has two people actively trying to spoil her work.
 
-## Requests that need other features
+## Scope
 
-Custom ceiling colors, free placement outside the current décor slots and rewriting artwork labels would require new controls. As built, Warm plaster, Midnight blue and Gilt coffers already exist. All twelve proposed requests use current actions. Timing of returns, save handling and shared museum behavior are still open design questions.
+Custom ceiling colors, free placement outside décor slots and rewriting labels would require new controls. All twelve requests use existing actions. The guest system, including sponsorship, still needs implementation.
 
-## Working files
+The 12 static gift models use separate studio lighting. In-room placement and collisions remain untested. The guest studies use the game’s hall and ordinary visitors in Chromium. They have no walk rig. Performance on iPhone remains untested.
 
-See [source instructions](source/README.md). The files are concept studies. Only Vera’s exclusive gift has a separate 3D study. The other eleven gifts have written specifications. The Oak bench is the existing museum item.
+See [the source guide](source/README.md) for reproduction steps.
 
-
-## Source files
+## Design source files
 
 ### source/cast.js
 
@@ -532,7 +566,6 @@ import {early} from './models/early.js'
 import {mid} from './models/mid.js'
 import {late} from './models/late.js'
 export const cast=n=>n<3?trio(n):n<6?early(n):n<9?mid(n):late(n)
-
 ```
 
 ### source/common.cjs
@@ -554,7 +587,6 @@ const doc=(sty,body)=>'<!doctype html><html lang=en><meta charset=utf-8><meta na
 async function browser(cb){const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox']});try{await cb(b)}finally{await b.close()}}
 async function load(p,html){await p.setContent(html);await p.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.images].map(i=>i.decode()))})}
 module.exports={fs,blob,data,cuts,hand,doc,browser,load,numbers}
-
 ```
 
 ### source/cut.cjs
@@ -575,7 +607,6 @@ module.exports=[
 ["Alma Rice","A grandmother recognizes her childhood garden in the water lilies. “We had those by the gate.”","Every return was another wistful recollection. The first three guests already carry enough of that mood."],
 ["Walt Senn","A photographer takes a picture of every exhibit entrance. “One more for the album.”","His only goal was finishing a list. Inez has two people actively trying to spoil her work."]
 ]
-
 ```
 
 ### source/data.cjs
@@ -585,10 +616,10 @@ module.exports=[
 {
 name:"Vera I. Saye",room:"Masterpieces",art:"Whistler’s Mother",hint:"The woman in the chair had a name.",font:"edu-nsw-act-foundation",size:18,rot:0,bg:"#f4d7c7",ink:"#273865",
 bio:"Vera has sat for the Tuesday drawing class for eleven years. She wants her name beside the students’ work. A portrait belongs as much to the sitter as to the painter, and Vera will write on someone else’s property to make the point.",
-look:"Ramrod straight in plum, one eyebrow up. She carries her own folding stool. Even her small blue handwriting stays on the line.",
+look:"High silver hair, cat-eye glasses, a plum swing coat and a long gold scarf. Ramrod straight, one eyebrow up. She carries her own folding stool. Even her small blue handwriting stays on the line.",
 entries:["Anna. Four letters. You had room.","The college is showing six of me on Friday. I spelled Saye twice for the man with the clipboard.","Seated Woman. Seated Woman. Study. Figure. Seated Woman. Blue.","I had six return address labels in my purse. I cut off the addresses."],
 gift:"Vera’s folding stool",item:"A canvas seat on crossed wooden legs. V.I.S. is written underneath in permanent marker.",slot:"Corner",
-ask:"An oak bench in here, please. I’d like to see someone else sit for a change.",task:"Place an Oak bench in Masterpieces",pay:30
+ask:"An oak bench in here, please. I’d like to see someone else sit for a change.",task:"Place an Oak bench in Masterpieces",cost:50,pay:30
 },
 {
 name:"Artie Zamora",room:"Poster Art",art:"Palais de Glace",hint:"A Paris ice rink had a lot of advertising.",font:"patrick-hand",size:22,rot:-.6,bg:"#cdddf5",ink:"#24232a",
@@ -596,15 +627,15 @@ bio:"Artie prints ads for laundromats, used car lots and amateur boxing matches.
 look:"Square shoulders, rolled sleeves, three uneven rolls of paper. He leans forward to squint through a printer’s glass. His capitals dent the next page.",
 entries:["AT 25 MPH ALL YOU GET IS “PALAIS.” LOUSY POSTER.","MY SISTER’S NAME IN SIX-INCH TYPE. LUCY ZAMROA.\nSHE SAW IT ON THE BUS. I’VE GOT 600 OF THESE.","SOLD OUT. 86 PAID. 14 FAMILY. ONE MAN WHO THOUGHT IT WAS A DANCE.","She lost in the first round. On the drive home she made me stop at every telephone pole so she could see her name."],
 gift:"Box office",item:"A narrow ticket counter with a brass cash drawer, a punch and a roll of faded pink tickets.",slot:"Side wall",
-ask:"Put up Jane Avril. I want to see how much room he gave her name.",task:"Hang Jane Avril in Poster Art",pay:25
+ask:"Put up Jane Avril. I want to see how much room he gave her name.",task:"Hang Jane Avril in Poster Art",cost:0,pay:25
 },
 {
 name:"Kit Navarro",room:"First paintings",art:"Sunflowers",hint:"Three sunflowers and a cup of tea.",font:"handlee",size:21,rot:-1,bg:"#fae3aa",ink:"#374b82",
 bio:"Mom’s moving to a smaller apartment. Kit and her brother both want the kitchen picture. Kit’s already been telling people how much it’s worth. She’s sure that if you can feel the paint with your fingernail, you have an original.",
-look:"Rust jacket, one heel up. Kit hooks her fingers over an empty frame and picks at her braid, eyebrows lifted. Her lowercase letters bunch up at the margin.",
+look:"A yellow polka-dot scarf knotted over her braid, a short rust jacket, one heel up. Kit hooks her fingers over an empty gold frame and picks at her braid, eyebrows lifted. Her lowercase letters bunch up at the margin.",
 entries:["ours has a cup too. did van gogh ever put the cup on the left? i have to know before my brother gets here.","we took it out of the frame. there’s a tiny 14 inside one of the petals.","mom painted it in 1978. she says the yellow dried up before she got to the last flower.","we had a copy made so we could each have one. my brother sent it back. they’d filled in the 14."],
 gift:"Paint box No. 14",item:"An open paint box on a wooden stand. Two stiff brushes, rows of numbered pots and a gap where the yellow goes.",slot:"Corner",
-ask:"could you open the van gogh room? there’s something i’d like to check before we get an appraiser involved.",task:"Open the Van Gogh exhibit",pay:75
+ask:"could you open the van gogh room? there’s something i’d like to check before we get an appraiser involved.",task:"Open the Van Gogh exhibit",cost:150,pay:75
 },
 {
 name:"Jo Bell",room:"First paintings",art:"Window cat",hint:"That flowerpot is one paw from the edge.",font:"indie-flower",size:23,rot:1.2,bg:"#c9e3eb",ink:"#27469b",
@@ -612,15 +643,15 @@ bio:"Jo is eight. She wants her cat, Dennis, cleared of breaking a butter dish. 
 look:"Yellow hood up, red boots apart, hands planted on knees. She gets down to the height of the evidence. Hard pencil, big round letters and very little space between words.",
 entries:["How long did the pot stay up after you finished?","I put a plastic cup by Dennis. He left it there all day.","Dad said use the same butter dish. We can’t, Dad.","He pushed the cup off. I was holding it."],
 gift:"Dennis’s windowsill",item:"A low wooden shelf with a plastic cup screwed down through the bottom.",slot:"Side wall",
-ask:"Can I see the fruit bowl? I need to know how far the grapes are from the edge.",task:"Hang Fruit bowl in First paintings",pay:15
+ask:"Can I see the fruit bowl? I need to know how far the grapes are from the edge.",task:"Hang Fruit bowl in First paintings",cost:0,pay:15
 },
 {
 name:"Nils Pike",room:"First paintings",art:"Lighthouse",hint:"Red stripes above the rocks at dusk.",font:"caveat",size:26,rot:-2,bg:"#d2e5d0",ink:"#285444",
 bio:"Nils is making a coastal audio tour for his carpool. He wants the passengers to ask for the long way home. He accepts the first explanation that occurs to him. Marine painters, he says, have to pass the same exam as harbor pilots.",
 look:"Long legs, striped cap, chin up. He beams through the wrong end of his binoculars. The tails on his y’s sweep back across whole words.",
-entries:["You can date these by counting the red stripes. Same principle as trees.","The small boat in the distance is a young one. You can tell by the size.","Found out why the sea’s darker in oils. Takes longer to dry underneath.","They asked me to do the drive again. This time with a microphone. Apparently the back seat missed quite a bit."],
+entries:["You can date these by counting the red stripes. Same principle as trees.","See how the lamp’s already lit? That’s the signal for the sun to go down. I’ve timed it twice.","Found out why the sea’s darker in oils. Takes longer to dry underneath.","They asked me to do the drive again. This time with a microphone. Apparently the back seat missed quite a bit."],
 gift:"Nils’s tide clock",item:"A brass dial on a tall post. Both hands point to HIGH.",slot:"Corner",
-ask:"Could you find me a sailboat? I’d like to record what the white triangle does.",task:"Hang Sailboat in First paintings",pay:20
+ask:"Could you find me a sailboat? I’d like to record what the white triangle does.",task:"Hang Sailboat in First paintings",cost:0,pay:20
 },
 {
 name:"Lottie & Sal",room:"First paintings",art:"Fruit bowl",hint:"An orange, a pear and a bunch of grapes.",font:"gochi-hand",size:21,rot:-.5,bg:"#f4d5cf",ink:"#963429",
@@ -628,7 +659,7 @@ bio:"Bowling partners Lottie Reed and Sal Costa need a team photo they both like
 look:"Matching red league shirts. Short, solid Lottie hides a comment behind her hand. Sal bends to listen and bites his knuckle. She writes in red, he squeezes a blue reply underneath. Both sign every entry.",
 entries:["Lottie · The pear looks better on its own.\nSal · You put me there last year.","Lottie · We sat by height for the team photo.\nSal · She made me take my shoes off.","Lottie · There’s a hand behind my head.\nSal · That one’s mine.","Lottie · We ordered the one where I’m turning around to slap him.\nSal · Two wallets and an eight by ten."],
 gift:"Lane six",item:"A maple bench with two pairs of rental shoes beneath it. One pair is still tied together.",slot:"Side wall",
-ask:"Lottie · Could we have the walls in Navy for the picture?\nSal · She’s brought both shirts.",task:"Paint the walls of First paintings Navy",pay:35
+ask:"Lottie · Could we have the walls in Navy for the picture?\nSal · She’s brought both shirts.",task:"Paint the walls of First paintings Navy",cost:60,pay:35
 },
 {
 name:"Minna Voss",room:"Old Masters",art:"The Milkmaid",hint:"Someone is still pouring the milk.",font:"homemade-apple",size:17,rot:-.4,bg:"#e1cde4",ink:"#582543",
@@ -636,7 +667,7 @@ bio:"Minna wants sole control of the supper club’s guest list. She studies pai
 look:"Tall, stiff and chin high under a brim wider than her shoulders. An ivory fan hides her mouth. She leaves elaborate loops in oxblood ink.",
 entries:["That bread has been out since yesterday.","I took Mrs. Vale to see the milkmaid. I wanted her to see how little space one needs to make something from scratch.","Mrs. Vale has withdrawn from the supper club. We have a vacancy.","I have filled it with a small table for the wine."],
 gift:"Reserved",item:"A single place setting on white linen. The name card faces the wall.",slot:"Side wall",
-ask:"Parchment on these walls, if you please. This red does Mrs. Vale a great many favors.",task:"Paint the walls of Old Masters Parchment",pay:45
+ask:"Parchment on these walls, if you please. This red does Mrs. Vale a great many favors.",task:"Paint the walls of Old Masters Parchment",cost:90,pay:45
 },
 {
 name:"Odell Finch",room:"Impressionists",art:"The Bedroom",hint:"Two chairs, two doors and only one bed.",font:"neucha",size:22,rot:0,bg:"#d7dfed",ink:"#353c52",
@@ -644,15 +675,15 @@ bio:"Odell works the night desk at the Lark. He wants a room number for a suitca
 look:"A short, stooped bellman in burgundy, eyes darting sideways. He holds up a ring of keys and keeps a mustard suitcase close. Narrow print, exact times.",
 entries:["2:10 a.m. Found this same picture on a postcard in the side pocket. Somebody circled the left door.","1:35 a.m. The card was addressed to the Lark. No stamp. Under the flap it says, “Leave the case in 16.”","3:00 a.m. Checked the old register. We went straight from 15 to 17 even then.","4:12 a.m. Someone called down for an iron. Said 16. I’m still on the line."],
 gift:"Night desk",item:"A brass bell on a pigeonhole cabinet. The slot between 15 and 17 is just wide enough for a postcard.",slot:"Side wall",
-ask:"Could you try Pale oak in the Impressionists room? That’s what we had upstairs before the carpet.",task:"Use Pale oak flooring in Impressionists",pay:30
+ask:"Could you try Pale oak in the Impressionists room? That’s what we had upstairs before the carpet.",task:"Use Pale oak flooring in Impressionists",cost:50,pay:30
 },
 {
 name:"Inez Cole",room:"Space",art:"Earthrise",hint:"From the Moon, it’s our turn to rise.",font:"architects-daughter",size:19,rot:.5,bg:"#c1e0e7",ink:"#213e69",
 bio:"Inez photographs whole schools for a living. She wants the entire graduating class in one exposure, including the twins who keep appearing at both ends of her panoramas. She judges photographs by what the photographer allowed at the edges. She can’t resist a rematch.",
-look:"Long blue coveralls, round Afro, head tipped to level the horizon. She supports the lens with one palm. Her square pencil letters leave a wide margin.",
+look:"Tangerine coveralls, round Afro, head tipped to level the horizon. She supports the lens with one palm. Her square pencil letters leave a wide margin.",
 entries:["All those people in one shot. Nobody blinking as far as I can tell.","Senior class, 212 students. Counted 214 faces on the proof. The Bernal twins again.","Put the twins in the middle. Sat their mother at the left end. Stood at the right end myself. Remote shutter.","212 seniors. Perfect. The twins ordered forty copies of the first one."],
 gift:"Class camera",item:"A black panoramic camera on a wooden tripod. The long shutter cable coils around one leg.",slot:"Corner",
-ask:"I’d like Blue Marble next. I want to see what they did with the bottom edge.",task:"Hang Blue Marble in Space",pay:30
+ask:"I’d like Blue Marble next. I want to see what they did with the bottom edge.",task:"Hang Blue Marble in Space",cost:0,pay:30
 },
 {
 name:"Basil Ngo",room:"Renaissance",art:"Lady with Ermine",hint:"A white animal is sitting for a portrait too.",font:"kalam",size:21,rot:-.8,bg:"#f7ddac",ink:"#513a38",
@@ -660,7 +691,7 @@ bio:"Basil is tailoring his first suit for a customer who will be carrying a dac
 look:"Short, barrel-chested, eyes squeezed into a pleased smile. Measuring tape at his neck, striped cloth over one arm, the other hand pinching an invisible seam. He writes in a quick brown slant.",
 entries:["See the pull across her sleeve? I’d have liked ten minutes with that seam.","Fitted the groom on Monday. Dog unavailable. Used a bag of rice.","Rice, I find, is a good deal shorter in the body and seldom wants to look behind it.","Put a pocketful of sausages on the bride’s side. He faced forward all the way down."],
 gift:"Basil’s dress form",item:"A half-finished dinner jacket on a linen form. One sleeve is still pinned and the left pocket bulges.",slot:"Corner",
-ask:"May I see Young Hare? That’s much closer to the shape I was given over the phone.",task:"Hang Young Hare in Renaissance",pay:25
+ask:"May I see Young Hare? That’s much closer to the shape I was given over the phone.",task:"Hang Young Hare in Renaissance",cost:0,pay:25
 },
 {
 name:"Faye Okeke",room:"Woodblock prints",art:"Sudden Shower",hint:"Everybody on the bridge got caught in it.",font:"coming-soon",size:19,rot:-1.3,bg:"#f6cbad",ink:"#833225",
@@ -668,7 +699,7 @@ bio:"Faye wants the fastest time on the footbridge between her office and the tr
 look:"Weight over one hip, high ponytail, visor, a folded blue umbrella held like a relay baton. She grins at someone just ahead. Her times sit in a neat column, the rest runs uphill.",
 entries:["0:48   Long coat. Short steps. Terrific pace for a man in sandals.","0:43   Passed the woman with the green tote at the halfway point. She was on the phone.","0:41   Told her my time. First thing she’s ever said to me was “Which end are you starting from?”","0:36   Green tote.\n0:42   Me."],
 gift:"Finish line",item:"A narrow woven runner with two white stripes. A small green shopping bag is stitched into the winning lane.",slot:"Floor",
-ask:"Could I see Gust of Wind? I want to know what they’re doing with their arms.",task:"Hang Gust of Wind in Woodblock prints",pay:25
+ask:"Could I see Gust of Wind? I want to know what they’re doing with their arms.",task:"Hang Gust of Wind in Woodblock prints",cost:0,pay:25
 },
 {
 name:"Remy Sol",room:"Abstract Art",art:"Black Square",hint:"Four black edges. A little white left over.",font:"nanum-pen-script",size:28,rot:.7,bg:"#dcd4f1",ink:"#383053",
@@ -676,10 +707,83 @@ bio:"Remy has a paid dance job between courses at a restaurant. The owner has gi
 look:"Heavy shoulders, shaved head, copper beard, gold headphones. Eyes shut, balancing on one bright shoe with an arm extended. Thick strokes, wide spaces, counts in the margins.",
 entries:["One, two, three, four. That’s the entire stage, including the white part.","Five, six. I can turn if the man at table nine keeps his elbows in.","Seven. The waiter ducked under my arm with a tray of sea bass. We did it twice more after closing.","Eight. He gets half. We’ve added the soup."],
 gift:"Table nine",item:"A tiny round table set for one. There’s a pair of gold headphones where the plate should be.",slot:"Corner",
-ask:"Could you try Checkered tile in Abstract Art? I want to see how much of the next square my shoe gets into.",task:"Use Checkered tile flooring in Abstract Art",pay:150
+ask:"Could you try Checkered tile in Abstract Art? I want to see how much of the next square my shoe gets into.",task:"Use Checkered tile flooring in Abstract Art",cost:500,pay:150
 }
 ]
+```
 
+### source/gift-studio.js
+
+```javascript
+import * as T from 'three'
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
+renderer.setSize(1000,840)
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFSoftShadowMap
+function attach(p,o,x,y,z){
+ if(p)p.add(o)
+ o.position.set(x,y,z)
+ return o
+}
+function mesh(p,x,y,z,g,c){
+ const m=new T.Mesh(g,c?.isMaterial?c:new T.MeshStandardMaterial({color:c,roughness:.77}))
+ m.castShadow=m.receiveShadow=true
+ return attach(p,m,x,y,z)
+}
+function label(p,str,x,y,z,w,h,ink,bg=null){
+ const canvas=document.createElement('canvas')
+ canvas.width=1024;canvas.height=Math.max(32,Math.round(1024*h/w))
+ const ctx=canvas.getContext('2d')
+ if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,1024,canvas.height)}
+ ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle'
+ ctx.font='900 '+canvas.height*.94+'px Arial, sans-serif'
+ ctx.fillText(str,512,canvas.height*.53,984)
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ return attach(p,new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})),x,y,z)
+}
+const kit={T,label,
+ group:(p,x=0,y=0,z=0)=>attach(p,new T.Group(),x,y,z),
+ box:(p,x,y,z,w,h,d,c)=>mesh(p,x,y,z,new T.BoxGeometry(w,h,d),c),
+ ball:(p,x,y,z,a,b,d,c)=>{const m=mesh(p,x,y,z,new T.SphereGeometry(1,28,18),c);m.scale.set(a,b,d);return m},
+ cyl:(p,x,y,z,a,b,h,c)=>mesh(p,x,y,z,new T.CylinderGeometry(a,b,h,40),c),
+ ring:(p,x,y,z,r,t,c)=>mesh(p,x,y,z,new T.TorusGeometry(r,t,12,48),c),
+ rod:(p,a,b,r,c)=>{
+  const d=new T.Vector3(...b).sub(new T.Vector3(...a)), mid=new T.Vector3(...a).addScaledVector(d,.5)
+  const m=kit.cyl(p,...mid.toArray(),r,r,d.length(),c)
+  m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m
+ },
+ path:(p,points,r,c)=>mesh(p,0,0,0,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>new T.Vector3(...q))),Math.max(24,points.length*5),r,10),c)
+}
+window.paint=i=>{
+ const scene=new T.Scene(),obj=i<6?giftsA(i,kit):giftsB(i,kit)
+ scene.add(obj)
+ const center=new T.Box3().setFromObject(obj).getCenter(new T.Vector3())
+ const cam=new T.OrthographicCamera(-1,1,.84,-.84,.01,40)
+ cam.position.set(.53,.40,1).multiplyScalar(7).add(center)
+ cam.lookAt(center);cam.updateMatrixWorld()
+ const bounds=new T.Box3(),v=new T.Vector3()
+ obj.traverse(m=>{
+  if(!m.geometry)return
+  const pos=m.geometry.attributes.position
+  for(let j=0;j<pos.count;j++)bounds.expandByPoint(v.fromBufferAttribute(pos,j).applyMatrix4(m.matrixWorld).applyMatrix4(cam.matrixWorldInverse))
+ })
+ const {x,y}=bounds.getCenter(new T.Vector3()),s=bounds.getSize(new T.Vector3())
+ const r=Math.max(s.x/2,s.y/1.68)*1.12
+ Object.assign(cam,{left:x-r,right:x+r,bottom:y-.84*r,top:y+.84*r})
+ cam.updateProjectionMatrix()
+ const light=new T.DirectionalLight(0xfff3dd,2.18)
+ light.position.set(-3,6,4);light.castShadow=true
+ light.shadow.mapSize.set(2048,2048)
+ Object.assign(light.shadow.camera,{left:-2,right:2,top:2.5,bottom:-1,near:.1,far:15})
+ light.shadow.normalBias=.002;light.shadow.bias=-.00018
+ const rim=new T.DirectionalLight(0xffe4c4,1.25);rim.position.set(3,4,-4)
+ scene.add(light,rim,new T.HemisphereLight(0xfffaff,0xffdfce,1.61))
+ renderer.render(scene,cam)
+ const data=renderer.domElement.toDataURL()
+ scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})
+ light.shadow.dispose()
+ return data
+}
 ```
 
 ### source/gift.js
@@ -719,7 +823,592 @@ const sun=new T.DirectionalLight(0xfff4dc,2.05);sun.position.set(2,5,-3);sc.add(
 cam.position.set(0,2.55,-6);cam.lookAt(0,n===1?.18:.25,0)
 r.render(sc,cam);return r.domElement.toDataURL()
 }
+```
 
+### source/gifts-a.js
+
+```javascript
+// Static object studies. The jokes are part of the geometry even at the back.
+export function giftsA(i, kit) {
+  const {T,group,box,ball,rod,cyl,ring,path,label}=kit
+  const g=group(null), sides=[-1,1], pi=Math.PI
+  const gold='#e6a342', shine='#ffce68', bronze='#985727', dark='#412329',
+    navy='#183349', cream='#fff0cf', oak='#c37a40', walnut='#80422a', red='#c03833'
+  function flatRing(p,x,y,z,r,t,c){
+    ring(p,x,y,z,r,t,c).rotation.x=pi/2
+  }
+  function disc(p,x,y,z,r,d,c){
+    cyl(p,x,y,z,r,r,d,c).rotation.x=pi/2
+  }
+  function topText(p,text,x,y,z,w,h,c){
+    label(p,text,x,y,z,w,h,c).rotation.x=-pi/2
+  }
+  function star(p,x,y,z,r,c){
+    const shape=new T.Shape()
+    for(let j=0;j<10;j++){
+      const u=j*pi/5,l=(j%2?.45:1)*r
+      shape[j?'lineTo':'moveTo'](Math.sin(u)*l,Math.cos(u)*l)
+    }
+    shape.closePath()
+    const m=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({color:c,side:T.DoubleSide}))
+    m.position.set(x,y,z)
+    p.add(m)
+  }
+
+  if(i===1){
+    // Artie. The loose end of the roll hangs over the lip.
+    const wine='#841f2b', lacquer='#b03231', paper='#ef9c9a', stamp='#8a3641'
+    box(g,0,.42,0,.86,.76,.412,wine)
+    for(const [y,w,h,d,c] of [
+      [.043,.935,.086,.48,dark],[.09,.918,.015,.47,gold],[.118,.88,.045,.44,lacquer],
+      [.765,.91,.06,.465,dark],[.805,.97,.025,.51,gold],[.844,1.02,.062,.55,'#63302a']
+    ]) box(g,0,y,0,w,h,d,c)
+    for(let j=-5;j<=5;j++) box(g,j*.074,.296,.213,.064,.314,.026,lacquer)
+    for(const s of sides) {
+      box(g,s*.42,.44,.202,.053,.595,.05,bronze)
+      box(g,s*.42,.44,.229,.025,.595,.01,shine)
+      for(let j=-2;j<=2;j++)box(g,s*.43,.433,j*.076,.028,.587,.066,lacquer)
+    }
+    box(g,0,.44,.23,.68,.17,.025,gold)
+    box(g,0,.44,.246,.654,.145,.014,navy)
+    label(g,'TICKETS',0,.44,.255,.456,.108,cream)
+    for(const s of sides) star(g,.276*s,.44,.256,.037,shine)
+    box(g,0,.637,.22,.73,.188,.04,dark)
+    box(g,0,.637,.255,.696,.161,.075,bronze)
+    box(g,0,.637,.294,.662,.127,.01,gold)
+    for(const s of sides){
+      disc(g,.135*s,.64,.317,.036,.041,bronze)
+      disc(g,.278*s,.64,.305,.014,.014,shine)
+    }
+    rod(g,[-.151,.64,.341],[.151,.64,.341],.022,shine)
+    // Cast iron counter punch with a lacquered lever.
+    const punch=group(g,-.23,.875,.013)
+    punch.rotation.y=-.28
+    box(punch,0,.021,0,.192,.042,.286,navy)
+    box(punch,0,.052,0,.175,.02,.26,bronze)
+    for(const s of sides)box(punch,s*.064,.11,-.081,.034,.105,.08,navy)
+    rod(punch,[-.1,.153,-.081],[.1,.153,-.081],.026,gold)
+    box(punch,0,.177,.024,.11,.043,.264,navy).rotation.x=-.27
+    cyl(punch,0,.147,.082,.031,.031,.102,gold)
+    rod(punch,[-.106,.226,.16],[.106,.226,.16],.038,red)
+    const roll=group(g,.255,1.024,.017)
+    rod(roll,[-.091,0,0],[.091,0,0],.149,paper)
+    for(const s of sides){
+      let side=group(roll,s*.092,0,0)
+      side.rotation.y=s*pi/2
+      for(const r of [.097,.121,.142])ring(side,0,0,0,r,.002,'#ce777a')
+      disc(side,0,0,0,.061,.012,oak)
+      disc(side,0,0,.008,.043,.006,dark)
+    }
+    box(g,.255,.88,.169,.18,.01,.305,paper)
+    topText(g,'ADMIT 1',.255,.886,.25,.135,.056,stamp)
+    for(const z of [.208,.295])box(g,.255,.886,z,.135,.002,.005,stamp)
+    for(let n=0;n<2;n++){
+      const stub=group(g,.255,.817-.126*n,.322)
+      box(stub,0,0,0,.18,.128,.009,paper)
+      label(stub,'ADMIT 1',0,.002,.006,.135,.052,stamp)
+      for(const s of sides)box(stub,0,s*.043,.005,.135,.005,.002,stamp)
+      for(let j=-4;j<=4;j++)box(stub,.019*j,-.06,.005,.008,.004,.002,stamp)
+    }
+  }
+
+  if(i===2){
+    // Kit. A shallow hinged case pitched forward on a folding stand.
+    const terracotta='#a8442a', honey='#e6a350'
+    const paints=['#623439','#862942','#c73e35','#ed743d','#508158','#1c7368',
+      '#193862','#3069ba','#669eb9','#855691','#d16a7c','#e89783',
+      '#39343a',null,'#97572e','#cf8a49','#cec1a7','#f7e7cc']
+    for(const s of sides){
+      for(const j of sides) {
+        const leg=group(g,s*(.326+.025*j),.362,0)
+        leg.rotation.x=.53*j
+        box(leg,0,0,0,.049,.81,.058,j<0?walnut:oak)
+        box(leg,0,-.395,0,.051,.02,.061,dark)
+      }
+      rod(g,[s*.28,.362,0],[s*.397,.362,0],.024,gold)
+      box(g,0,.157,s*.12,.65,.04,.04,walnut)
+    }
+    const tray=group(g,0,.724,0)
+    tray.rotation.x=.34
+    box(tray,0,-.017,0,.836,.063,.452,terracotta)
+    box(tray,0,.016,0,.79,.008,.41,'#633429')
+    for(const s of sides){
+      box(tray,s*.407,.03,0,.027,.065,.45,honey)
+      box(tray,0,.03,s*.212,.788,.066,.025,oak)
+      box(tray,s*.297,.011,.226,.064,.071,.016,gold)
+      box(tray,s*.297,.011,.236,.037,.03,.01,bronze)
+    }
+    path(tray,[[-.118,.008,.227],[-.098,.008,.28],[0,.008,.291],[.098,.008,.28],[.118,.008,.227]],.014,dark)
+    paints.forEach((c,n)=>{
+      const p=group(tray,(n%6-2.5)*.127,0,(Math.floor(n/6)-1)*.125)
+      if(c){
+        cyl(p,0,.059,0,.053,.045,.078,c)
+        cyl(p,0,.103,0,.056,.056,.026,cream)
+        cyl(p,0,.118,0,.05,.05,.008,c)
+        topText(p,String(n+1),0,.123,0,.061,.056,n>14?dark:cream)
+      }else{
+        flatRing(p,0,.025,0,.049,.007,'#ffc129')
+        topText(p,'14',0,.025,0,.06,.052,'#ffcc45')
+      }
+    })
+    const lid=group(tray,0,.055,-.216)
+    lid.rotation.x=-.68
+    box(lid,0,.215,0,.835,.43,.04,terracotta)
+    box(lid,0,.215,.023,.772,.374,.01,'#f4d399')
+    for(const s of sides){
+      box(lid,s*.402,.215,.036,.032,.43,.043,oak)
+      box(lid,0,.215+s*.202,.036,.79,.026,.043,honey)
+      rod(lid,[s*.27-.045,0,.032],[s*.27+.045,0,.032],.019,gold)
+    }
+    ;[0,1,2,3,4,7,9].forEach((n,k)=>{
+      const x=(k-3)*.098
+      ball(lid,x,.339,.03,.035,.022,.004,paints[n])
+      ball(lid,x+.021,.318,.03,.018,.023,.004,paints[n])
+    })
+    for(const s of sides){
+      const brush=group(lid,0,.165+.054*s,.058)
+      brush.rotation.z=-pi/2+.091
+      cyl(brush,0,-.08,0,.018,.011,.49,s>0?red:navy)
+      cyl(brush,0,.212,0,.023,.018,.096,gold)
+      cyl(brush,0,.297,0,.013,.022,.075,s>0?walnut:'#315f72')
+    }
+    for(const x of [-.175,.092])box(lid,x,.168+x*.09,.084,.031,.193,.014,terracotta)
+  }
+
+  if(i===3){
+    // Jo. Two muddy paw prints lead up to a firmly anchored cup.
+    const teal='#2e767c', wood='#e3a85e', steel='#8197a9'
+    for(const s of sides){
+      const x=.33*s
+      box(g,x,.18,-.138,.062,.342,.041,teal)
+      box(g,x,.312,0,.066,.044,.31,teal)
+      box(g,x,.176,-.008,.044,.326,.049,teal).rotation.x=.719
+      for(const y of [.044,.256])disc(g,x,y,-.115,.011,.012,shine)
+    }
+    box(g,0,.36,0,.926,.069,.36,oak)
+    box(g,0,.399,0,.957,.037,.384,wood)
+    box(g,0,.439,-.162,.928,.056,.036,oak)
+    for(const s of sides)for(const z of [-.1,.115])cyl(g,s*.33,.418,z,.008,.008,.002,bronze)
+    for(const [x,z,a] of [[-.307,.063,1.17],[-.126,-.025,1.77]]){
+      const paw=group(g,x,.418,z)
+      paw.rotation.y=a
+      ball(paw,0,0,-.02,.039,.0012,.028,walnut)
+      for(const j of [-1.5,-.5,.5,1.5])ball(paw,.029*j,0,.049-.014*j*j,.012,.001,.018,walnut)
+    }
+    const cup=group(g,.237,.418,.086)
+    const cherry='#e44235'
+    const profile=[[0,0],[.081,0],[.081,.02],[.107,.155],[.11,.214],[.101,.214],[.098,.156],[.072,.021],[0,.021]]
+    const shell=new T.Mesh(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),40),new T.MeshStandardMaterial({color:cherry}))
+    shell.castShadow=shell.receiveShadow=true
+    cup.add(shell)
+    flatRing(cup,0,.215,0,.108,.009,cream)
+    for(let j=0;j<3;j++)flatRing(cup,0,.144-j*.015,0,.105-j*.003,.004,j===0?cream:'#c6362f')
+    flatRing(cup,0,.012,0,.081,.004,'#bd2929')
+    cyl(cup,0,.025,0,.028,.028,.008,steel)
+    for(const angle of [0,pi/2])box(cup,0,.03,0,.032,.003,.006,navy).rotation.y=angle
+    cyl(cup,0,-.15,0,.015,.015,.128,steel)
+    for(let j=0;j<6;j++)flatRing(cup,0,-.158-.009*j,0,.015,.003,navy)
+    cyl(cup,0,-.104,0,.047,.047,.031,steel)
+    const nut=new T.Mesh(new T.CylinderGeometry(.034,.034,.033,6),new T.MeshStandardMaterial({color:navy}))
+    nut.position.y=-.115
+    cup.add(nut)
+    g.rotation.y=.12
+  }
+
+  if(i===4){
+    // Nils. Two slightly divergent needles share the HIGH index.
+    for(const [y,t,b,h,c] of [
+      [.034,.295,.304,.068,navy],[.078,.26,.292,.024,gold],[.125,.158,.248,.078,navy],
+      [.181,.105,.158,.045,gold],[.262,.086,.114,.121,navy],[.322,.099,.098,.042,shine],
+      [.725,.061,.083,.79,navy],[1.093,.09,.085,.062,gold],[1.155,.152,.082,.094,navy]
+    ]) cyl(g,0,y,0,t,b,h,c)
+    for(let j=0;j<3;j++)flatRing(g,0,.401+.044*j,0,.08,.012,gold)
+    const face=group(g,0,1.55,0)
+    disc(face,0,0,0,.408,.205,bronze)
+    disc(face,0,0,.076,.418,.104,gold)
+    disc(face,0,0,.135,.377,.023,navy)
+    disc(face,0,0,.15,.34,.014,cream)
+    ring(face,0,0,.14,.394,.022,shine)
+    ring(face,0,0,.159,.334,.008,bronze)
+    ring(face,0,0,.159,.273,.003,gold)
+    for(let j=0;j<48;j++){
+      const tick=group(face)
+      tick.rotation.z=j*pi/24
+      box(tick,0,.304,.161,j%4?.006:.013,j%4?.024:.042,.007,navy)
+      if(j%6===3)disc(tick,0,.359,.15,.01,.009,shine)
+    }
+    label(face,'HIGH',0,.212,.166,.241,.088,navy)
+    label(face,'LOW',0,-.211,.166,.188,.062,navy)
+    for(const s of sides)star(face,s*.205,0,.166,.031,bronze)
+    for(const y of [-.092,-.133]){
+      path(face,Array.from({length:17},(_,n)=>[(n-8)*.018,y+.012*Math.cos(n*pi/3),.167]),.008,'#2b8196')
+    }
+    for(const [angle,len,c,z] of [[.16,.167,navy,.187],[-.18,.142,red,.205]]){
+      const hand=group(face,0,0,z)
+      hand.rotation.z=angle
+      box(hand,0,(len-.072)/2,0,.019,len+.024,.012,c)
+      cyl(hand,0,len-.026,0,0,.029,.052,c)
+    }
+    disc(face,0,0,.217,.034,.023,bronze)
+    disc(face,0,0,.231,.023,.015,shine)
+    cyl(face,0,.419,0,.064,.064,.048,gold)
+    ring(face,0,.495,0,.067,.015,gold)
+    g.rotation.y=.24
+    g.rotateOnWorldAxis(new T.Vector3(1,0,-.53).normalize(),-.117)
+  }
+
+  if(i===5){
+    // Lottie & Sal. One small pair is tied together by the laces.
+    const maple='#e9ac60', maple2='#da9248', blue='#215176'
+    for(const s of sides){
+      for(const j of sides){
+        const leg=group(g,s*.665,.226,j*.145)
+        leg.rotation.x=-j*.17
+        box(leg,0,0,0,.076,.433,.066,navy)
+        box(leg,0,-.212,0,.083,.036,.078,bronze)
+      }
+      box(g,s*.665,.415,0,.086,.046,.455,navy)
+      box(g,s*.665,.555,-.189,.064,.548,.05,navy).rotation.x=-.127
+      box(g,s*.665,.14,0,.061,.047,.314,navy)
+    }
+    for(let j=-1;j<=1;j++)box(g,0,.466,j*.15,1.595,.067,.144,j===0?maple2:maple)
+    box(g,0,.748,-.175,1.59,.2,.058,maple).rotation.x=-.127
+    for(const s of sides){
+      for(const y of [.695,.799])disc(g,s*.665,y,-.137,.013,.018,bronze)
+      box(g,0,.748+.062*s,-.143-.008*s,1.575,.013,.01,red)
+    }
+    disc(g,0,.748,-.121,.128,.044,red)
+    ring(g,0,.748,-.095,.109,.006,cream)
+    label(g,'6',0,.748,-.09,.137,.179,cream)
+    for(const s of sides)star(g,s*.201,.748,-.128,.032,red)
+    for(const [x,z,a,c,size] of [[-.454,.132,-.12,red,.91],[-.229,.127,.15,blue,.91],[.118,.142,-.16,blue,1.07],[.406,.162,.5,red,1.07]]){
+      const shoe=group(g,x,0,z)
+      shoe.scale.setScalar(size)
+      shoe.rotation.y=a
+      const other=c===red?blue:red
+      ball(shoe,0,.026,0,.095,.028,.198,dark)
+      ball(shoe,0,.047,0,.096,.023,.195,cream)
+      ball(shoe,0,.079,.059,.093,.059,.137,c)
+      ball(shoe,0,.106,-.061,.089,.093,.121,other)
+      ball(shoe,0,.164,-.09,.082,.052,.084,other)
+      const rim=ring(shoe,0,.198,-.094,.057,.011,cream)
+      rim.rotation.x=pi/2
+      rim.scale.y=1.13
+      ball(shoe,0,.201,-.094,.051,.008,.058,dark)
+      for(const s of sides) {
+        path(shoe,[[s*.088,.056,.071],[s*.084,.113,.039],[s*.053,.169,-.019]],.012,cream)
+      }
+      for(let j=0;j<4;j++){
+        const y=.183-j*.015,z=-.011+j*.028
+        path(shoe,[[-.043,y-.007,z],[0,y+.007,z+.003],[.043,y-.007,z]],.007,cream)
+      }
+    }
+    path(g,[[-.45,.147,.149],[-.387,.185,.189],[-.34,.155,.227],[-.294,.174,.186],[-.228,.152,.148]],.009,cream)
+    for(const s of sides)path(g,[[-.34,.155,.227],[-.34+s*.074,.208,.232],[-.34+s*.08,.158,.244],[-.34,.155,.227],[-.34+s*.024,.073,.258]],.008,cream)
+    g.rotation.y=.144
+    g.rotateOnWorldAxis(new T.Vector3(1,0,-.53).normalize(),-.105)
+  }
+  return g
+}
+```
+
+### source/gifts-b.js
+
+```javascript
+// Still-life studies for Minna through Remy. Dimensions are in meters.
+export function giftsB(i, kit) {
+  const {T,group,box,ball,rod,cyl,ring,path,label}=kit
+  const g=group(null), pi=Math.PI, sides=[-1,1]
+  const gold='#efb443', glint='#ffda7b', bronze='#ad6527', wine='#84233e',
+    oak='#a95629', wood='#67322a', dark='#3d2024', ink='#23222d', steel='#9da6b3',
+    linen='#fff9e9', china='#fffdfa'
+  const rim=(p,x,y,z,r,t,c)=>{ ring(p,x,y,z,r,t,c).rotation.x=pi/2 }
+  // Stack turned wood or metal sections from the bottom up.
+  function turned(p,x,y,z,steps) {
+    for (const [height,base,top,c] of steps){
+      cyl(p,x,y+height/2,z,top,base,height,c)
+      y+=height
+    }
+  }
+  function cutlery(p,d) {
+    for(const s of sides) {
+      const x=s*d
+      ball(p,x,.008,.084,.014,.007,.078,gold)
+      rod(p,[x,.01,.086],[x,.01,-.08],.006,bronze)
+      if(s>0) box(p,x-.006,.011,-.086,.026,.009,.132,gold)
+      else {
+        box(p,x,.01,-.078,.039,.01,.045,gold)
+        for(const j of [-3,-1,1,3]) box(p,x+j*.0055,.01,-.119,.006,.008,.052,gold)
+      }
+    }
+  }
+  function goblet(p,x,z) {
+    turned(p,x,0,z,[[.01,.048,.027,bronze],[.095,.009,.007,gold],
+      [.031,.018,.052,wine],[.081,.052,.066,'#b53756']])
+    rim(p,x,.217,z,.063,.005,glint)
+    cyl(p,x,.217,z,.059,.059,.001,'#671938')
+    ball(p,x-.02,.171,z+.051,.008,.029,.006,'#fc9193').rotation.x=.19
+  }
+  if(i===6) {
+    // Linen over a narrow walnut table. The blank side of the tent faces the room.
+    for(const x of [-.336,.336]) for(const z of [-.223,.223])
+      turned(g,x,0,z,[[.032,.033,.039,dark],[.016,.038,.032,gold],[.34,.024,.045,wood],
+        [.067,.054,.053,oak],[.017,.055,.055,bronze],[.24,.043,.043,wood]])
+    box(g,0,.692,0,.83,.112,.6,wood)
+    const p=group(g,0,.765,0)
+    box(p,0,-.018,0,.872,.036,.652,china)
+    for(const s of sides) {
+      box(p,0,-.125,s*.321,.872,.238,.013,china)
+      box(p,s*.429,-.125,0,.014,.238,.631,linen)
+      for(const y of [-.201,-.221]) {
+        box(p,0,y,s*.328,.872,.009,.003,wine)
+        box(p,s*.437,y,0,.002,.009,.642,wine)
+      }
+      for(const j of sides) {
+        const fold=box(p,s*.413,-.143,j*.327,.061,.27,.018,linen)
+        fold.rotation.set(-j*.072,j*s*.45,s*.15)
+      }
+    }
+    const place=group(p,0,0,.058)
+    cutlery(place,.239)
+    turned(place,0,0,0,[[.031,.141,.195,wine],[.009,.195,.195,gold],
+      [.016,.151,.176,china],[.007,.176,.176,wine],[.006,.17,.17,china]])
+    rim(place,0,.07,0,.117,.004,gold)
+    const napkin=group(place,0,.084,0)
+    napkin.rotation.y=-.37
+    box(napkin,0,0,0,.086,.029,.205,wine)
+    box(napkin,-.008,.017,0,.055,.009,.204,'#af3551')
+    box(napkin,0,.021,0,.09,.014,.032,gold)
+    goblet(p,.287,-.186)
+    const card=group(p,-.09,0,-.216)
+    for(const s of sides) {
+      const flap=group(card,0,.055,s*.025)
+      flap.rotation.x=-s*.427
+      box(flap,0,0,0,.225,.121,.005,'#ffdda0')
+      for(const y of [-.047,.047]) box(flap,0,y,s*.003,.205,.005,.001,bronze)
+      if(s===-1) label(flap,'M. Vale',0,0,-.004,.188,.061,wine).rotation.y=pi
+    }
+    g.rotation.set(.25,.487,0,"YXZ")
+    g.rotateY(-.46)
+  } else if(i===7) {
+    // The two banks of numbered boxes stop short of each other.
+    for(const x of [-.44,.44]) for(const z of [-.155,.155]) {
+      ball(g,x,.045,z,.061,.045,.06,wood)
+      cyl(g,x,.078,z,.057,.053,.022,bronze)
+    }
+    box(g,0,.117,0,1.072,.075,.488,wood)
+    box(g,0,.161,0,1.025,.015,.452,gold)
+    box(g,0,.513,-.196,1,.72,.036,dark)
+    for(const x of [-.478,.478]){
+      box(g,x,.513,0,.052,.709,.427,wood)
+      box(g,x,.513,.216,.028,.654,.009,oak)
+      box(g,x,.513,.222,.005,.638,.006,gold)
+      box(g,x,.513,0,.069,.63,.358,'#84412a')
+    }
+    for(const x of [-.25,.25]) {
+      box(g,x,.265,.011,.482,.185,.416,oak)
+      box(g,x,.266,.222,.43,.128,.018,wood)
+      for(const offset of [-.09,.09]) ball(g,x+offset,.266,.245,.023,.022,.023,gold)
+      rod(g,[x-.09,.266,.251],[x+.09,.266,.251],.013,bronze)
+    }
+    for(let r=0;r<2;r++) {
+      const y=.39+r*.224
+      box(g,0,y,0,.934,.072,.45,oak)
+      for(const x of [-.233,.233]) box(g,x,y+.118,0,.022,.17,.411,wood)
+      if(r) for(const x of [-.017,.017]) box(g,x,y+.118,0,.018,.17,.411,wood)
+      else box(g,0,y+.118,0,.024,.17,.411,wood)
+      for(let j=0;j<4;j++) {
+        const x=(j-1.5)*.226
+        box(g,x,y,.228,.135,.057,.008,gold)
+        label(g,String(10+r*4+j+(r&&j>=2?1:0)),x,y,.234,.085,.053,dark)
+        if((r+j)%3===1) continue
+        const letter=group(g,x,y+.043,.088)
+        letter.rotation.y=(j-1.6)*.11
+        for(let k=0;k<1+(j%3);k++) box(letter,0,k*.018,0,.168,.015,.183,[linen,'#eab772','#afc9cd'][k])
+      }
+    }
+    box(g,0,.723,.142,.009,.126,.216,'#ffe8b4')
+    box(g,0,.851,0,1.031,.049,.464,wood)
+    box(g,0,.882,0,1.055,.015,.48,gold)
+    box(g,0,.915,0,1.097,.055,.513,'#8a4427')
+    const bell=group(g,0,.942,0)
+    turned(bell,0,0,0,[[.034,.177,.167,ink],[.011,.165,.166,bronze],[.027,.159,.137,dark]])
+    ball(bell,0,.076,0,.147,.119,.147,gold)
+    rim(bell,0,.081,0,.146,.009,glint)
+    cyl(bell,0,.204,0,.014,.014,.058,bronze)
+    cyl(bell,0,.232,0,.053,.041,.024,gold)
+    g.rotation.y=.205
+  } else if(i===8) {
+    for(let j=0;j<3;j++){
+      const p=group(g)
+      p.rotation.y=1.534+j*pi*2/3
+      const leg=group(p,0,.024,.454)
+      leg.rotation.x=-.32
+      box(leg,0,.562,0,.061,1.169,.063,'#ac5a2d')
+      for(const x of [-.041,.041]) box(leg,x,.797,0,.026,.713,.069,'#dc8a41')
+      for(const y of [.041,.481,1.087]) box(leg,0,y,0,.121,.055,.078,y===.481?gold:ink)
+      ball(leg,0,.478,.046,.013,.013,.008,ink)
+      if(j===0){
+        const coil=[[.012,1.327,.154],[.178,1.29,.131],[.136,1.03,.094],[0,.935,.084]]
+        for(let k=1;k<=76;k++) coil.push([.09*Math.sin(k*.331),.935-k*.007,.084*Math.cos(k*.331)])
+        coil.push([-.037,.289,.085],[-.047,.211,.083])
+        path(leg,coil,.012,'#25232b')
+        ball(leg,-.047,.174,.083,.034,.072,.034,ink)
+      }
+    }
+    turned(g,0,1.07,0,[[.045,.146,.146,ink],[.021,.137,.137,gold],[.061,.072,.072,steel]])
+    const p=group(g,0,1.323,0)
+    box(p,0,0,0,.833,.278,.219,ink)
+    box(p,0,0,.112,.798,.218,.013,'#14141e')
+    for(const s of sides) {
+      box(p,s*.37,0,.109,.088,.258,.067,'#353542')
+      box(p,0,s*.136,0,.838,.025,.226,'#555562')
+      cyl(p,.323*s,.17,0,.046,.046,.044,steel)
+      cyl(p,.323*s,.196,0,.04,.04,.013,ink)
+    }
+    box(p,-.102,.182,0,.152,.067,.143,ink)
+    box(p,-.102,.182,.074,.113,.044,.012,'#7bbcc8')
+    ball(p,.27,.054,.12,.021,.021,.012,'#f0392a')
+    const lens=group(p,0,0,.113)
+    lens.rotation.x=pi/2
+    turned(lens,0,0,0,[[.045,.148,.148,'#424252'],[.057,.139,.122,ink],
+      [.019,.131,.131,gold],[.053,.135,.135,'#383540'],[.023,.127,.127,ink],
+      [.007,.107,.107,steel],[.009,.097,.097,'#13283d']])
+    ball(lens,0,.207,0,.078,.018,.078,'#28647c')
+    ball(lens,-.031,.222,.028,.026,.007,.02,'#b5e2ee')
+  }
+  if(i===9) {
+    // Tailor's dummy, in a peacock dinner jacket with a basted right sleeve.
+    const jacket='#1c5c69', satin='#143445', thread='#eed6a5'
+    turned(g,0,0,0,[[.03,.235,.235,dark],[.044,.231,.149,wood],[.018,.145,.134,gold],
+      [.042,.121,.06,wood],[.065,.057,.054,oak],[.023,.062,.062,bronze],
+      [.397,.028,.028,wood],[.014,.043,.043,gold],[.084,.041,.085,wood]])
+    ball(g,0,.692,0,.103,.08,.103,wood)
+    const body=group(g,0,.72,0)
+    const profile=[[0,.227,.147],[.072,.222,.142],[.291,.181,.122],
+      [.495,.238,.162],[.622,.244,.132],[.683,.116,.099],[.704,.084,.087]]
+    for(let j=1;j<profile.length;j++) {
+      const [y,x,z]=profile[j-1], [yt,xt,zt]=profile[j]
+      const a=cyl(body,0,(y+yt)/2,0,xt,x,yt-y,j===6?thread:jacket)
+      const attr=a.geometry.attributes.position
+      for(let k=0;k<attr.count;k++)
+        attr.setZ(k,attr.getZ(k)*(attr.getY(k)>0?zt/xt:z/x))
+      a.geometry.computeVertexNormals()
+    }
+    turned(body,0,.66,0,[[.163,.079,.064,thread],[.018,.075,.075,wood],[.012,.069,.069,gold]])
+    ball(body,0,.873,0,.041,.039,.041,wood)
+    // Sewn panels lie over the torso, following its curved front.
+    function panel(points,color){
+      const geom=new T.BufferGeometry()
+      geom.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3))
+      const index=[]
+      for(let t=2;t<points.length;t++)index.push(0,t-1,t)
+      geom.setIndex(index)
+      geom.computeVertexNormals()
+      const m=new T.Mesh(geom,new T.MeshStandardMaterial({color,side:T.DoubleSide}))
+      m.castShadow=m.receiveShadow=true
+      body.add(m)
+    }
+    for(const s of sides) {
+      const arm=group(body,.232*s,.574,0)
+      arm.rotation.z=s*.142
+      arm.rotation.x=-.07
+      ball(arm,0,0,0,.087,.088,.095,jacket)
+      cyl(arm,0,-.266,0,.089,.066,.536,jacket)
+      cyl(arm,0,-.542,0,.068,.068,.034,satin)
+      cyl(arm,0,-.565,0,.058,.058,.018,thread)
+      for(let n=0;n<3;n++) ball(arm,.029*s,-.504+.028*n,.061,.01,.01,.009,gold)
+      if(s===-1) {
+        for(let n=0;n<6;n++) {
+          const a=[.03,-.032-.062*n,.09-.003*n]
+          rod(arm,a,[-.035,a[1]-.024,a[2]-.004],.003,glint)
+          ball(arm,...a,.016,.016,.016,[wine,gold,linen][n%3])
+        }
+      }
+      panel([[0,.319,.159],[.047*s,.496,.183],[0,.496,.185]],thread)
+      panel([[0,.496,.185],[.047*s,.496,.183],[.076*s,.685,.116],[0,.685,.138]],thread)
+      panel([[.042*s,.486,.186],[.073*s,.697,.113],[.162*s,.644,.121],
+             [.119*s,.599,.152],[.186*s,.601,.122],[.012*s,.292,.159],[0,.324,.16]],satin)
+      path(body,[[.076*s,.693,.115],[.061*s,.606,.148],[.045*s,.493,.188],[0,.312,.162]],.004,'#498994')
+      if(s>0) ball(body,.122,.159,.104,.079,.076,.065,'#246678')
+      const lip=box(body,s*.124,.217,s>0?.184:.101,.145,.036,.018,satin)
+      lip.rotation.y=s*.421
+      lip.rotation.z=s*.056
+    }
+    for(const y of [.276,.196])ball(body,0,y,.13,.017,.017,.009,gold)
+    path(body,[[0,.178,.134],[0,.115,.143],[-.013,0,.148]],.004,satin)
+    g.rotation.y=.203
+  }
+  if(i===10) {
+    // Flatwoven runner. A pair of transverse finish stripes and a tiny appliqué.
+    const red='#c44835', edge='#81333b', ivory='#fff6db', leaf='#40844c', green='#1a5c39'
+    box(g,0,.015,0,.87,.03,2.18,red)
+    for(let k=0;k<86;k++) box(g,0,.031,-1.073+k*.025,.86,.003,.007,k%2?'#ce5637':'#b43e32')
+    for(const s of sides) {
+      for(let k=0;k<32;k++) {
+        const x=(k-15.5)*.026
+        rod(g,[x,.013,s*1.067],[x+.006*Math.sin(k),.012,s*(1.182+.01*Math.cos(k))],.01,ivory)
+      }
+      box(g,0,.033,s*1.054,.87,.009,.07,edge)
+      box(g,s*.405,.034,0,.061,.009,2.18,edge)
+      for(let k=0;k<31;k++) {
+        const stitch=box(g,s*.405,.04,(k-15)*.07,.012,.005,.041,glint)
+        stitch.rotation.y=s*.55
+      }
+      box(g,s*.361,.036,0,.011,.007,2.04,glint)
+      box(g,0,.039,-.385+s*.083,.745,.01,.092,ivory)
+    }
+    for(let j=0;j<12;j++) box(g,0,.034,j*.17-.947,.015,.006,.102,glint)
+    const tote=group(g,.184,.046,-.718)
+    box(tote,0,0,0,.236,.016,.234,green)
+    box(tote,0,.012,0,.21,.01,.204,leaf)
+    for(const s of sides) {
+      box(tote,.068*s,.02,0,.015,.009,.2,'#7fb154')
+      for(let k=0;k<7;k++) box(tote,.107*s,.019,.032*k-.096,.009,.008,.017,ivory)
+    }
+    path(tote,[[-.068,.014,-.106],[-.052,.014,-.185],[0,.014,-.204],[.052,.014,-.185],[.068,.014,-.106]],.017,green)
+    // Lay the weave toward the camera for this overhead study.
+    g.rotation.set(.53,.487,0,'YXZ')
+    g.rotateY(-.55)
+  }
+  if(i===11) {
+    const red='#b63837', black='#25202d'
+    turned(g,0,0,0,[[.035,.264,.264,black],[.04,.259,.154,'#44303a'],[.013,.155,.15,gold],
+      [.061,.12,.05,black],[.418,.044,.044,black],[.021,.063,.063,gold],
+      [.071,.064,.19,black],[.021,.199,.199,black],[.039,.408,.408,wine],
+      [.011,.414,.414,gold],[.024,.416,.416,red]])
+    const p=group(g,0,.753,0)
+    rim(p,0,.002,0,.379,.005,glint)
+    cutlery(p,.242)
+    goblet(p,.225,-.219)
+    const number=group(p,-.294,0,-.121)
+    cyl(number,0,.009,0,.035,.05,.018,bronze)
+    cyl(number,0,.138,0,.008,.008,.265,gold)
+    box(number,0,.275,0,.138,.15,.018,china)
+    label(number,'9',0,.275,.011,.108,.136,black)
+    const phones=group(p,0,.103,.066)
+    const arch=[]
+    for(let j=0;j<=18;j++) {
+      const a=j*pi/18
+      arch.push([.168*Math.cos(a),.047+.186*Math.sin(a),0])
+    }
+    path(phones,arch,.025,gold)
+    path(phones,arch.slice(4,15).map(([x,y])=>[x,y-.02,0]),.026,black)
+    for(const s of sides) {
+      const e=group(phones,.134*s,0,0)
+      e.rotation.z=-s*.166
+      e.rotation.y=-s*.26
+      ball(e,-s*.044,0,0,.047,.095,.094,black)
+      ring(e,-s*.062,0,0,.061,.029,'#393443').rotation.y=pi/2
+      const outer=group(e)
+      outer.rotation.z=-s*pi/2
+      turned(outer,0,-.025,0,[[.025,.088,.096,bronze],[.044,.096,.086,gold],[.014,.086,.066,glint],
+        [.005,.056,.056,bronze],[.01,.044,.044,gold]])
+    }
+    g.rotation.y=.109
+  }
+  return g
+}
 ```
 
 ### source/hall-study.js
@@ -813,7 +1502,6 @@ window.getShot=n=>{
  world.scene.updateMatrixWorld(true);world.place(camera[0],camera[2],angle,-.159,world.fov0);world.render()
  return world.canvas.toDataURL()
 }
-
 ```
 
 ### source/hall.cjs
@@ -849,7 +1537,6 @@ fs.writeFileSync(out,Buffer.from(b64.split(',')[1],'base64')); console.info('Sav
 }
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
-
 ```
 
 ### source/makegift.cjs
@@ -858,7 +1545,229 @@ fs.writeFileSync(out,Buffer.from(b64.split(',')[1],'base64')); console.info('Sav
 const fs=require('fs'),{chromium}=require('playwright'),es=require('../../../hall3d/node_modules/esbuild')
 const js=es.buildSync({nodePaths:[require('path').resolve('../../../hall3d/node_modules')],entryPoints:['gift.js'],write:false,bundle:true}).outputFiles[0].text
 ;(async()=>{let b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox','--enable-unsafe-swiftshader']});let p=await b.newPage();p.on('pageerror',console.log);await p.addScriptTag({content:js});for(let i=0;i<2;i++){let v=await p.evaluate(i=>window.paint(i),i);fs.writeFileSync('../out/object'+i+'.png',Buffer.from(v.split(',')[1],'base64'))}await b.close()})()
+```
 
+### source/portrait.cjs
+
+```javascript
+const fs=require('fs'),{chromium}=require('playwright'),es=require('../../../hall3d/node_modules/esbuild')
+const js=es.buildSync({nodePaths:[require('path').resolve('../../../hall3d/node_modules')],entryPoints:['portrait.js'],write:false,bundle:true}).outputFiles[0].text
+;(async()=>{let b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox','--enable-unsafe-swiftshader']});let p=await b.newPage();p.on('pageerror',console.log);await p.addScriptTag({content:js});for(let i=0;i<12;i++){let v=await p.evaluate(i=>window.paint(i),i);fs.writeFileSync('../out/pose'+i+'.png',Buffer.from(v.split(',')[1],'base64'))}await b.close()})()
+```
+
+### source/portrait.js
+
+```javascript
+import * as T from 'three'
+import {cast} from './cast.js'
+const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
+r.setSize(576,800)
+window.paint=(n)=>{
+const scene=new T.Scene(), mesh=cast(n), bounds=new T.Box3().setFromObject(mesh), span=Math.max(2.18,(bounds.max.x-bounds.min.x)*1.48),w=span*.36
+mesh.position.x-=(bounds.max.x+bounds.min.x)/2
+const cam=new T.OrthographicCamera(-w,w,span/2,-span/2,.1,20)
+const y=bounds.max.y*.5
+cam.position.set(0,y+.79,-7);cam.lookAt(0,y,0)
+scene.add(mesh,new T.HemisphereLight(0xfff5e9,0xffdac1,1.62))
+const sun=new T.DirectionalLight(0xffeddc,2.1);sun.position.set(3,5,-4);scene.add(sun)
+const edge=new T.DirectionalLight(0xfffcfe,2.1);edge.position.set(-4,4,3);scene.add(edge)
+r.render(scene,cam);return r.domElement.toDataURL()
+}
+```
+
+### source/render-gifts.cjs
+
+```javascript
+const fs=require('fs'), {chromium}=require('playwright'), es=require('../../../hall3d/node_modules/esbuild')
+const indices=process.argv.slice(2).map(Number)
+if(!indices.length)for(let i=1;i<12;i++)indices.push(i)
+const imports=[...new Set(indices.map(i=>i<6?'A':'B'))].map(k=>'import {gifts'+k+'} from "./gifts-'+k.toLowerCase()+'.js"').join('\n')
+const js=es.buildSync({nodePaths:[require('path').resolve('../../../hall3d/node_modules')],stdin:{contents:imports+'\n'+fs.readFileSync('gift-studio.js','utf8'),resolveDir:process.cwd()},write:false,bundle:true}).outputFiles[0].text
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--enable-unsafe-swiftshader']})
+ try {
+ const p=await b.newPage()
+ p.on('pageerror',console.log)
+ await p.addScriptTag({content:js})
+ for(let i of indices){
+  const v=await p.evaluate(i=>window.paint(i),i)
+  fs.writeFileSync('../out/gift'+i+'.png',Buffer.from(v.split(',')[1],'base64'))
+ }
+ }finally{await b.close()}
+})()
+```
+
+### source/rules.cjs
+
+```javascript
+const visits=[
+ ['First meeting','After the museum introduction, a guest comes when their painting is hanging. Auto-hanging counts. Check existing saves too. They sign and leave a gift immediately, even if you keep painting. A first meeting never uses up a return.'],
+ ['Every third finish','Once someone has a story in progress, count finished exhibit paintings across the whole museum. Any star rating counts. A full repaint counts too, so a completed museum can still see every ending. Reopening a result, rehanging, individual mixes, Endless rounds and admin shortcuts earn nothing.'],
+ ['Whose turn','Every three finishes, bring back one guest with an unfinished story. Pick whoever has waited longest since their last scheduled visit. Break ties by guest book order. Reset the count after each return. When all stories are complete, start fresh at the next first meeting.'],
+ ['One at a time','Keep one special guest on the floor. Save additional visits in order, including their entries. Opening the book or tapping the visitor lets you read the next unread visit without another walk. Close it or choose Next guest to move on. Walking away leaves the visit waiting. Never interrupt a painting.'],
+ ['No deadline','Record the finish count, each reserved visit number and the unread queue with the save. After three returns the story is complete. Requests, redecorating and time away never cancel a visit. No gifts or tips repeat.'],
+ ['Example','Jo signs first. One painting later Nils signs. After three paintings Jo returns. At six it’s Nils’s turn. At nine it’s Jo’s. If you painted all nine in one sitting, the three returns are waiting in that order.']
+]
+const terms=[
+ ['The guest pays the shop','Preview the exact change and ask before placing it. On confirmation the guest covers the actual price directly, even with zero drops in your wallet. You keep the item or room and receive the tip once. No advance to spend elsewhere. Canceling a preview changes nothing.'],
+ ['Already yours','Use an owned finish for that room or a spare bench for free. Ask before moving anything. If the request is already met, collect the same tip immediately. Moving things back later is free and never repeats the payout.'],
+ ['Kit’s invitation','Wait until the free Apprentice selection is settled before offering Van Gogh. Kit never spends the player’s free choice. If Van Gogh is already open, she just pays the tip.'],
+ ['Your choice','Requests are optional and stay in the guest book. They never unlock a story or a gift. The requested actions already exist. Guest payment and visit tracking would be new features.']
+]
+module.exports={visits,terms}
+```
+
+### source/screens.cjs
+
+```javascript
+const {fs,blob,data,cuts,hand,doc,browser,load,numbers}=require('./common.cjs')
+const source=fs.readFileSync('../../../src/app.js','utf8').split('\n')
+const parts=(a,b=a)=>source.slice(a-1,b).join('\n')+'\n'
+const take=n=>source.find(s=>s.startsWith('const '+n+' = '))+'\n'
+const {topBar,walletChip,lvBadge,GEAR_TOP,DECO_IC,SHARE_IC,DROP,backBtn}=Function(`
+const S={econ:{b:7,coins:186},xp:200},levelAt=()=>({lv:12}),hasGrace=()=>false,lvPips=()=>'<div class="lvrow"><div class="lvbar"><i style="width:68%"></i></div></div>'
+${parts(379,390)}
+${take('GEAR_BTN')+take('GEAR_TOP')+take('DECO_IC')+take('SHARE_IC')+take('backBtn')+parts(712,726)}
+return {topBar,walletChip,lvBadge,GEAR_TOP,DECO_IC,SHARE_IC,DROP,backBtn}`)()
+const ic=(d,s=20)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'
+const chevron=ic('M9 5l7 7-7 7'),back=ic('M15 5l-7 7 7 7'),person=ic('M12 4a3.5 3.5 0 1 0 .01 7A3.5 3.5 0 0 0 12 4M5 20a7 7 0 1 1 14 0',17),book=ic('M12 6Q6 3 2.5 5v14Q7 17 12 20Q17 17 21.5 19V5Q16 3 12 6v14'),map=ic('M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5l-6-2zM9 4.5v13M15 6.5v13'),close=ic('M6 6l12 12M18 6L6 18'),gift=ic('M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8c-8 1-9-6-4-5q2 0 4 5c8 1 9-6 4-5q-2 0-4 5')
+const pose=n=>blob('../out/pose'+n+'.png'),obj=n=>blob('../out/object'+n+'.png'),v=data[0]
+const css=fs.readFileSync('../../../src/style.css','utf8')+`
+body{font-size:17px}.phone{position:relative;height:844px;overflow:hidden;width:390px;padding:48px 14px 30px}
+.phone .top .lvl b{font-size:16px;line-height:1.08;margin-left:4px}.phone .top{position:relative;z-index:1}.phone .tright{gap:7px}.phone .top .lvb{width:78px}.pop{position:relative;z-index:1}.pad{background:var(--panel);border-radius:13px;box-shadow:3px 3px 0 var(--ink)}
+.phone .nav,.row2,.hallhead,.spread,.twobtn,.titlebar,.link,.labelled,.visit{display:flex;align-items:center;justify-content:space-between}
+.phone .btn,.tag,.labelled,.link,.smooth,.visit{display:flex;gap:7px;align-items:center;justify-content:center;font:400 16px var(--title)}
+.phone .btn{border-radius:13px;box-shadow:3px 3px 0 var(--ink);padding:0 12px;background:#f2e6cc;height:44px;white-space:nowrap}
+.btn svg{width:20px;height:20px}.phone .golden{background:var(--gold)}.phone h2{font-size:25px}.phone h3{font-size:18px}.phone .lil{font:800 14px/1.15 Karla;color:#58637b}
+.paper{background:#fffbf2;box-shadow:3px 4px 0 var(--ink);border-radius:16px;position:relative}
+.glow{position:absolute;width:470px;height:455px;top:-162px;right:-137px;background:radial-gradient(circle at 78% 31%,#f8ccbf 0 29%,transparent 29.3%),radial-gradient(circle at 56% 45%,#f8ccbf 0 18%,transparent 18.2%),radial-gradient(circle at 37% 52%,#f8ccbf 0 2%,transparent 2.2%)}
+.glow.end{transform:rotate(180deg);top:611px;right:110px;filter:hue-rotate(213deg)}
+.titlebar{margin:22px 0 14px;position:relative}.titlebar span{font:800 15px Karla}.titlebar .lil{display:flex;align-items:center;gap:4px}
+.record{padding:0 15px 0 12px;overflow:hidden}
+.line{height:97px;display:flex;gap:12px;align-items:center;position:relative}
+.line+.line{border-top:1.5px solid #e4dcc8}.line>div:nth-child(2){flex:1}.line .lil{margin-top:6px;font-size:15px}.line svg{width:17px;flex:none}
+.line .figure{width:70px;height:83px;border-radius:14px;display:flex;align-items:center;justify-content:center}.figure img{width:64px}
+.clue{font:700 17px/1.22 Karla}.row2{margin:19px auto;width:100%;position:relative}
+.row2 .btn{width:51px;height:44px}.pag{font:700 16px Karla}.dimmed{opacity:.43;box-shadow:none!important}
+.who{display:flex;align-items:center;gap:13px;margin:16px 0 14px;position:relative}
+.who .portrait{height:122px;width:99px;background:#f4d7c7;border-radius:16px;display:grid;place-items:center}
+.portrait img{width:89px}.who .lil{margin-top:5px;font-size:16px}.who .tag{margin-top:10px;background:#f6df9d;border-radius:8px;width:fit-content;padding:5px 8px;font:800 14px Karla}
+.log{padding:4px 18px 5px 25px;background:linear-gradient(to right,transparent 13px,#e4ac926e 13px 14.5px,transparent 15px),#fffbf3}
+.note{padding:20px 0 19px}.note+.note{border-top:1px solid #e1d7bf}.note .spread{font:800 13px Karla;color:#636880;margin-bottom:6px}.note .spread span:first-child{color:#35466a}
+.pen{font:400 18px/1.48 f0;color:#243763}.twobtn{gap:12px;margin-top:18px}.twobtn .btn{flex:1;height:51px}
+.hallbg{background:center center/cover no-repeat url(${blob('../out/hall0.png')})}.hallhead{gap:5px}.hallhead .tright{display:flex;gap:6px}.hallhead .btn{gap:2px;font-size:15px;padding:0 10px 0 6px}
+.hallhead .lvb{width:80px}.hallhead .gear{width:42px}
+.focus{position:absolute;left:16px;right:16px;bottom:45px;display:flex;align-items:center;gap:12px}
+.focus .paper{display:flex;align-items:center;gap:13px;flex:1;padding:14px 16px}
+.focus .paper>svg:last-child{margin-left:auto}
+.focus .lil{margin-top:5px;font-size:15px}
+.focus .btn{width:44px;flex:none}
+.stamp{display:grid;place-items:center;border-radius:11px;background:#f6bf1c;width:42px;height:42px}
+.shade{position:absolute;inset:0;background:#11193379;display:grid;place-items:center;z-index:3}.pop{width:345px;box-shadow:4px 5px 0 var(--ink);background:#fffbf1;border-radius:22px;padding:22px 19px;text-align:center}.pop .btn{height:52px;font:400 18px var(--title);display:flex;align-items:center;justify-content:center;gap:9px;background:#f6bf1c;box-shadow:3px 3px var(--ink);border-radius:13px}.pop .btn svg{width:22px;height:22px}.pop .popx{position:absolute;top:10px;right:11px;width:38px;height:38px;display:grid;place-items:center}
+.pop .who{text-align:left;gap:14px;margin:1px 0 18px}.pop .portrait{height:96px;width:82px}.pop .portrait img{width:69px}
+.pop .who h2{font-size:21px}.pop .who .lil{font-size:15px}
+.pop .pen{text-align:left;margin:12px 5px 18px;font-size:19px}
+.order{padding:8px 12px;display:flex;gap:11px;text-align:left;align-items:center;background:var(--panel);border-radius:13px}.order img{width:92px}.order h3{font-size:17px}.order .lil{font-size:15px;margin-top:4px}.payment{padding:13px 3px;font:700 16px Karla}.payment b{font:400 18px var(--title);display:flex;gap:3px;align-items:center}.payment+.payment{border-top:1px solid #e2d7c6;margin-bottom:7px}.payment+.payment b{color:#286743}
+.later{font:800 17px Karla;margin-top:19px}.present .lil{margin:8px 0 0;font-size:16px}
+.present .seat{background:radial-gradient(ellipse at 50% 89%,#a2602c42,transparent 21%),#f9e7c1;border-radius:18px;margin:20px auto 17px;display:grid;place-items:center;height:207px}.seat img{width:214px}.present h3{font-size:21px}.present .pen{margin:12px auto 20px;text-align:center;font-size:18px}
+`
+const btn=(s,c='')=>'<div class="btn '+c+'">'+s+'</div>'
+const bg='<div class=glow></div><div class="glow end"></div>'
+const top=topBar({title:'Guest book',back:backBtn('hall')})
+const bookpage='<div class=phone>'+bg+top+'<div class=titlebar><h2>Special guests</h2><div class=lil>3 of 12 met</div></div><div class="paper record">'+[0,3,5,2,6,4].map((n,i)=>{
+ const q=data[n],met=i<3
+ return `<div class=line><div class=figure style="background:${met?q.bg:'#e9e3d7'}"><img class="${met?'':'dark'}" src="${pose(n)}"></div><div>${met?'<h3>'+q.name+'</h3><div class=lil>'+['4 visits · Request','2 visits','1 visit'][i]+'</div>':'<div class=clue>'+q.hint+'</div>'}</div>${met?chevron:''}</div>`
+}).join('')+'</div><div class=row2>'+btn(back,'dimmed')+'<div class=pag>1 of 2</div>'+btn(chevron,'golden')+'</div></div>'
+const hero='<div class=portrait><img src="'+pose(0)+'"></div>'
+const guest='<div class=phone>'+bg+top+'<div class=who>'+hero+'<div><h2>Vera I. Saye</h2><div class=lil>Masterpieces</div><div class=tag>4 visits</div></div></div><div class="paper log">'+v.entries.map((s,i)=>'<div class=note><div class=spread><span>'+['First visit','Second visit','Third visit','Fourth visit'][i]+'</span><span>'+['May 4','May 19','May 23','June 7'][i]+'</span></div><div class=pen>'+s+'</div></div>').join('')+'</div><div class=twobtn>'+btn(gift+'Gift')+btn('Request '+chevron,'golden')+'</div></div>'
+const hall='<div class="phone hallbg"><div class=hallhead>'+btn(back+'Leave hall')+GEAR_TOP+'</div><div class=focus><div class=paper><div class=stamp>'+book+'</div><div><h3>Vera I. Saye</h3><div class=lil>Read guest book</div></div>'+chevron+'</div>'+btn(close)+'</div></div>'
+const card=(x,t='')=>'<div class=shade><div class="pop '+t+'"><div class=popx>'+close+'</div>'+x+'</div></div>'
+const req=card('<div class=who>'+hero+'<div><h2>Vera’s request</h2><div class=lil>Masterpieces</div></div></div><div class=pen>'+v.ask+'</div><div class=order><img src="'+obj(1)+'"><div><h3>Oak bench</h3><div class=lil>Either side wall</div></div></div><div class="payment spread">Vera covers the bench<b>'+DROP+v.cost+'</b></div><div class="payment spread">You earn<b>'+DROP+'+'+v.pay+'</b></div>'+btn(DECO_IC+'Choose a spot','golden')+'<div class=later>Maybe later</div>')
+const present=card('<h2>A gift from Vera</h2><div class=lil>First visit · Masterpieces</div><div class=seat><img src="'+obj(0)+'"></div><h3>Vera’s folding stool</h3><div class=pen>I’ve put my initials underneath.\u0020<br>In case it goes to the college.</div>'+btn('Place in a corner','golden')+'<div class=later>Keep for later</div>','present')
+const screens=[bookpage,guest,hall,hall+req,hall+present]
+browser(async b=>{
+const p=await b.newPage({viewport:{width:390,height:844}})
+for(let i=0;i<5;i++){
+ await load(p,doc(css,screens[i]))
+ console.log(i,await p.evaluate(()=>[...document.querySelectorAll('.row2,.twobtn,.focus,.pop,.hallhead,.line h3,.lvl b')].map(a=>[a.className,a.offsetTop,a.offsetHeight,a.scrollWidth-a.clientWidth])))
+ await p.screenshot({path:'../out/ui'+i+'.png'})
+}
+})
+```
+
+### source/sheets.cjs
+
+```javascript
+const {fs,blob,data,cuts,hand,doc,browser,load,numbers}=require('./common.cjs')
+const {visits,terms}=require('./rules.cjs')
+const explain=rows=>rows.map(([n,t])=>'<p><b>'+n+'</b> · '+t+'</p>').join('')
+const dir='../';const style=`
+article{width:460px;background:var(--paper);overflow:hidden}header{display:flex;gap:15px;align-items:center;padding:16px 18px 14px}header b{font:22px var(--title);background:var(--gold);border-radius:12px;width:46px;height:46px;display:grid;place-items:center;box-shadow:3px 3px 0 var(--ink)}
+header h2{font-size:27px}header small{display:block;font-size:15px;letter-spacing:.1px;margin-top:3px;color:#59627b}
+.main{display:flex;align-items:center;position:relative;min-height:215px;background:#faf3e3}
+.aside{width:157px;flex:none;align-self:stretch;display:grid;place-items:center;position:relative}
+.aside img{display:block;width:157px;position:relative}
+.aside:before{content:'';position:absolute;border-radius:50%;width:112px;height:16px;bottom:var(--bottom);background:radial-gradient(ellipse,#51321e3d,transparent 71%)}
+.ink{padding:14px 18px;flex:1}.ink small{font-size:13px;letter-spacing:1.2px;display:block;padding-bottom:10px;color:#67627b}
+.notes{line-height:1.2}footer{display:flex;gap:12px;align-items:center;font-weight:700;padding:7px 12px 7px 14px;line-height:1.12}footer img{width:44px}footer small{display:block;color:#626884;font-size:12px;letter-spacing:1.15px;margin-bottom:4px}
+.hall{width:460px;height:389px;object-fit:cover;object-position:50% 48%;display:block}
+`
+function card(q,i){const fig=blob('../out/pose'+i+'.png')
+return `<article><header><b>${numbers(i)}</b><div><h2>${q.name}</h2><small>${q.room}</small></div></header><div class=main><div class=aside style="background:${q.bg};--bottom:${[10,13,7,48,1,19,6,18,3,24,10,16][i]}px"><img src="${fig}"></div><div class=ink><small>FIRST ENTRY</small><div class=notes style="color:${q.ink};font-family:f${i};font-size:${q.size}px;transform:rotate(${q.rot}deg);line-height:${i===6?1.85:1.21}">${hand(i,q.entries[0])}</div></div></div><footer><img class=dark src="${fig}"><div><small>BEFORE YOU MEET</small>${q.hint}</div></footer><img class=hall src="${blob('../out/hall'+i+'.png')}"></article>`}
+browser(async b=>{
+let p=await b.newPage({viewport:{width:460,height:900},deviceScaleFactor:2})
+for(const [i,q] of data.entries()){
+ await load(p,doc(style,card(q,i)))
+ await p.locator('article').screenshot({path:'../out/card'+i+'.jpg',quality:96})
+}
+const blocks=data.map((q,i)=>['# '+numbers(i)+' · '+q.name,q.bio,q.look,'**Arrival** — '+q.art+' in '+q.room+'.','**First entry**',...q.entries[0].split('\n').map(x=>'> '+x),'**Three returns**',...q.entries.slice(1).map((v,j)=>'**'+(j+1)+'**   '+v),'**Gift · '+q.gift+'**  ('+q.slot.toLowerCase()+') — '+q.item,'**Request · '+q.pay+' paint drops**','“'+q.ask+'”',q.task+'. '+(q.cost?'Guest covers up to '+q.cost+' drops.':'Hanging is free.')])
+fs.writeFileSync('../entries.json',JSON.stringify(blocks))
+const content=data.map((q,i)=>`<section><img src="out/card${i}.jpg" alt="${q.name} beside ordinary museum visitors"><main><p>${q.bio}</p><p>${q.look}</p><p><b>Arrival</b> · ${q.art} in ${q.room}</p><h3>Guest book</h3>${q.entries.map((v,j)=>'<blockquote><b>'+(j?'Return '+j:'First entry')+'</b><div class=notes>'+hand(i,v)+'</div></blockquote>').join('')}<h3>${q.gift}</h3><img src="out/${i?"gift"+i:"object0"}.png" alt="${q.gift}"><p>${q.item} <b>${q.slot}</b></p><h3>Tip · +${q.pay} drops</h3><p>${q.cost?'Guest covers up to '+q.cost+' drops.':'Hanging is free.'}</p><p>“${q.ask}”</p><p><b>${q.task}.</b></p></main></section>`).join('')
+const other=cuts.map(([n,c,r])=>'<p><b>'+n+'</b> · '+c+' '+r+'</p>').join('')
+const book=doc(`details{margin:14px 0}summary{font-weight:800;margin:0 0 10px}body{max-width:550px;margin:auto;padding:12px 12px 36px}h1{margin:20px 0;color:#1c2a4a;text-shadow:2px 3px #f6bf1c;font-size:35px}section{background:var(--paper);margin:20px 0 30px;border-radius:18px;overflow:hidden;box-shadow:4px 4px var(--ink)}section img{display:block;width:100%}main{padding:17px}h3{margin:22px 0 9px;font-size:21px}p{margin:0 0 13px}blockquote{border-left:3px solid #edb022;margin:10px 0;padding:0 8px 0 13px}blockquote b{font-size:14px;color:#55607a} .notes{margin-top:2px}.sal{font-family:Karla}`,`<h1>Special guests</h1><p>Perfect Palette · 12 museum character studies</p><p>Kit, Jo, Nils and the bowling partners can all visit with First paintings alone. Each guest brings one exclusive gift. Their request is optional and pays once. All four entries stay together.</p><details><summary>Return visits</summary>${explain(visits)}</details><details><summary>Requests and tips</summary>${explain(terms)}</details>${content}<h2>Five screens</h2>${['Guest book','Vera’s page','In the hall','Request','Gift'].map((s,i)=>'<section><img alt="'+s+'" src="out/ui'+i+'.png"></section>').join('')}<h2>The 13 cuts</h2><main>${other}</main><h3>Outside the current game</h3><p>Custom ceiling colors, furniture anywhere on the floor and edits to museum labels would each need a new feature. All 12 requests use existing controls.</p>`)
+const offline=book.slice(0,book.indexOf('<style>')+7)+book.slice(book.indexOf('*{box-sizing:')).replaceAll('Karla','system-ui').replaceAll("'Titan One'","system-ui").replaceAll('font:400 26px','font:800 26px')
+fs.writeFileSync(dir+'Perfect-Palette-Guests.html',offline)
+await p.setViewportSize({width:390,height:844})
+await p.route('https://study.test/**',r=>r.fulfill({path:require('path').resolve('..')+new URL(r.request().url()).pathname}))
+await p.goto('https://study.test/Perfect-Palette-Guests.html')
+const counts=await p.evaluate(()=>[document.body.scrollWidth,Array.from(document.images).filter(i=>i.naturalWidth).length,document.querySelectorAll('blockquote').length])
+require('assert').deepStrictEqual(counts,[390,29,48])
+})
+```
+
+### source/verify.mjs
+
+```javascript
+import data from './data.cjs'
+import cuts from './cut.cjs'
+import assert from 'node:assert/strict'
+globalThis.self=globalThis
+const {EXHIBITS:X}=await import('../../../src/exhibits.js'), {DECOR:D,FLOORS:F}=await import('../../../src/decor.js'),{WALL_PAINTS:W}=await import('../../../src/curate.js')
+assert(data.length===12 && cuts.length===13 && data.filter(q=>q.room==='First paintings').length>=4)
+for(const q of data){
+const room=X.find(x=>x.name===q.room)
+assert(room?.paintings.find(p=>p.name.replaceAll("'","’")===q.art),q.name)
+assert(!D.find(p=>p.name===q.gift))
+assert(q.entries.length===4 && q.entries.join('').indexOf('!')===-1)
+let req=q.task
+assert(req.startsWith('Hang ')?room.paintings.some(p=>req==='Hang '+p.name+' in '+q.room):req.startsWith('Use ')?F.some(f=>req==='Use '+f[1]+' flooring in '+q.room):req.startsWith('Paint ')?W.some(f=>req==='Paint the walls of '+q.room+' '+f[1]):req.startsWith('Place ')?D.some(p=>req==='Place an '+p.name+' in '+q.room):X.some(x=>req==='Open the '+x.name+' exhibit'),req)
+console.log(q.name,'OK')
+}
+const {ECON}=await import('../../../src/econ.js')
+const {stylePrice,priceOf}=await import('../../../src/decor.js')
+let covered=0,tips=0
+for(const q of data){
+ const req=q.task
+ const fullPrice=req.startsWith('Hang ')?0:
+  req.startsWith('Open ')?ECON.exhibit:
+  req.startsWith('Place ')?priceOf(D.find(p=>req==='Place an '+p.name+' in '+q.room).id):
+  req.startsWith('Use ')?stylePrice('floor',F.find(f=>req==='Use '+f[1]+' flooring in '+q.room)[2],false):
+  stylePrice('wall',W.find(f=>req==='Paint the walls of '+q.room+' '+f[1])[2],false)
+ assert.equal(q.cost,fullPrice,q.name)
+ assert(q.pay>0 && Number.isInteger(q.pay))
+ covered+=q.cost;tips+=q.pay
+}
+console.log('Max purchase coverage',covered,'Total tips',tips)
 ```
 
 ### source/models/early.js
@@ -1063,7 +1972,6 @@ export function early(n){
  obj.rotation.y=[-.53,-.56,-.06][n-3]
  return obj
 }
-
 ```
 
 ### source/models/late.js
@@ -1290,7 +2198,6 @@ export function late(n) {
  body.rotation.y=[-.344,-.63,.259][n-9]
  return body
 }
-
 ```
 
 ### source/models/mid.js
@@ -1438,16 +2345,16 @@ export function mid(n){
   g.xf(null)
  }
  if(n===8){
-  const skin='#714032',hair='#211b29',petrol='#17617a',belt='#143344',cuff='#488999',camera='#1d1e26',chrome='#919199'
+  const skin='#714032',hair='#211b29',suit='#ff7428',belt='#222541',cuff='#ffdb93',camera='#1d1e26',chrome='#919199'
   for(let s of S){
    let a=[s*.142,.08,s*.098]
    b([a[0],.042,a[2]-.049],.08,.042,.153,'#cebca8')
-   b([a[0],.062,a[2]-.049],.077,.053,.15,'#b34b24')
-   t([a,[s*.108,.505,s*.062-.049],[s*.085,.97,.016]],u=>.074+.018*u,petrol)
+   b([a[0],.062,a[2]-.049],.077,.053,.15,belt)
+   t([a,[s*.108,.505,s*.062-.049],[s*.085,.97,.016]],u=>.074+.018*u,suit)
    t([a,[a[0],.161,a[2]-.01]],.08,cuff)
   }
   const m=at(0,.933,.021,-.07,-.117,-.024);g.xf(m)
-  l([[0,-.039],[.166,-.039],[.181,-.009],[.157,.181],[.195,.357],[.183,.469],[.09,.536]],petrol,.766)
+  l([[0,-.039],[.166,-.039],[.181,-.009],[.157,.181],[.195,.357],[.183,.469],[.09,.536]],suit,.766)
   l([[.165,.14],[.164,.183]],belt,.816)
   cBox(0,.163,-.132,.084,.033,.019,chrome)
   t([[0,.51,0],[0,.689,0]],.06,skin)
@@ -1455,8 +2362,8 @@ export function mid(n){
    t([[s*.116,.492,.069],[s*.105,.497,-.079],[s*.052,.44,-.133]],.036,cuff)
    t([[s*.104,.515,.089],[s*.107,.523,-.095],[s*.169,.316,-.2]],.012,ink)
    const a=[s*.167,.427,0],e=[s*.279,.161,-.136],p= s===1?[.166,.318,-.327]:[-.042,.224,-.397]
-   dot(a,.063,petrol)
-   t([a,e],.06,petrol)
+   dot(a,.063,suit)
+   t([a,e],.06,suit)
    t([interp(a,e,.688),e],.065,cuff)
    dot(e,.055,skin);t([e,p],u=>.054-.014*u,skin);b(p,.057,.052,.057,skin)
   }
@@ -1466,7 +2373,8 @@ export function mid(n){
   cBox(0,.11,0,.121,.075,.104,camera)
   cBox(.123,-.003,-.067,.079,.189,.056,ink)
   cBox(-.104,.116,.012,.042,.021,.065,ink)
-  for(let [z,z2,r,c] of [[.06,.11,.098,chrome],[.099,.266,.089,ink],[.13,.142,.093,chrome],[.221,.256,.094,camera],[.252,.306,.106,ink],[.294,.303,.107,'#ba5125'],[.305,.307,.083,'#22495d'],[.307,.31,.055,'#182637']]){
+  cBox(.021,.119,-.052,.071,.034,.008,cream)
+  for(let [z,z2,r,c] of [[.06,.11,.098,chrome],[.099,.266,.089,cream],[.144,.193,.093,ink],[.221,.256,.094,camera],[.252,.306,.106,ink],[.286,.304,.107,suit],[.305,.307,.083,'#22495d'],[.307,.31,.055,'#182637']]){
     t([[0,0,-z],[0,0,-z2]],r,c)
   }
   b([.048,.037,-.31],.013,.01,.006,'#94c3cb')
@@ -1487,7 +2395,6 @@ export function mid(n){
  obj.rotation.y=[.413,-.101,.582][n-6]
  return obj
 }
-
 ```
 
 ### source/models/trio.js
@@ -1503,7 +2410,7 @@ export function trio(n){
     t=(pts,r,c)=>g.tube(pts,r,12,lin(c),true),
     box=(p,q,c)=>g.box(p,q,lin(c)), at=(x,y,z)=>new M().makeTranslation(x,y,z),
     X=r=>new M().makeRotationX(r),Y=r=>new M().makeRotationY(r),Z=r=>new M().makeRotationZ(r)
-  const coat=['#79364f','#37507b','#bc492a'][n], skin=['#91543a','#bb7650','#e4aa79'][n], hair=['#cac5b8','#2c1b17','#2a211d'][n],tr=['#252139','#51463c','#214564'][n], shoe='#281e22',ink='#1c1820',gold='#f7b738',white='#fff0cf'
+  const coat=['#8b285f','#37507b','#c94821'][n], skin=['#91543a','#bb7650','#e4aa79'][n], hair=['#eee7d8','#2c1b17','#2a211d'][n],tr=['#252139','#51463c','#214564'][n], shoe='#281e22',ink='#1c1820',gold='#f7b738',white='#fff0cf'
   const wd=[.2,.265,.175][n]
   const upper=at(0,.88,0).multiply(X(a?-.36:k?.035:0)).multiply(Z(k?-.058:0)).multiply(at(0,-.88,0))
   const tilt=m=>g.xf(upper.clone().multiply(m))
@@ -1523,15 +2430,31 @@ export function trio(n){
     g.xf(null)
   }
   g.xf(upper)
-  const profile=v?[[.20,.42],[.298,.42],[.307,.44],[.22,1.03],[.188,1.24],[.2,1.33],[.186,1.37],[.075,1.42]]:
+  const profile=v?[[.20,.31],[.393,.31],[.406,.329],[.363,.503],[.201,.98],[.176,1.055],[.215,1.315],[.206,1.36],[.075,1.42]]:
     a?[[.264,.835],[.276,.832],[.285,.868],[.282,1.03],[.276,1.23],[.265,1.327],[.23,1.373],[.09,1.42]]:
-    [[.114,.758],[.215,.758],[.22,.79],[.185,.994],[.164,1.08],[.176,1.23],[.175,1.33],[.151,1.37],[.067,1.42]]
+    [[.114,.876],[.201,.876],[.209,.916],[.183,1.065],[.198,1.23],[.192,1.33],[.151,1.37],[.067,1.42]]
   g.lathe(profile,26,{sz:v?.69:.74,c:(i,p)=>mul(lin(coat),.7+.3*p[1]/1.4)})
   t([[0,1.36,0],[0,1.58,-.02]],.071,skin)
-  for(let i=0;i<4;i++) b([0,1.31-i*.116,-(v?[.136,.135,.147,.156]:a?[.195,.204,.208,.21]:[.129,.13,.122,.139])[i]],.014,.014,.013,a?white:gold)
+  for(let i=0;i<(v?3:4);i++) b([0,1.31-i*.116,-(v?[.149,.136,.127]:a?[.195,.204,.208,.21]:[.145,.145,.136,.151])[i]],.014,.014,.013,a?white:gold)
   if(v){
-    b([0,1.41,0],.196,.072,.15,'#d99833');b([.095,1.391,-.135],.061,.046,.04,'#fac25e')
-    t([[.09,1.4,-.13],[.076,1.29,-.149],[.121,1.15,-.115]],u=>.028+u*.022,'#e3a039')
+    const band=(p,c)=>g.lathe(p,26,{sz:.695,c:lin(c)})
+    band([[.402,.355],[.391,.403]],'#53143f')
+    band([[.389,.407],[.386,.419]],gold)
+    band([[.208,.974],[.183,1.044]],'#53143f')
+    box([-.045,.983,-.147],[.045,1.038,-.13],gold)
+    box([-.028,.995,-.148],[.028,1.026,-.147],coat)
+    // Opera scarf. Keep both tails clear of the waist and the carrying arm.
+    b([0,1.391,0],.262,.086,.17,'#f3a323')
+    b([.137,1.366,-.156],.065,.059,.048,'#ffce54')
+    const tail=(x,y,z,fall,c)=>{
+      const row=(v,color)=>[-1,-.5,0,.5,1].map(u=>({
+        p:[.137+x*v+(.036+.032*v)*u,1.365-y*v+fall*v*u,z+.024*v+.012*u*u-.021*Math.sin(Math.PI*v)],
+        c:lin(color)
+      }))
+      g.net([row(0,c),row(.46,c),row(.82,c),row(.83,white),row(.89,white),row(.90,c),row(1,c)])
+    }
+    tail(.129,.222,-.137,.028,'#e99218')
+    tail(.021,.318,-.18,-.021,gold)
   }
   if(a){
     for(let i of [-1,1])t([[i*.14,1.4,0],[i*.085,1.385,-.128],[i*.044,1.314,-.18]],.039,white)
@@ -1539,22 +2462,23 @@ export function trio(n){
     t([[-.185,1.225,-.195],[-.173,1.302,-.197]],.011,gold)
   }
   if(k){
-    t([[.135,1.355,-.076],[0,1.196,-.125],[-.135,1.355,-.076]],.032,'#efc592')
+    t([[.145,1.355,-.071],[0,1.18,-.145],[-.145,1.355,-.071]],.047,white)
     b([0,1.421,0],.117,.069,.11,'#f5d8a6')
-    g.lathe([[.14,.731],[.21,.731],[.215,.74],[.215,.758]],26,{sz:.74,c:lin('#a63b26')})
+    g.lathe([[.14,.828],[.202,.828],[.212,.838],[.213,.889],[.203,.902]],26,{sz:.74,c:lin(white)})
   }
-  const frame=at(.392,.597,-.316).multiply(Y(.187)).multiply(Z(.148)),world=p=>new T.Vector3(...p).applyMatrix4(frame).toArray()
+  const frame=at(.459,.624,-.316).multiply(Y(.151)).multiply(Z(.288)),world=p=>new T.Vector3(...p).applyMatrix4(frame).toArray()
   for(let i of [-1,1]){
     let sh=[wd*i,1.313,0],e=[(wd+.054)*i,1.07,.01],h=[(wd+.068)*i,.84,-.05]
     if(v&&i===-1){e=[-.405,1.119,.039];h=[-.208,1.03,-.055]}
-    if(v&&i===1){e=[.277,1.057,-.061];h=[.38,.844,-.194]}
+    if(v&&i===1){e=[.322,1.079,-.062];h=[.432,.857,-.217]}
     if(a&&i===-1){e=[-.343,1.255,-.25];h=[-.172,1.46,-.341]}
     if(a&&i===1){e=[.39,1.08,.012];h=[.215,1.112,-.214]}
-    if(k&&i===1){e=[.321,1.065,.002];h=world([-.059,.423,.035])}
+    if(k&&i===1){e=[.339,1.104,-.042];h=world([-.059,.423,.035])}
     if(k&&i===-1){e=[-.29,1.064,-.061];h=[-.13,1.18,-.211]}
     let r=a?.095:k?.063:.067
     b(sh,r,r,r,coat); t([sh,e],r,coat);b(e,r*.964,r*.964,r*.964,a?skin:coat)
     t([e,h],u=>r*(.956-u*.314),a?skin:coat)
+    if(!a)t([.64,.91].map(u=>h.map((x,j)=>x*u+e[j]*(1-u))),k?.058:.056,k?white:'#53143f')
     if(v){b(h,.054,.065,.05,skin);b([h[0]-.017,h[1]-.011,h[2]-.035],.024,.038,.023,skin)}
     if(k&&i<0){b(h,.046,.049,.043,skin);b([h[0]-.023,h[1]+.036,h[2]],.017,.035,.022,skin)}
     if(a) {
@@ -1566,7 +2490,7 @@ export function trio(n){
     }
   }
   if(v){
-    tilt(at(.387,.804,-.184).multiply(Z(.13)))
+    tilt(at(.438,.82,-.209).multiply(Z(.13)))
     for(let i of [-1,1]){
       t([[i*.145,-.467,.03],[-i*.133,0,.03]],.023,'#915429')
       t([[i*.145,-.467,.03],[i*.145,-.50,.03]],.024,ink)
@@ -1593,7 +2517,7 @@ export function trio(n){
   }
   if(k){
     tilt(frame)
-    g.frame([0,0,0],[1,0,0],[0,1,0],[0,0,-1],.542,.736,[[0,-.018],[0,.015],[.011,.021],[.012,.016],[.023,.015],[.04,.024],[.048,.024],[.052,.017],[.052,-.025],[0,-.025]],j=>lin(['#623622','#efbe70','#b67829','#65361f','#955432','#b7662a','#643419','#522919','#804623'][j]))
+    g.frame([0,0,0],[1,0,0],[0,1,0],[0,0,-1],.514,.692,[[0,-.018],[0,.015],[.013,.021],[.021,.016],[.033,.015],[.055,.024],[.067,.024],[.074,.017],[.074,-.025],[0,-.025]],j=>lin(['#633018','#ffe698','#b67829','#763515','#e59829','#ffd564','#aa5418','#622919','#804623'][j]))
     // Knuckles over top rail, hand curled around the wood, thumb behind.
     b([-.054,.424,.016],.052,.032,.043,skin)
     t([[-.05,.423,-.01],[-.05,.406,-.038],[-.05,.382,-.038]],.024,skin)
@@ -1610,9 +2534,11 @@ export function trio(n){
     const eyebrow=v&&s<0?[.06,.068,.06]:a&&s>0?[.037,.043,.048]:k?[.062,.061,.049]:[.045,.05,.046]
     t([[s*.025,eyebrow[0],-.137],[s*.06,eyebrow[1],-.127],[s*.08,eyebrow[2],-.11]],a?.009:.0055,v?'#392833':hair)
     if(v){
-      b([s*.133,-.059,-.014],.013,.02,.013,gold)
-      let rim=Array.from({length:21},(_,i)=>[s*.052+.041*Math.cos(i*Math.PI/10),-.004+.031*Math.sin(i*Math.PI/10),-.153])
-      t(rim,.005,ink);t([[s*.095,.01,-.153],[s*.129,.017,-.01]],.005,ink)
+      b([s*.133,-.059,-.014],.018,.026,.018,gold)
+      const rim=[[.01,.006],[.017,.019],[.048,.026],[.116,.034],[.101,-.007],[.079,-.032],[.050,-.038],[.027,-.03],[.012,-.01],[.01,.006]]
+      t(rim.map(([x,y])=>[s*x,y,-.153]),.008,'#431037')
+      t([[s*.11,.028,-.153],[s*.129,.017,-.01]],.007,'#431037')
+      b([s*.107,.027,-.159],.007,.007,.005,gold)
     }
   }
   if(v)t([[-.012,.003,-.154],[.012,.003,-.154]],.005,ink)
@@ -1620,9 +2546,12 @@ export function trio(n){
   else t([[-.035,k?-.056:-.065,-.126],[-.019,k?-.062:-.065,-.128],[0,-.065,-.129],[.021,k?-.061:-.065,-.128],[.033,k?-.053:-.064,-.126]],.005,ink)
   b([0,.085,.048],a?.156:.148,.117,.134,hair)
   if(v){
-    b([.04,.135,-.064],.134,.07,.085,hair)
-    b([-.076,.112,-.047],.084,.067,.095,hair)
-    b([0,.019,.11],.158,.113,.097,hair)
+    const head=g.m
+    b([0,.089,.09],.171,.183,.122,hair)
+    b([-.081,.134,-.044],.1,.09,.09,hair)
+    g.xf(head.clone().multiply(at(.035,.176,-.037)).multiply(Z(.284)))
+    b([0,0,0],.164,.113,.127,hair)
+    g.xf(head)
     for(let s of [-1,1])b([s*.121,.059,.008],.029,.063,.086,hair)
   }
   if(a){
@@ -1632,8 +2561,21 @@ export function trio(n){
   }
   if(k){
     b([0,.004,.115],.152,.189,.098,hair)
-    b([-.062,.106,-.052],.101,.057,.1,hair)
+    b([0,.158,.025],.143,.071,.139,hair)
+    b([-.054,.117,-.044],.088,.043,.083,hair)
     for(let s of [-1,1])b([s*.117,-.038,.05],.048,.144,.103,hair)
+    // A dotted scarf tied high on one side, with two pointed ends.
+    const scarf=g.m.clone().multiply(at(-.007,.122,.002)).multiply(X(.016))
+    g.xf(scarf)
+    g.lathe([[.143,-.028],[.166,-.018],[.171,.013],[.165,.058],[.147,.071],[0,.071]],28,{sz:1.02,c:lin(gold)})
+    for(let i=-3;i<=3;i++)b([.169*Math.sin(.408*i),.018,-.172*Math.cos(.408*i)],.012,.012,.012,white)
+    for(let side of [-1,1]){
+      g.xf(scarf.clone().multiply(at(-.108,.059,-.076)).multiply(Z(side>0?1.24:.095)))
+      g.lathe([[0,-.015],[.046,.042],[.052,.089],[.032,.135],[0,.177]],20,{sz:.64,c:lin(gold)})
+      for(let i of [-1,1])b([.012*i,.086+i*.029,-.027],.013,.013,.009,white)
+    }
+    g.xf(scarf)
+    b([-.108,.059,-.086],.052,.049,.056,'#ffaf1b')
     g.xf(upper)
     const braid=[[-.156,1.456,-.015],[-.164,1.39,-.094],[-.17,1.323,-.143],[-.163,1.258,-.18],[-.147,1.196,-.186],[-.127,1.131,-.196],[-.105,1.063,-.205]]
     t(braid,u=>.041-u*.011,hair)
@@ -1645,166 +2587,4 @@ export function trio(n){
   body.scale.setScalar([1.013,.946,1.033][n])
   return body
 }
-
-```
-
-### source/portrait.cjs
-
-```javascript
-const fs=require('fs'),{chromium}=require('playwright'),es=require('../../../hall3d/node_modules/esbuild')
-const js=es.buildSync({nodePaths:[require('path').resolve('../../../hall3d/node_modules')],entryPoints:['portrait.js'],write:false,bundle:true}).outputFiles[0].text
-;(async()=>{let b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox','--enable-unsafe-swiftshader']});let p=await b.newPage();p.on('pageerror',console.log);await p.addScriptTag({content:js});for(let i=0;i<12;i++){let v=await p.evaluate(i=>window.paint(i),i);fs.writeFileSync('../out/pose'+i+'.png',Buffer.from(v.split(',')[1],'base64'))}await b.close()})()
-
-```
-
-### source/portrait.js
-
-```javascript
-import * as T from 'three'
-import {cast} from './cast.js'
-const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
-r.setSize(576,800)
-window.paint=(n)=>{
-const scene=new T.Scene(), mesh=cast(n), bounds=new T.Box3().setFromObject(mesh), span=Math.max(2.18,(bounds.max.x-bounds.min.x)*1.48),w=span*.36
-mesh.position.x-=(bounds.max.x+bounds.min.x)/2
-const cam=new T.OrthographicCamera(-w,w,span/2,-span/2,.1,20)
-const y=bounds.max.y*.5
-cam.position.set(0,y+.79,-7);cam.lookAt(0,y,0)
-scene.add(mesh,new T.HemisphereLight(0xfff5e9,0xffdac1,1.62))
-const sun=new T.DirectionalLight(0xffeddc,2.1);sun.position.set(3,5,-4);scene.add(sun)
-const edge=new T.DirectionalLight(0xfffcfe,2.1);edge.position.set(-4,4,3);scene.add(edge)
-r.render(scene,cam);return r.domElement.toDataURL()
-}
-
-```
-
-### source/screens.cjs
-
-```javascript
-const {fs,blob,data,cuts,hand,doc,browser,load,numbers}=require('./common.cjs')
-const source=fs.readFileSync('../../../src/app.js','utf8').split('\n')
-const parts=(a,b=a)=>source.slice(a-1,b).join('\n')+'\n'
-const take=n=>source.find(s=>s.startsWith('const '+n+' = '))+'\n'
-const {topBar,walletChip,lvBadge,GEAR_TOP,DECO_IC,SHARE_IC,DROP,backBtn}=Function(`
-const S={econ:{b:7,coins:186},xp:200},levelAt=()=>({lv:12}),hasGrace=()=>false,lvPips=()=>'<div class="lvrow"><div class="lvbar"><i style="width:68%"></i></div></div>'
-${parts(379,390)}
-${take('GEAR_BTN')+take('GEAR_TOP')+take('DECO_IC')+take('SHARE_IC')+take('backBtn')+parts(712,726)}
-return {topBar,walletChip,lvBadge,GEAR_TOP,DECO_IC,SHARE_IC,DROP,backBtn}`)()
-const ic=(d,s=20)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'
-const chevron=ic('M9 5l7 7-7 7'),back=ic('M15 5l-7 7 7 7'),person=ic('M12 4a3.5 3.5 0 1 0 .01 7A3.5 3.5 0 0 0 12 4M5 20a7 7 0 1 1 14 0',17),book=ic('M12 6Q6 3 2.5 5v14Q7 17 12 20Q17 17 21.5 19V5Q16 3 12 6v14'),map=ic('M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5l-6-2zM9 4.5v13M15 6.5v13'),close=ic('M6 6l12 12M18 6L6 18'),gift=ic('M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8c-8 1-9-6-4-5q2 0 4 5c8 1 9-6 4-5q-2 0-4 5')
-const pose=n=>blob('../out/pose'+n+'.png'),obj=n=>blob('../out/object'+n+'.png'),v=data[0]
-const css=fs.readFileSync('../../../src/style.css','utf8')+`
-body{font-size:17px}.phone{position:relative;height:844px;overflow:hidden;width:390px;padding:48px 14px 30px}
-.phone .top .lvl b{font-size:16px;line-height:1.08;margin-left:4px}.phone .top{position:relative;z-index:1}.phone .tright{gap:7px}.phone .top .lvb{width:78px}.pop{position:relative;z-index:1}.pad{background:var(--panel);border-radius:13px;box-shadow:3px 3px 0 var(--ink)}
-.phone .nav,.row2,.hallhead,.spread,.twobtn,.titlebar,.link,.labelled,.visit{display:flex;align-items:center;justify-content:space-between}
-.phone .btn,.tag,.labelled,.link,.smooth,.visit{display:flex;gap:7px;align-items:center;justify-content:center;font:400 16px var(--title)}
-.phone .btn{border-radius:13px;box-shadow:3px 3px 0 var(--ink);padding:0 12px;background:#f2e6cc;height:44px;white-space:nowrap}
-.btn svg{width:20px;height:20px}.phone .golden{background:var(--gold)}.phone h2{font-size:25px}.phone h3{font-size:18px}.phone .lil{font:800 14px/1.15 Karla;color:#58637b}
-.paper{background:#fffbf2;box-shadow:3px 4px 0 var(--ink);border-radius:16px;position:relative}
-.glow{position:absolute;width:470px;height:455px;top:-162px;right:-137px;background:radial-gradient(circle at 78% 31%,#f8ccbf 0 29%,transparent 29.3%),radial-gradient(circle at 56% 45%,#f8ccbf 0 18%,transparent 18.2%),radial-gradient(circle at 37% 52%,#f8ccbf 0 2%,transparent 2.2%)}
-.glow.end{transform:rotate(180deg);top:611px;right:110px;filter:hue-rotate(213deg)}
-.titlebar{margin:22px 0 14px;position:relative}.titlebar span{font:800 15px Karla}.titlebar .lil{display:flex;align-items:center;gap:4px}
-.record{padding:0 15px 0 12px;overflow:hidden}
-.line{height:97px;display:flex;gap:12px;align-items:center;position:relative}
-.line+.line{border-top:1.5px solid #e4dcc8}.line>div:nth-child(2){flex:1}.line .lil{margin-top:6px;font-size:15px}.line svg{width:17px;flex:none}
-.line .figure{width:70px;height:83px;border-radius:14px;display:flex;align-items:center;justify-content:center}.figure img{width:64px}
-.clue{font:700 17px/1.22 Karla}.row2{margin:19px auto;width:100%;position:relative}
-.row2 .btn{width:51px;height:44px}.pag{font:700 16px Karla}.dimmed{opacity:.43;box-shadow:none!important}
-.who{display:flex;align-items:center;gap:13px;margin:16px 0 14px;position:relative}
-.who .portrait{height:122px;width:99px;background:#f4d7c7;border-radius:16px;display:grid;place-items:center}
-.portrait img{width:89px}.who .lil{margin-top:5px;font-size:16px}.who .tag{margin-top:10px;background:#f6df9d;border-radius:8px;width:fit-content;padding:5px 8px;font:800 14px Karla}
-.log{padding:4px 18px 5px 25px;background:linear-gradient(to right,transparent 13px,#e4ac926e 13px 14.5px,transparent 15px),#fffbf3}
-.note{padding:20px 0 19px}.note+.note{border-top:1px solid #e1d7bf}.note .spread{font:800 13px Karla;color:#636880;margin-bottom:6px}.note .spread span:first-child{color:#35466a}
-.pen{font:400 18px/1.48 f0;color:#243763}.twobtn{gap:12px;margin-top:18px}.twobtn .btn{flex:1;height:51px}
-.hallbg{background:center center/cover no-repeat url(${blob('../out/hall0.png')})}.hallhead{gap:5px}.hallhead .tright{display:flex;gap:6px}.hallhead .btn{gap:2px;font-size:15px;padding:0 10px 0 6px}
-.hallhead .lvb{width:80px}.hallhead .gear{width:42px}
-.counts{display:flex;flex-direction:column;align-items:flex-start;gap:12px;position:relative;margin-top:12px}.phone .visit{background:var(--panel);height:32px;padding:0 12px;border-radius:18px;box-shadow:2px 2px 0 var(--ink);font:800 15px Karla;gap:5px}.phone .read{height:40px;font-size:15px}.phone .send{position:absolute;right:0;top:0}
-.bottoms{position:absolute;bottom:43px;left:14px;right:16px}.bottoms .nav{height:55px;margin-bottom:10px;justify-content:space-between}.bottoms .btn{font-size:17px}
-.said{width:266px;position:absolute;top:211px;left:62px;padding:15px 17px;text-align:center;border-radius:15px;background:#fff9ec}.said:after{content:'';width:18px;height:18px;background:#fff9ec;position:absolute;left:calc(50% - 9px);bottom:-9px;transform:rotate(45deg);box-shadow:4px 1px var(--ink)}.said .pen{margin-top:7px;font-size:17px}
-.shade{position:absolute;inset:0;background:#11193379;display:grid;place-items:center;z-index:3}.pop{width:345px;box-shadow:4px 5px 0 var(--ink);background:#fffbf1;border-radius:22px;padding:22px 19px;text-align:center}.pop .btn{height:52px;font:400 18px var(--title);display:flex;align-items:center;justify-content:center;gap:9px;background:#f6bf1c;box-shadow:3px 3px var(--ink);border-radius:13px}.pop .btn svg{width:22px;height:22px}.pop .popx{position:absolute;top:10px;right:11px;width:38px;height:38px;display:grid;place-items:center}
-.pop .who{text-align:left;gap:14px;margin:1px 0 18px}.pop .portrait{height:96px;width:82px}.pop .portrait img{width:69px}
-.pop .who h2{font-size:21px}.pop .who .lil{font-size:15px}
-.pop .pen{text-align:left;margin:12px 5px 18px;font-size:19px}
-.order{padding:8px 12px;display:flex;gap:11px;text-align:left;align-items:center;background:var(--panel);border-radius:13px}.order img{width:92px}.order h3{font-size:17px}.order .lil{font-size:15px;margin-top:4px}.payment{padding:13px 3px;font:700 16px Karla}.payment b{font:400 18px var(--title);display:flex;gap:3px;align-items:center}.payment+.payment{border-top:1px solid #e2d7c6;margin-bottom:7px}.payment:last-child b{color:#286743}
-.later{font:800 17px Karla;margin-top:19px}.present .lil{margin:8px 0 0;font-size:16px}
-.present .seat{background:radial-gradient(ellipse at 50% 89%,#a2602c42,transparent 21%),#f9e7c1;border-radius:18px;margin:20px auto 17px;display:grid;place-items:center;height:207px}.seat img{width:214px}.present h3{font-size:21px}.present .pen{margin:12px auto 20px;text-align:center;font-size:18px}
-`
-const btn=(s,c='')=>'<div class="btn '+c+'">'+s+'</div>'
-const bg='<div class=glow></div><div class="glow end"></div>'
-const top=topBar({title:'Guest book',back:backBtn('hall')})
-const bookpage='<div class=phone>'+bg+top+'<div class=titlebar><h2>Special guests</h2><div class=lil>3 of 12 met</div></div><div class="paper record">'+[0,3,5,2,6,4].map((n,i)=>{
- const q=data[n],met=i<3
- return `<div class=line><div class=figure style="background:${met?q.bg:'#e9e3d7'}"><img class="${met?'':'dark'}" src="${pose(n)}"></div><div>${met?'<h3>'+q.name+'</h3><div class=lil>'+['4 visits · Request','2 visits','1 visit'][i]+'</div>':'<div class=clue>'+q.hint+'</div>'}</div>${met?chevron:''}</div>`
-}).join('')+'</div><div class=row2>'+btn(back,'dimmed')+'<div class=pag>1 of 2</div>'+btn(chevron,'golden')+'</div></div>'
-const hero='<div class=portrait><img src="'+pose(0)+'"></div>'
-const guest='<div class=phone>'+bg+top+'<div class=who>'+hero+'<div><h2>Vera I. Saye</h2><div class=lil>Masterpieces</div><div class=tag>4 visits</div></div></div><div class="paper log">'+v.entries.map((s,i)=>'<div class=note><div class=spread><span>'+['First visit','Second visit','Third visit','Fourth visit'][i]+'</span><span>'+['May 4','May 19','May 23','June 7'][i]+'</span></div><div class=pen>'+s+'</div></div>').join('')+'</div><div class=twobtn>'+btn(gift+'Gift')+btn('Request '+chevron,'golden')+'</div></div>'
-const hall='<div class="phone hallbg"><div class=hallhead>'+btn(back+'Leave hall')+'<div class=tright>'+lvBadge()+walletChip()+GEAR_TOP+'</div></div><div class=counts><div class=visit>'+person+'9 visitors</div>'+btn(book+'Guest book','read')+btn(SHARE_IC+'Share','send')+'</div><div class="paper said"><h3>Vera I. Saye</h3><div class=pen>'+v.entries[0]+'</div></div><div class=bottoms>'+btn(back+'Masterpieces'+chevron,'nav golden')+'<div class=spread>'+btn(map+'Exhibits','golden')+btn(DECO_IC+'Decorate','golden')+'</div></div></div>'
-const card=(x,t='')=>'<div class=shade><div class="pop '+t+'"><div class=popx>'+close+'</div>'+x+'</div></div>'
-const req=card('<div class=who>'+hero+'<div><h2>Vera’s request</h2><div class=lil>Masterpieces</div></div></div><div class=pen>'+v.ask+'</div><div class=order><img src="'+obj(1)+'"><div><h3>Oak bench</h3><div class=lil>Either side wall</div></div></div><div class="payment spread">Bench price<b>'+DROP+'50</b></div><div class="payment spread">Vera pays you<b>'+DROP+'+30</b></div>'+btn(DECO_IC+'Decorate room','golden')+'<div class=later>Maybe later</div>')
-const present=card('<h2>A gift from Vera</h2><div class=lil>First visit · Masterpieces</div><div class=seat><img src="'+obj(0)+'"></div><h3>Vera’s folding stool</h3><div class=pen>I’ve put my initials underneath.\u0020<br>In case it goes to the college.</div>'+btn('Place in a corner','golden')+'<div class=later>Keep for later</div>','present')
-const screens=[bookpage,guest,hall,hall+req,hall+present]
-browser(async b=>{
-const p=await b.newPage({viewport:{width:390,height:844}})
-for(let i=0;i<5;i++){
- await load(p,doc(css,screens[i]))
- console.log(i,await p.evaluate(()=>[...document.querySelectorAll('.row2,.twobtn,.said,.pop,.hallhead,.line h3,.lvl b')].map(a=>[a.className,a.offsetTop,a.offsetHeight,a.scrollWidth-a.clientWidth])))
- await p.screenshot({path:'../out/ui'+i+'.png'})
-}
-})
-
-```
-
-### source/sheets.cjs
-
-```javascript
-const {fs,blob,data,cuts,hand,doc,browser,load,numbers}=require('./common.cjs')
-const dir='../';const style=`
-article{width:460px;background:var(--paper);overflow:hidden}header{display:flex;gap:15px;align-items:center;padding:16px 18px 14px}header b{font:22px var(--title);background:var(--gold);border-radius:12px;width:46px;height:46px;display:grid;place-items:center;box-shadow:3px 3px 0 var(--ink)}
-header h2{font-size:27px}header small{display:block;font-size:15px;letter-spacing:.1px;margin-top:3px;color:#59627b}
-.main{display:flex;align-items:center;position:relative;min-height:215px;background:#faf3e3}
-.aside{width:157px;flex:none;align-self:stretch;display:grid;place-items:center;position:relative}
-.aside img{display:block;width:157px;position:relative}
-.aside:before{content:'';position:absolute;border-radius:50%;width:112px;height:16px;bottom:var(--bottom);background:radial-gradient(ellipse,#51321e3d,transparent 71%)}
-.ink{padding:14px 18px;flex:1}.ink small{font-size:13px;letter-spacing:1.2px;display:block;padding-bottom:10px;color:#67627b}
-.notes{line-height:1.2}footer{display:flex;gap:12px;align-items:center;font-weight:700;padding:7px 12px 7px 14px;line-height:1.12}footer img{width:44px}footer small{display:block;color:#626884;font-size:12px;letter-spacing:1.15px;margin-bottom:4px}
-.hall{width:460px;height:389px;object-fit:cover;object-position:50% 48%;display:block}
-`
-function card(q,i){const fig=blob('../out/pose'+i+'.png')
-return `<article><header><b>${numbers(i)}</b><div><h2>${q.name}</h2><small>${q.room}</small></div></header><div class=main><div class=aside style="background:${q.bg};--bottom:${[10,13,7,48,1,19,6,18,3,24,10,16][i]}px"><img src="${fig}"></div><div class=ink><small>FIRST ENTRY</small><div class=notes style="color:${q.ink};font-family:f${i};font-size:${q.size}px;transform:rotate(${q.rot}deg);line-height:${i===6?1.85:1.21}">${hand(i,q.entries[0])}</div></div></div><footer><img class=dark src="${fig}"><div><small>BEFORE YOU MEET</small>${q.hint}</div></footer><img class=hall src="${blob('../out/hall'+i+'.png')}"></article>`}
-browser(async b=>{
-let p=await b.newPage({viewport:{width:460,height:900},deviceScaleFactor:2})
-for(const [i,q] of data.entries()){
- await load(p,doc(style,card(q,i)))
- await p.locator('article').screenshot({path:'../out/card'+i+'.jpg',quality:96})
-}
-const blocks=data.map((q,i)=>['# '+numbers(i)+' · '+q.name,q.bio,q.look,'**Arrival** — '+q.art+' in '+q.room+'.','**First entry**',...q.entries[0].split('\n').map(x=>'> '+x),'**Three returns**',...q.entries.slice(1).map((v,j)=>'**'+(j+1)+'**   '+v),'**Gift · '+q.gift+'**  ('+q.slot.toLowerCase()+') — '+q.item,'**Request · '+q.pay+' paint drops**','“'+q.ask+'”',q.task+'.'])
-fs.writeFileSync('../entries.json',JSON.stringify(blocks))
-const content=data.map((q,i)=>`<section><img src="${blob('../out/card'+i+'.jpg','image/jpeg')}" alt="${q.name} beside ordinary museum visitors"><main><p>${q.bio}</p><p>${q.look}</p><p><b>Arrival</b> · ${q.art} in ${q.room}</p><h3>Guest book</h3>${q.entries.map((v,j)=>'<blockquote><b>'+(j?'Return '+j:'First entry')+'</b><div class=notes>'+hand(i,v)+'</div></blockquote>').join('')}<h3>${q.gift}</h3><p>${q.item} <b>${q.slot}</b></p><h3>${q.pay} paint drops</h3><p>“${q.ask}”</p><p><b>${q.task}.</b></p></main></section>`).join('')
-const other=cuts.map(([n,c,r])=>'<p><b>'+n+'</b> · '+c+' '+r+'</p>').join('')
-const book=doc(`body{max-width:550px;margin:auto;padding:12px 12px 36px}h1{margin:20px 0;color:#1c2a4a;text-shadow:2px 3px #f6bf1c;font-size:35px}section{background:var(--paper);margin:20px 0 30px;border-radius:18px;overflow:hidden;box-shadow:4px 4px var(--ink)}section img{display:block;width:100%}main{padding:17px}h3{margin:22px 0 9px;font-size:21px}p{margin:0 0 13px}blockquote{border-left:3px solid #edb022;margin:10px 0;padding:0 8px 0 13px}blockquote b{font-size:14px;color:#55607a} .notes{margin-top:2px}.sal{font-family:Karla}`,`<h1>Special guests</h1><p>Perfect Palette · 12 museum character studies</p><p>Kit, Jo, Nils and the bowling partners can all visit with First paintings alone. Each guest brings one exclusive gift. Their request is optional and pays once. All four entries stay together.</p>${content}<h2>The 13 cuts</h2><main>${other}</main><h3>Outside the current game</h3><p>Custom ceiling colors, furniture anywhere on the floor and edits to museum labels would each need a new feature. All 12 requests use existing controls.</p>`)
-fs.writeFileSync(dir+'Perfect-Palette-Guests.html',book)
-await p.setViewportSize({width:390,height:844});await load(p,book);console.log(await p.evaluate(()=>[document.body.scrollWidth,document.images.length,document.querySelectorAll('blockquote').length]))
-})
-
-```
-
-### source/verify.mjs
-
-```javascript
-import data from './data.cjs'
-import cuts from './cut.cjs'
-import assert from 'node:assert/strict'
-globalThis.self=globalThis
-const {EXHIBITS:X}=await import('../../../src/exhibits.js'), {DECOR:D,FLOORS:F}=await import('../../../src/decor.js'),{WALL_PAINTS:W}=await import('../../../src/curate.js')
-assert(data.length===12 && cuts.length===13 && data.filter(q=>q.room==='First paintings').length>=4)
-for(const q of data){
-const room=X.find(x=>x.name===q.room)
-assert(room?.paintings.find(p=>p.name.replaceAll("'","’")===q.art),q.name)
-assert(!D.find(p=>p.name===q.gift))
-assert(q.entries.length===4 && q.entries.join('').indexOf('!')===-1)
-let req=q.task
-assert(req.startsWith('Hang ')?room.paintings.some(p=>req==='Hang '+p.name+' in '+q.room):req.startsWith('Use ')?F.some(f=>req==='Use '+f[1]+' flooring in '+q.room):req.startsWith('Paint ')?W.some(f=>req==='Paint the walls of '+q.room+' '+f[1]):req.startsWith('Place ')?D.some(p=>req==='Place an '+p.name+' in '+q.room):X.some(x=>req==='Open the '+x.name+' exhibit'),req)
-console.log(q.name,'OK')
-}
-
 ```
