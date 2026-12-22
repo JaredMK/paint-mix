@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { GUESTS, guestFinish, guestRecords, loadGuests, meetGuests, readVisit } from '../src/guests.js';
+import { GUESTS, dropIn, guestFinish, guestRecords, loadGuests, meetGuests, nextVisit, readVisit } from '../src/guests.js';
 const hall = { own: {} };
 let book = loadGuests();
-const finish = n => { for (let i = 0; i < n; i++) guestFinish(book); };
+const finish = n => { for (let i = 0; i < n; i++) guestFinish(book, 1, () => 0.99); };
 finish(12);
 assert.equal(book.finishes, 0);
 meetGuests(book, hall, g => g.trigger === 'cat');
@@ -17,7 +17,7 @@ assert.equal(book.finishes, 2);
 finish(7);
 assert.deepEqual(book.visits.map(v => v.i), [3, 4, 3, 4, 3]);
 readVisit(book, 3);
-assert.equal(guestRecords(book)[3].dates.length, 1);
+assert.equal(guestRecords(book)[3].notes.length, 1);
 assert.equal(guestRecords(book)[3].unread, 2);
 meetGuests(book, hall, () => true);
 finish(200);
@@ -26,19 +26,67 @@ assert.equal(book.visits.length, 48);
 assert.equal(Object.keys(hall.own).length, 12);
 for (let i = 0; i < 12; i++) {
   for (let j = 0; j < 4; j++) readVisit(book, i);
-  assert.equal(guestRecords(book)[i].dates.length, 4);
+  assert.equal(guestRecords(book)[i].notes.length, 4);
+}
+
+// The gap is one, two or three paintings, drawn once and kept through a reload.
+{
+  const seen = new Set();
+  for (let t = 0; t < 300; t++) {
+    let b = loadGuests();
+    meetGuests(b, { own: {} }, g => g.trigger === 'cat');
+    let n = 0;
+    while (b.visits.length < 2) {
+      guestFinish(b); n++;
+      const gap = b.gap;
+      b = loadGuests(JSON.parse(JSON.stringify(b)));
+      assert.equal(b.gap, gap);
+    }
+    assert(n >= 1 && n <= 3);
+    seen.add(n);
+  }
+  assert.deepEqual([...seen].sort(), [1, 2, 3]);
+}
+
+// Drop-ins: one for each related painting, never for what was up before, never before the first visit.
+{
+  const own = { own: {} }, up = new Set(['an-kittens']), look = () => dropIn(b, id => up.has(id));
+  let b = loadGuests({ visits: [{ i: 3, at: 1, read: false }], finishes: 2 });
+  look();
+  assert.equal(b.visits.length, 1);
+  assert.equal(look(), false);
+  up.add('an-chatnoir'); up.add('vg-roses');
+  look();
+  assert.deepEqual(b.visits.map(v => [v.i, v.near]), [[3, undefined], [3, 'an-chatnoir']]);
+  assert.equal(nextVisit(b).near, undefined);                       // introduced first
+  readVisit(b, 3);
+  b = loadGuests(JSON.parse(JSON.stringify(b)));
+  meetGuests(b, own, g => g.trigger === 'flowers');
+  assert.equal(nextVisit(b).near, 'an-chatnoir');
+  up.add('ps-bodin'); up.add('uk-cat');
+  look();                                                          // two at once bring one
+  assert.equal(b.visits.filter(v => v.near).length, 2);
+  readVisit(b, 3); readVisit(b, 3);
+  assert.deepEqual(guestRecords(b)[3].notes.map(n => n.near ?? n.n), [0, 'an-chatnoir', 'ps-bodin']);
+  assert.equal(look(), false);
+  assert.equal(nextVisit(b).i, 2);
+  for (let i = 0; i < 50; i++) guestFinish(b);
+  assert.equal(b.visits.filter(v => v.i === 3 && !v.near).length, 4);  // drop-ins do not use up the four entries
 }
 
 // Check every request against the live catalog. No sponsored purchase requires a positive balance.
 globalThis.self = globalThis;
 const { requestFor, collectTip } = await import('../src/guest-requests.js');
-const { exhibitOf } = await import('../src/exhibits.js');
+const { exhibitOf, findPainting } = await import('../src/exhibits.js');
 const { freshEcon } = await import('../src/econ.js');
 const state = { hall: { ...hall, deco: {}, hung: {} }, pt: { done: {}, cur: {} }, econ: freshEcon(0), guests: book };
 state.econ.coins = 0;
 state.econ.open = Object.fromEntries(GUESTS.map(g => [g.ex, true]));
 assert.deepEqual(GUESTS.map((g, i) => requestFor(state, i, false).cost), [50, 0, 150, 0, 0, 60, 90, 50, 0, 0, 0, 500]);
 assert(requestFor(state, 2, true).disabled);
+const related = GUESTS.flatMap(g => Object.keys(g.near));
+assert.equal(new Set(related).size, related.length);
+for (const id of related) assert(findPainting(id) && !GUESTS.some(g => g.trigger === id || g.target === id), id);
 for (const [i, g] of GUESTS.entries()) {
   const x = exhibitOf(g.ex);
   assert.equal(x.paintings.find(p => p.id === g.trigger).name.replaceAll("'", "’"), g.art);
@@ -157,7 +205,7 @@ async function check(width, height) {
   assert.equal(remy.econ.coins, 150);
   // A real Gallery finish advances the queue even on a replay, then hanging cannot count it twice.
   const almost = await read(), id = 'boat', cols = results[id].cols.slice(0, -1);
-  almost.guests.finishes = 2;
+  almost.guests.finishes = 2; almost.guests.gap = 3;
   almost.screen = 'paint'; almost.pt.room = 'first'; almost.pt.open = id;
   const seq = await page.evaluate(async id => {
     const { findPainting } = await import('/src/exhibits.js');
@@ -172,6 +220,19 @@ async function check(width, height) {
   assert.equal(returned.guests.finishes, 0);
   assert.equal(returned.guests.visits.length, 13);
   assert.equal(returned.guests.visits.at(-1).i, 0);
+  // Kit opened Van Gogh's room: another of his flower paintings going up brings them back to look for a cup.
+  const more = await read();
+  more.guests.visits.forEach(v => { v.read = true; });
+  more.econ.open.vangogh = true;
+  more.pt.done['vg-irises'] = results['vg-irises'];
+  more.screen = 'gallery';
+  await load(more);
+  assert.deepEqual((await read()).guests.visits.at(-1).near, 'vg-irises');
+  await tap('gbopen');
+  assert.doesNotMatch(await page.locator('.guestbook').innerText(), /met|Next visit/);
+  await tap('gbguest', 2);
+  assert.match(await page.locator('.gbnote').last().innerText(), /Came to see Irises[\s\S]*white jug/);
+  if (process.env.GUEST_SHOTS) await page.screenshot({ path: process.env.GUEST_SHOTS + '/near-' + width + '.jpg', type: 'jpeg' });
   assert.deepEqual(errors, []);
   console.log('Guest book, gifts and requests passed at', width, height);
   await page.close();

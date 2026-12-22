@@ -346,6 +346,13 @@ export function decoView(v) {
   }
   if (v.look === 'title') { if (fresh) { const q = at(w.psi, -w.hw * 0.45, 0, cl(w.r0 + w.title.along + 0.3)); go(q[0], q[2], { point: w.title.pos }); } return; }
   const sp = v.slot && w.spots[v.slot];
+  if (sp && v.close) {
+    // a guest's gift or bench, tried in one spot: near enough to see what it is, whichever corner it is in
+    if (!fresh && was.slot === v.slot) return;
+    const side = sp[1] - lo > w.r1 - sp[1] ? -1 : 1, d = cl(sp[1] + side * (v.slot[0] === 'c' ? 1.7 : 3));   // benches and rugs are bigger than what goes in a corner
+    to(sp[0] * 0.25, d, [sp[0], 0.1, sp[1]]);
+    return;
+  }
   if (!fresh && (!sp || inSight(at(w.psi, sp[0], 0, sp[1])))) return;
   // stood at the back of the room, where Decorate first shows it whole, and never walked on from there (Jared
   // 2026-12-16): a spot down the room is looked at down the room; one of the two corners by the door, behind, is

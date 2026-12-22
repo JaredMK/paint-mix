@@ -7,7 +7,7 @@
 // (src/remote.js), when there is one.
 import { BANDS, GOOD, PMT, PM_ALL, PM_ENDLESS, PM_KEYS, PM_ABOUT, PM_PAINT, paintMix, nudgeOf, paintDist, paintScore, paintSum } from './mix.js';
 import { WORDMARK } from './wordmark.js';
-import { GUESTS, loadGuests, guestFinish, guestRecords, meetGuests, readVisit } from './guests.js';
+import { GUESTS, loadGuests, dropIn, guestFinish, guestRecords, meetGuests, nextVisit, readVisit } from './guests.js';
 import { requestFor, collectTip, onWall, previewGuest, previewHtml } from './guest-requests.js';
 import { guestBookHtml } from './guestbook.js';
 import { BUILD } from './build.js';
@@ -1038,12 +1038,13 @@ function exhibitCard(x) {
 // The book is transient. Its visits, queue and rewards are saved with the museum.
 let bookView = null;
 const guestReady = () => S.pt.tour === 'done' || (unlockAll() && !touring() && S.pt.tour !== 'hang');
-const unreadGuest = () => S.guests.visits.find(v => !v.read)?.i ?? null;
+const unreadGuest = () => nextVisit(S.guests)?.i ?? null;
 const unreadCount = () => S.guests.visits.filter(v => !v.read).length;
 function syncGuests() {
   if (!guestReady()) return;
+  const dropped = dropIn(S.guests, id => ptReleased(id) && !!exhibitOf(paintingOf(id).ex) && onWall(S, id));
   const arrived = meetGuests(S.guests, S.hall, g => ptReleased(g.trigger) && (g.ex === FIRST_ID || S.econ.open[g.ex]) && onWall(S, g.trigger));
-  if (arrived) save();
+  if (dropped || arrived) save();
 }
 function guestLink() {
   if (!guestReady()) return '';
@@ -1052,9 +1053,10 @@ function guestLink() {
 }
 function guestOptions() {
   if (!guestReady() || cur) return { guest: null, guestBook: null, guestUnread: 0 };
-  const index = unreadGuest(), g = GUESTS[index];
+  const visit = nextVisit(S.guests), g = visit && GUESTS[visit.i];
+  const room = visit?.near ? paintingOf(visit.near).ex : g?.ex;      // a drop-in stands by the painting they came for
   return { guestBook: openBook, guestUnread: unreadCount(),
-    guest: g && exhibitOf(g.ex) ? { index, room: g.ex, name: g.name } : null };
+    guest: g && exhibitOf(room) ? { index: visit.i, room, near: visit.near || null, name: g.name } : null };
 }
 function openBook(i) {
   if (!guestReady() || cur || !['gallery', 'hall'].includes(S.screen)) return;
@@ -1064,8 +1066,9 @@ function openBook(i) {
   if (index !== null) {
     const record = guestRecords(S.guests)[index];
     if (!record.seenGift) bookView.modal = 'gift';
-    bookView.latest = record.seenGift && record.unread > 0;
-    readVisit(S.guests, index);
+    const visit = readVisit(S.guests, index);
+    // which note is the new one: a visit left unread while the guest dropped in again is not the last
+    if (visit && record.seenGift) bookView.latest = S.guests.visits.filter(v => v.i === index && v.read).indexOf(visit) + 1;
     touch();
   }
   haptic('tap'); render();
@@ -1080,7 +1083,7 @@ function bookHtml() {
   }
   return guestBookHtml({ ...bookView, top: topBar({ title: 'Guest book', back: backBtn('gbback') }),
     guests: GUESTS, records: guestRecords(S.guests), next: unreadGuest(), request,
-    remaining: 3 - S.guests.finishes,
+    nameOf: id => paintingOf(id).name,
     placed: index != null && placedAll(S.hall).some(([id]) => id === 'sg' + index), drops: DROP });
 }
 function bookModal(modal) {
@@ -1680,7 +1683,7 @@ function decoSync() {
       : tab === 'wall' && sk === 'font' ? 'title'
         : tab === 'lighting' ? (cur.lk === 'fixture' && normDeco(pvHall().deco[x.id]).fixture === 'chandelier' ? 'chandelier' : 'lighting') : '';
     decoOn = true;
-    h3.decoView({ room: x.id, area: x.hall ? x.area : null, slot: curPieces() ? cur.slot : null, kinds: curKinds(), look });
+    h3.decoView({ room: x.id, area: x.hall ? x.area : null, slot: curPieces() ? cur.slot : null, close: cur.guest != null, kinds: curKinds(), look });
   }
   else if (decoOn) { decoOn = false; h3.decoView(null); }
 }
@@ -2123,8 +2126,10 @@ function render(opts = {}) {
   if (bookView?.latest) {
     const log = app.querySelector('.gblog');
     if (log) {
-      log.scrollTop = log.scrollHeight;
-      document.fonts.ready.then(() => { if (log.isConnected) log.scrollTop = log.scrollHeight; });
+      const note = log.querySelectorAll('.gbnote')[bookView.latest - 1];
+      const show = () => { if (note && log.isConnected) log.scrollTop += note.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + 5; };
+      show();
+      document.fonts.ready.then(show);
     }
   }
   flyDab(app);
