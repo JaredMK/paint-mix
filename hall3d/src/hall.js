@@ -1,4 +1,4 @@
-// The hall itself: a many-sided room under a dome. Only reserved wing entrances have blind arches.
+// The hall itself: a many-sided room under a dome. A side with no wing yet is a plain blind arch, with no sign.
 import { Matrix4 } from 'three';
 import { K, at, xf } from './plan.js';
 import { DOORS } from '../../src/decor.js';
@@ -100,11 +100,11 @@ export function buildHall(plan, Z, sheets) {
       exterior(Z('exterior'), M, de, entry);
     }
 
-    // the room's name on a board over its arch
-    const name = w ? w.x.name : b.kind === 'rope' ? 'Coming soon' : b.link?.name || b.reserved?.name;
+    // the room's name on a board over its arch (a wing not added yet has none: nothing says it must be a wing)
+    const name = w ? w.x.name : b.kind === 'rope' ? 'Coming soon' : b.link?.name;
     if (name) {
       const edge = w ? w.color : b.kind === 'link' ? INK : '#6d7486';
-      const [u0, v0, u1, v1] = sheets.plaque.add(drawPlaque(name, edge, w?.font, !!b.reserved));
+      const [u0, v0, u1, v1] = sheets.plaque.add(drawPlaque(name, edge, w?.font));
       const z = -(R - 0.05), o = 0.045, zb = -(R - 0.014);
       const sign = b.kind === 'rope' && plan.revealRope ? Z('rope:sign') : hall;
       sign.geo('plaque', M).quad([-pw / 2, py - ph / 2, z], [pw / 2, py - ph / 2, z], [pw / 2, py + ph / 2, z], [-pw / 2, py + ph / 2, z],

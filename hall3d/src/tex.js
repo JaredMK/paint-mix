@@ -381,21 +381,15 @@ export class Sheet {
 // the board over an arch: the room's name, the game's own way (parchment, navy letters)
 // a room's own lettering (the player's pick), with the game's own behind it
 const fam = f => (f ? `"${f}", ` : '') + FONT_D;
-export const drawPlaque = (name, edge, font, locked = false) => (x, w, h) => {
+export const drawPlaque = (name, edge, font) => (x, w, h) => {
   const FONT_D = fam(font);
   x.fillStyle = PARCH; x.fillRect(0, 0, w, h);
   x.fillStyle = edge || INK; x.fillRect(0, h - 16, w, 16);
   x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const icon = locked ? 90 : 0, mid = (h - 16) / 2;
-  const s = fit(x, name, `400 %px ${FONT_D}`, Math.round(h * 0.56), w - 90 - icon);
+  const mid = (h - 16) / 2;
+  const s = fit(x, name, `400 %px ${FONT_D}`, Math.round(h * 0.56), w - 90);
   x.font = `400 ${s}px ${FONT_D}`;
-  if (locked) {
-    const cx = (w - icon - x.measureText(name).width) / 2 + 30;
-    x.strokeStyle = INK; x.lineWidth = 10;
-    x.beginPath(); x.arc(cx, mid - 10, 18, Math.PI, 2 * Math.PI); x.stroke();
-    x.fillRect(cx - 30, mid - 11, 60, 45);
-  }
-  x.fillText(name, (w + icon) / 2, mid + s * 0.04);
+  x.fillText(name, w / 2, mid + s * 0.04);
 };
 
 // the card beside a picture
