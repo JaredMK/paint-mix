@@ -12,7 +12,7 @@ import { WINGS, hallBays, heldSpots, slotTurn, hallKey, centreOf, CEILINGS, DECO
 
 // The prices, in drops (wall paints, pieces, finishes and floors: src/decor.js). pull: each point of a room's charm brings 8%
 // more visitors (src/decor.js charmOf, src/hall.js wingPull).
-export const CUR = { move: 0, wing: 40, hall: 300, pull: 0.08 };
+export const CUR = { move: 0, hall: 300, pull: 0.08 };
 // The halls of the museum: the great hall, and up to four wings off it, north, east, south and west (S.hall.areas:
 // { north: [rooms], ... }, a wing is theirs once its list is there). A room is in the great hall unless one of those
 // lists names it. Only the player moves rooms between halls.
@@ -321,14 +321,15 @@ export function curateHtml(H, o) {
   } else if (tab === 'music') body = o.music || '';
   else if (arranging) {
     const halls = hallsOf(H, wings), hv = halls.find(h => h.id === o.hallv) || halls.find(h => (x.hall ? h.id === x.area : h.rooms.includes(x))) || halls[0];
-    const picked = o.spot && wings.find(w => w.id === o.spot), from = picked && hallOfRoom(H, picked.id);
+    const picked = o.spot && wings.find(w => w.id === o.spot);
     // the halls that are theirs: a tap shows that hall's map; with a room picked up, a tap (or a drop) moves it there
     const chips = halls.length > 1 ? `<div class="cuhalls${picked ? ' picking' : ''}">${halls.map(h => `<button class="cuhall${h === hv ? ' on' : ''}" data-act="curhall" data-v="${h.id}">${h.name}</button>`).join('')}</div>` : '';
     // the side of the great hall the picked room stands in, if it stands where a wing could go
     const main = halls.find(h => h.id === 'main').rooms.map(w => w.id), side = picked && Object.entries(heldSpots(H, main)).find(([, k]) => main[k] === picked.id)?.[0];
-    const say = o.into ? `Tap the exhibit for the ${o.into} side.` : picked ? (halls.length > 1 ? `Move <b>${picked.name}</b> to:` : 'Now tap the room it swaps with.') : halls.length > 1 ? 'Tap an exhibit, then where it goes. Or drag it there.' : `Drag an exhibit to a new spot, or tap two to swap. ${price(CUR.wing, coins)}`;
-    const free = side ? `<button class="cumoveto" data-act="curunspot">Regular spot ${price(0, coins)}</button><button class="cumoveto" data-act="curaddhall" data-v="${side}">Add ${WINGS.find(([w]) => w === side)[1]} ${price(CUR.hall, coins)}</button>` : '';
-    const to = picked && (halls.length > 1 || side) ? `<div class="cumove">${halls.filter(h => h.id !== from).map(h => `<button class="cumoveto" data-act="curmove" data-v="${h.id}">${h.name} ${price(0, coins)}</button>`).join('')}${free}</div>` : o.into ? '<div class="cumove"><button class="cumoveto" data-act="curintono">Cancel</button></div>' : '';
+    const say = o.into ? `Tap the exhibit for the ${o.into} side.` : picked ? (halls.length > 1 ? `Tap where to move <b>${picked.name}</b>.` : 'Now tap the room it swaps with.') : halls.length > 1 ? 'Tap an exhibit, then where it goes. Or drag it there.' : 'Drag an exhibit to a new spot, or tap two to swap.';
+    const free = side ? `<button class="cumoveto" data-act="curunspot">Regular spot</button><button class="cumoveto" data-act="curaddhall" data-v="${side}">Add ${WINGS.find(([w]) => w === side)[1]} ${price(CUR.hall, coins)}</button>` : '';
+    // the other halls are on the map and in the row above, so no buttons for them here (Jared, 2026-12-22)
+    const to = free ? `<div class="cumove">${free}</div>` : o.into ? '<div class="cumove"><button class="cumoveto" data-act="curintono">Cancel</button></div>' : '';
     const foot = !picked && !o.into && hv.id === 'main' && halls.length < HALLS.length ? '<p class="cunote">Tap an empty spot to add an exhibit or a wing.</p>' : '';
     body = `${chips}<p class="cusay">${say}</p>${to}${hallMap(hv.rooms, H, done, o.spot, x, { id: hv.id, name: hv.name, halls, coins, into: o.into })}${foot}`;
   }

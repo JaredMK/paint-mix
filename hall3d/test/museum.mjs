@@ -829,9 +829,9 @@ async function run(gl) {
   const w0 = (await page.$$eval('.cumaproom', b => b.map(x => x.dataset.v)))[0];
   await page.click('.cumaproom[data-v="ukiyoe"]'); await page.waitForTimeout(80);
   check(await page.$eval('.cumaproom[data-v="ukiyoe"]', b => b.classList.contains('on')), `${tag}: a tapped room is picked up`);
-  await page.click(`.cumaproom[data-v="${w0}"]`); await page.waitForSelector('.unl.ask'); await page.click('[data-act="askyes"]');
+  await page.click(`.cumaproom[data-v="${w0}"]`); await page.waitForTimeout(120);
   let s3 = await save(page);
-  check(s3.hall.wings[0] === 'ukiyoe' && s3.hall.wings.includes(w0) && s2.econ.coins - s3.econ.coins === 40, `${tag}: the room moved straight ahead for 40 drops`);
+  check(s3.hall.wings[0] === 'ukiyoe' && s3.hall.wings.includes(w0) && s2.econ.coins === s3.econ.coins, `${tag}: the room moved straight ahead, free`);
   await page.waitForTimeout(450); await page.screenshot({ path: out + `${tag}-4b-swapped-${W}.png` });
   // dragging a room onto another swaps them too
   if (s3.hall.wings.length > 2) {
@@ -839,9 +839,9 @@ async function run(gl) {
     const ra = await (await page.$(`.cumaproom[data-v="${ia}"]`)).boundingBox(), rb = await (await page.$(`.cumaproom[data-v="${ib}"]`)).boundingBox();
     await page.mouse.move(ra.x + ra.width / 2, ra.y + ra.height / 2); await page.mouse.down();
     await page.mouse.move(ra.x + ra.width / 2 + 12, ra.y + ra.height / 2 + 12, { steps: 3 }); await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2, { steps: 6 });
-    await page.mouse.up(); await page.waitForSelector('.unl.ask'); await page.click('[data-act="askyes"]'); await page.waitForTimeout(120);
+    await page.mouse.up(); await page.waitForTimeout(120);
     const s3b = await save(page);
-    check(s3b.hall.wings[1] === ib && s3b.hall.wings[2] === ia && s3b.hall.wings[0] === 'ukiyoe' && s3.econ.coins - s3b.econ.coins === 40, `${tag}: dragging one room onto another swaps them`);
+    check(s3b.hall.wings[1] === ib && s3b.hall.wings[2] === ia && s3b.hall.wings[0] === 'ukiyoe' && s3.econ.coins === s3b.econ.coins, `${tag}: dragging one room onto another swaps them`);
     s3 = s3b;
   }
   const fit = await page.evaluate(() => { const c = document.querySelector('.unl.cu .unlcard').getBoundingClientRect(); return c.top >= 0 && c.bottom <= innerHeight + 1; });
