@@ -155,7 +155,7 @@ async function app(width, height) {
   await g.pack(r1).click(); await g.settled();
   await page.locator('[data-act="shopx"]').click();
   await page.locator('.unl.out [data-act="refillnow"]').click();
-  assert.deepEqual([(await g.wallet()).b, (await g.wallet()).brushRefills], [10, 0]);
+  assert.deepEqual([(await g.wallet()).b, (await g.wallet()).brushRefills], [7, 0]);
   assert.deepEqual(g.errors, []);
   await page.close();
 }

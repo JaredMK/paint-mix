@@ -105,10 +105,10 @@ async function check(width, height) {
   try {
     let s = await state(page);
     assert.equal(s.econ.graceUntil, END);
-    assert.equal(s.econ.b, 10);
+    assert.equal(s.econ.b, 7);
     await noRefill(page, 6 * HOUR);
     await click(page, 'play');
-    await miss(page, 'Endless', 10, 0, 0);
+    await miss(page, 'Endless', 7, 0, 0);
 
     // Return to the game three hours later, including time closed (without restarting the free period).
     await page.clock.setFixedTime(new Date(START + 3 * HOUR));
@@ -123,7 +123,7 @@ async function check(width, height) {
     await page.locator('[data-act="exhibit"][data-v="first"]').click();
     await click(page, 'expaint');
     await page.locator('.scr.paint').waitFor();
-    await miss(page, 'Gallery', 10, 0, 0);
+    await miss(page, 'Gallery', 7, 0, 0);
     await click(page, 'next');
 
     // Leave the shop open across the boundary: it must update from grace to the normal brush display.
@@ -136,10 +136,10 @@ async function check(width, height) {
     await page.clock.setFixedTime(new Date(END));
     await grace(shop(page)).waitFor({ state: 'detached' });
     assert.equal((await state(page)).econ.graceUntil, null, 'expiry is saved without any player tap');
-    assert.match(await shop(page).innerText(), /10\/10/);
+    assert.match(await shop(page).innerText(), /7\/7/);
     assert.equal(await wallet(page).getAttribute('data-free-brushes'), 'no');
     await click(page, 'shopx');
-    await miss(page, 'Gallery', 9, 1, -1);
+    await miss(page, 'Gallery', 6, 1, -1);
 
     // Expiry is permanent across reload, and regular play continues at 20 minutes per brush.
     await page.reload();
@@ -148,11 +148,11 @@ async function check(width, height) {
     assert.equal(await grace(page).count(), 0);
     await wallet(page).click();
     await shop(page).waitFor();
-    assert.match(await shop(page).innerText(), /9\/10/);
+    assert.match(await shop(page).innerText(), /6\/7/);
     assert.equal(await shop(page).locator('[data-clock="next"]').innerText(), '20:00');
     assert.ok(await shop(page).locator('[data-act="refill"]').isDisabled(), 'paint drops cannot refill brushes');
     await page.clock.setFixedTime(new Date(END + 20 * 60000));
-    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).econ.b === 10, KEY);
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).econ.b === 7, KEY);
     await click(page, 'shopx');
 
     // Rolling the wall clock backward cannot resurrect grace on reload.
@@ -161,7 +161,7 @@ async function check(width, height) {
     await page.reload();
     await page.locator('.scr.play:not(.paint)').waitFor();
     assert.equal(await grace(page).count(), 0);
-    await miss(page, 'Endless', 9, 2, -1);
+    await miss(page, 'Endless', 6, 2, -1);
     assert.deepEqual(errors, []);
   } finally { await page.close(); }
 
@@ -203,7 +203,7 @@ async function check(width, height) {
     await page.reload();
     assert.equal(await wallet(page).getAttribute('data-free-brushes'), 'no');
     await click(page, 'play');
-    await miss(page, 'Endless', 9, 1, -1);
+    await miss(page, 'Endless', 6, 1, -1);
     assert.deepEqual(debug.errors, []);
   } finally { await debug.page.close(); }
   console.log(`Brush grace browser tests passed at ${width}×${height}.`);
