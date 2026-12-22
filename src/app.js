@@ -1923,7 +1923,7 @@ function dailyHtml(o = {}) {
 const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
 // Matched: Share copies the tries as emoji squares (Jared, 2026-12-22: as Wordle's), Picture sends the card on screen.
 function dailyShare(D) {
-  prepShare(`daily|${D.n}|${D.tries.length}`, { draw: drawDaily, name: `Daily color ${dayName(D.n)}`, text: `I matched today’s color in ${triesWord(D.tries.length)} in Perfect Palette. ${D.tries.length === 1 ? 'Can you match that?' : 'Can you do better?'}`, target: D.r.target.c, tries: D.tries, wordmark: WORDMARK });
+  prepShare(`daily|${D.n}|${D.tries.length}`, { draw: drawDaily, name: `Daily color ${dayName(D.n)}`, target: D.r.target.c, tries: D.tries, wordmark: WORDMARK });
 }
 let dailyPic = { key: '', url: '' };
 function dailyDoneHtml(D) {
@@ -2280,6 +2280,7 @@ function tryMix() {
   later(() => render(), T.col + (S.screen === 'play' ? PMT.slide + 40 : 260));   // once the dab has landed on the card (.24s from col; Endless's flies up there)
   return true;
 }
+let sharedAt = 0;
 const ACT = {
   play: () => { go('play'); if (S.unlock && S.round && !S.round.res && !S.round.gift) { S.round.gift = true; haptic('perfect'); render(); } },
   paintsets: () => { if (S.screen === 'play' && practiceSets().length) { paintSetsOpen = true; haptic('tap'); render({ keepTimers: true }); } },
@@ -2481,7 +2482,7 @@ const ACT = {
   again: () => ptOpen(S.pt.open, true),
   share: async () => {
     const from = S.screen, id = from === 'done' ? S.pt.open : from === 'hall' ? hallPick : null;
-    if (from !== 'daily' && !id) return; haptic('tap');
+    if ((from !== 'daily' && !id) || Date.now() - sharedAt < 1200) return; sharedAt = Date.now(); haptic('tap');   // a double tap opens one sheet
     const r = await shareNow(); track('share', { ...(id ? { id } : {}), from, r: r || 'ok' });
     if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
   },

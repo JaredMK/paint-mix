@@ -109,7 +109,7 @@ export async function nativeShareFile(file, text) {
   try {
     const w = await fsys.writeFile({ path: file.name, data: await blobBase64(file), directory: 'CACHE' });
     if (!w || !w.uri) return 'failed';
-    await sh.share({ text, files: [w.uri] });
+    await sh.share(text ? { text, files: [w.uri] } : { files: [w.uri] });
     return 'shared';
   } catch (e) {
     return /cancel/i.test(String((e && (e.message || e.code)) || '')) ? 'cancelled' : 'failed';

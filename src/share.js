@@ -169,7 +169,8 @@ async function drawCard(d) {
 
 const fileName = name => `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'painting'}-perfect-palette.png`;
 
-// data.draw: a picture of its own instead of the painting's card, with data.text to go with it (the daily color).
+// data.draw: a picture of its own instead of the painting's card, handed over as the one file, with no words beside it (the daily color:
+// its words are Share's, and some share sheets made two items of a picture and its text).
 // Start making the card for what is on screen. key: anything that tells one finished painting (and version) from another.
 export function prepShare(key, data) {
   if (made && made.key === key) return;
@@ -192,11 +193,11 @@ export async function shareNow() {
     file = await made.file;
   }
   if (!file) return 'failed';
-  const text = (data.text || `I painted ${data.name} in Perfect Palette: ${data.avg}% match, ${data.stars} of 3 stars`) + (APP_STORE_URL ? ` ${APP_STORE_URL}` : '');
+  const text = data.draw ? '' : `I painted ${data.name} in Perfect Palette: ${data.avg}% match, ${data.stars} of 3 stars` + (APP_STORE_URL ? ` ${APP_STORE_URL}` : '');
   const native = await nativeShareFile(file, text);           // the app: the system share sheet (src/platform.js)
   if (native) return native;
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: data.name, text }); return 'shared'; }
+    try { await navigator.share(text ? { files: [file], title: data.name, text } : { files: [file] }); return 'shared'; }
     catch (e) { return e && e.name === 'AbortError' ? 'cancelled' : e && e.name === 'NotAllowedError' ? 'again' : 'failed'; }
   }
   // no file sharing here: download the picture
