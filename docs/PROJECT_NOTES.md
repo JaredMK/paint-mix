@@ -52,6 +52,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Every Mix is a try and shows its match; then add paint or Clear the bowl, with no limit, until 100%. The score is the number of tries. One play a day.
 - The first paintings' five paints for everyone, whatever is unlocked. No brushes, points or streak at stake; no hints.
 - When matched: the share picture, then the player's record as Wordle keeps it: played, average, streak, best streak, a bar for 1 to 9 and 10+ tries, today's in green (`S.dailyLog`, `dailyStats`).
+- Share copies text, as Wordle does (decided 2026-12-22): `Perfect Palette #N`, the tries, a row of the nearest emoji square a try, one square per full 20% (`dailyText`); past 12 tries, the first 5 and last 6. The picture is the second button.
 - The share picture (`src/dailycard.js`): a brush stroke a try, longer the nearer it came, the day's color flooding the foot. No recipe, no small print under its title, no link until the App Store one (`APP_STORE_URL`).
 - Home: Daily sits beside Endless, or beside the locked Gallery before level 6. Test: `node tools/test-daily.mjs`.
 

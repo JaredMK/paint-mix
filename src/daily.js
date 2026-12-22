@@ -23,3 +23,27 @@ export function dailyStats(log, today) {
   const last = days[days.length - 1];
   return { played: days.length, avg: days.length ? sum / days.length : 0, streak: days.length && last >= today - 1 ? run : 0, best, bars };
 }
+
+// The result as text to paste anywhere: a row a try in the emoji square of its color, a square for every full 20%
+// (one at least), so only 100% has five. A long game keeps its first 5 rows and its last 6.
+const ROWS = 12;
+function oklab([r, g, b]) {
+  const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, R = f(r), G = f(g), B = f(b);
+  const l = Math.cbrt(.4122214708 * R + .5363325363 * G + .0514459929 * B), m = Math.cbrt(.2119034982 * R + .6806995451 * G + .1073969566 * B), s = Math.cbrt(.0883024619 * R + .2817188376 * G + .6299787005 * B);
+  return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+}
+// By hue: the grays are black or white, a dull or dark orange is brown, a pale pink goes with the purples.
+export function square(c) {
+  const [L, a, b] = oklab(c), C = Math.hypot(a, b), h = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+  if (C < .035) return L < .6 ? '⬛' : '⬜';
+  if (h >= 285 && h < 345 || (h >= 345 || h < 15) && (L > .72 || C < .1)) return '🟪';
+  if (h >= 195 && h < 285) return '🟦';
+  if (h >= 112 && h < 195) return '🟩';
+  if (h >= 15 && h < 100 && (L < .58 && C < .16 || L < .7 && C < .13)) return '🟫';
+  return h >= 82 && h < 112 ? '🟨' : h >= 38 && h < 82 ? '🟧' : '🟥';
+}
+export function dailyText(n, tries, link = '') {
+  const row = t => `${square(t.c).repeat(Math.max(1, Math.floor(t.pct / 20)))} ${t.pct}%`;
+  const rows = tries.length <= ROWS ? tries.map(row) : [...tries.slice(0, 5).map(row), `… ${tries.length - 11} more`, ...tries.slice(-6).map(row)];
+  return `Perfect Palette #${n + 1}\n${triesWord(tries.length)}\n\n${rows.join('\n')}${link ? `\n\n${link}` : ''}`;
+}

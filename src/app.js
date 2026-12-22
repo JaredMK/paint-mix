@@ -12,11 +12,11 @@ import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonT
 import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf, LEVELS as DIFF_NAMES, ptLevel, exLevel, paintingsByLevel, exhibitsByLevel } from './exhibits.js';
 import { frameUrl, prepShare, shareNow, shareFile } from './share.js';
-import { dayName, dayNo, dayRecipe, dailyStats, triesWord } from './daily.js';
+import { dayName, dayNo, dayRecipe, dailyStats, dailyText, triesWord } from './daily.js';
 import { drawDaily } from './dailycard.js';
 import { autoMix, canFill, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
-import { askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
+import { APP_STORE_URL, askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
@@ -1919,7 +1919,7 @@ function dailyHtml(o = {}) {
   return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn('home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, !!o.justAdded, false, trial, false, true) + M.burst)}${btns}</div>`;
 }
 const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
-// Matched: the picture that Share sends, on screen as it will look.
+// Matched: Share copies the tries as emoji squares (Jared, 2026-12-22: as Wordle's), Picture sends the card on screen.
 function dailyShare(D) {
   prepShare(`daily|${D.n}|${D.tries.length}`, { draw: drawDaily, name: `Daily color ${dayName(D.n)}`, text: `I matched today’s color in ${triesWord(D.tries.length)} in Perfect Palette. ${D.tries.length === 1 ? 'Can you match that?' : 'Can you do better?'}`, target: D.r.target.c, tries: D.tries, wordmark: WORDMARK });
 }
@@ -1940,7 +1940,8 @@ function dailyDoneHtml(D) {
     <div class="dpic"><img alt="Your ${triesWord(D.tries.length)}" ${have ? `src="${dailyPic.url}"` : 'hidden'}></div>
     <div class="dnums">${nums}</div>
     <div class="dbars">${bars}</div>
-    <div class="pmbtns"><button class="big pmgo next" data-act="share">Share</button>${next ? '<button class="big pmgo" data-act="dailynew">Today’s color ›</button>' : ''}</div></div>`;
+    ${next ? '<button class="big pmgo" data-act="dailynew">Today’s color ›</button>' : ''}
+    <div class="pmbtns"><button class="big" data-act="share">Picture</button><button class="big pmgo next" data-act="dailytext">Share</button></div></div>`;
 }
 function dailyMix() {
   const D = S.daily, r = D && D.r; if (!r || r.res || r.seq.length <= preOf(r)) return;
@@ -2284,6 +2285,7 @@ const ACT = {
   home: () => go('home'),
   daily: () => { dailyRound(); haptic('tap'); go('daily'); },
   dailysee: () => { if (S.screen !== 'daily') return; dailyWin = false; render(); },
+  dailytext: () => { const D = S.daily; if (S.screen !== 'daily' || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, APP_STORE_URL)); track('share', { from: 'daily', r: 'copy' }); },
   dailynew: () => { S.daily = null; haptic('tap'); render(); save(); },
   jar: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} to unlock`); return; } go('gallery'); },

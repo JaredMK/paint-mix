@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { dayNo, dayRecipe, dayName, dailyStats } from '../src/daily.js';
+import { dayNo, dayRecipe, dayName, dailyStats, dailyText, square } from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
 assert.equal(dayNo(new Date(2026, 11, 22, 23, 59)), 0); assert.equal(dayNo(new Date(2026, 11, 23, 0, 0)), 1); assert.equal(dayNo(new Date(2027, 6, 1, 1)), 191);
@@ -18,9 +18,14 @@ for (let n = -3; n < 600; n++) {
 assert.deepEqual(dailyStats({ 1: 4, 2: 12, 3: 4, 7: 1 }, 8), { played: 4, avg: 5.25, streak: 1, best: 3, bars: [1, 0, 0, 2, 0, 0, 0, 0, 0, 1] });
 assert.equal(dailyStats({ 1: 4 }, 3).streak, 0); assert.equal(dailyStats({}, 0).played, 0);
 
+const many = Array.from({ length: 30 }, (_, i) => ({ c: [250, 140, 20], pct: i === 29 ? 100 : i }));
+assert.equal(dailyText(0, [{ c: [90, 160, 80], pct: 7 }, { c: [250, 140, 20], pct: 99 }, { c: [250, 140, 20], pct: 100 }]), 'Perfect Palette #1\n3 tries\n\n🟩 7%\n🟧🟧🟧🟧 99%\n🟧🟧🟧🟧🟧 100%');
+assert.equal(dailyText(0, many).split('\n').length, 3 + 12); assert.match(dailyText(0, many), /… 19 more/);
+for (const [m, e] of [[{ r: 1 }, '🟥'], [{ y: 1 }, '🟨'], [{ b: 1 }, '🟦'], [{ k: 1 }, '⬛'], [{ w: 1 }, '⬜'], [{ r: 1, y: 1 }, '🟧'], [{ y: 1, b: 1 }, '🟩'], [{ r: 1, b: 1 }, '🟪'], [{ r: 1, y: 2, k: 1 }, '🟫']]) assert.equal(square(paintMix(m)), e, JSON.stringify(m));
+
 const browser = await chromium.launch(), dir = process.env.SHOTS;
 async function play(width, height, veteran) {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, serviceWorkers: 'block', acceptDownloads: true, timezoneId: 'America/New_York' });
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, serviceWorkers: 'block', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], timezoneId: 'America/New_York' });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
   await page.clock.install({ time: new Date('2026-12-22T12:00:00-05:00') });
@@ -52,6 +57,8 @@ async function play(width, height, veteran) {
   await fits('done'); await shot('6-done');
   const s = await save(); assert.equal(s.daily.tries.length, 5); assert.equal(s.daily.tries[4].pct, 100); assert.equal(s.econ.b, brushes, 'no brush broken'); assert.equal(s.xp, xp); assert.equal(s.dailyLog[0], 5);
   assert.equal(await page.locator('.dnums b').first().innerText(), veteran ? '15' : '1'); assert.equal(await page.locator('.dbars .on b').innerText(), '5');
+  await page.click('[data-act="dailytext"]'); const text = await page.evaluate(() => navigator.clipboard.readText()); if (veteran && width === 390) console.log(text);
+  assert.match(text, /^Perfect Palette #1\n5 tries\n\n/); assert.match(text, /100%$/);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="share"]')]); const f = await dl.path();
   const png = fs.readFileSync(f); assert.equal(png.readUInt32BE(16), 1080); assert.equal(png.readUInt32BE(20), 1350);
   if (dir) fs.copyFileSync(f, `${dir}/share-${width}.png`);
