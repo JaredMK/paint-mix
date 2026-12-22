@@ -155,8 +155,9 @@ try {
   await page.waitForSelector('.unl.free', { timeout: 30000 });
   check((await save(page)).screen === 'hall', 'one tap on the arrow: walks to the empty room and the free list opens in the hall');
   const ids = await page.$$eval('.frpick', b => b.map(x => x.dataset.v));
-  appr = await page.evaluate(async () => { const m = await import('/src/exhibits.js'); return m.EXHIBITS.filter(x => !x.first && m.exLevel(x) === 0).map(x => x.id); });
-  check(ids.length === appr.length && ids.every(i => appr.includes(i)), `the free list: the Apprentice rooms only (${ids.length})`);
+  appr = await page.evaluate(async () => { const m = await import('/src/exhibits.js'); return m.EXHIBITS.filter(x => !x.first && m.exLevel(x) === 0 && x.keys.length === 5).map(x => x.id); });
+  check(ids.length === appr.length && ids.every(i => appr.includes(i)), `the free list: the five-paint Apprentice rooms only (${ids.length})`);
+  check(!ids.includes('ukiyoe') && !ids.includes('abstract'), 'no Woodblock prints or Abstract Art in the free list');
   await page.screenshot({ path: out + `6-pick-${W}.png` });
   const name = await page.locator(`.frpick[data-v="${ids[0]}"] b`).textContent();
   const bay = await page.evaluate(() => {
@@ -202,12 +203,12 @@ try {
   await page.click('[data-act="freelater"]');
   await page.waitForTimeout(300);
   const cards = await page.$$eval('.xcard.locked', b => b.map(x => ({ id: x.dataset.v, free: x.classList.contains('free'), t: x.textContent })));
-  check(cards.length > 6 && cards.filter(c => c.free).map(c => c.id).sort().join() === appr.slice().sort().join() && cards.every(c => c.free ? /Free/.test(c.t) && !/· Free/.test(c.t) : /Locked/.test(c.t)), 'before the free pick: Apprentice rooms free, the rest locked');
+  check(cards.length > 6 && cards.filter(c => c.free).map(c => c.id).sort().join() === appr.slice().sort().join() && cards.every(c => c.free ? /Free/.test(c.t) && !/· Free/.test(c.t) : /Locked/.test(c.t)), 'before the free pick: five-paint Apprentice rooms free, the rest locked');
   await page.screenshot({ path: out + `10-gallery-free-${W}.png`, fullPage: false });
-  const hard = cards.find(c => !c.free);
+  const hard = cards.find(c => c.id === 'ukiyoe');
   await page.click(`.xcard[data-v="${hard.id}"]`);
   await page.waitForSelector('.unl.buy');
-  check(!(await page.$('.unl.buy [data-act="buyx"]')) && /free exhibit first/.test(await page.$eval('.unl.buy', e => e.textContent)), 'a harder room: no buying, pick the free one first');
+  check(!(await page.$('.unl.buy [data-act="buyx"]')) && /free exhibit first/.test(await page.$eval('.unl.buy', e => e.textContent)), 'a room with more paints: no buying, pick the free one first');
   await page.click('[data-act="buyno"]');
   await page.click(`.xcard[data-v="${appr[0]}"]`);
   await page.waitForSelector('.unl.buy [data-act="freepick"]');

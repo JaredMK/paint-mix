@@ -516,8 +516,8 @@ function outHtml() {
 // An exhibit not open yet: it is bought with coins (every room but the first paintings, in any order).
 let buyX = null;
 function buyHtml(x) {
-  if (freeDue()) {   // before the free pick: an Apprentice room is free, the rest wait for it
-    const ok = exLevel(x) === 0, cover = paintingOf(x.cover) || x.paintings[0];
+  if (freeDue()) {   // before the free pick: a five-paint Apprentice room is free, the rest wait for it
+    const ok = freeRoom(x), cover = paintingOf(x.cover) || x.paintings[0];
     return `<div class="unl buy" role="dialog" aria-label="Open ${x.name}"><div class="unlcard">
     <p class="xinw">${x.when}</p>
     <p class="xinh">${x.name}</p>
@@ -543,8 +543,11 @@ function buyHtml(x) {
 // The first real exhibit is free: after a few starter paintings the player picks any one of them from a scrolling list (Jared's ask).
 const freeLater = () => !!(S && S.pt.freeLater);     // "Later": the list stays put away, a banner in the gallery brings it back
 let tourFree = false;                                  // the free list open over the hall, on the first walk
-// The free pick: only the easiest rooms, the Apprentice ones (Jared: "only the ones rated novice").
-const freeChoices = () => exhibitsByLevel(EXHIBITS.filter(x => !x.first && exLevel(x) === 0));
+// The free pick: only the easiest rooms, the Apprentice ones (Jared: "only the ones rated novice") with five paints,
+// as many as the first paintings have ("stick with five paints only").
+const FREE_PAINTS = 5;
+const freeRoom = x => !x.first && exLevel(x) === 0 && x.keys.length <= FREE_PAINTS;
+const freeChoices = () => exhibitsByLevel(EXHIBITS.filter(freeRoom));
 function freeDue() {
   if (!S || S.pt.freeRoom || unlockAll() || !museumOn() || !freeChoices().length) return false;
   if (EXHIBITS_ALL.some(x => !x.first && S.econ.open[x.id])) return false;       // already has a room of their own
@@ -1035,7 +1038,7 @@ function exhibitCard(x) {
   const art = paintingSvg(cover, open ? (r && r.cols.length ? r.cols : d ? d.cols : []) : [], { cls: 'thumb', label: x.long });
   const fresh = open && !S.pt.seen[x.id];
   const st = x.paintings.reduce((t, p) => t + (S.pt.done[p.id] ? starsOf(S.pt.done[p.id].avg) : 0), 0);
-  const free = !open && freeDue() && exLevel(x) === 0;   // before the free pick: Apprentice rooms free, the rest locked
+  const free = !open && freeDue() && freeRoom(x);   // before the free pick: five-paint Apprentice rooms free, the rest locked
   const sub = open ? (done ? `${done} of ${n} painted · ${st} of ${n * 3} ${starSvg(true)}` : `${n} ${x.noun}s · ${x.who}`) : `${n} ${x.noun}s · ${free ? x.who : freeDue() ? 'Locked' : coins(ECON.exhibit)}`;
   return `<button class="xcard${open ? '' : ' locked'}${free ? ' free' : ''}${fresh ? ' fresh' : ''}" data-act="exhibit" data-v="${x.id}"><span class="xart">${art}${open || free ? '' : LOCK}</span><span class="xtxt"><b>${x.name}</b>${levelChip(exLevel(x))}<small>${sub}</small></span>${fresh ? '<i class="pmnew">New</i>' : free ? '<i class="pmnew xfree">Free</i>' : ''}</button>`;
 }
@@ -2601,7 +2604,7 @@ const ACT = {
     S.pt.room = x.id; haptic('tap'); go('exhibit');
   },
   freepick: el => {
-    const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || x.first) return;
+    const x = exhibitOf(el.dataset.v); if (!x || !freeDue() || !freeRoom(x)) return;
     track('buy', { id: x.id, free: 1 }); grantExhibit(x); S.pt.freeRoom = x.id;
     if (touring() && S.screen === 'hall') { haptic('perfect'); openFirstExhibit(x); return; }
     if (touring()) S.pt.tour = 'done';
