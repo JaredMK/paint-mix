@@ -9,31 +9,27 @@ const shortName = g => g.name.includes('&') ? g.name : g.name.split(' ')[0];
 const portrait = (i, bg) => `<span class="gbface${bg ? '' : ' gbhidden'}" style="background:${bg || '#e9e3d7'}"><img alt="" src="assets/guests/pose${i}.webp"></span>`;
 const handwriting = text => `<div class="gbpen">${text.replace(/\n(Sal · .*)/, '<span class="gbsal">$1</span>')}</div>`;
 
-function directory({ guests, records, page, remaining }) {
+function directory({ guests, records, page }) {
   const start = page * 6, pages = Math.ceil(guests.length / 6);
-  const met = records.filter(r => r.dates.length).length;
-  const returning = records.some((r, i) => r.dates.length && r.dates.length < guests[i].entries.length && !r.unread);
-  const progress = returning && !records.some(r => r.unread)
-    ? `<small>Next visit in ${remaining} painting${remaining === 1 ? '' : 's'}</small>` : '';
   const lines = guests.slice(start, start + 6).map((g, offset) => {
-    const i = start + offset, r = records[i], n = r.dates.length;
+    const i = start + offset, r = records[i], n = r.notes.length;
     if (!n) return `<div class="gbline">${portrait(i)}<span>${g.hint}</span></div>`;
     const badge = r.unread ? `<span class="gbnew" aria-label="${r.unread} unread">${r.unread}</span>` : '';
     return `<button class="gbline" data-act="gbguest" data-v="${i}">${portrait(i, g.bg)}
       <span><b>${g.name}</b><small>${count(n)}${r.paid ? '' : ' · Request'}</small></span>${badge}${forward}</button>`;
   }).join('');
   const arrow = (p, label, svg) => `<button class="gbbtn gbyellow" data-act="gbpage" data-v="${p}" aria-label="${label} page"${p < 0 || p >= pages ? ' disabled' : ''}>${svg}</button>`;
-  return `<div class="gbheading"><h2>Special guests</h2><small>${met} of ${guests.length} met</small></div>
+  return `<div class="gbheading"><h2>Special guests</h2></div>
     <div class="gbpaper gblist">${lines}</div>
-    <div class="gbnav">${arrow(page - 1, 'Previous', back)}<span>${page + 1} of ${pages}${progress}</span>${arrow(page + 1, 'Next', forward)}</div>`;
+    <div class="gbnav">${arrow(page - 1, 'Previous', back)}<span>${page + 1} of ${pages}</span>${arrow(page + 1, 'Next', forward)}</div>`;
 }
 
-function detail({ index, next }, g, r) {
-  const entries = r.dates.map((ms, n) => `<div class="gbnote">
-    <div class="gbdate"><span>${['First','Second','Third','Fourth'][n]} visit</span>${date.format(ms)}</div>
-    ${handwriting(g.entries[n])}</div>`).join('');
+function detail({ index, next, nameOf }, g, r) {
+  const entries = r.notes.map(({ at, n, near }) => `<div class="gbnote">
+    <div class="gbdate"><span>${near ? 'Came to see ' + nameOf(near) : ['First','Second','Third','Fourth'][n] + ' visit'}</span>${date.format(at)}</div>
+    ${handwriting(near ? g.near[near] : g.entries[n])}</div>`).join('');
   return `<div class="gbwho">${portrait(index, g.bg)}<div><h2>${g.name}</h2><small>${g.room}</small>
-    <span class="gbtag">${count(r.dates.length)}</span></div>
+    <span class="gbtag">${count(r.notes.length)}</span></div>
     <button class="gbx" data-act="gbexit" aria-label="Close guest book">${close}</button></div>
     <div class="gbpaper gblog">${entries}</div>
     <div class="gbactions"><button class="gbbtn" data-act="gbgift">${gift} Gift</button>

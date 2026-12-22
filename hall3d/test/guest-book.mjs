@@ -63,11 +63,51 @@ try {
   await tap('gbrequest');
   await tap('gbaccept');
   await page.waitForSelector('#hall3d.deco');
+  await page.waitForFunction(() => !window.__hall.nav.walk);
+  if (process.env.GUEST_SHOTS) await page.waitForTimeout(2500);
+  await shot('bench');
   await tap('gbconfirm');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
   assert.equal(saved.econ.coins, 30);
   assert.equal(saved.hall.deco.masters.at.c0, 'sg0');
   assert.equal(saved.hall.deco.masters.at.wl, 'bench_oak');
+  // A related painting goes up and its guest drops in beside it: Nils at a ship on a side wall, then Vera at the far wall.
+  for (const [guest, id, reach] of [[4, 'ms-temeraire', 3.2], [0, 'ms-mona', 3.6]]) {
+    await page.evaluate(async ([guest, id]) => {
+      const { findPainting } = await import('/src/exhibits.js');
+      const s = JSON.parse(localStorage.getItem('paintmix.v1'));
+      const cols = findPainting(id).colors.map(c => c.c);
+      if (!s.guests.visits.some(v => v.i === guest)) s.guests.visits.push({ i: guest, at: 1, read: true });
+      s.guests.visits.forEach(v => { v.read = true; });
+      s.pt.done[id] = { cols, pcts: cols.map(() => 88), avg: 88, pts: 20, at: 1, n: 1 };
+      if (guest === 0) delete s.hall.deco.masters.at.c0;
+      s.screen = 'hall';
+      sessionStorage.seed = JSON.stringify(s);
+    }, [guest, id]);
+    await page.reload();
+    await page.waitForFunction(id => window.__hall?.world.guest?.guest.near === id, id);
+    await page.waitForFunction(() => !window.__hall.nav.walk);
+    const away = await page.evaluate(() => {
+      const { nav, world } = window.__hall, { x, z, cx, cz, yaw, wing, guest } = world.guest;
+      const it = wing.items.find(q => q.id === guest.near);
+      nav.jump(cx, cz, yaw, -.159); nav.update(0); world.render();
+      return Math.hypot(it.pos[0] - x, it.pos[2] - z);
+    });
+    await shot('near-' + id);
+    assert(away < reach, `guest ${away} m from ${id}`);
+  }
+  await page.click('.h3-book');
+  await page.locator('[data-act="gbguest"][data-v="0"]').click();
+  await shot('near-note');
+  await tap('gbgift');
+  await tap('gbplace');
+  await page.waitForSelector('#hall3d.deco');
+  for (const slot of ['c0', 'c1', 'c2', 'c3']) {
+    await page.locator(`[data-act="gbslot"][data-v="${slot}"]`).click();
+    await page.waitForFunction(() => !window.__hall.nav.walk);
+    await page.waitForTimeout(500);
+    await shot('corner-' + slot);
+  }
   assert.deepEqual(errors, []);
   console.log('Guest in the bundled hall, tap, placement, next guest and sponsored request passed.');
 } finally { await browser.close(); }

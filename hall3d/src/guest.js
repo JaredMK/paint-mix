@@ -3,27 +3,32 @@
 import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { patch, gain } from './kit.js';
-import { areaOf, at, yawTo } from './plan.js';
+import { areaOf, at, into, yawTo } from './plan.js';
 import { cast } from './guests/cast.js';
 
 // Stand beside the aisle near the far painting. Prefer an unobstructed view
 // from the aisle, where tapping the guest takes the player.
-function guestSpot(wing, index, eye) {
+// Someone who dropped in for one painting stands just this side of it instead, so it shows behind them.
+function guestSpot(wing, index, eye, near) {
   const pair = index === 5, wide = pair || index === 11;
   const space = wide ? 0.81 : 0.59;
   const depth = pair ? 4.65 : 4.12;
   const side = [1, -1, 1, -1, 1, 1, -1, 1, -1, 1, -1, -1][index];
+  const item = near && wing.items.find(it => it.id === near);
+  const [lx, along] = item ? into(wing.psi, item.pos[0], item.pos[2]) : [0, 0];
+  const goal = item && lx ? along - item.ow / 2 - 0.7 : wing.r1 - 2.42;
+  const first = item && lx ? Math.sign(lx) : side;
   let best = null, score = Infinity;
   for (let d = wing.r1 - 1.3; d > wing.r0 + 1; d -= 0.25) {
     const distance = Math.min(depth, d - wing.r0 + 0.45);
     const [cx, , cz] = at(wing.psi, 0, 0, d - distance);
-    for (const sign of [side, -side]) for (const offset of [0.89, 1.12, 1.35, 0.71]) {
+    for (const sign of [first, -first]) for (const offset of [0.89, 1.12, 1.35, 0.71]) {
       if (offset < space) continue;
       const [x, , z] = at(wing.psi, sign * offset, 0, d);
       if (eye && Math.hypot(eye.x - x, eye.z - z) < space + 0.35) continue;
       const free = wing.visitorSpace(x, z);
-      let cost = (free ? 0 : 100) + Math.abs(d - wing.r1 + 2.42) + (depth - distance) * 3 +
-        Math.abs(offset - 0.89) + (sign === side ? 0 : 0.24);
+      let cost = (free ? 0 : 100) + Math.abs(d - goal) + (depth - distance) * 3 +
+        Math.abs(offset - 0.89) + (sign === first ? 0 : 0.24);
       if (cost >= score) continue;
       for (const q of wing.people) {
         const u = Math.max(0, Math.min(1, ((q.x - cx) * (x - cx) + (q.z - cz) * (z - cz)) / (distance ** 2 + offset ** 2)));
@@ -56,14 +61,14 @@ function removeGuest(world) {
 
 // Changing pages can advance the queue while the museum stays built.
 export function setGuest(world, guest) {
-  if (world.guest?.guest.index === guest?.index && world.guest?.wing.id === guest?.room) return;
+  if (world.guest?.guest.index === guest?.index && world.guest?.wing.id === guest?.room && world.guest?.guest.near === guest?.near) return;
   removeGuest(world);
   if (!guest) return;
   const wing = world.root0.all.wings.find(w => w.id === guest.room);
   if (!wing) return;
   const { index } = guest;
   const area = areaOf(world.root0, wing.area);
-  const who = guestSpot(wing, index, area === world.plan && world.eye);
+  const who = guestSpot(wing, index, area === world.plan && world.eye, guest.near);
   const { x, z, yaw } = who;
   if (!world.M.guest) {
     const mat = world.M.guest = world.M.clay.clone();
