@@ -111,7 +111,16 @@ async function furn3d(page, check, save, price, buy, sw, out, W) {
   const t1 = await save(page);
   check(sw.econ.coins - t1.econ.coins === pb && t1.hall.deco.ukiyoe.at[other] === 'bench_oak', `3d: bought where it stood (${pb})`);
   // The Move action changes the location, without removing or charging for the owned item.
-  await dockTap(page, other); await page.click('[data-act="curdockmove"]');
+  // What stands in the picked spot has its own bar above the dock, apart from the locations.
+  await dockTap(page, other);
+  const bar = () => page.evaluate(() => { const b = document.querySelector('.cupbar'), r = b && b.getBoundingClientRect(); return b && { text: b.innerText.replace(/\s+/g, ' ').trim(), acts: [...b.querySelectorAll('button')].map(q => q.dataset.act).join(), fits: r.left >= 0 && r.right <= innerWidth && r.bottom <= document.querySelector('.unlcard').getBoundingClientRect().top && [...b.querySelectorAll('button')].every(q => q.getBoundingClientRect().right <= r.right), row: document.querySelectorAll('.cukrow .cutake').length }; });
+  let pbar = await bar();
+  check(pbar && pbar.acts === 'curdockmove,curtake' && pbar.fits && !pbar.row, `3d: Move and Take away stand in the piece's own bar (${pbar && pbar.text})`);
+  await page.screenshot({ path: out + `3d-3c-bar-${W}.png` });
+  await page.click('[data-act="curdockmove"]');
+  pbar = await bar();
+  check(pbar && pbar.acts === 'curdockmove' && /Choose a new spot/.test(pbar.text) && pbar.fits, '3d: while moving, the bar asks for a new spot and offers Cancel');
+  await page.screenshot({ path: out + `3d-3c-moving-${W}.png` });
   check((await dockSpots(page)).map(m => m.slot).join() === 'wl,wr', '3d: Move shows only compatible wall destinations');
   await dockTap(page, sel0);
   const moved = await save(page);
