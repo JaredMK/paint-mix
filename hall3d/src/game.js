@@ -17,6 +17,7 @@ import { smooth } from './geo.js';
 import { UI } from './ui.js';
 import { Sound } from './sound.js';
 import { imageTexture } from './tex.js';
+import { setGuest } from './guest.js';
 
 const STEPS = [{ ratio: 1, mirror: true }, { ratio: 0.85, mirror: true }, { ratio: 0.72, mirror: true }, { ratio: 0.72, mirror: false }, { ratio: 0.6, mirror: false }];
 const KEEP_MS = 30 * 60e3;          // come back within this and you stand where you were
@@ -140,6 +141,7 @@ function build(o) {
     H.world.setAtlas(tex, { rects: A.rects });
     fresh = [A, tex];
   }
+  setGuest(H.world, null);
   H.world.build(plan);
   H.plan = plan;
   H.nav.setPlan(plan);
@@ -580,6 +582,7 @@ function make(o) {
     get arrange() { return H.o.arrange; },
     get canAdd() { return H.o.canAdd; },
     get visit() { return H.o.visit || null; },
+    get guestBook() { return !H.o.visit && !H.o.tour && !H.o.decoRoom && H.o.guestBook; },
     get visits() { return H.o.visits || null; },
     get canView() { return !!H.o.view; }
   });
@@ -683,6 +686,8 @@ export function openHall(o) {
   if (H.sound.out) H.sound.setOn(!!o.sound);
   const sig = sigOf(o), first = !H.plan, again = !H.shown;
   if (sig !== H.sig) { H.sig = sig; build(o); }
+  setGuest(H.world, H.ui.app.guestBook ? o.guest : null);
+  H.ui.syncBook(H.world.guest, o.guestUnread || 0);
   const focus = o.focus && H.plan.all.items.find(it => it.id === o.focus);
   const home = () => { if (H.nav.plan !== H.plan) { H.nav.useArea(H.plan); H.world.setArea(H.plan); H.ui.area(H.plan); if (o.area) o.area('main'); } };
   if (!again) { if (focus) H.nav.toItem(focus); return; }

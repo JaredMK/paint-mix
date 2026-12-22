@@ -233,9 +233,11 @@ export class Nav {
       const t = ((who.x - o[0]) * d[0] + (who.z - o[2]) * d[2]) / hl2;
       if (t < 0.4 || t > 14 || (best && t > best.t)) continue;
       const y = o[1] + d[1] * t;
-      if (y < 0.1 || y > (who.height || 1.85)) continue;
       const mx = o[0] + d[0] * t - who.x, mz = o[2] + d[2] * t - who.z;
-      if (Math.hypot(mx, mz) > 0.24 + slopPx * px * t) continue;
+      const gap = Math.hypot(mx, mz);
+      if (y < 0.1 || y > (who.height || 1.85) || gap > (who.hit || 0.24) + slopPx * px * t) {
+        if (!who.hitProp || gap > 1.1 || !who.hitProp(o, d)) continue;
+      }
       if (sight(p, [o[0], o[2]], [who.x, who.z]) < 0.999) continue;
       best = { who, t };
     }
@@ -265,9 +267,10 @@ export class Nav {
       if (!walkable(p, x, z)) { const q = nearestWalk(p, x, z); if (Math.hypot(q[0] - x, q[1] - z) > 1.7) return null; x = q[0]; z = q[1]; }
       for (const who of p.people) {
         const dx = x - who.x, dz = z - who.z, l = Math.hypot(dx, dz);
-        if (l >= 0.62) continue;
+        const clearance = (who.space || 0.5) + 0.12;
+        if (l >= clearance) continue;
         const hl = Math.hypot(d[0], d[2]) || 1, ux = l > 1e-3 ? dx / l : -d[0] / hl, uz = l > 1e-3 ? dz / l : -d[2] / hl;
-        x = who.x + ux * 0.66; z = who.z + uz * 0.66;
+        x = who.x + ux * (clearance + 0.04); z = who.z + uz * (clearance + 0.04);
       }
       if (!walkable(p, x, z)) { const q = nearestWalk(p, x, z); x = q[0]; z = q[1]; }
       if (Math.hypot(x - this.x, z - this.z) < 0.25) return null;
@@ -460,7 +463,7 @@ export class Nav {
     const clear = d => {
       const b = [this.x + ux * d, this.z + uz * d];
       if (!clearWalk(p, a, b, 0.3)) return false;
-      for (const q of p.people) if ((q.x - b[0]) * (q.x - b[0]) + (q.z - b[1]) * (q.z - b[1]) < 0.55 * 0.55) return false;
+      for (const q of p.people) if ((q.x - b[0]) * (q.x - b[0]) + (q.z - b[1]) * (q.z - b[1]) < ((q.space || 0.5) + 0.05) ** 2) return false;
       return true;
     };
     const most = 2.2;

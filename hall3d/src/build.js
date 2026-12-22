@@ -11,6 +11,7 @@ import { buildWing, itemMatrix } from './gallery.js';
 import { Visitors, bindVisitors } from './visitors.js';
 import { addPerson } from './people.js';
 import { addPiece } from './decor3d.js';
+import { hasGuestGifts, giftLettering } from './guestGifts.js';
 
 const DEG = Math.PI / 180;
 // the upright angle of view: wide enough across on a broad screen, never a fish-eye on a tall phone
@@ -20,7 +21,7 @@ const SHEETS = {
   // [sheet width, cell width, cell height, how many cells the plan needs, options]
   label: p => [p.all.items.length > 160 ? 4096 : 2048, 384, 128, p.all.items.length, {}],
   plaque: p => [2048, 682, 150, p.areas.reduce((n, a) => n + a.bays.filter(b => b.wing || b.link || b === a.rope).length, 0), {}],
-  title: p => [2560, 640, 480, p.all.wings.length, { mask: true }]
+  title: p => [2560, 640, 480, p.all.wings.length + Number(hasGuestGifts(p)), { mask: true }]
 };
 const HI_KEEP = 22;        // full-size pictures kept ready at once
 
@@ -118,6 +119,7 @@ export class World {
     this.clear();
     this.visitors = new Visitors();
     this.sizeSheets(plan);
+    const giftLabels = hasGuestGifts(plan) ? giftLettering(this.sheets.title) : null;
     const zones = new Map();
     for (const a of plan.areas) {
       const f = a.frame, G = { g: new THREE.Group(), real: new THREE.Group(), mirror: new THREE.Group(), over: new THREE.Group() };
@@ -134,7 +136,7 @@ export class World {
       };
       buildHall(a, Z, this.sheets);
       for (const w of a.wings) {
-        buildWing(a, w, Z(w.id, w), { sheets: this.sheets, atlas: this.atlasInfo, fx: s => Z('fx:' + s) });
+        buildWing(a, w, Z(w.id, w), { sheets: this.sheets, giftLabels, atlas: this.atlasInfo, fx: s => Z('fx:' + s) });
         if (a.deco !== w.id) for (const who of w.people) addPerson(Z(w.id, w), who);      // the room being done up is cleared of visitors
       }
       for (const who of a.hallPeople) addPerson(Z('hall'), who);

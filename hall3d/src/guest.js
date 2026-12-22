@@ -1,0 +1,107 @@
+// One guest book pose at a time. The pose and its reflection share geometry,
+// and belong to the room's visibility zone just like the walking visitors.
+import * as THREE from 'three';
+import { Geo } from './geo.js';
+import { patch, gain } from './kit.js';
+import { areaOf, at, yawTo } from './plan.js';
+import { cast } from './guests/cast.js';
+
+// Stand beside the aisle near the far painting. Prefer an unobstructed view
+// from the aisle, where tapping the guest takes the player.
+function guestSpot(wing, index, eye) {
+  const pair = index === 5, wide = pair || index === 11;
+  const space = wide ? 0.81 : 0.59;
+  const depth = pair ? 4.65 : 4.12;
+  const side = [1, -1, 1, -1, 1, 1, -1, 1, -1, 1, -1, -1][index];
+  let best = null, score = Infinity;
+  for (let d = wing.r1 - 1.3; d > wing.r0 + 1; d -= 0.25) {
+    const distance = Math.min(depth, d - wing.r0 + 0.45);
+    const [cx, , cz] = at(wing.psi, 0, 0, d - distance);
+    for (const sign of [side, -side]) for (const offset of [0.89, 1.12, 1.35, 0.71]) {
+      if (offset < space) continue;
+      const [x, , z] = at(wing.psi, sign * offset, 0, d);
+      if (eye && Math.hypot(eye.x - x, eye.z - z) < space + 0.35) continue;
+      const free = wing.visitorSpace(x, z);
+      let cost = (free ? 0 : 100) + Math.abs(d - wing.r1 + 2.42) + (depth - distance) * 3 +
+        Math.abs(offset - 0.89) + (sign === side ? 0 : 0.24);
+      if (cost >= score) continue;
+      for (const q of wing.people) {
+        const u = Math.max(0, Math.min(1, ((q.x - cx) * (x - cx) + (q.z - cz) * (z - cz)) / (distance ** 2 + offset ** 2)));
+        const gap = Math.hypot(q.x - cx - (x - cx) * u, q.z - cz - (z - cz) * u);
+        cost += 50 * Math.max(0, space + 0.3 - gap);
+      }
+      if (cost >= score) continue;
+      score = cost;
+      best = { x, z, wing, space, cx, cz, yaw: yawTo(cx, cz, x, z), hit: pair ? 0.6 : 0.34 };
+    }
+  }
+  return best;
+}
+
+function removeGuest(world) {
+  const who = world.guest;
+  if (!who) return;
+  const { wing, meshes } = who;
+  const remove = (list, value) => list.splice(list.indexOf(value), 1);
+  for (const mesh of meshes) {
+    mesh.removeFromParent();
+    remove(world.byZone.get(wing.id), mesh);
+    if (!mesh.userData.twin) mesh.geometry.dispose();
+  }
+  remove(areaOf(world.root0, wing.area).people, who);
+  remove(world.root0.all.people, who);
+  wing.guest = world.guest = null;
+  world.dirty = true;
+}
+
+// Changing pages can advance the queue while the museum stays built.
+export function setGuest(world, guest) {
+  if (world.guest?.guest.index === guest?.index && world.guest?.wing.id === guest?.room) return;
+  removeGuest(world);
+  if (!guest) return;
+  const wing = world.root0.all.wings.find(w => w.id === guest.room);
+  if (!wing) return;
+  const { index } = guest;
+  const area = areaOf(world.root0, wing.area);
+  const who = guestSpot(wing, index, area === world.plan && world.eye);
+  const { x, z, yaw } = who;
+  if (!world.M.guest) {
+    const mat = world.M.guest = world.M.clay.clone();
+    mat.color.multiplyScalar(2.12);
+    mat.side = THREE.DoubleSide;
+  }
+  const body = cast(index, world.M.guest);
+  body.rotation.y += yaw + Math.PI;
+  body.position.set(x, 0, z);
+  who.height = body.geometry.boundingBox.max.y * body.scale.y;
+  // A hand, camera or folding stool can stick out past the usual tap target.
+  const picker = new THREE.Raycaster();
+  who.hitProp = (origin, direction) => {
+    picker.ray.origin.fromArray(origin);
+    picker.ray.direction.fromArray(direction);
+    return picker.intersectObject(body, false).length > 0;
+  };
+  const shadow = new Geo();
+  for (const dx of index === 5 ? [-0.29, 0.29] : [0]) {
+    patch(shadow, x + dx * Math.cos(yaw), z - dx * Math.sin(yaw), 0.003,
+      [[0, gain(0.52)], [0.2, gain(0.64)], [0.46, gain(1)]], 18, 1, 0.86, yaw);
+  }
+  const shade = new THREE.Mesh(shadow.build(), world.M.shade);
+  shade.renderOrder = 1;
+  const twin = body.clone();
+  twin.userData.twin = true;
+  const groups = world.groups.get(area.id);
+  groups.real.add(body, shade);
+  groups.mirror.add(twin);
+  who.meshes = [body, shade, twin];
+  for (const mesh of who.meshes) {
+    mesh.visible = world.zoneOn.get(wing.id);
+    mesh.updateMatrixWorld(true);
+  }
+  world.byZone.get(wing.id).push(...who.meshes);
+  who.guest = guest;
+  wing.guest = world.guest = who;
+  area.people.push(who);
+  area.all.people.push(who);
+  world.dirty = true;
+}

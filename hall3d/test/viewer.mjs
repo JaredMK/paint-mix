@@ -2,6 +2,7 @@
 // the flat hall's close-up; a double tap zooms in and out, a pinch zooms, a drag pans and stays inside the painting,
 // the viewBox is set sharp once it rests, Escape and the close button put it away. Shots to hall3d/shots/viewer.
 //   node test/viewer.mjs [--size 390x844]
+import { seedOnReload } from './fixture.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +32,8 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+await seedOnReload(page);
+await page.route('https://firestore.googleapis.com/**', route => route.fulfill({ json: { fields: {} } }));
 await page.goto(url);
 await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
 const ID = await page.evaluate(async () => {
@@ -39,7 +42,7 @@ const ID = await page.evaluate(async () => {
   const x = EXHIBITS.find(x => x.id === 'ukiyoe'), p = x.paintings[0];
   s.xp = 2000; s.econ = s.econ || {}; s.econ.open = Object.assign(s.econ.open || {}, { [x.id]: true }); s.screen = 'done'; s.pt.open = p.id; s.pt.room = x.id; s.pt.seen[x.id] = true; s.pt.warmed[x.id] = true;
   s.pt.done[p.id] = { cols: p.colors.map(c => c.c), pcts: p.colors.map(() => 96), avg: 96, pts: 10, at: Date.now(), n: 1 };
-  localStorage.setItem('paintmix.v1', JSON.stringify(s));
+  sessionStorage.setItem('museum-fixture', JSON.stringify(s));
   return p.id;
 });
 await page.reload();
@@ -98,7 +101,7 @@ check(await page.evaluate(() => /original/i.test(document.querySelector('.pvcap 
 await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 check(!(await page.$('.pv')), 'Escape puts it away');
 // the flat hall's close-up
-await page.evaluate(id => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); s.screen = 'gallery'; s.hall = Object.assign(s.hall || {}, { wing: 'ukiyoe' }); localStorage.setItem('paintmix.v1', JSON.stringify(s)); }, ID);
+await page.evaluate(id => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); s.screen = 'gallery'; s.hall = Object.assign(s.hall || {}, { wing: 'ukiyoe' }); sessionStorage.setItem('museum-fixture', JSON.stringify(s)); }, ID);
 await page.reload();
 await page.waitForSelector('[data-act="hall"]'); await page.click('[data-act="hall"]'); await page.waitForTimeout(800);
 await page.click('[data-act="hallpick"]'); await page.waitForTimeout(500);

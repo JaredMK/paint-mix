@@ -8,7 +8,7 @@
 // Pure: the app hands in the save's hall (S.hall: wings, order, deco, hung) and the finished paintings; nothing here
 // writes the save. The 3D hall reads the same order and decor (hall3d/src/plan.js seqOf, beautyOf: kept in step).
 import { paintingSvg } from './paintings.js';
-import { WINGS, hallBays, heldSpots, slotTurn, hallKey, centreOf, CEILINGS, DECOR, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HEIGHTS, MOODS, SLOTS, SLOT_NAME, WALL_COST, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
+import { WINGS, hallBays, heldSpots, slotTurn, hallKey, centreOf, CEILINGS, DECOR, GUEST_GIFTS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HEIGHTS, MOODS, SLOTS, SLOT_NAME, WALL_COST, normDeco, ownCount, ownsStyle, pieceOf, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
 
 // The prices, in drops (wall paints, pieces, finishes and floors: src/decor.js). pull: each point of a room's charm brings 8%
 // more visitors (src/decor.js charmOf, src/hall.js wingPull).
@@ -144,7 +144,9 @@ const price = (n, coins) => (n ? coins(n) : '<b class="free">Free</b>');
 
 // A piece's picture: one cell of assets/decor.webp (8 across, in DECOR's order: hall3d/tools/thumbs.mjs).
 const ROWS = Math.ceil(DECOR.length / 8);
-export const thumb = p => `<i class="dthumb" style="background-size:800% ${ROWS * 100}%;background-position:${((p.i % 8) * 100 / 7).toFixed(2)}% ${(Math.floor(p.i / 8) * 100 / Math.max(1, ROWS - 1)).toFixed(2)}%" aria-hidden="true"></i>`;
+export const thumb = p => p.m === 'guest'
+  ? `<i class="dthumb" style="background:url('assets/guests/gift${p.guest}.webp') center/contain no-repeat" aria-hidden="true"></i>`
+  : `<i class="dthumb" style="background-size:800% ${ROWS * 100}%;background-position:${((p.i % 8) * 100 / 7).toFixed(2)}% ${(Math.floor(p.i / 8) * 100 / Math.max(1, ROWS - 1)).toFixed(2)}%" aria-hidden="true"></i>`;
 // What stands in a slot of a room ('centre': the middle of the great hall).
 export const pieceAt = (H, room, slot) => {
   if (slot === 'centre') return pieceOf(centreOf(H, hallKey(room) || 'main'));
@@ -169,18 +171,19 @@ function floorPlan(x, H, sel, tr) {
 // Previewing a piece marks its card without changing its position or availability.
 function tray(x, H, slot, o, kinds) {
   const dc = normDeco(H.deco[x.id]), ks = kinds || [slotKind(slot)], here = slot ? pieceAt(H, x.id, slot) : null, cards = [], tr = o.try && o.try.k === 'piece' ? o.try.id : '';
-  for (const p of DECOR) {
-    if (!ks.includes(p.kind)) continue;
+  for (const p of [...DECOR, ...GUEST_GIFTS]) {
+    if (!ks.includes(p.kind) || (p.m === 'guest' && !H.own?.[p.id])) continue;
     const spare = spareCount(H, p.id, o.earned), own = ownCount(H, p.id, o.earned), cost = priceOf(p.id);
     const trying = tr === p.id;
     const inRoom = x.hall ? pieceAt(H, x.id, 'centre') === p : dc.rug === p.id || Object.values(dc.at).includes(p.id);
-    const move = own > 0 && p.room;
+    const move = own > 0 && (p.room || p.m === 'guest');
     let tag;
-    if (spare > 0) tag = '<b class="free">Yours</b>';
+    if (p.m === 'guest' && here === p) tag = '<b class="free">In use</b>';
+    else if (spare > 0) tag = '<b class="free">Yours</b>';
     else if (move) tag = '<b class="free">Move here</b>';
     else if (cost != null) tag = o.coins(cost);
     else continue;
-    const rank = inRoom ? -1 : 1 + cost / 1000;
+    const rank = inRoom ? -1 : p.m === 'guest' ? 0 : 1 + cost / 1000;
     cards.push([rank, `<button class="cupiece${trying ? ' try' : here && here.id === p.id ? ' here' : ''}" data-act="curput" data-v="${p.id}" data-kind="${p.kind}">${thumb(p)}<b>${p.name}</b><span>${tag}</span></button>`]);
   }
   cards.sort((a, b) => a[0] - b[0]);

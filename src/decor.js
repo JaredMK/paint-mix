@@ -76,7 +76,24 @@ export const DECOR = [
   P('gilded_orrery', 'centre', 'Gilded orrery', 475, 2, 'orrery', { r: 0.96 }),
   P('crystal_obelisk', 'centre', 'Crystal obelisk', 725, 3, 'crystalobelisk', { r: 0.82 })
 ];
-const BY = Object.fromEntries(DECOR.map((p, i) => { p.i = i; return [p.id, p]; }));
+// Special guests bring one copy each, never for sale. Keep these out of the store, its thumbnail sheet and
+// the debug furnishing pool. The number is the permanent guest book index, also used in saves and visit links.
+const gift = (guest, kind, name, o) => P('sg' + guest, kind, name, null, 2, 'guest', { guest, ...o });
+export const GUEST_GIFTS = [
+  gift(0, 'corner', 'Vera’s folding stool'),
+  gift(1, 'side', 'Box office', { w: 0.97, out: 0.35, scale: 0.94 }),
+  gift(2, 'corner', 'Paint box No. 14', { out: 0.51, scale: 0.8 }),
+  gift(3, 'side', 'Dennis’s windowsill', { w: 0.96, out: 0.25 }),
+  gift(4, 'corner', 'Nils’s tide clock', { out: 0.49, scale: 0.93 }),
+  gift(5, 'side', 'Lane six', { w: 1.6, out: 0.34 }),
+  gift(6, 'side', 'Reserved', { w: 0.8, out: 0.39, scale: 0.86 }),
+  gift(7, 'side', 'Night desk', { w: 1.1, out: 0.36 }),
+  gift(8, 'corner', 'Class camera', { out: 0.44, scale: 0.73 }),
+  gift(9, 'corner', 'Basil’s dress form', { out: 0.48 }),
+  gift(10, 'rug', 'Finish line'),
+  gift(11, 'corner', 'Table nine', { out: 0.46, scale: 0.8 })
+];
+const BY = Object.fromEntries([...DECOR, ...GUEST_GIFTS].map((p, i) => { p.i = i; return [p.id, p]; }));
 export const pieceOf = id => BY[id] || null;
 
 // Where things stand in a room: its four corners (the far two, then the two by the door), a place on each long wall.
@@ -218,7 +235,12 @@ export function placedAll(H) {
 }
 export const placedCount = (H, id) => placedAll(H).filter(a => a[0] === id).length;
 // how many of a piece the player has: bought, and an exhibit's gift once earned (earned: id -> bool)
-export const ownCount = (H, id, earned) => { const p = BY[id]; return p ? ((H && H.own && H.own[id]) | 0) + (p.room && earned && earned(p.room) ? 1 : 0) : 0; };
+export const ownCount = (H, id, earned) => {
+  const p = BY[id], n = H?.own?.[id] | 0;
+  if (!p) return 0;
+  if (p.m === 'guest') return n > 0 ? 1 : 0;
+  return n + (p.room && earned && earned(p.room) ? 1 : 0);
+};
 export const spareCount = (H, id, earned) => ownCount(H, id, earned) - placedCount(H, id);
 export const ownsStyle = (H, key, room) => !!(H && H.own && (H.own[key + '@' + room] || H.own[key]));
 
@@ -233,7 +255,7 @@ export function charmOf(dc, room) {
   return Math.min(CHARM_MAX, n);
 }
 
-// Every piece is sold for its catalog price.
+// null means the piece cannot be bought.
 export const priceOf = id => BY[id]?.cost ?? null;
 
 // Each room's wall as built is one of the game's own paints. An exhibit may name its own (`wall`); one not listed takes
