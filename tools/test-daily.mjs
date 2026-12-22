@@ -45,14 +45,19 @@ async function play(width, height, veteran) {
   const add = async m => { for (const [k, q] of Object.entries(m)) for (let i = 0; i < q; i++) { await page.click(`.pmpot[data-v="${k}"]`); await page.clock.runFor(350); } };
   const mix = async () => { await page.click('[data-act="mix"]'); await page.clock.runFor(1700); };
   await add({ r: 1, y: 1 }); await mix(); assert.equal((await save()).daily.tries.length, 1);
-  assert.equal(await page.locator('.dchips i').count(), 1);
+  assert.equal(await page.locator('.dchips button').count(), 1);
   assert(await page.locator('[data-act="mix"]').isDisabled(), 'nothing new to mix');
   await add({ w: 2 }); await mix(); await fits('second try'); await shot('3-second-try');
   await add({ b: 4 }); await mix(); assert(await page.locator('.dfull').count(), 'a full bowl points at Clear'); await shot('4-full');
   await page.click('[data-act="clear"]', { force: true }); assert.equal((await save()).daily.r.seq.length, 0);
-  await add({ k: 1 }); await mix(); await page.reload(); await page.waitForSelector('.dchips i'); assert.equal(await page.locator('.dchips i').count(), 4, 'kept over a reload');
+  await add({ k: 1 }); await mix(); await page.reload(); await page.waitForSelector('.dchips button'); assert.equal(await page.locator('.dchips button').count(), 4, 'kept over a reload');
+  // back to the second try: its paints on the palette again, no try spent, more can go in
+  await page.click('.dchips button:nth-child(2)'); await page.clock.runFor(500); await shot('4b-back-to-second');
+  { const d = (await save()).daily; assert.deepEqual(d.r.seq, ['r', 'y', 'w', 'w']); assert.equal(d.tries.length, 4); }
+  assert(await page.locator('.dchips button:nth-child(2).at').count()); assert.match(await page.locator('.pmline').innerText(), new RegExp(`^${(await save()).daily.tries[1].pct}%`));
+  assert(await page.locator('[data-act="mix"]').isDisabled()); await add({ w: 1 }); assert(await page.locator('[data-act="mix"]').isEnabled());
   await page.click('[data-act="clear"]'); await add(dayRecipe(0)); await page.click('[data-act="mix"]'); await page.clock.runFor(3300); await shot('5-perfect');
-  assert.equal(await page.locator('.dchips i').count(), 5);
+  assert.equal(await page.locator('.dchips button').count(), 5);
   await page.clock.runFor(3000); await page.waitForSelector('.dpic img[src]'); await page.waitForTimeout(400);
   await fits('done'); await shot('6-done');
   const s = await save(); assert.equal(s.daily.tries.length, 5); assert.equal(s.daily.tries[4].pct, 100); assert.equal(s.econ.b, brushes, 'no brush broken'); assert.equal(s.xp, xp); assert.equal(s.dailyLog[0], 5);
@@ -65,7 +70,7 @@ async function play(width, height, veteran) {
   await page.click('[data-act="home"]'); assert.match(await page.locator('.mode.daily').innerText(), /5 tries/); await shot('7-home-after');
   await page.click('[data-act="daily"]'); assert(await page.locator('.dpic').count(), 'one play a day');
   await page.clock.setSystemTime(new Date('2026-12-23T00:05:00-05:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await page.click('[data-act="dailynew"]'); assert.equal((await save()).daily.n, 1); assert.equal(await page.locator('.dchips i').count(), 0);
+  await page.click('[data-act="dailynew"]'); assert.equal((await save()).daily.n, 1); assert.equal(await page.locator('.dchips button').count(), 0);
   assert.deepEqual(errors, []); await ctx.close();
 }
 for (const v of [false, true]) await Promise.all([[390, 844], [360, 640], [320, 568], [430, 932]].map(([w, h]) => play(w, h, v)));
