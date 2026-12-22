@@ -14,7 +14,7 @@ mini-game in Tic Tac Chaos (its color maths, scoring bands and table are copied 
 - **Gallery** (formerly Paintings; opens at Endless level 6): eight coloring-book pictures, from 8 colors to 20 (`src/paintings.js`: flat SVG shapes drawn by
   hand, each color a recipe the bowl can make). One color at a time: match it, and the paint you actually mixed is
   brushed into its part of the picture. Finished, your version sits beside the original with its average match and
-  stars (70 / 80 / 92%). The gallery keeps your best version of each; a painting left part way waits where it was.
+  stars (70 / 80 / 90%). The gallery keeps your best version of each; a painting left part way waits where it was.
 - **Exhibits**: rooms of real art in the gallery, opened by finishing the eight paintings. The first is Japanese
   woodblock prints (`src/exhibit-woodblock.js`): twelve public-domain prints by Hokusai and
   Hiroshige, each a museum photograph of the print split into colors to mix (`tools/segment.py`, `tools/export.py`). An exhibit brings its own six pots, the pigments of
