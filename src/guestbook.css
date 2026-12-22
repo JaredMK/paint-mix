@@ -18,7 +18,7 @@
 .gbpage .top .lvl b { font-size: clamp(14px, 4.1vw, 16px); white-space: normal; line-height: 1.08; }
 .gbpage .top .lvb { width: clamp(64px, 20vw, 78px); }
 .guestbook h2, .guestbook h3, .gbline b { margin: 0; font: 400 25px/1.14 var(--font-display); }
-.gbheading, .gbnav, .gbdate, .gbpayment { display: flex; align-items: center; justify-content: space-between; }
+.gbheading, .gbdate, .gbpayment { display: flex; align-items: center; justify-content: space-between; }
 .gbbtn, .gbnext, .gbx, .gblater, .gbline { border: 0; background: none; cursor: pointer; padding: 0; }
 .gbbtn, .gbx, .gbnext { display: flex; align-items: center; justify-content: center; gap: 7px; }
 .gbbtn { min-height: 44px; border-radius: 13px; box-shadow: 3px 3px 0 var(--ink); background: var(--panel); font: 400 16px/1.1 var(--font-display); padding: 5px 10px; }
@@ -36,8 +36,11 @@
 .gbheading { margin: 22px 0 14px; }
 .gbheading small, .gbline small, .gbwho small { color: #58637b; font: 800 14px/1.15 var(--font-text); display: block; }
 .gblist { padding: 0 15px 0 12px; --gbrow: clamp(62px, (100dvh - var(--sat) - var(--sab) - 202px) / 6, 97px); }
+.gbunmet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 0; }
+.gbline + .gbunmet { border-top: 1px solid #e4dcc8; }
+.gbunmet .gbface { width: auto; height: auto; padding: 8px 0; border-radius: 14px; }
+.gbunmet .gbface img { width: 82%; }
 .gbline { display: flex; align-items: center; gap: 12px; min-height: var(--gbrow); width: 100%; text-align: left; font: 700 17px/1.22 var(--font-text); }
-div.gbline { cursor: default; }
 button.gbline:active { background: var(--panel); }
 .gbline + .gbline { border-top: 1px solid #e4dcc8; }
 .gbline .gbface { height: calc(var(--gbrow) - 14px); width: calc(var(--gbrow) * .72); border-radius: 14px; }
@@ -47,10 +50,6 @@ button.gbline:active { background: var(--panel); }
 .gbline small { margin-top: 6px; font-size: 15px; }
 .gbline svg { width: 17px; }
 .gbnew { border-radius: 50%; display: grid; place-items: center; background: var(--gold); width: 24px; height: 24px; font: 800 15px var(--font-text); }
-.gbnav { margin-top: 19px; font: 700 16px var(--font-text); }
-.gbnav span { text-align: center; }
-.gbnav small { display: block; font: 700 14px var(--font-text); margin-top: 2px; }
-.gbnav .gbbtn { width: 51px; }
 
 /* Dated entries */
 .gbwho { display: flex; align-items: center; gap: 13px; margin: 16px 0 14px; }

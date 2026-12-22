@@ -111,7 +111,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 
 ### Special guests
 
-- After the first museum walk, a hanging painting can bring one of 12 guests. Existing saves and automatic hanging count. Four are in First paintings. Each signs the Guest book and leaves a unique, movable gift that is never sold. The book opens from Gallery or the hall. Before meeting a guest, show their silhouette and a plain clue.
+- After the first museum walk, a hanging painting can bring one of 12 guests. Existing saves and automatic hanging count. Four are in First paintings. Each signs the Guest book and leaves a unique, movable gift that is never sold. The book opens from Gallery or the hall. The book is one scrolling list, no pages. A guest not met yet is only a silhouette, with no text (Jared, 2026-12-22).
 - Each guest has four dated entries on one page. After one to three completed Gallery paintings (the number is drawn again after each visit), including full repaints, comes the guest who has waited longest with an unfinished story. A visit is queued even if the player keeps painting. One guest at a time in the room, no deadlines or interruption. Endless, individual mixes, merely opening results, and debug completion shortcuts never advance returns.
 - A guest also drops in when a painting close to the one they came for is hung: the same artist or the same subject, listed with their line under `near` in `src/guests.js`. They stand beside it and leave a note about it, outside the usual gap and the four entries. One drop-in at a time, only for a painting hung after that guest was met, once per painting.
 - The guest book shows no totals or countdown. Trying a gift in a spot brings the camera close to it.
