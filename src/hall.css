@@ -492,7 +492,7 @@ button.cumapdoor.back { translate: -50% 0; border: 0; height: 34px; width: max-c
 .mshbtn { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); font: 400 16px/1 var(--font-display); letter-spacing: .02em; cursor: pointer; }
 .mshbtn svg { width: 22px; height: 22px; flex: none; }
 .mshbtn:active { box-shadow: none; translate: 3px 3px; }
-.hdeco { gap: 10px; }
+.hdeco { gap: 10px; flex-wrap: wrap; }
 .hdeco .mshbtn span { display: none; }
 .hdeco .mshbtn { padding: 0 11px; }
 .unl.mshare { z-index: 6; }

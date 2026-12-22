@@ -1609,7 +1609,7 @@ function hallHtml() {
     return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
   }
   const chips = wings.length > 1 ? `<div class="hwings scroll">${wings.map(w => `<button class="hwing${w === x ? ' on' : ''}" data-act="hallwing" data-v="${w.id}">${w.name}</button>`).join('')}</div>` : '';
-  return `<div class="scr hall">${top}${tour ? '' : guestLink()}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done, S.hall)}</div></div>${chips}${tour ? '' : `<div class="hdeco"><button class="exbtn" data-act="exhibits">Exhibits</button>${mshareBtn()}${decoBtn()}</div>`}${pick || tb}${curHtml()}${mshareHtml()}</div>`;
+  return `<div class="scr hall">${top}${tour ? '' : guestLink()}<div class="hstrip scroll" data-wing="${x.id}"><div class="hpad">${wingHtml(x, S.pt.done, S.hall)}</div></div>${chips}${tour ? '' : `<div class="hdeco"><button class="exbtn" data-act="exhibits">Exhibits</button>${paintNext() ? '<button class="exbtn" data-act="paintmore">Paint more</button>' : ''}${mshareBtn()}${decoBtn()}</div>`}${pick || tb}${curHtml()}${mshareHtml()}</div>`;
 }
 // The 3D walk-through (src/hall3d.js, built from hall3d/ with `npm run build` there): loaded the first time the hall opens,
 // it lies under #app, which goes see-through over it. Where there is no WebGL (or it fails to load) the flat hall stays.
@@ -1640,6 +1640,7 @@ function h3Opts() {
     },
     pick: id => { if (cur || !EXHIBITS.some(e => e.id === id)) return; haptic('tap'); S.pt.room = id; fromHall = 'exhibit'; go('exhibit'); }, room: id => { curRoom = id; musicTune(); tourAt(id); }, area: id => { curArea = id || 'main'; musicTune(); },
     leave: () => { haptic('tap'); leaveHall(); },
+    paintMore: !touring() && paintNext() ? paintMore : null,
     soon: addExhibit,
     arrange: touring() ? null : () => openCur('spot'),
     canAdd: canAddExhibit(),
@@ -1830,6 +1831,15 @@ function nextStop(p) {
   const x = exhibitsByLevel(opensAfter(p.ex)).find(left) || exhibitsByLevel(EXHIBITS).find(left);
   return x ? { x } : EXHIBITS.some(e => !exhibitOpen(e, S.pt.done)) ? { g: true } : null;   // { g }: rooms to buy in the gallery
 }
+// The hall's Paint more: a painting already begun (the last one opened first), else the first one left in the room stood in,
+// else in the open rooms, easiest first; with those all painted, the gallery's rooms to buy ({ g }), or nothing.
+function paintNext() {
+  const rooms = exhibitsByLevel(hallWings()), all = rooms.flatMap(paintingsByLevel).filter(p => !S.pt.done[p.id]);
+  const begun = all.filter(p => S.pt.cur[p.id]?.cols?.length), here = curRoom || FIRST_ID;
+  const p = begun.find(o => o.id === S.pt.open) || begun[0] || all.find(o => (o.ex || FIRST_ID) === here) || all[0];
+  return p ? { p } : EXHIBITS.some(e => !exhibitOpen(e, S.pt.done)) ? { g: true } : null;
+}
+function paintMore() { const n = paintNext(); if (!n) return; haptic('tap'); if (n.p) ptOpen(n.p.id); else go('gallery'); }
 // Back to the room a painting hangs in.
 function toRoom() { const p = paintingOf(S.pt.open); if (p && p.ex) { S.pt.room = p.ex; go('exhibit'); } else go('gallery'); }
 function hangFinished(p) {
@@ -2556,6 +2566,7 @@ const ACT = {
   curlk: el => { if (!cur || !['mood', 'fixture'].includes(el.dataset.v) || cur.lk === el.dataset.v) return; cur.lk = el.dataset.v; cur.try = null; haptic('tap'); paintCur(); },
   cursk: el => { if (!cur || cur.sk === el.dataset.v) return; cur.sk = el.dataset.v; cur.try = null; haptic('tap'); paintCur(); },
   hallroom: el => { if (!EXHIBITS.some(e => e.id === el.dataset.v)) return; haptic('tap'); S.pt.room = el.dataset.v; fromHall = 'exhibit'; go('exhibit'); },
+  paintmore: () => paintMore(),
   hallout: () => { haptic('tap'); leaveHall(); },
   tohall: () => { haptic('tap'); go('hall'); },   // back to the hall from where it sent you: where you stood, not in at the door
   curtake: () => { if (!cur || !cur.slot || !pieceAt(S.hall, cur.x.id, cur.slot)) return; cur.try = null; cur.moveSlot = null; setSlot(cur.x.id, cur.slot, ''); haptic('tap'); touch(); paintCur(); },

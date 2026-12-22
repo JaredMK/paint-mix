@@ -154,8 +154,12 @@ async function run(gl) {
       name: document.querySelector('.h3-place').innerText.trim(), pads: document.querySelectorAll('.h3-pad').length, sub: document.querySelectorAll('.h3-cap small').length }; });
   check(foot.under && foot.low && foot.ends && foot.cbg === lay.pbg, `Exhibits and Decorate sit under the bar at the foot, and the bar is the same gold (${foot.cbg})`);
   check(foot.name === 'Exhibits' && foot.pads === 0 && foot.sub === 0, `the button reads Exhibits; no Step back, Rooms or Turn around; no second line on the bar (${foot.name})`);
-  // the visitor counter under Back: the people walking the museum now
-  const vis = await page.evaluate(() => { const e = document.querySelector('.h3-vis'), r = e.getBoundingClientRect(), b = document.querySelector('.h3-leave').getBoundingClientRect(); return { t: e.textContent, n: window.__hall.plan.people.length, top: r.top, under: b.bottom, right: r.right, w: innerWidth }; });
+  // Paint more sits under the arrow, level with Share and clear of it; the counter is beside the arrow
+  const pm = await page.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), b = r('.h3-paint'), s = r('.h3chip .mshbtn'), v = r('.h3-vis'), k = r('.h3-leave'), t = r('.h3chip .h3top');
+    return { t: document.querySelector('.h3-paint').innerText.trim(), row: Math.abs(b.top - s.top), gap: s.left - b.right, under: b.top - k.bottom, vis: v.left - k.right, chip: t.left - v.right }; });
+  check(pm.t === 'Paint more' && pm.row < 4 && pm.gap > 8 && pm.under >= 4 && pm.vis >= 4 && pm.chip >= 4, `Paint more under the arrow, nothing overlaps (${JSON.stringify(pm)})`);
+  // the visitor counter beside the arrow: the people walking the museum now
+  const vis = await page.evaluate(() => { const e = document.querySelector('.h3-vis'), r = e.getBoundingClientRect(), b = document.querySelector('.h3-leave').getBoundingClientRect(); return { t: e.textContent, n: window.__hall.plan.people.length, top: r.top, under: b.top, right: r.right, w: innerWidth }; });
   check(vis.n > 0 && vis.t === vis.n + 'visitors' && vis.top >= vis.under && vis.right < vis.w, `the counter shows the visitors in the museum (${vis.n})`);
   // tapped, the counter explains visitors in a short card; a second tap puts it away
   await page.click('.h3-vis'); await page.waitForTimeout(300);
@@ -170,7 +174,7 @@ async function run(gl) {
   let m1 = await mid();
   check(m1.d < 0.4, `walked in to the middle of the hall (${m1.d.toFixed(2)} off)`);
   await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe')); await page.waitForTimeout(3500);
-  check(await page.evaluate(() => document.querySelector('.h3-top .h3-leave').textContent.trim() === 'Leave hall'), 'the way back reads Leave hall');
+  check(await page.evaluate(() => (b => b.getAttribute('aria-label') === 'Leave hall' && b.innerText.trim() === '' && b.offsetWidth <= 48)(document.querySelector('.h3-top .h3-leave'))), 'the way out is a small arrow');
   await page.click('.h3-top .h3-leave');           // Leave hall: a walk out to the doors, also from inside a room
   await page.waitForTimeout(500);
   check(await page.evaluate(() => document.body.classList.contains('h3on') && !!window.__hall.nav.walk), 'Leave hall walks to the exit first');
@@ -252,6 +256,14 @@ async function run(gl) {
   await page.click('.h3-top .h3-leave'); await page.waitForTimeout(400);
   await page.click('.h3-top .h3-leave'); await page.waitForTimeout(900);
   check(await page.evaluate(() => !document.body.classList.contains('h3on') && !!document.querySelector('.galgrid')), 'a second press on the way leaves at once');
+  // Paint more: straight to an unfinished painting
+  const paint = async () => {
+    await page.click('[data-act="hall"]'); await page.waitForFunction(() => document.body.classList.contains('h3on'));
+    await page.click('.h3-paint'); await page.waitForFunction(() => !document.body.classList.contains('h3on'), null, { timeout: 5000 });
+    return page.evaluate(() => { const s = JSON.parse(localStorage.getItem('paintmix.v1')); return { screen: s.screen, id: s.pt.open, done: !!s.pt.done[s.pt.open] }; });
+  };
+  const n1 = await paint();
+  check(n1.screen === 'paint' && n1.id && !n1.done, `Paint more opens an unfinished painting (${n1.id})`);
   check(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
 }

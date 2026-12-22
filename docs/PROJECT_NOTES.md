@@ -114,7 +114,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - The dock location picker uses Far left, Far right, Back left, and Back right corner, Left wall and Right wall.
 - Visitors retain their cartoony design with seven distinct personalities and 299 witty contextual lines. Everyone in view breathes, looks about, shifts their weight and has small habits (leaning in, pointing, nodding), and several at a time wander from picture to picture, also while the player walks (Jared, 2026-12-22: they looked frozen). They turn to the player when tapped, and sometimes draw a nearby visitor into the conversation. Reduced motion is respected. Visitors leave paint drops for up to 24 hours while the game is closed.
 - Walking into a room never restarts its song.
-- Back button reads "Leave hall"; the player walks to the doors. No "Way out" heading above the front door.
+- "Paint more" (gold, under the corner arrow) opens the next unfinished painting: one already begun, else one in the room you stand in, else the easiest open room; all painted, it opens the Gallery. The small arrow in the corner leaves: the player walks to the doors. No "Way out" heading above the front door.
 - The Exhibits button shows each room’s name directly on the map for the current hall.
 
 ### Special guests

@@ -49,7 +49,19 @@ body.h3on #app :is(.h3chip, .unl, .tourb) { pointer-events: auto; }
 }
 .h3-leave b { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
 .h3-leave .h3-ic { width: 22px; height: 22px; }
-.h3-leave:active, .h3-ib:active, .h3-place:active, .h3-btn:active, .h3-cap button:active { box-shadow: none; translate: 3px 3px; }
+/* in your own hall: just the arrow */
+.h3-leave:has(b:empty) { width: 44px; padding: 0; justify-content: center; }
+.h3-leave b:empty { display: none; }
+/* a visit's Leave museum would run under Get Perfect Palette on a phone: the arrow alone there too */
+@media (max-width: 429px) { .h3-leave { width: 44px; padding: 0; justify-content: center; } .h3-leave b { display: none; } }
+/* level with the game's Share, across from it */
+.h3-paint {
+  position: absolute; top: 54px; left: 0; height: 44px; border-radius: 12px; padding: 0 14px;
+  background: var(--gold); color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
+}
+.h3-paint[hidden] { display: none; }
+.h3-paint b { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.h3-paint:active, .h3-leave:active, .h3-ib:active, .h3-place:active, .h3-btn:active, .h3-cap button:active { box-shadow: none; translate: 3px 3px; }
 .h3-place {
   height: 44px; border-radius: 12px; padding: 0 14px 0 11px; display: flex; align-items: center; gap: 7px; flex: none;
   background: var(--gold); color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
@@ -57,13 +69,13 @@ body.h3on #app :is(.h3chip, .unl, .tourb) { pointer-events: auto; }
 .h3-place b { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1; letter-spacing: .02em; }
 .h3-place .h3-ic { width: 22px; height: 22px; }
 .h3-vis {
-  position: absolute; top: 54px; left: 0; height: 32px; padding: 0 12px 0 8px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
+  flex: none; height: 32px; padding: 0 12px 0 8px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
   background: var(--panel); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); pointer-events: auto;
   font-family: var(--font-text, Karla, sans-serif); font-size: 14px; font-weight: 700; line-height: 1;
 }
 .h3-vis:active { box-shadow: none; translate: 2px 2px; }
 .h3-visinfo {
-  position: absolute; top: 94px; left: 0; width: min(290px, 100%); padding: 11px 14px 12px; border-radius: 14px;
+  position: absolute; top: 108px; left: 0; width: min(290px, 100%); padding: 11px 14px 12px; border-radius: 14px;
   background: var(--panel); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); pointer-events: auto;
   opacity: 0; translate: 0 -6px; visibility: hidden; transition: opacity .18s ease, translate .18s ease, visibility 0s linear .18s;
 }
@@ -73,6 +85,11 @@ body.h3on #app :is(.h3chip, .unl, .tourb) { pointer-events: auto; }
 .h3-visinfo p:last-child { margin-bottom: 0; }
 .h3-vis b { font-family: var(--font-display); font-weight: 400; font-size: 16px; }
 .h3-vis .h3-ic { width: 18px; height: 18px; }
+/* beside the arrow there is room for the count alone on a phone (tapped, it says what it counts) */
+@media (max-width: 519px) { .h3-leave:has(b:empty) ~ .h3-vis span { display: none; } }
+/* on a visit, under Leave museum: no Paint more there, and the row above is full */
+.h3-leave:not(:has(b:empty)) ~ .h3-vis { position: absolute; top: 54px; left: 0; }
+.h3-leave:not(:has(b:empty)) ~ .h3-visinfo { top: 94px; }
 /* ---- notes ---- */
 .h3-toast {
   position: absolute; left: 50%; top: calc(var(--sat) + 104px); translate: -50% 0; max-width: calc(100% - 40px);
