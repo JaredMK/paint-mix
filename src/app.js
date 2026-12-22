@@ -420,7 +420,7 @@ function shopHtml() {
       <p>Free: every 5 levels, each new exhibit</p></section>
     <section class="ssec drops">${head(DROP, 'Paint drops', `${E.coins.toLocaleString('en-US')} left`)}
       ${packs(SHOP.packs, DROP)}
-      <p>Free: ${ECON.star} a star, ${ECON.level} a level</p></section>
+      <p>Free: ${ECON.star} a star, ${ECON.level} a level, gallery visitors</p></section>
     ${NATIVE ? '' : '<p>Packs are sold in the App Store version</p>'}
   </div></div>`;
 }

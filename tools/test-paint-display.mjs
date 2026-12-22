@@ -225,7 +225,36 @@ async function checkPainting(width, height) {
   await page.close();
   console.log(`Paintings show while mixing at ${width}×${height}.`);
 }
+// Endless's longest result line fits beside the palette's notch, never cut with an ellipsis.
+async function checkResultLine(width, height) {
+  const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block' });
+  await page.route('**/*', route => {
+    const u = new URL(route.request().url());
+    if (u.origin !== 'https://palette.test') return route.abort();
+    return route.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) });
+  });
+  await page.goto('https://palette.test/');
+  await page.waitForFunction(() => localStorage.getItem('paintmix.v1'));
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('paintmix.v1'));
+    s.screen = 'play';
+    localStorage.setItem('paintmix.v1', JSON.stringify(s));
+  });
+  await page.reload();
+  await page.locator('.psay .pmline').waitFor({ state: 'attached' });
+  const m = await page.evaluate(async () => {
+    const { EXACT, NEAR_WORD } = await import('/src/endless.js');
+    const el = document.querySelector('.psay .pmline');
+    el.className = 'pmline ok';
+    await document.fonts.load('24px "Titan One"');
+    return [`<b class="cnt">99</b>% match <span class="pmtail">· ${NEAR_WORD} +3</span>`, `<b class="cnt">100</b>% match <span class="pmtail">· ${EXACT.word} +${EXACT.pts}</span>`]
+      .map(html => { el.innerHTML = html; return { need: el.scrollWidth, room: el.clientWidth }; });
+  });
+  for (const { need, room } of m) assert.ok(need <= room, `the result line is cut at ${width}×${height}: ${need} in ${room}`);
+  await page.close();
+}
 try {
+  for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 701], [402, 714], [430, 932]]) await checkResultLine(w, h);
   for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 664], [390, 701], [402, 690], [402, 714], [402, 750], [390, 844], [430, 932]]) await checkPainting(w, h);
   await check(390, 844);
   await check(360, 640);
