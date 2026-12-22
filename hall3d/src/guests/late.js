@@ -1,7 +1,8 @@
 import * as T from 'three'
-import { Geo, lin, mul } from '../geo.js'
+import { Geo, lin, mul, smooth } from '../geo.js'
+import { Rig } from '../guestRig.js'
 export function late(n, material) {
- const g = new Geo(), M=T.Matrix4
+ const g = new Geo(), rig = new Rig(g), M=T.Matrix4
  const b=(p,x,y,z,c)=>g.ball(p,x,y,z,18,11,lin(c)),dot=(p,w,c)=>b(p,w,w,w,c),
     t=(pts,r,c)=>g.tube(pts,r,12,lin(c),true), l=(profile,c,sz=.76,opts={})=>g.lathe(profile,30,{sz,c:lin(c),...opts}),
     at=(x,y,z,rx=0,ry=0,rz=0)=>new M().makeTranslation(x,y,z).multiply(new M().makeRotationFromEuler(new T.Euler(rx,ry,rz,'YXZ'))),
@@ -23,18 +24,23 @@ export function late(n, material) {
  }
  if(n===9){
    const skin='#d79b66', hair='#827b73',shirt='#fff1d7',jade='#16735e',red='#bd302d',linen='#f8d79b'
+   rig.hips(.78,.12)
    for(let i of both){
+     rig.leg(i)
      let a=[i*.139,.055,i*.024],k=[i*.139,.376,-.04]
      t([a,k,[i*.118,.763,0]],u=>.08+.046*u,'#45424a')
      t([interp(a,k,.11),interp(a,k,.23)],.089,'#3b3843')
      shoe(a,'#5c3524','#271820',-i*.278)
    }
+   rig.torso()
    b([0,.684,.008],.277,.165,.2,'#45424a')
    const body=at(0,.706,.01,-.068)
    g.xf(body)
    l([[.204,-.092],[.289,-.08],[.321,.02],[.339,.138],[.319,.267],[.279,.39],[.28,.449],[.228,.489],[.071,.52]],jade,.806)
    for(let j=0;j<4;j++)dot([0,-.016+j*.097,[-.242,-.263,-.271,-.252][j]],.015,gold)
+   rig.head([0,.54,0])
    t([[0,.417,0],[0,.62,0]],.076,skin)
+   rig.torso()
    g.tri([-.109,.492,-.139],[.109,.492,-.139],[0,.327,-.248],{c:lin(shirt)})
    for(let i of both){
      t([[i*.14,.498,.008],[i*.096,.498,-.121],[i*.084,.458,-.177],[0,.328,-.234]],.039,shirt)
@@ -42,11 +48,13 @@ export function late(n, material) {
    }
    dot([0,.41,-.227],.025,'#a52f36')
    const ea=[.416,.221,-.023],ha=[.306,.251,-.31]
+   rig.arm(1,[.27,.414,0])
    arm([.27,.414,0],ea,ha,.087,shirt)
    t([interp(ea,ha,.739),ha],.068,linen)
    b([.289,.257,-.334],.066,.048,.048,skin)
    b([.25,.265,-.318],.03,.024,.033,skin)
    // A separate piece of folded suiting drapes over one forearm.
+   rig.carried(1)
    const swatch=body.clone().multiply(at(.364,.253,-.181,0,-.337,.042))
    g.xf(swatch)
    const panel=(z,w,col,y=0)=>{
@@ -69,12 +77,14 @@ export function late(n, material) {
    }
    g.xf(body)
    const eb=[-.404,.239,-.086],hb=[-.426,.406,-.269]
+   rig.arm(-1,[-.271,.419,0])
    arm([-.271,.419,0],eb,hb,.085,shirt)
    t([interp(eb,hb,.695),hb],.065,linen)
    b([-.428,.434,-.279],.051,.051,.049,skin)
    t([[-.393,.433,-.287],[-.357,.469,-.316],[-.371,.492,-.326]],.019,skin)
    t([[-.451,.455,-.273],[-.448,.497,-.29],[-.417,.514,-.311],[-.385,.503,-.329]],.02,skin)
    for(let j=0;j<2;j++) t([[-.457,.438,-.274],[-.487-j*.019,.463-j*.018,-.284]],.015,skin)
+   rig.torso()
    // Tailor's yellow tape, two uneven ends, dark printed divisions.
    for(let i of both){
      const p=[[i*.126,.498,.092],[i*.129,.535,.016],[i*.149,.514,-.115],[i*.155,.453,-.197],[i*.156,.305,-.245],[i*.162,.17,-.264],[i*.161,-.034,-.263],[i*.19,i>0?-.21:-.134,-.254]]
@@ -92,6 +102,7 @@ export function late(n, material) {
      let h=p[p.length-1]
      t([[h[0]-.022,h[1],h[2]],[h[0]+.022,h[1],h[2]]],.009,'#ab6626')
    }
+   rig.worn()
    g.xf(body.clone().multiply(at(0,.674,-.048,.083,.176,.124)))
    b([0,0,0],.156,.167,.148,skin)
    b([0,.092,.045],.165,.102,.135,hair)
@@ -110,13 +121,16 @@ export function late(n, material) {
  }
  if(n===10){
    const skin='#774030',hair='#251b20',top='#ed5a26',zip='#ffc562',pants='#232840',blue='#2855bf',blue2='#213c80'
+   rig.hips(.92,.08)
    for(let s of both){
+     rig.leg(s)
      const a=s===1?[.103,.053,.025]:[-.302,.055,-.042],k=s===1?[.111,.532,-.032]:[-.194,.507,-.129],h=s===1?[.129,.92,0]:[-.041,.926,0]
      shoe(a,'#fff0cc','#92625a',s>0?-.08:.50)
      t([a,k,h],u=>.047+.038*u,pants)
      t([interp(a,k,.07),interp(a,k,.144)],.053,top)
      t([interp(a,k,.147),interp(a,k,.176)],.055,zip)
    }
+   rig.torso()
    b([.045,.913,.002],.192,.105,.126,pants)
    const body=at(.047,.941,0,.016,0,.087)
    g.xf(body)
@@ -124,18 +138,23 @@ export function late(n, material) {
    l([[.167,-.094],[.225,-.094],[.228,-.074],[.226,-.04]],'#b43626')
    l([[.104,.473],[.116,.532],[.103,.554]],'#d34820')
    t([[0,-.074,-.175],[0,.126,-.132],[0,.32,-.158],[0,.429,-.15],[0,.492,-.084],[0,.547,-.087]],.008,zip)
+   rig.head([0,.56,0])
    t([[0,.456,0],[0,.639,0]],.064,skin)
+   rig.torso()
    for(let i of both){
      t([[i*.142,.007,-.126],[i*.096,.095,-.116]],.009,'#ae3627')
      t([[i*.088,.46,-.074],[i*.17,.423,-.078],[i*.202,.4,-.04]],.015,zip)
    }
    let ex=[-.369,.197,-.037],hx=[-.169,.078,-.095]
+   rig.arm(-1,[-.187,.385,0])
    arm([-.187,.385,0],ex,hx,.065,top)
    b(hx,.049,.062,.047,skin)
    const ey=[.285,.146,-.035],hy=[.302,.017,-.217]
+   rig.arm(1,[.19,.389,0],'planted',hy)
    arm([.19,.389,0],ey,hy,.07,top)
    t([interp(ey,hy,.70),interp(ey,hy,.888)],.053,'#bd3723')
    b(hy,.051,.052,.051,skin)
+   rig.still()
    const p=pt(body,hy)
    g.xf(at(...p,.07,-.273,.46))
    t([[0,.127,0],[0,-.846,0]],.014,ink)
@@ -143,13 +162,17 @@ export function late(n, material) {
    l([[.01,-.818],[.052,-.48],[.076,-.109],[.021,-.07]],blue,1,{c:(_,p,th)=>lin(Math.cos(th*6)>0?blue:blue2)})
    l([[.051,-.48],[.056,-.438]],cream,1)
    t([[0,-.812,0],[0,-.867,0]],.015,'#9a6548')
+   rig.worn()
    g.xf(body.clone().multiply(at(0,.678,-.021,.035,-.176,-.169)))
    b([0,0,0],.127,.159,.139,skin)
    b([0,.079,.047],.147,.123,.155,hair)
    b([0,.16,.142],.062,.059,.06,gold)
    const pony=[[0,.163,.143],[-.014,.236,.188],[-.052,.252,.258],[-.087,.171,.323],[-.116,.057,.356],[-.148,-.045,.42]]
+   const tie=rig.pivot('prop',pony[0])
+   rig.part((p,w)=>{w[0]=w[1]=w[7]=1;w[6]=smooth(Math.hypot(p[1]-tie[1],p[2]-tie[2])/.2)})
    t(pony,u=>.081-.044*u,hair)
    for(let j=1;j<pony.length;j++)dot(pony[j],.094-.01*j,hair)
+   rig.worn()
    l([[.145,.055],[.151,.072],[.146,.108]],cream,1.05)
    b([0,.075,-.153],.159,.018,.135,cream)
    b([0,.063,-.158],.159,.01,.131,'#f28032')
@@ -166,8 +189,11 @@ export function late(n, material) {
  if(n===11){
    const skin='#d7966b',hair='#a94821',auburn='#7f311b',shirt='#232330',pants='#181727',orange='#f36921'
    const a=[.02,.054,.014],kne=[.018,.519,.005],h=[.084,1.037,.023]
+   rig.hips(1.04,.1)
+   rig.leg(1)
    shoe(a,orange,'#a83c1f',-.26)
    t([a,interp(a,kne,.64),kne,interp(kne,h,.64),h],u=>[.048,.081,.068,.112,.113][Math.round(u*4)],pants)
+   rig.leg(-1)
    const h2=[-.114,1.041,.025],kne2=[-.469,.77,-.138],a2=[-.094,.562,-.049]
    t([h2,interp(h2,kne2,.55),kne2],u=>[.111,.102,.073][Math.round(u*2)],pants)
    dot(kne2,.073,pants)
@@ -176,16 +202,20 @@ export function late(n, material) {
    b([0,-.022,-.048],.064,.031,.134,'#ad341c')
    b([0,.004,-.048],.065,.052,.137,orange)
    g.xf(null)
+   rig.torso()
    b([-.011,1.019,0],.221,.139,.145,pants)
    const body=at(-.008,1.03,0,-.052,0,-.083)
    g.xf(body)
    l([[.149,-.091],[.228,-.054],[.203,.125],[.269,.323],[.264,.431],[.239,.463],[.104,.531]],shirt,.733)
    l([[.231,-.055],[.228,-.016]],'#111322')
+   rig.head([0,.56,0])
    t([[0,.479,0],[0,.654,0]],.091,skin)
+   rig.torso()
    l([[.106,.525],[.111,.531]],'#161423')
    for(let s of both){
      const shoulder=[s*.25,.399,0]
      const e=s>0?[.454,.471,-.026]:[-.562,.317,-.017], hand=s>0?[.211,.719,-.023]:[-.858,.377,-.061]
+     rig.arm(s,shoulder,s>0&&'head',hand)
      dot(shoulder,.101,skin)
      t([shoulder,interp(shoulder,e,.382),e],u=>[.093,.097,.069][Math.round(u*2)],skin)
      dot(e,.069,skin)
@@ -199,6 +229,7 @@ export function late(n, material) {
        t([[-.89,.39,-.086],[-.928,.377,-.112]],.018,skin)
      }
    }
+   rig.worn()
    g.xf(body.clone().multiply(at(0,.696,-.019,.102,-.206,.102)))
    b([0,.005,-.013],.145,.182,.155,skin)
    b([0,-.087,-.015],.143,.108,.146,hair)
@@ -215,7 +246,7 @@ export function late(n, material) {
    t([[-.025,-.091,-.156],[0,-.096,-.159],[.025,-.091,-.156]],.004,ink)
    t(arc([0,.014,0],.167,.188,0,pi),.019,gold)
  }
- const body=new T.Mesh(g.build(),material)
+ const body=new T.Mesh(rig.build(),material)
  body.rotation.y=[-.344,-.63,.259][n-9]
  return body
 }

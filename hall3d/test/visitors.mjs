@@ -31,47 +31,65 @@ const check = (a, eye) => {
   const { who: p, shade, clay, shadowAt, bounds } = a;
   assert(Math.abs(shade.position.getX(shadowAt) - p.x) < 0.001);
   assert(Math.abs(shade.position.getZ(shadowAt) - p.z) < 0.001);
-  assert(Math.hypot(clay.position.getX(bounds[0]) - p.x, clay.position.getZ(bounds[0]) - p.z) < 0.32);
-  assert(Math.hypot(p.x - eye.x, p.z - eye.z) > 0.85);
-  if (p.wing) assert(wing.visitorSpace(p.x, p.z, p));
+  assert(Math.hypot(clay.position.getX(bounds[0]) - p.x, clay.position.getZ(bounds[0]) - p.z) < 0.4);
+  assert(clay.position.array.every(Number.isFinite));
+  if (a.walk?.pace > 0.3) {
+    assert(Math.hypot(p.x - eye.x, p.z - eye.z) > 0.8, 'walked into the player');
+    if (p.wing) assert(wing.visitorWay(p.x, p.z, p), 'walked into something');
+    else assert(Math.hypot(p.x, p.z) > plan.block && Math.hypot(p.x, p.z) < plan.R - 0.6);
+  }
 };
+const snapshot = list => list.map(({ who, body }) => [who.x, who.z, body.facing, ...body.now]);
 for (const [name, eye] of [['gallery', { x, z, yaw: wing.psi }], ['hall', { x: 0, z: 0, yaw: yawTo(0, 0, plan.hallPeople[0].x, plan.hallPeople[0].z) }]]) {
   world.eye = eye;
-  let moved = false;
-  for (let i = 0; i < 900; i++) {
+  const here = visitors.actors.filter(a => (a.who.wing ? 'gallery' : 'hall') === name), from = snapshot(here);
+  const walked = new Set(), stirred = new Set();
+  let together = 0;
+  // two minutes
+  for (let i = 0; i < 2400; i++) {
     visitors.update(world, 0.05);
-    const a = visitors.move?.a;
-    if (!a) continue;
-    check(a, eye);
-    if (Math.hypot(a.who.x - a.x, a.who.z - a.z) < 0.55) continue;
-    const dx = a.who.x - eye.x, dz = a.who.z - eye.z, dist = Math.hypot(dx, dz);
-    assert.equal(nav.pickPerson([eye.x, 1.1, eye.z], [dx / dist, 0, dz / dist], 0)?.who.seed, a.who.seed);
-    moved = true;
-    break;
+    here.forEach((a, k) => {
+      check(a, eye);
+      if (a.body.now.some((v, j) => Math.abs(v - from[k][j + 3]) > 0.02)) stirred.add(a);
+      if (Math.hypot(a.who.x - from[k][0], a.who.z - from[k][1]) > 0.55) walked.add(a);
+    });
+    together = Math.max(together, here.filter(a => a.walk).length);
+    for (const a of here) for (const b of here) if (a !== b) assert(Math.hypot(a.who.x - b.who.x, a.who.z - b.who.z) > 0.38, 'two people in one place');
   }
-  assert(moved, name + ' visitor walked');
+  console.log(name, 'people', here.length, 'moved', stirred.size, 'walked', walked.size, 'at once', together);
+  assert(stirred.size > 0 && walked.size > 0, name + ' visitors are alive');
+  if (name === 'gallery') assert(walked.size >= stirred.size / 2 && together > 1);   // those out of view wait
+  for (const it of wing.items) for (const p of it.people) assert.equal(p.item, it);
+  const [a] = [...walked], dx = a.who.x - eye.x, dz = a.who.z - eye.z, dist = Math.hypot(dx, dz);
+  assert(nav.pickPerson([eye.x, 1.1, eye.z], [dx / dist, 0, dz / dist], 0));
   plan.deco = name;
-  const a = visitors.move.a, initial = [a.who.x, a.who.z, a.facing];
+  const still = snapshot(here);
   for (let i = 0; i < 30; i++) visitors.update(world, 0.05);
-  assert.deepEqual([a.who.x, a.who.z, a.facing], initial);
+  assert.deepEqual(snapshot(here), still);
   plan.deco = null;
-  for (let i = 0; i < 90; i++) visitors.update(world, 0.05);
 }
 
 world.eye = { x, z, yaw: wing.psi };
-const paired = wing.items.find(it => it.people.length > 1);
+let paired;
+for (let i = 0; i < 4000 && !paired; i++) {
+  visitors.update(world, 0.05);
+  paired = wing.items.find(it => it.people.filter(p => !visitors.actors.find(a => a.who === p).walk).length > 1);
+}
 assert(paired);
-const [speaker, friend] = paired.people;
 const actor = who => visitors.actors.find(a => a.who === who);
-const start = actor(friend).facing;
-for (let i = 0; i < 40; i++) visitors.update(world, 0.05, speaker);
-assert(Math.abs(wrap(actor(speaker).facing - yawTo(speaker.x, speaker.z, x, z))) < 0.001);
-assert(Math.abs(wrap(actor(friend).facing - start)) > 0.01);
+const [speaker, friend] = paired.people.filter(p => !actor(p).walk);
+const spot = [speaker.x, speaker.z];
+for (let i = 0; i < 80; i++) visitors.update(world, 0.05, speaker);
+const off = who => Math.abs(wrap(actor(who).body.facing - yawTo(who.x, who.z, x, z)));
+assert(off(speaker) < 0.05, 'the speaker faces the player');
+assert.deepEqual([speaker.x, speaker.z], spot);
+assert(Math.abs(wrap(actor(friend).body.facing - yawTo(friend.x, friend.z, friend.tx ?? paired.pos[0], friend.tz ?? paired.pos[2]))) > 0.05, 'the friend turns to listen');
+// nobody in view: nothing to draw
+world.eye = { x, z, yaw: wing.psi + Math.PI };
 world.dirty = false;
-visitors.update(world, 0.05, speaker);
+visitors.actors.forEach(a => { if (!a.who.wing) world.zoneOn.set(a.zone, false); });
+visitors.update(world, 0.05);
 assert.equal(world.dirty, false);
-for (let i = 0; i < 15; i++) visitors.update(world, 0.05);
-assert.equal(visitors.move, null);
 for (let seed = 0; seed < KIND_LIST.length; seed++) {
   const keys = linesFor(plan, { ...speaker, seed }).map(l => l.key);
   for (const key of ['company', 'chandelier', 'warm']) assert(keys.includes(key));

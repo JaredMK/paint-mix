@@ -1,7 +1,8 @@
 import * as T from 'three'
-import {Geo,lin} from '../geo.js'
+import {Geo,lin,smooth} from '../geo.js'
+import {Rig} from '../guestRig.js'
 export function mid(n, material){
- const g=new Geo(),M=T.Matrix4,S=[-1,1]
+ const g=new Geo(),rig=new Rig(g),M=T.Matrix4,S=[-1,1]
  const at=(x,y,z,rx=0,ry=0,rz=0)=>new M().makeTranslation(x,y,z).multiply(new M().makeRotationFromEuler(new T.Euler(rx,ry,rz,'YZX')))
  const b=(p,x,y,z,c)=>g.ball(p,x,y,z,20,12,lin(c))
  const dot=(p,x,c)=>b(p,x,x,x,c)
@@ -23,26 +24,34 @@ export function mid(n, material){
  const low= (r,c)=> t([[0,0,0],[0,0,-.05]],r,c)
  if(n===6){
   const plum='#632859',trim='#893d70',black='#201c29',ivory='#fff4da',skin='#e5ad8d',hair='#645049'
+  rig.hips(.9,.09)
   for(let s of S){
+    rig.leg(s)
     const a=[s*.09,.085,s*.042]
     t([a,[s*.093,.43,0]],.054,skin)
     b([a[0],.061,a[2]-.057],.067,.047,.15,black)
     t([[a[0],0,a[2]+.045],[a[0],.055,a[2]+.045]],.024,black)
     b([a[0],.097,a[2]-.122],.032,.014,.012,gold)
   }
+  rig.torso()
   l([[.0,.227],[.298,.227],[.295,.269],[.211,.884],[.17,1.051],[.148,1.15],[.198,1.325],[.217,1.403],[.197,1.44],[.08,1.504]],plum,.75)
   l([[.296,.253],[.296,.268]],trim)
   l([[.16,1.118],[.157,1.164]],black)
   cBox(0,1.138,-.119,.079,.05,.018,gold)
   cBox(0,1.138,-.131,.041,.025,.007,black)
+  rig.head([0,1.53,-.01])
   t([[0,1.426,0],[0,1.623,0]],.061,skin)
+  rig.arm(-1,[-.185,1.397,.003])
   limb([-.185,1.397,.003],[-.379,1.19,.035],[-.166,1.11,-.059],.063,plum,trim,.044)
   b([-.164,1.103,-.060],.045,.063,.039,skin)
+  rig.arm(1,[.185,1.397,.003])
   limb([.185,1.397,.003],[.337,1.164,-.117],[.161,1.391,-.236],.064,plum,trim,.044)
+  rig.torso()
   for(let j=0;j<15;j++){
     let k=pi*j/14
     b([.148*Math.cos(k),1.455-.092*Math.sin(k),-.08-.077*Math.sin(k)],.016,.016,.016,ivory)
   }
+  rig.worn()
   const head=at(0,1.693,-.025,.125,-.115,-.047);g.xf(head)
   base(skin)
   for(let s of S){
@@ -60,6 +69,8 @@ export function mid(n, material){
   l([[0,-.012],[.189,-.012],[.327,-.03],[.344,-.022],[.34,-.015],[.16,.013],[.134,.127],[.123,.135],[0,.135]],black,1.02)
   l([[.164,.008],[.156,.05]],trim,1.02)
   b([.157,.03,-.061],.029,.031,.029,gold)
+  g.xf(null)
+  rig.carried(1,[.161,1.391,-.236])
   g.xf(at(.159,1.395,-.244,-.035,-.16,.235))
   // pleated ivory paper between riveted ribs
   const pt=(j,r,front=0)=>[r*Math.sin((j-9)*.131),r*Math.cos((j-9)*.131),(j%2?-.012:0)-front]
@@ -76,15 +87,20 @@ export function mid(n, material){
  }
  if(n===7){
   const burg='#852438',band='#551c29',skin='#bd7d5c',hair='#31272a',metal='#b9a495',must='#dc9a20',tan='#966021'
+  rig.hips(.86,.1,.04)
   for(let s of S){
+   rig.leg(s)
    let a=[.112*s,.084,s*.075]
    b([a[0],.054,a[2]-.05],.077,.054,.15,ink)
    t([a,[.103*s,.42,s*.046-.06],[.092*s,.878,.038]],u=>.069+u*.026,navy)
   }
   const m=at(0,.81,.041,-.244,-.052,-.042);g.xf(m)
+  rig.torso()
   l([[0,-.068],[.221,-.068],[.226,.046],[.208,.181],[.242,.366],[.211,.432],[.106,.478]],burg,.771)
   l([[.228,-.057],[.228,-.045]],gold,.78)
+  rig.head([0,.5,-.035])
   t([[0,.401,0],[0,.593,-.068]],.065,skin)
+  rig.torso()
   l([[.11,.431],[.114,.506]],band,.92)
   l([[.114,.493],[.115,.503]],gold,.94)
   for(let s of S){
@@ -92,12 +108,18 @@ export function mid(n, material){
    t([[.106*s,.467,0],[.23*s,.41,0]],.033,band)
    t([[.207*s,.426,0],[.227*s,.418,0]],.037,gold)
   }
+  const bench=[-.431,.017,-.161]
+  rig.arm(-1,[-.217,.361,0],'planted',bench)
   limb([-.217,.361,0],[-.302,.111,-.023],[-.431,.017,-.162],.073,burg,band,.056)
+  rig.arm(1,[.217,.361,0])
   limb([.217,.361,0],[.327,.128,-.123],[.281,.283,-.31],.073,burg,band,.056)
   b([.28,.29,-.311],.05,.065,.052,skin)
+  rig.arm(-1,[-.217,.361,0],'planted',bench)
   b([-.431,.017,-.161],.059,.055,.05,skin)
   const point=new T.Vector3(-.431,.017,-.161).applyMatrix4(m)
   const hp=new T.Vector3(.28,.29,-.311).applyMatrix4(m)
+  g.xf(null)
+  rig.carried(1,hp.toArray())
   g.xf(at(hp.x,hp.y-.063,hp.z,0,-.16))
   t(arc(0,0,0,.074,.074,0,2*pi),.009,'#bb8745')
   for(let j=-1;j<=1;j++){
@@ -107,6 +129,7 @@ export function mid(n, material){
     t([[0,-.048,0],[0,-.154,0]],.01,gold)
     cBox(.013,-.138,0,.033,.026,.015,gold)
   }
+  rig.still()
   g.xf(at(point.x,.045,point.z,0,.36))
   const h=point.y-.043
   for(let s of S){
@@ -123,6 +146,7 @@ export function mid(n, material){
   }
   cBox(-.003,.329,-.12,.093,.067,.008,cream)
   t([[-.035,.33,-.125],[.03,.33,-.125]],.009,'#2b5c77')
+  rig.worn()
   g.xf(m.clone().multiply(at(0,.636,-.094,.201,-.147,-.135)))
   base(skin,.134)
   b([0,.093,.026],.146,.095,.131,hair)
@@ -141,7 +165,9 @@ export function mid(n, material){
  }
  if(n===8){
   const skin='#714032',hair='#211b29',suit='#ff7428',belt='#222541',cuff='#ffdb93',camera='#1d1e26',chrome='#919199'
+  rig.hips(.95,.09)
   for(let s of S){
+   rig.leg(s)
    let a=[s*.142,.08,s*.098]
    b([a[0],.042,a[2]-.049],.08,.042,.153,'#cebca8')
    b([a[0],.062,a[2]-.049],.077,.053,.15,belt)
@@ -149,19 +175,25 @@ export function mid(n, material){
    t([a,[a[0],.161,a[2]-.01]],.08,cuff)
   }
   const m=at(0,.933,.021,-.07,-.117,-.024);g.xf(m)
+  rig.torso()
   l([[0,-.039],[.166,-.039],[.181,-.009],[.157,.181],[.195,.357],[.183,.469],[.09,.536]],suit,.766)
   l([[.165,.14],[.164,.183]],belt,.816)
   cBox(0,.163,-.132,.084,.033,.019,chrome)
+  rig.head([0,.6,0])
   t([[0,.51,0],[0,.689,0]],.06,skin)
   for(let s of S){
+   rig.torso()
    t([[s*.116,.492,.069],[s*.105,.497,-.079],[s*.052,.44,-.133]],.036,cuff)
+   rig.part((p,w)=>{rig.upper(p,w);w[2+(s>0)]=smooth(-p[2]/.2)})
    t([[s*.104,.515,.089],[s*.107,.523,-.095],[s*.169,.316,-.2]],.012,ink)
    const a=[s*.167,.427,0],e=[s*.279,.161,-.136],p= s===1?[.166,.318,-.327]:[-.042,.224,-.397]
+   rig.arm(s,a)
    dot(a,.063,suit)
    t([a,e],.06,suit)
    t([interp(a,e,.688),e],.065,cuff)
    dot(e,.055,skin);t([e,p],u=>.054-.014*u,skin);b(p,.057,.052,.057,skin)
   }
+  rig.carried(1)
   g.xf(m.clone().multiply(at(0,.318,-.246,0,.134,.101)))
   cBox(0,0,0,.323,.192,.134,camera)
   cBox(0,.099,0,.302,.017,.129,chrome)
@@ -173,6 +205,7 @@ export function mid(n, material){
     t([[0,0,-z],[0,0,-z2]],r,c)
   }
   b([.048,.037,-.31],.013,.01,.006,'#94c3cb')
+  rig.worn()
   g.xf(m.clone().multiply(at(0,.717,-.022,-.086,.119,.284)))
   // Face inset into a compact, round natural hair silhouette.
   g.ball([0,.087,.102],.248,.25,.221,36,28,lin(hair))
@@ -186,7 +219,7 @@ export function mid(n, material){
   b([0,.113,.001],.129,.069,.115,hair)
   t([[-.025,-.063,-.122],[.023,-.062,-.122]],.006,ink)
  }
- const obj=new T.Mesh(g.build(),material)
+ const obj=new T.Mesh(rig.build(),material)
  obj.rotation.y=[.413,-.101,.582][n-6]
  return obj
 }

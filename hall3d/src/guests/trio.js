@@ -1,9 +1,10 @@
 import * as T from 'three'
-import {Geo,lin,mul} from '../geo.js'
+import {Geo,lin,mul,smooth} from '../geo.js'
+import {Rig} from '../guestRig.js'
 
 // Model faces local -Z. All measurements in meters.
 export function trio(n, material){
-  const v=n===0,a=n===1,k=n===2,g=new Geo(), M=T.Matrix4
+  const v=n===0,a=n===1,k=n===2,g=new Geo(), rig=new Rig(g), M=T.Matrix4
   const b=(p,x,y,z,c)=>g.ball(p,x,y,z,18,11,lin(c)),
     t=(pts,r,c)=>g.tube(pts,r,12,lin(c),true),
     box=(p,q,c)=>g.box(p,q,lin(c)), at=(x,y,z)=>new M().makeTranslation(x,y,z),
@@ -12,7 +13,9 @@ export function trio(n, material){
   const wd=[.2,.265,.175][n]
   const upper=at(0,.88,0).multiply(X(a?-.36:k?.035:0)).multiply(Z(k?-.058:0)).multiply(at(0,-.88,0))
   const tilt=m=>g.xf(upper.clone().multiply(m))
+  rig.hips(a?.963:.901,.1)
   for(let i of [-1,1]){
+    rig.leg(i)
     let x=i*(a?.168:.101),z=i*(a?.098:.032),y=.053,an=0
     let knee=[x,.49,z-.03]
     if(a){knee=[i*.15,.463,z-.08]}
@@ -28,11 +31,14 @@ export function trio(n, material){
     g.xf(null)
   }
   g.xf(upper)
+  rig.torso()
   const profile=v?[[.20,.31],[.393,.31],[.406,.329],[.363,.503],[.201,.98],[.176,1.055],[.215,1.315],[.206,1.36],[.075,1.42]]:
     a?[[.264,.835],[.276,.832],[.285,.868],[.282,1.03],[.276,1.23],[.265,1.327],[.23,1.373],[.09,1.42]]:
     [[.114,.876],[.201,.876],[.209,.916],[.183,1.065],[.198,1.23],[.192,1.33],[.151,1.37],[.067,1.42]]
   g.lathe(profile,26,{sz:v?.69:.74,c:(i,p)=>mul(lin(coat),.7+.3*p[1]/1.4)})
+  rig.head([0,1.47,-.01])
   t([[0,1.36,0],[0,1.58,-.02]],.071,skin)
+  rig.torso()
   for(let i=0;i<(v?3:4);i++) b([0,1.31-i*.116,-(v?[.149,.136,.127]:a?[.195,.204,.208,.21]:[.145,.145,.136,.151])[i]],.014,.014,.013,a?white:gold)
   if(v){
     const band=(p,c)=>g.lathe(p,26,{sz:.695,c:lin(c)})
@@ -73,6 +79,7 @@ export function trio(n, material){
     if(a&&i===1){e=[.39,1.08,.012];h=[.215,1.112,-.214]}
     if(k&&i===1){e=[.339,1.104,-.042];h=world([-.059,.423,.035])}
     if(k&&i===-1){e=[-.29,1.064,-.061];h=[-.13,1.18,-.211]}
+    rig.arm(i,sh,a&&i===-1&&'head',h)
     let r=a?.095:k?.063:.067
     b(sh,r,r,r,coat); t([sh,e],r,coat);b(e,r*.964,r*.964,r*.964,a?skin:coat)
     t([e,h],u=>r*(.956-u*.314),a?skin:coat)
@@ -88,6 +95,7 @@ export function trio(n, material){
     }
   }
   if(v){
+    rig.carried(1,[.432,.857,-.217])
     tilt(at(.438,.82,-.209).multiply(Z(.13)))
     for(let i of [-1,1]){
       t([[i*.145,-.467,.03],[-i*.133,0,.03]],.023,'#915429')
@@ -97,6 +105,7 @@ export function trio(n, material){
     box([-.133,-.095,.006],[.133,-.021,.055],'#ad6130')
   }
   if(a){
+    rig.worn()
     // The lens belongs to his print shop.
     t([[-.207,1.39,-.363],[-.107,1.598,-.266]],.019,'#4c2520')
     t([[-.143,1.522,-.3],[-.107,1.598,-.266]],.017,'#e7ab42')
@@ -104,6 +113,7 @@ export function trio(n, material){
     let rim=Array.from({length:25},(_,i)=>[.089*Math.cos(i*Math.PI*2/24),.089*Math.sin(i*Math.PI*2/24),0])
     t(rim,.012,ink)
     t(rim.map(p=>[p[0],p[1],p[2]-.009]),.004,'#e7ab42')
+    rig.carried(1)
     for(let j=0;j<3;j++){
       tilt(at(.294+j*.05,1.148,-.193+j*.074).multiply(Z(-.36-j*.084)).multiply(X(.39)))
       let y=[.771,.46,.586][j]
@@ -114,6 +124,7 @@ export function trio(n, material){
     }
   }
   if(k){
+    rig.carried(1)
     tilt(frame)
     g.frame([0,0,0],[1,0,0],[0,1,0],[0,0,-1],.514,.692,[[0,-.018],[0,.015],[.013,.021],[.021,.016],[.033,.015],[.055,.024],[.067,.024],[.074,.017],[.074,-.025],[0,-.025]],j=>lin(['#633018','#ffe698','#b67829','#763515','#e59829','#ffd564','#aa5418','#622919','#804623'][j]))
     // Knuckles over top rail, hand curled around the wood, thumb behind.
@@ -122,6 +133,7 @@ export function trio(n, material){
     b([-.05,.4,-.03],.046,.035,.023,skin)
     t([[-.031,.429,.023],[-.002,.426,.027],[.005,.396,.036]],.018,skin)
   }
+  rig.worn()
   tilt(at(0,1.593,a?-.056:-.018).multiply(Y([.25,.074,-.145][n])).multiply(X([.1,.268,.092][n])).multiply(Z([.0,-.127,-.152][n])))
   b([0,0,0],a?.147:.126,.164,.14,skin)
   b([0,-.02,-.134],.021,.026,.025,skin)
@@ -175,12 +187,13 @@ export function trio(n, material){
     g.xf(scarf)
     b([-.108,.059,-.086],.052,.049,.056,'#ffaf1b')
     g.xf(upper)
+    rig.part((p,w)=>{rig.upper(p,w);w[1]=smooth((p[1]-1.2)/.24)})
     const braid=[[-.156,1.456,-.015],[-.164,1.39,-.094],[-.17,1.323,-.143],[-.163,1.258,-.18],[-.147,1.196,-.186],[-.127,1.131,-.196],[-.105,1.063,-.205]]
     t(braid,u=>.041-u*.011,hair)
     for(let j=0;j<7;j++)b(braid[j],.049-.002*j,.055,.048-.002*j,hair)
     b([-.11,1.098,-.201],.04,.016,.038,gold)
   }
-  const body=new T.Mesh(g.build(),material)
+  const body=new T.Mesh(rig.build(),material)
   body.rotation.y=[.318,.397,.16][n]
   body.scale.setScalar([1.013,.946,1.033][n])
   return body
