@@ -383,11 +383,11 @@ button.hbanner:active { translate: 4px 4px; box-shadow: none; }
 .cupiece { flex: 0 0 84px; }
 .cupiece .dthumb { width: 46px; height: 46px; }
 :is(.cupiece, .cuwall, .cusw).try { outline: 3px dashed var(--ink); outline-offset: -1px; background: color-mix(in srgb, var(--gold) 50%, var(--panel)); }
-.cubuy { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--ink); color: var(--panel); text-align: left; animation: cubuy .2s cubic-bezier(.3, 1.3, .5, 1) both; }
-.cubuy > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.cubuy > span b { font: 400 17px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cubuy, .cupbar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--ink); color: var(--panel); text-align: left; animation: cubuy .2s cubic-bezier(.3, 1.3, .5, 1) both; }
+.cubuy > span, .cupbar > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cubuy > span b, .cupbar > span b { font: 400 17px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .unl.cu.t-door .cubuy > span b { white-space: normal; }
-.cubuy > span small { font: 700 12px/1.1 var(--font-text); opacity: .8; }
+.cubuy > span small, .cupbar > span small { font: 700 12px/1.1 var(--font-text); opacity: .8; }
 .cubno { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; cursor: pointer; }
 .cubno svg { width: 18px; height: 18px; }
 .cubyes { flex: none; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--gold); color: var(--ink); font: 400 18px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; cursor: pointer; }
@@ -427,19 +427,19 @@ button.hbanner:active { translate: 4px 4px; box-shadow: none; }
 .cukind { position: relative; flex: none; height: 32px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 10px; background: none; color: var(--ink); font: 800 13px/1 var(--font-text); white-space: nowrap; cursor: pointer; }
 .cukind.on { background: var(--ink); color: var(--panel); }
 .cukind.new::after { content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); border: 2px solid var(--panel); }
-.cukrow .cutake { flex: none; height: 32px; align-self: center; }
 .cuspotbar { gap: 5px; }
-.cuspotbar .cutake { font-size: 12px; padding-inline: 7px; }
 .cuspotrow { gap: 5px; }
 .cuspotrow .cuspotpick { padding-inline: 8px; font-size: 12px; }
-.cuspotprompt { flex: none; max-width: 64px; font: 700 10.5px/1.05 var(--font-text); color: var(--ink); }
 .unl.cu.half .cupieces { padding: 9px 4px 5px 3px; }
 .unl.cu.half .cupiece { background: var(--panel-2); box-shadow: none; }
 .unl.cu.half .cupiece:active { translate: 0 2px; }
 .unl.cu.half :is(.cuwalls, .cuswatch) { padding: 6px 3px 6px; }
 .unl.cu.half .cuwall { flex: 0 0 76px; padding: 10px 2px 9px; gap: 6px; } .unl.cu.half .cuwall i { width: 48px; height: 44px; }
 .unl.cu.half .cusw { flex: 0 0 92px; padding: 10px 4px 9px; gap: 6px; } .unl.cu.half .cusw i { width: 60px; height: 44px; }
-.unl.cu.half > .cubuy { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 10px); width: auto; max-width: 540px; margin: 0 auto; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+.unl.cu.half > :is(.cubuy, .cupbar) { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 10px); width: auto; max-width: 540px; margin: 0 auto; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+/* the piece in the picked spot, with Move and Take away: the buy bar's place and look */
+.unl.cu.half > .cupbar { animation: none; }
+.cupbar .cutake { flex: none; align-self: center; height: 44px; padding: 0 14px; border-radius: 12px; box-shadow: none; font-size: 14px; }
 .cusw.cufont i { display: grid; place-items: center; background: var(--panel); color: var(--ink); font: 400 24px/1 var(--font-display); font-style: normal; }
 
 /* ---- One dock for every tab (Jared 2026-12-15): paintings in a row, the map in a taller dock, the song list scrolls ---- */
