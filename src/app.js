@@ -559,7 +559,7 @@ function freeHtml() {
   return `<div class="unl free" role="dialog" aria-label="Pick a free exhibit"><div class="unlcard">
     <p class="xinh">Pick an exhibit</p>
     <p class="unlsay">Your first one is free.</p>
-    <div class="frlist">${freeChoices().map(card).join('')}</div>
+    <div class="frlist scroll">${freeChoices().map(card).join('')}</div>
     <button class="unlnot" data-act="freelater">Later</button>
   </div></div>`;
 }
@@ -1056,6 +1056,7 @@ function syncGuests() {
   const arrived = meetGuests(S.guests, S.hall, g => ptReleased(g.trigger) && (g.ex === FIRST_ID || S.econ.open[g.ex]) && onWall(S, g.trigger));
   if (dropped || arrived) save();
 }
+// The flat hall (no 3D on this device) has no stand to walk up to, so the book is a button there. Never on the list of exhibits.
 function guestLink() {
   if (!guestReady()) return '';
   const n = unreadCount();
@@ -1063,10 +1064,10 @@ function guestLink() {
 }
 function guestOptions() {
   const book = guestReady();      // its stand by the way in, there while decorating too
-  if (!book || cur) return { book, guest: null, guestBook: null, guestUnread: 0 };
+  if (!book || cur) return { book, guest: null, guestBook: null };
   const visit = nextVisit(S.guests), g = visit && GUESTS[visit.i];
   const room = visit?.near ? paintingOf(visit.near).ex : g?.ex;      // a drop-in stands by the painting they came for
-  return { book, guestBook: openBook, guestUnread: unreadCount(),
+  return { book, guestBook: openBook,
     guest: g && exhibitOf(room) ? { index: visit.i, room, near: visit.near || null, name: g.name } : null };
 }
 function openBook(i) {
@@ -1162,7 +1163,7 @@ function galleryHtml() {
   const rooms = exhibitsByLevel(EXHIBITS), open = rooms.filter(x => exhibitOpen(x, S.pt.done)), shut = museumOn() ? rooms.filter(x => !exhibitOpen(x, S.pt.done)) : [];
   const head = t => `<h3 class="galh">${t}</h3>`;
   const museum = museumOn() && hallAny(S.pt.done) ? bannerHtml(S.pt.done) : museumPreview() ? bannerHtml(S.pt.done, true) : '';
-  const body = (freeDue() && freeLater() ? freeBanner() : '') + museum + (museum ? guestLink() : '') + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
+  const body = (freeDue() && freeLater() ? freeBanner() : '') + museum + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
   return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: !done ? 'Pick an exhibit' : open.some(x => !x.first) ? `${done} of ${live.length} painted` : '', below: true })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater() ? freeHtml() : ''}</div>`;
 }

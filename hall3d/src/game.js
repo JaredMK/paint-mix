@@ -697,7 +697,7 @@ export function openHall(o) {
   const sig = sigOf(o), first = !H.plan, again = !H.shown;
   if (sig !== H.sig) { H.sig = sig; build(o); }
   setGuest(H.world, H.ui.app.guestBook ? o.guest : null);
-  H.ui.syncBook(H.world.guest, o.guestUnread || 0);
+  H.ui.syncGuest(H.world.guest);
   const focus = o.focus && H.plan.all.items.find(it => it.id === o.focus);
   const home = () => { if (H.nav.plan !== H.plan) { H.nav.useArea(H.plan); H.world.setArea(H.plan); H.ui.area(H.plan); if (o.area) o.area('main'); } };
   if (!again) { if (focus) H.nav.toItem(focus); return; }

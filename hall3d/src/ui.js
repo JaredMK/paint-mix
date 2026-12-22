@@ -84,9 +84,7 @@ export class UI {
     this.capNext = on(button('arrow', 'Next', icon('next')), () => this.capStep(1));
     this.cap = el('div', 'cap', this.capPrev, this.capMid, this.capGo, this.capNext);
     this.place = on(button('place', 'Exhibits', icon('map'), el('b', '', 'Exhibits')), () => this.show('rooms'));
-    this.unread = el('span', 'unread');
-    this.book = on(button('book', 'Guest book', icon('book'), el('b', '', 'Guest book'), this.unread), () => this.readBook());
-    this.foot = el('div', 'foot', this.cap, el('div', 'low', this.place, this.book));
+    this.foot = el('div', 'foot', this.cap, el('div', 'low', this.place));
 
     // A guest has signed the book. Leave the picture and the guest in full view.
     this.guestName = el('b');
@@ -128,12 +126,8 @@ export class UI {
   setPlan(plan) {
     this.plan = plan; this.capKey = ''; this.hush(); if (this.quick) this.closeQuick(false);
   }
-  syncBook(who, unread) {
+  syncGuest(who) {
     if (this.focused && this.focused !== who) this.closeGuest();
-    this.book.hidden = !this.app.guestBook;
-    this.unread.hidden = !unread;
-    this.unread.textContent = unread || '';
-    this.book.setAttribute('aria-label', 'Guest book' + (unread ? ', ' + unread + ' unread' : ''));
     const plan = this.plan;
     const n = plan.all.people.filter(q => !plan.deco || !q.wing || q.wing.id !== plan.deco).length;
     this.visN.textContent = n.toLocaleString('en-US'); this.visT.textContent = n === 1 ? 'visitor' : 'visitors';

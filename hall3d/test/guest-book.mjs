@@ -36,7 +36,6 @@ try {
   });
   await page.reload();
   await page.waitForFunction(() => window.__hall?.world.guest?.guest.index === 0);
-  await page.waitForSelector('.h3-book');
   await page.waitForFunction(() => !window.__hall.nav.walk);
   // The book on its stand: seen from the way in, nobody walks through it, a tap walks up and opens the guest list.
   const stand = (from) => page.evaluate(from => {
@@ -46,14 +45,33 @@ try {
     nav.update(0); world.render();
     return ui.app.project(b.x, .95, b.z);
   }, from);
+  // however the visitor stood, the page opens only with the book right in front of them
+  const facing = async () => {
+    const at = await page.evaluate(() => {
+      const { nav, plan } = window.__hall, b = plan.book, d = Math.hypot(nav.x - b.x, nav.z - b.z);
+      const off = Math.atan2(nav.x - b.x, nav.z - b.z) - nav.yaw;
+      return { d, off: Math.abs(Math.atan2(Math.sin(off), Math.cos(off))), pitch: nav.pitch };
+    });
+    assert(at.d < 1.3 && at.d > .6, `stands ${at.d} m from the book`);
+    assert(at.off < .03 && at.pitch < -.4, `not looking at the book: ${JSON.stringify(at)}`);
+  };
+  const openBook = async () => {
+    await page.waitForFunction(() => window.__hall?.plan?.book && !window.__hall.nav.walk);
+    await page.evaluate(() => {
+      const { nav, plan } = window.__hall, b = plan.book;
+      nav.jump(b.read[0], b.read[1], b.ry + 2.6, 0);      // right by it, back turned
+      nav.toBook();
+    });
+    await page.waitForSelector('.gblist');
+    await facing();
+  };
   await stand('read'); await shot('book-close');
   const book = await stand('door');
   await shot('book-door');
   assert(book.x > 20 && book.x < 370, `the book is out of view from the door: ${book.x}`);
   await page.mouse.click(book.x, book.y);
   await page.waitForSelector('.gbunmet');
-  const near = await page.evaluate(() => { const { nav, plan } = window.__hall; return Math.hypot(nav.x - plan.book.x, nav.z - plan.book.z); });
-  assert(near < 1.3 && near > .6, `stands ${near} m from the book`);
+  await facing();
   await tap('gbback');
   await page.waitForFunction(() => window.__hall?.world.guest && !window.__hall.nav.walk);
   const guest = await page.evaluate(() => {
@@ -76,7 +94,7 @@ try {
   await shot('preview');
   await tap('gbconfirm');
   await page.waitForFunction(() => window.__hall?.world.guest?.guest.index === 3);
-  await page.click('.h3-book');
+  await openBook();
   await tap('gbguest');
   await tap('gbrequest');
   await tap('gbaccept');
@@ -114,7 +132,7 @@ try {
     await shot('near-' + id);
     assert(away < reach, `guest ${away} m from ${id}`);
   }
-  await page.click('.h3-book');
+  await openBook();
   await page.locator('[data-act="gbguest"][data-v="0"]').click();
   await shot('near-note');
   await tap('gbgift');

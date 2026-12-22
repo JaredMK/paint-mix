@@ -392,14 +392,12 @@ export class Nav {
     const p = this.plan.start;
     this.jump(p.x, p.z, p.yaw);
   }
-  // the way out: up to the doors, which then open (the hall's own doing)
-  // up to the guest book, then open it
+  // up to the guest book, turned to look down at it, and only then open it
   toBook() {
-    const b = this.plan.book, open = () => this.say('book');
-    if (!b) return;
-    if (Math.hypot(b.x - this.x, b.z - this.z) < 1.7) open();
-    else this.goTo(b.read[0], b.read[1], { point: [b.x, 0.95, b.z], done: open });
+    const b = this.plan.book;
+    if (b) this.goTo(b.read[0], b.read[1], { point: [b.x, 0.95, b.z], faced: () => this.say('book') });
   }
+  // the way out: up to the doors, which then open (the hall's own doing)
   toDoor(o = {}) { if (this.plan.sub) { this.cross(this.root, () => this.toDoor(o)); return; } const p = this.plan, q = at(p.entry.psi, 0, 0, p.R + K.vest - 3.5); this.goTo(q[0], q[2], { yaw: p.entry.psi, brisk: !!o.brisk, done: () => this.say('door') }); }
   toView() { const v = this.viewSpot(); this.goTo(v.x, v.z, { yaw: v.yaw }); }
   // to the picture before or after this one, on the round of the whole hall
@@ -414,7 +412,8 @@ export class Nav {
     this.toItem(it);
   }
   // o: { item } stand at a picture, { yaw, pitch } end up looking that way, { point } end up looking at that spot,
-  //    { keep } do not turn at all, { level } but level the head, { ring } mark the place, { done } call when there
+  //    { keep } do not turn at all, { level } but level the head, { ring } mark the place, { done } call when there,
+  //    { faced } call when there and turned to it (never, if the visitor looks away first)
   goTo(x, z, o = {}) {
     this.skipApproach();
     const p = this.plan;
@@ -431,12 +430,12 @@ export class Nav {
     if (wing) this.sharpenFor(wing, x, z);
     if (gap < 0.2) {
       this.walk = null; this.ringTo(0, 0, 0);
-      this.hold = { yaw: end.yaw, pitch: end.pitch, tau: 0.22, cap: LOOK.turn };
+      this.hold = { yaw: end.yaw, pitch: end.pitch, tau: 0.22, cap: LOOK.turn, faced: o.faced };
       if (o.done) o.done();
       return;
     }
     const pts = route(p, [this.x, this.z], [x, z]);
-    if (!pts) { this.fadeTo(x, z, end.yaw == null ? this.yaw : end.yaw, end.pitch == null ? 0 : end.pitch, o.done); return; }
+    if (!pts) { this.fadeTo(x, z, end.yaw == null ? this.yaw : end.yaw, end.pitch == null ? 0 : end.pitch, o.done || o.faced); return; }
     const path = smoothWalk(pts, p);
     // carry on at the pace of a walk that this one takes over from
     let v0 = 0;
@@ -448,7 +447,7 @@ export class Nav {
     }
     const w = this.walk = {
       path, prof: profile(path.len, v0), t: 0, s: 0, n: 0, foot: 0,
-      item: o.item || null, point: o.point || null, keep: !!o.keep && pts.length === 2, end, user: false, done: o.done || null,
+      item: o.item || null, point: o.point || null, keep: !!o.keep && pts.length === 2, end, user: false, done: o.done || null, faced: o.faced || null,
       seen: false, lastYaw: this.yaw, straight: pts.length === 2, rate: o.brisk ? 2.2 : 1, next: o.next || null
     };
     if (o.keep && !w.keep) { end.yaw = null; }           // a floor tap that has to go round something: look where it is going
@@ -571,7 +570,7 @@ export class Nav {
     this.ring.to = 0;
     if (!w.user) {
       const yaw = w.end.yaw != null ? w.end.yaw : w.keep ? null : w.lastYaw;
-      this.hold = { yaw, pitch: w.end.pitch, tau: 0.22, cap: LOOK.turn };
+      this.hold = { yaw, pitch: w.end.pitch, tau: 0.22, cap: LOOK.turn, faced: w.faced };
     }
     this.refresh(true);
     if (w.done) w.done();
@@ -620,6 +619,8 @@ export class Nav {
         [this.pitch, this.vp] = spring(this.pitch, this.vp, aim.pitch, aim.tau, aim.cap, dt, false);
         if (Math.abs(aim.pitch - this.pitch) > 0.002 || Math.abs(this.vp) > 0.01) settled = false;
       } else this.vp = 0;
+      const { faced } = aim;
+      if (faced && this.hold === aim && Math.abs(wrap(aim.yaw - this.yaw)) < 0.015 && Math.abs(aim.pitch - this.pitch) < 0.015) { aim.faced = null; faced(); }
       if (settled && this.hold === aim) {
         if (aim.yaw != null) this.yaw = wrap(aim.yaw);
         if (aim.pitch != null) this.pitch = aim.pitch;
