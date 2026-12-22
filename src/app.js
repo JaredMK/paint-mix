@@ -652,12 +652,12 @@ function table(r, anim, justAdded, secret = false, trial = false, bowled = false
 
 // Endless's target, where a painting would hang (Jared, 2026-12-22): the color as large as the room allows. The mix is
 // carried up from the palette onto its right side to compare (flyDab), and the strip over it turns from MATCH to the recipe once the result is said.
-function targetHtml(r, anim, trial) {
+function targetHtml(r, anim, trial, secret = false) {   // secret: MATCH stays, no recipe (Duet)
   const res = r.res, pre = res ? 0 : preOf(r), c = res ? res.c : pre ? preColor(r) : null, go = anim || trial;
   const dab = c ? `<svg class="tgdab${go ? ' go' : ''}" viewBox="100 16 94 92"${trial ? ` style="--tc:${PMT.pre + PMT.swirl}ms;--tl:${PMT.slide}ms"` : ''} aria-hidden="true"><path d="${PUD}" fill="${rgb(c)}"/>${go ? strokes(false) : ''}</svg>` : '';
   const t = res && anim ? ` style="--t:${Math.round(times(res.m).say)}ms"` : '';
-  const dots = res ? `<span class="tgrec${anim ? ' late' : ''}"${t} role="img" aria-label="Recipe">${seqOf(r.target.m, r.keys || PM_ALL).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}"></i>`).join('')}</span>` : '';
-  return `<div class="tgt${c && go ? ' fly' : ''}"><div class="tgs"><b class="tglab${res ? (anim ? ' out' : ' gone') : ''}"${t}>MATCH</b>${dots}</div><div class="tgc" role="img" aria-label="The color to match" style="background:${rgb(r.target.c)}">${dab}</div></div>`;
+  const dots = res && !secret ? `<span class="tgrec${anim ? ' late' : ''}"${t} role="img" aria-label="Recipe">${seqOf(r.target.m, r.keys || PM_ALL).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}"></i>`).join('')}</span>` : '';
+  return `<div class="tgt${c && go ? ' fly' : ''}"><div class="tgs"><b class="tglab${res && !secret ? (anim ? ' out' : ' gone') : ''}"${t}>MATCH</b>${dots}</div><div class="tgc" role="img" aria-label="The color to match" style="background:${rgb(r.target.c)}">${dab}</div></div>`;
 }
 
 // The mix leaves its hollow for the target: the dab on the card starts out exactly over the puddle, at the puddle's size (CSS pmfly2).
@@ -1959,11 +1959,13 @@ function duetTarget(hex) {
 }
 function duetHtml(o = {}) {
   const D = duet, r = D.r, res = r.res, anim = !!o.anim;
-  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: D.keys, keepLine: true, tins: true });   // duet: the % stays said at 100% too
+  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: D.keys, keepLine: true });   // duet: the % stays said at 100% too
   const pre = preOf(r), n = r.seq.length;
-  const st = res ? `<span ${anim ? late('dustars', M.T.say) : 'class="dustars"'}>${stars(starsOf(res.pct))}</span>` : '';   // the stars, as a finished painting gives them (Jared: % and stars after Finish); they take the pots' row, empty by then
-  const line = res ? M.line : '<p class="pmline note">Match this color</p>';   // no % before Finish (Jared, 2026-12-17)
-  const stage = `<div class="dustage${D.frame === 'lr' ? ' lr' : ''}"><i class="ducrop" aria-hidden="true"></i><div class="duwm">${WORDMARK}</div><div class="pmbox">${table(r, anim, !!o.justAdded, true, !!o.trial, true)}${M.burst}</div>${line}${res ? st : M.pots}</div>`;
+  const st = res ? `<span ${anim ? late('dustars', M.T.say) : 'class="dustars"'}>${stars(starsOf(res.pct))}</span>` : '';   // the stars, as a finished painting gives them (Jared: % and stars after Finish); they take the paints' place on the palette
+  // The palette, as the rest of the game mixes on (Jared, 2026-12-22). 9:8: the match card and the mix on the wood. 9:16: the target
+  // large above the palette, as in Endless. Before Finish no % is said (Jared, 2026-12-17).
+  const lr = D.frame === 'lr', tab = table(r, anim, !!o.justAdded, true, !!o.trial, false, lr);
+  const stage = `<div class="dustage${lr ? ' lr' : ''}${res ? ' fin' : ''}"><i class="ducrop" aria-hidden="true"></i><div class="duwm">${WORDMARK}</div>${lr ? targetHtml(r, anim, !!o.trial, true) : ''}<div class="dupal">${M.palette(tab + M.burst)}${st}</div></div>`;
   const btns = `<div class="pmbtns dubtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && n > pre ? '' : ' disabled'}>Clear</button><button class="big" data-act="mix"${!res && n > pre ? '' : ' disabled'}>Mix</button><button class="big pmgo" data-act="duetfin"${!res && n ? '' : ' disabled'}>Finish</button></div>`;
   const B = D.best, dots = B ? seqOf(B.m, D.keys).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"></i>`).join('') : '';
   const chips = PM_ALL.map(k => `<button class="duk${D.keys.includes(k) ? ' on' : ''}" data-act="duetkey" data-v="${k}" style="--c:${rgb(PM_PAINT[k].c)}" title="${PM_PAINT[k].name}"><i></i>${PM_PAINT[k].name}</button>`).join('');

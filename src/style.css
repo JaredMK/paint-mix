@@ -922,3 +922,24 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dbars div { display: grid; grid-template-columns: 30px 1fr; gap: 6px; height: var(--bh); } .dbars b, .dbars i { font: 400 calc(var(--bh) * .72)/var(--bh) var(--font-display); }
 .dbars b { text-align: right; } .dbars i { display: block; min-width: 20px; padding-right: 6px; text-align: right; border-radius: 4px; background: var(--ink); color: var(--panel); } .dbars .on i { background: var(--green); }
 .dchips button.at { outline: 3px solid var(--ink); outline-offset: 1px; }
+
+/* Duet on the palette: the board fills the filmed frame; after Finish the stars lie where the paints were. */
+.dustage { grid-template-rows: auto minmax(0, 1fr); gap: 4px; padding: 7px 8px 9px 6px; }
+.scr.duet .dustage:not(.lr) .duwm { width: 27%; }
+.dupal { position: relative; min-height: 0; display: grid; }
+.dustage .pal { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; margin: 0; --say: 6px; }
+/* the score only comes once the paints are gone, so it takes their room and the mix gets its band */
+.dustage .pal .psay { top: calc(var(--band) + 1px); height: 30px; }
+.dustage .pal .recipe { display: none; }
+.dustage:not(.lr) .pal { --mix: min(80cqw, (var(--band) - var(--say) - 2cqh) * 200 / 124); }
+.dustage:not(.lr) .pal .ponp { top: 2.5%; }
+.dustage.fin .pal .pmpot { visibility: hidden; }
+.dustage .dustars { position: absolute; left: 0; right: 0; bottom: 7%; min-height: 0; z-index: 3; }
+.dustage .dustars .star { width: 54px; height: 54px; }
+.dustage.lr { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.75fr); gap: 10px; padding: 18px 10px 16px 8px; }
+.dustage.lr .duwm { width: 50%; margin: 0; }
+.dustage.lr .tgt { margin: 0 4px 0 2px; min-height: 0; }
+.dustage.lr .pal { --mix: min(72cqw, var(--band) - var(--say) - 2cqh); }
+.dustage.lr .pal .ponp { left: calc(44% - var(--mix) / 2); top: 2.5%; }
+.dustage.lr .pal .pmline { margin: 0; }
+.dustage.lr .ponp .burst { inset: 0 -30cqw; translate: 1.5cqw 0; }
