@@ -363,23 +363,30 @@ export class UI {
     const stub = deep => [[-AH, p.R - 0.3], [-AH, deep], [AH, deep], [AH, p.R - 0.3]];
     if (p.rope) add(pts(p.rope.psi, stub(p.R + 3.4)), 'soon', '', go(() => this.soon()), 'Coming soon');
     if (!p.sub) add(pts(p.entry.psi, stub(p.R + K.vest)), 'stone', STONE);
-    for (const b of p.bays) if (b.kind === 'link') add(pts(b.psi, stub(p.R + b.link.own + 1.2)), 'stone', STONE, go(() => nav.toLink(b)), b.link.name);
     const names = [], crowded = p.wings.length > 8;
+    // Follow the long wall, keeping each name right-side up and inside its room.
+    const along = (psi, from, to, name, cls) => {
+      const [x, , z] = at(psi, 0, 0, (from + to) / 2);
+      const angle = 90 - psi * 180 / Math.PI, turn = angle > 90 ? angle - 180 : angle;
+      const label = svg('text', { class: 'map-name' + cls, x, y: z, 'font-size': Math.min(2.15, (to - from - 1) / (name.length * 0.65)),
+        transform: `rotate(${turn} ${x} ${z})`, 'aria-hidden': 'true' });
+      label.textContent = name;
+      map.append(label);
+    };
+    // the other halls joined to this one: a plain block with its name (what hangs in it is in the list)
+    for (const b of p.bays) if (b.kind === 'link') {
+      const hw = K.galW / 2, end = p.r0 + 11, open = go(() => nav.toLink(b)), name = b.link.area.sub ? b.link.name : this.hallName();
+      add(pts(b.psi, [[-AH, p.R - 0.3], [-AH, p.r0], [-hw, p.r0], [-hw, end], [hw, end], [hw, p.r0], [AH, p.r0], [AH, p.R - 0.3]]), 'stone', STONE, open, name);
+      if (crowded) { const [x, , z] = at(b.psi, 0, 0, end); names.push({ name, x, z, open }); }
+      else along(b.psi, p.r0, end, name, ' map-hall');
+    }
     for (const w of p.wings) {
       const shape = [[-AH, p.R - 0.3], [-AH, w.r0], [-w.hw, w.r0], [-w.hw, w.r1], [w.hw, w.r1], [w.hw, w.r0], [AH, w.r0], [AH, p.R - 0.3]];
       add(pts(w.psi, shape), 'room' + (here === w.id ? ' here' : ''), w.color, go(() => nav.toRoom(w.id)), w.x.name);
       if (crowded) {
         const [tx, , tz] = at(w.psi, 0, 0, w.r1);
         names.push({ name: w.x.name, x: tx, z: tz, open: go(() => nav.toRoom(w.id)) });
-      } else {
-        // Follow the long wall, keeping each name right-side up and inside its room.
-        const [x, , z] = at(w.psi, 0, 0, (w.r0 + w.r1) / 2);
-        const angle = 90 - w.psi * 180 / Math.PI, turn = angle > 90 ? angle - 180 : angle;
-        const label = svg('text', { class: 'map-name', x, y: z, 'font-size': Math.min(2.15, (w.L - 1) / (w.x.name.length * 0.65)),
-          transform: `rotate(${turn} ${x} ${z})`, 'aria-hidden': 'true' });
-        label.textContent = w.x.name;
-        map.append(label);
-      }
+      } else along(w.psi, w.r0, w.r1, w.x.name, '');
     }
     const ring = [];
     for (let k = 0; k < p.N; k++) { const a = (k + 0.5) * p.step; ring.push([-Math.sin(a) * p.Rc, Math.cos(a) * p.Rc]); }
@@ -399,11 +406,15 @@ export class UI {
       return b;
     };
     const list = el('div', 'rlist');
-    // every hall, and the rooms off it
+    // the halls first, so a wing is never lost under a long list, then the rooms off each
     for (const A of root.areas) {
       const mine = A === p, at0 = mine && here === 'hall';
       const hallTile = el('span', 'tile', icon('arch')); hallTile.style.background = STONE;
       list.append(row(at0 ? 'here' : '', hallTile, A.sub ? A.name : this.hallName(), '', go(() => { if (mine) nav.toView(); else nav.cross(A, () => { const m = nav.midSpot(); nav.goTo(m.x, m.z, { yaw: m.yaw }); }); }), at0));
+    }
+    for (const A of root.areas) {
+      const mine = A === p;
+      if (root.areas.length > 1 && A.wings.length) list.append(el('h3', 'rgroup', A.sub ? A.name : this.hallName()));
       for (const w of A.wings) {
         const tile = el('span', 'tile'), h = w.hero, on = mine && here === w.id;
         tile.style.background = w.color;

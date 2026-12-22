@@ -179,6 +179,8 @@ body.h3card:has(.h3-rooms.h3-on) .h3chip { display: none; }
 .h3-map { display: block; width: 100%; height: auto; max-height: 42dvh; margin: 2px 0 12px; }
 .h3-map.h3-map-crowded { max-height: none; }
 .h3-map-name { font-family: var(--font-text); font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #fffaf0; stroke: var(--ink); stroke-width: .28px; paint-order: stroke; pointer-events: none; }
+/* on a hall's pale block: ink, no outline */
+.h3-map-name.h3-map-hall { fill: var(--ink); stroke: none; }
 .h3-map-callout { cursor: pointer; }
 .h3-map-callout .h3-map-name { font-size: 11px; fill: var(--ink); stroke: none; }
 .h3-map-leader { stroke: var(--ink); stroke-opacity: .45; stroke-width: .8px; pointer-events: none; }
@@ -189,6 +191,7 @@ body.h3card:has(.h3-rooms.h3-on) .h3chip { display: none; }
 .h3-map polygon.h3-cone { fill: rgba(246, 191, 28, .55); stroke: none; pointer-events: none; }
 .h3-map circle.h3-me { fill: var(--gold); stroke: var(--ink); stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .h3-rlist { display: flex; flex-direction: column; gap: 6px; }
+.h3-rgroup { margin: 10px 0 0 6px; font-family: var(--font-text); font-weight: 800; font-size: 13px; color: var(--muted); }
 .h3-rrow {
   display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 10px 6px 6px; border-radius: 12px; text-align: left;
   background: transparent; color: var(--ink);

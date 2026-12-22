@@ -35,6 +35,11 @@ await page.addInitScript(() => {
   localStorage.setItem('paintmix.v1', fixture);
   localStorage.removeItem('wings-test-fixture');
 });
+// Every word drawn on a canvas, so a test can tell which signs the museum has.
+await page.addInitScript(() => {
+  const drawn = window.__drawn = new Set(), P = CanvasRenderingContext2D.prototype, fill = P.fillText;
+  P.fillText = function (text, ...at) { drawn.add(String(text)); return fill.call(this, text, ...at); };
+});
 // Use the game's default remote settings and keep browser-fixture events out of Firestore.
 await page.route('https://firestore.googleapis.com/**', route => route.fulfill({ json: { fields: {} } }));
 const errors = [];
@@ -97,7 +102,12 @@ async function uncappedRooms() {
     return { exhibits: plan.wings.map(room => room.id), wings: plan.areas.length - 1, reservations: plan.bays.flatMap(bay => bay.reserved ? [bay.reserved.name] : []).sort(), rope: !!plan.rope };
   });
   check(large.exhibits.length === 9 && large.exhibits.includes(next) && !large.wings, 'the Great Hall renders all nine exhibits after reloading');
-  check(large.reservations.join() === 'East wing,North wing,South wing,West wing' && !large.rope, 'only the four named wing entrances remain closed after the first exhibit');
+  check(large.reservations.join() === 'East wing,North wing,South wing,West wing' && !large.rope, 'the four sides kept for wings hold no exhibit');
+  const signs = await page.evaluate(() => [...window.__drawn]);
+  check(signs.some(s => s.length > 3) && !signs.some(s => / wing$/.test(s)), 'no sign for a wing that has not been bought');
+  await page.evaluate(() => { const n = window.__hall.nav; n.stop?.(); n.walk = null; n.x = 0; n.z = n.plan.R * 0.6; n.yaw = 0; });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: out + `uncapped-north-${W}.png` });
   // Open the sheet without waiting for the software-rendered entrance animation.
   await page.locator('.h3-place').evaluate(button => button.click());
   await page.locator('.h3-map-name').first().waitFor();
@@ -297,6 +307,22 @@ await page.screenshot({ path: out + `5-passage-${W}.png` });
 await settle(20000);
 h = await here();
 check(h.area === 'main', 'the way back ends in the great hall');
+
+// the Exhibits sheet names the wing on its map and near the top of its list, and a tap there walks to it
+await page.click('.h3-place');
+await settle();
+await page.screenshot({ path: out + `5b-exhibits-${W}.png` });
+check(await page.$$eval('.h3-map-hall', b => b.map(x => x.textContent).join()) === 'East wing', 'the Exhibits map names the wing that is owned, and no other');
+check(await page.$$eval('.h3-rlist .h3-rrow b', b => b.slice(0, 2).map(x => x.textContent).join()) === 'Your hall,East wing', 'the halls lead the Exhibits list');
+await page.locator('.h3-rlist .h3-rrow', { hasText: 'East wing' }).click();
+await settle(20000);
+check((await here()).area === 'east', 'a tap on East wing walks there');
+await page.click('.h3-place');
+await settle();
+await page.screenshot({ path: out + `5c-exhibits-east-${W}.png` });
+await page.locator('.h3-rlist .h3-rrow', { hasText: 'Your hall' }).click();
+await settle(20000);
+check((await here()).area === 'main', 'a tap on Your hall walks back');
 
 // Exhibits: the halls, a wing added, a room moved by tap and by drag
 await page.click('.h3-place');
