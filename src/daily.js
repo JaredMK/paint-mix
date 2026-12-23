@@ -47,3 +47,23 @@ export function dailyText(n, tries, link = '') {
   const rows = tries.length <= ROWS ? tries.map(row) : [...tries.slice(0, 5).map(row), `… ${tries.length - 11} more`, ...tries.slice(-6).map(row)];
   return `Perfect Palette #${n + 1}\n${triesWord(tries.length)}\n\n${rows.join('\n')}${link ? `\n\n${link}` : ''}`;
 }
+
+// Hints (Jared, 2026-12-23): from the 8th try and every 2 tries after, until the color is matched, the Hint button puts
+// one right splash of the recipe on the palette and locks it there. locks: the splashes locked so far, in order.
+const HINT_AT = 8, HINT_STEP = 2;
+const sum = m => Object.values(m).reduce((a, b) => a + b, 0);
+const count = (seq, k) => seq.filter(x => x === k).length;
+export const hintsDue = (m, locks, tries) => (tries < HINT_AT ? 0 : Math.min(sum(m), 1 + Math.floor((tries - HINT_AT) / HINT_STEP)) - locks.length);
+// The next splash: a paint not locked yet comes first (one the nearest try went without, then the one there is least of), then more of the one still most short.
+export function nextSplash(m, locks, best = []) {
+  const short = k => m[k] - count(locks, k), left = Object.keys(m).filter(k => short(k) > 0), fresh = left.filter(k => !locks.includes(k));
+  if (!fresh.length) return left.sort((a, b) => short(b) - short(a))[0];
+  return fresh.sort((a, b) => best.includes(a) - best.includes(b) || m[a] - m[b])[0];
+}
+// Paints put on the palette with the locked splashes first; those missing are added, within the room there is (cap).
+// whole: nothing had to be added or left out.
+export function lockIn(seq, locks, cap) {
+  const rest = seq.slice(); let missing = 0;
+  for (const k of locks) { const i = rest.indexOf(k); if (i < 0) missing++; else rest.splice(i, 1); }
+  return { seq: [...locks, ...rest].slice(0, cap), whole: !missing };
+}
