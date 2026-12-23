@@ -296,7 +296,7 @@ async function wallStyles(page, gl, tag) {
   if (gl) await page.click('.cukind[data-v="font"]');
   const lettering = [
     ['marker', 40, 'Marker', 'Permanent Marker'], ['elite', 40, 'Typewriter', 'Special Elite'],
-    ['bungee', 40, 'Marquee', 'Bungee'], ['abril', 40, 'Gallery', 'Abril Fatface'], ['lobster', 40, 'Script', 'Lobster'],
+    ['bungee', 40, 'Marquee', 'Bungee'], ['abril', 40, 'Classic', 'Abril Fatface'], ['lobster', 40, 'Script', 'Lobster'],
     ['cormorant', 60, 'Cormorant', 'Cormorant Garamond'], ['bodoni', 80, 'Bodoni', 'Bodoni Moda'], ['cinzel', 80, 'Cinzel', 'Cinzel']
   ];
   for (const [id, price, name, family] of lettering) await tryStyle('font', id, price, name, id === 'bodoni', family);
@@ -520,9 +520,9 @@ async function roomMusic(page) {
   const catalog = await order(), before = await save(page);
   const inheritance = page.locator('.cumusic .cuinherit');
   const inheritedFirst = () => page.locator('.cumusic .ssong').first().evaluate(row => row.classList.contains('cuinherit'));
-  check(await inheritedFirst() && /same as the great hall/i.test(await inheritance.textContent())
+  check(await inheritedFirst() && /same as the lobby/i.test(await inheritance.textContent())
     && /The Ancient Legend/.test(await inheritance.locator('.ssn small').textContent())
-    && before.tunes.main === 'legend' && !before.tunes.ukiyoe, 'flat: the room shows it inherits The Ancient Legend from the Great hall');
+    && before.tunes.main === 'legend' && !before.tunes.ukiyoe, 'flat: the room shows it inherits The Ancient Legend from the lobby');
 
   const listen = fly.locator('[data-act="songpv"]'), buy = fly.locator('[data-act="songbuy"]');
   await listen.click();

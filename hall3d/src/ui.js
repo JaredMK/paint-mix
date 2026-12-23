@@ -62,7 +62,7 @@ export class UI {
 
     // the top: a small arrow out in the corner and, under it, Paint more (the game's own chip sits at the right)
     this.backTxt = el('b');
-    this.backBtn = on(button('leave', 'Leave hall', icon('back'), this.backTxt), () => this.goBack());
+    this.backBtn = on(button('leave', 'Leave museum', icon('back'), this.backTxt), () => this.goBack());
     this.top = el('div', 'top', this.backBtn);
     // straight to the next unfinished painting (Jared, 2026-12-22); the game gives none on a visit, the first tour or with nothing left
     this.paintBtn = on(button('paint', '', el('b', '', 'Paint more')), () => this.app.paintMore && this.app.paintMore());
@@ -123,7 +123,7 @@ export class UI {
 
   // a friend's museum seen through a visit link: no painting, no sharing, no picking
   guest() { return this.app.visit || null; }
-  hallName() { const g = this.guest(); return g ? g.hall : 'Your hall'; }
+  hallName() { const g = this.guest(); return g ? g.hall : 'Lobby'; }
 
   // ---- small things ----
   setPlan(plan) {
@@ -260,7 +260,7 @@ export class UI {
   // ---- where the visitor is ----
   setCtx(c) {
     this.ctx = c;
-    { const t = this.guest() ? 'Leave museum' : 'Leave hall'; this.backBtn.setAttribute('aria-label', t); this.backTxt.textContent = this.guest() ? t : ''; }
+    { const t = 'Leave museum'; this.backBtn.setAttribute('aria-label', t); this.backTxt.textContent = this.guest() ? t : ''; }
     this.caption(c);
     if (this.quick && !c.walking && c.item !== this.quick) this.closeQuick(false);
   }
@@ -399,7 +399,7 @@ export class UI {
       x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[2]); z1 = Math.max(z1, q[2]);
       return q[0].toFixed(2) + ',' + q[2].toFixed(2);
     }).join(' ');
-    const map = svg('svg', { class: 'map', role: 'img', 'aria-label': this.guest() ? 'A plan of the hall' : 'A plan of your hall' });
+    const map = svg('svg', { class: 'map', role: 'img', 'aria-label': this.guest() ? 'A plan of the museum' : 'A plan of your museum' });
     const add = (points, cls, fill, f, label) => {
       const g = svg('polygon', { points, class: cls });
       if (fill) g.style.fill = fill;

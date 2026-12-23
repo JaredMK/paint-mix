@@ -6,12 +6,12 @@ Match the color by squirting red, yellow, blue, black and white into the bowl, t
 mini-game in Tic Tac Chaos (its color maths, scoring bands and table are copied from there, `src/mix.js`).
 
 - **Endless**: a new color after every mix, no timer, no game over. A streak counts mixes of 80% or better; anything
-  under resets it. The points fill the level's bar (100% = 5 with a "Perfect!" splash, 90%+ = 3, 80%+ = 2, 70%+ = 1; Endless only: the Gallery shows no points, only each color's match and the stars at the end), and each level costs more than the last: 6 points to leave level 1, 2 more for every level after, 60 at most; the levels never end (`src/endless.js`). You start with red, yellow and blue;
+  under resets it. The points fill the level's bar (100% = 5 with a "Perfect!" splash, 90%+ = 3, 80%+ = 2, 70%+ = 1; Endless only: Paintings shows no points, only each color's match and the stars at the end), and each level costs more than the last: 6 points to leave level 1, 2 more for every level after, 60 at most; the levels never end (`src/endless.js`). You start with red, yellow and blue;
   white comes at level 3 and black at 5 (the First paintings' five; no magenta or cyan since December 2026), each with its own moment, and the first color after
   it always needs the new paint. Between unlocks the targets get more involved (more paints, uneven amounts) and from
   level 8 the bowl holds 7, then 8 squirts. A target is always a recipe of the paints you have, so it can be mixed
   exactly. A player from before the unlocks keeps black and white.
-- **Gallery** (formerly Paintings; opens at Endless level 6): eight coloring-book pictures, from 8 colors to 20 (`src/paintings.js`: flat SVG shapes drawn by
+- **Paintings** (called Gallery until pm-v261; opens at Endless level 6): eight coloring-book pictures, from 8 colors to 20 (`src/paintings.js`: flat SVG shapes drawn by
   hand, each color a recipe the bowl can make). One color at a time: match it, and the paint you actually mixed is
   brushed into its part of the picture. Finished, your version sits beside the original with its average match and
   stars (70 / 80 / 90%). The gallery keeps your best version of each; a painting left part way waits where it was.
@@ -34,13 +34,13 @@ mini-game in Tic Tac Chaos (its color maths, scoring bands and table are copied 
   a whole room to its last color, start the copy over as a new player. Only "Replace the real save with this test
   copy" (two taps) writes the real save, and it keeps a backup that "Put back the real save" restores.
 
-- Brushes and coins (`src/econ.js`, the numbers in `ECON`): 10 brushes, in the Gallery and in Endless. A miss
+- Brushes and coins (`src/econ.js`, the numbers in `ECON`): 10 brushes, in Paintings and in Endless. A miss
   (under 70%) breaks one, a 100% gives one back, and a broken one comes back every 20 minutes. With none left the
   game waits, or a full set costs 40 coins. Coins come from Endless levels (10 each) and from a painting's stars
   (10 a star, the first time). They also open an exhibit early (150). An exhibit with paints of its own starts with
   "Meet the paints": four small practice mixes with them, free the first time and 20 coins after that; they
   break no brushes and score nothing. The iOS app sells drop and refill packs
-  (`src/store.js`). From Endless level 6 the Gallery is the big home button and Endless a smaller
+  (`src/store.js`). From Endless level 6 Paintings is the big home button and Endless a smaller
   Practice button.
 
 Plain static files: open `index.html` through any web server. Deployed by GitHub Pages from `main`.
@@ -66,7 +66,7 @@ through the App Store (`src/store.js`, the `@capgo/native-purchases` plugin).
 
 ## Sound, music and haptics
 - Sound effects are real recordings, all CC0, packed into one file (`assets/sfx/sfx.mp3`, offsets in `src/sfx-map.js`, played by `src/sound.js`): paint scrapes, water, paper and wood from OpenGameArt.org (rubberduck, wubitog, Independent.nu), harp, marimba and soft piano from VSCO 2 Community Edition. Which recording plays where was picked by ear (Jared, 2026-12-17). `python3 tools/make-sfx.py <folder of the unpacked sources>` rebuilds the file and the offsets; the sources are not in the repository. `sounds.html` lets you choose sounds by ear. The first recording for each sound in `SLOTS` is the default. The game imports `src/sfx-opt-map.js` on every launch, so both the app and offline cache include it. Only the picker or a game with a saved pick downloads `assets/sfx-opt/options.mp3`. The same script builds both files. A pick is kept on that device (`paintmix.sfxpick`) and the web game plays it. The audio session is ambient, so the game mixes with an audiobook and the silent switch mutes it (`scripts/ios-setup.js` sets the same in the app's AppDelegate).
-- Outside the gallery hall, the calm tracks shuffle (`CALM` in `src/music.js`). In the gallery, the Decorate sheet's Music tab lists the full catalog in every room and hall. Every player owns The Ancient Legend. Players can preview the other tracks for 15 seconds and buy them once with paint drops (`S.econ.songs`) for use in any hall, wing, or room. Rooms and wings can also inherit the parent hall's song (`S.tunes`).
+- Outside the museum, the calm tracks shuffle (`CALM` in `src/music.js`). In the museum, the Decorate sheet's Music tab lists the full catalog in every room and hall. Every player owns The Ancient Legend. Players can preview the other tracks for 15 seconds and buy them once with paint drops (`S.econ.songs`) for use in any hall, wing, or room. Rooms and wings can also inherit the parent hall's song (`S.tunes`).
 - OpenGameArt music is CC0. The Ancient Legend, Eclipse Legion, Chasing Memories and Adventurer's Path are by vitalezzz. Ending Scene and New Sunrise are by nene. Determined to Fly is by OwlishMedia. Fantasy Grasslands is by Doge. Catmint and Forget-me-not are by Kistol. Sleepy Clouds is by Fupi. First Snow and Snow Drift are by Holizna.
 - Five Armies, Inspired, and the recordings below are by Kevin MacLeod (incompetech.com) under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The recordings below were re-encoded and level-adjusted. Gallery previews are excerpts with fades for the new tracks.
   - [Ishikari Lore](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100192)

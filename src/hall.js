@@ -136,7 +136,7 @@ export function bannerHtml(done, preview = false, home = false) {
   }
   const scene = `<span class="hbroom" aria-hidden="true"><i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i>${s}<i class="hbfloor"></i><i class="hbskirt"></i></span>`;
   if (preview) return `<div class="hbanner preview" style="${wallCss(x)}">${scene}<span class="hbfoot"><b>Your museum</b><em>One painting to go</em></span></div>`;
-  return `<button class="hbanner" data-act="hall" style="${wallCss(x)}" aria-label="${home ? 'My museum' : 'Your hall'}: visit">${scene}<span class="hbfoot">${home ? '<b>My museum ›</b>' : '<b>Your hall</b><em>Visit ›</em>'}</span></button>`;
+  return `<button class="hbanner" data-act="hall" style="${wallCss(x)}" aria-label="Your museum: visit">${scene}<span class="hbfoot">${home ? '<b>Your museum ›</b>' : '<b>Your museum</b><em>Visit ›</em>'}</span></button>`;
 }
 
 // The drawn room, scaled to the height it has (after each render and when the window changes).
