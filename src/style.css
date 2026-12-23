@@ -326,7 +326,8 @@ body, .dustage { background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='htt
 .cbar { display: flex; gap: 3px; height: 16px; }
 .cbar i { flex: 1; }
 /* the label lies on the palette the game mixes on, over the paints (Jared, 2026-12-22). Everything is sized from the board, which gives way on a short phone */
-.hpal { position: relative; flex: none; width: min(100% + 8px, 412px); max-height: 100%; aspect-ratio: 360 / 376; margin-inline: -4px; container-type: size; --lw: min(74cqw, 72cqh); --dw: min(19.5cqw, 23cqh); }
+.home .hero { container-type: size; }
+.hpal { position: relative; flex: none; width: min(100cqw + 8px, 412px, max(100cqh * .96, min(100cqh * 1.5, 190px))); height: min(100cqh, 430px); max-height: calc((100cqw + 8px) * 1.045); margin-inline: -4px; container-type: size; --lw: min(74cqw, 72cqh); --dw: min(19.5cqw, 23cqh); }
 .hpal .label { position: absolute; z-index: 1; top: 8%; left: 44.5%; width: var(--lw); margin-left: calc(var(--lw) / -2); padding: calc(var(--lw) * .032); rotate: -3deg; }
 .hpal .lin { padding: calc(var(--lw) * .034) calc(var(--lw) * .03) calc(var(--lw) * .028); }
 .hpal h1 { margin: calc(var(--lw) * .01) 0 calc(var(--lw) * .034); }
@@ -581,9 +582,8 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pmpots.cue.first .pmpot { z-index: 2; }
 /* Paint is in on the first round: Mix! is the next step, and says so. Home's Play before the first round. */
 .pmgo.nudge:not(:disabled) { animation: giftpulse 1.1s 1.2s ease-in-out infinite; }
-.mode.nudge { animation: modebob 1.6s .6s ease-in-out infinite; }
 @keyframes modebob { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-6px) rotate(-1deg); } 40% { transform: translateY(1px); } }
-@media (prefers-reduced-motion: reduce) { .pmpots.cue .pmpot, .pmpots.cue .pmpot::after, .pmpot .pmhand, .pmgo.nudge, .mode.nudge { animation: none !important; } .pmspl { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pmpots.cue .pmpot, .pmpots.cue .pmpot::after, .pmpot .pmhand, .pmgo.nudge { animation: none !important; } .pmspl { display: none; } }
 /* The recipe on the match card after a mix (in place of MATCH). */
 .pmlab2.gone { display: none; }
 .pmrec circle { stroke: var(--ink); stroke-width: 1.2; }
@@ -902,12 +902,9 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 @media (max-height: 700px) { .play.endl > .pal { flex-grow: 3.2; } }
 @media (max-width: 340px) { .pal .pmnm { font-size: 9px; line-height: 1; margin-top: -2px; } .paint .pal .pmline, .pal .pmline:where(:not(.note)) { font-size: 17px; } }
 
-/* The daily color: its button on home, the row of tries, and the picture of them once it is matched */
+/* The daily color: the row of tries, and the picture of them once it is matched */
 .mrow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.mode.daily { flex-direction: row; gap: 10px; } .daily > span { display: grid; gap: 4px; justify-items: start; }
-.daily .dsw { flex: none; width: 34px; height: 34px; border-radius: 50%; box-shadow: 2px 2px 0 var(--ink); }
 .mrow .mode { min-width: 0; padding-inline: 6px; }
-.mrow .mode.alt.locked { background: transparent; color: var(--muted); } .mrow .mode.alt.locked b { color: inherit; } .mrow .mlock { width: 20px; height: 20px; }
 .dtrail { align-items: center; gap: 10px; }
 .dchips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding: 4px; scrollbar-width: none; } .dchips::-webkit-scrollbar { display: none; }
 .dchips button { flex: none; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer; border-radius: 10px; box-shadow: 2px 2px 0 var(--ink); display: grid; place-items: center; font: 400 14px/1 var(--font-display); }
@@ -916,6 +913,37 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 /* Test games (?test): three ways to play to choose from, and home's way back to them */
 .lab .modes { display: grid; gap: 16px; margin: auto 0; } .lab .mode { height: 92px; } .lab .aboutbtn { margin-top: 0; }
 .home .labgo { margin-top: 0; }
+
+/* Home's ways in: today's color, the museum, Endless; the day's color done stands last */
+.home .hero { padding: 0; margin: 2px 0 16px; }
+.hday, .hlock, .hdone button { border: 0; padding: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
+.hday span, .hrow span, .hlock span, .hdsee span { display: grid; gap: 5px; justify-items: start; min-width: 0; }
+.hday b, .hlock b, .hdsee b { font: 400 22px/1 var(--font-display); letter-spacing: .03em; }
+.hday small, .hday em, .hlock small, .hdsee small { font: 700 15px/1.2 var(--font-text); color: var(--muted); }
+.hday { flex: none; display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 18px; background: var(--panel); box-shadow: 5px 5px 0 var(--ink); }
+.hday:active { translate: 5px 5px; box-shadow: none; }
+.hblob { flex: none; width: 122px; overflow: visible; } .hblob path:last-child { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: .55; }
+.hday b { font-size: 25px; white-space: nowrap; } .hday em { color: var(--ink); }
+.hgo { margin-top: 5px; padding: 11px 24px 9px; border-radius: 12px; background: var(--red); color: var(--panel); box-shadow: 3px 3px 0 var(--ink); font: 400 20px/1 var(--font-display); letter-spacing: .03em; white-space: nowrap; }
+.hday.first .hgo { animation: modebob 1.6s .6s ease-in-out infinite; }
+.mode.hrow { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 0 16px; text-align: left; }
+.hpots { display: flex; flex: none; } .hpots u { width: 24px; height: 24px; margin-right: -7px; border-radius: 50%; box-shadow: 2px 2px 0 var(--ink); } .hpots u:last-child { margin: 0; }
+.hlock { display: flex; align-items: center; justify-content: center; gap: 14px; height: 60px; border: 3px dashed #a9adba; border-radius: 18px; color: var(--muted); }
+.hlock svg { width: 36px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .hlock b { font-size: 18px; }
+.home .hbanner { height: 158px; border-radius: 12px; } .home .hbfoot { padding-bottom: 11px; } .home .hbfoot b { font-size: 22px; }
+.home.solved .hbanner { height: 200px; }
+.hdone { display: flex; align-items: center; height: 60px; border-radius: 18px; background: #e2e6d3; }   /* flat: nothing left to do here today */
+.hdone .hdsee { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 12px; padding-left: 14px; } .hdsee b { font-size: 19px; }
+.hdot { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 2.5px var(--ink); } .hdot svg { width: 26px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+.hdone .hdshare { height: 100%; padding: 2px 18px 0; font: 400 18px/1 var(--font-display); letter-spacing: .03em; color: var(--red); }
+.hdone button:active { opacity: .6; }
+@media (max-height: 700px) {
+  .home .hero { margin-bottom: 12px; } .home .modes { gap: 12px; } .home .mode.main { height: 84px; }
+  .hday { padding: 10px 14px; gap: 14px; } .hblob { width: 92px; } .hday b { font-size: 22px; } .hday span { gap: 3px; } .hgo { padding: 9px 20px 7px; font-size: 18px; }
+  .home .hbanner { height: 132px; } .home.solved .hbanner { height: 156px; } .home .mode.practice, .hlock, .hdone { height: 54px; }
+}
+@media (max-height: 600px) { .hblob { width: 76px; } .hday small { display: none; } .home .hbanner { height: 104px; } .home.solved .hbanner { height: 132px; } .home .foot:empty { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hday.first .hgo { animation: none; } }
 .big.dfull { animation: giftpulse 1.1s ease-in-out infinite; }
 .dailyd .dpic { flex: 1 1 0; min-height: 0; display: grid; place-items: center; container-type: size; }
 .dpic img { height: min(100cqh - 8px, (100cqw - 8px) * 1.25); aspect-ratio: 4 / 5; border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); }

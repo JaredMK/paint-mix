@@ -11,8 +11,8 @@ import { CUR, roomSeq } from './curate.js';
 import { CEILINGS, charmOf, fontFamily, normDeco } from './decor.js';
 
 // Visitors an hour: `per` for each painting hung, `gold` more for each in a gold frame, `wing` more for each exhibit
-// all painted. `perDrop` visitors leave one drop. The till holds `capMs` of visitors; the note shows after `awayMs`.
-export const HALL = { per: 1, gold: 2, wing: 5, perDrop: 10, capMs: 24 * 3600e3, awayMs: 30 * 60e3 };
+// all painted. `perDrop` visitors leave one drop. The jar holds `capMs` of visitors.
+export const HALL = { per: 1, gold: 2, wing: 5, perDrop: 10, capMs: 24 * 3600e3 };
 // The frames go with the stars (Jared: gold only for three stars): a painting's average match for each, the same as
 // its stars' (app.js STAR_AT), so one star is wood, two silver, three gold, and none a plain dark frame.
 export const TIERS = [['wood', 70, 'Wood'], ['silver', 80, 'Silver'], ['gold', 90, 'Gold']];
@@ -27,8 +27,9 @@ export const hallAny = done => EXHIBITS.some(x => hung(x, done).length);
 // What has come in since H.at: the people, the drops they left, and how long it has been.
 export function hallDue(H, done, now) {
   if (!(H.at > 0) || H.at > now) H.at = now;
-  const people = Math.floor(hallRate(done, H) * Math.min(now - H.at, HALL.capMs) / 3600e3);
-  return { people, drops: Math.floor(people / HALL.perDrop), ms: now - H.at };
+  const rate = hallRate(done, H), people = Math.floor(rate * Math.min(now - H.at, HALL.capMs) / 3600e3), drops = Math.floor(people / HALL.perDrop);
+  // next: where the clock goes on from once these are collected. Those short of a drop still count, so collecting often loses none.
+  return { people, drops, ms: now - H.at, next: rate > 0 && now - H.at < HALL.capMs ? now - Math.round((people - drops * HALL.perDrop) / rate * 3600e3) : now };
 }
 
 // Each wing's wall is one of the game's own paints (Jared: the game's look, not a muted museum green).
@@ -121,9 +122,10 @@ export function closeHtml(p, d, x) {
 }
 
 // The Gallery's banner: a glimpse of the hall (the best three paintings on the first wing that has any) and the way in.
-export function bannerHtml(done, preview = false) {
+// On home it is lower, with two paintings and room for the visitors' jar.
+export function bannerHtml(done, preview = false, home = false) {
   const x = EXHIBITS.slice().sort((a, b) => wingPull(b, done) - wingPull(a, done))[0];
-  const best = hung(x, done).slice().sort((a, b) => done[b.id].avg - done[a.id].avg).slice(0, 3);
+  const best = hung(x, done).slice().sort((a, b) => done[b.id].avg - done[a.id].avg).slice(0, home ? 2 : 3);
   let cx = 18, s = '';
   for (const p of preview ? x.paintings.slice(0, 2) : best) {
     const t = preview ? 'wood' : tierOf(done[p.id].avg), D = dims(p, t), y = r(182 - D.oh / 2);
@@ -134,29 +136,12 @@ export function bannerHtml(done, preview = false) {
   }
   const scene = `<span class="hbroom" aria-hidden="true"><i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i>${s}<i class="hbfloor"></i><i class="hbskirt"></i></span>`;
   if (preview) return `<div class="hbanner preview" style="${wallCss(x)}">${scene}<span class="hbfoot"><b>Your museum</b><em>One painting to go</em></span></div>`;
-  return `<button class="hbanner" data-act="hall" style="${wallCss(x)}" aria-label="Your hall: visit">${scene}<span class="hbfoot"><b>Your hall</b><em>Visit ›</em></span></button>`;
-}
-
-// Back in the game: the people who came while it was shut, and what they left.
-export function noteHtml(people, dropsHtml, done) {
-  const x = EXHIBITS.slice().sort((a, b) => wingPull(b, done) - wingPull(a, done))[0];
-  const p = hung(x, done).slice().sort((a, b) => done[b.id].avg - done[a.id].avg)[0];
-  let room = '';
-  if (p) {
-    const t = tierOf(done[p.id].avg), D = dims(p, t), ox = r(342 - D.ow / 2), y = r(186 - D.oh / 2), R = rng('note' + people);
-    const ppl = [[110, 40], [236, 72], [352, 30], [470, 66], [590, 44]].map(([px, dy]) => visitor(px + r(R() * 24), 340 + dy, 1.1 + dy / 240, COATS[r(R() * 5)], HAIR[r(R() * 4)], R() < .3)).join('');
-    room = `<span class="hnroom" style="${wallCss(x)}"><i class="hwall"></i><i class="hshade"></i><i class="hcorn"></i>${lamp(342, y, D.ow, true)}<span class="hspot" style="left:${ox}px;top:${y}px">${frame(p, done[p.id].cols, t, D)}</span><i class="hbfloor"></i><i class="hbskirt"></i>${ppl}</span>`;
-  }
-  return `<div class="unl hnote" role="dialog" aria-label="While you were away"><div class="unlcard">${room}
-<p class="unlh">While you were away</p>
-<p class="unlsay">${people === 1 ? '1 person' : `${people.toLocaleString('en-US')} people`} came to see your paintings.</p>
-<p class="hngot">+${dropsHtml}</p>
-<button class="big pmgo next" data-act="hallcollect">Collect</button></div></div>`;
+  return `<button class="hbanner" data-act="hall" style="${wallCss(x)}" aria-label="${home ? 'My museum' : 'Your hall'}: visit">${scene}<span class="hbfoot">${home ? '<b>My museum ›</b>' : '<b>Your hall</b><em>Visit ›</em>'}</span></button>`;
 }
 
 // The drawn room, scaled to the height it has (after each render and when the window changes).
 export function fitHall(root = document) {
-  for (const el of root.querySelectorAll('.hbroom, .hnroom')) { const k = el.parentElement.clientWidth / 684; el.style.transform = `scale(${k})`; el.parentElement.style.setProperty('--rk', k); if (el.classList.contains('hbroom')) el.parentElement.style.height = Math.round(370 * k) + 'px'; }
+  for (const el of root.querySelectorAll('.hbroom')) { const k = el.parentElement.clientWidth / 684; el.style.transform = `scale(${k})`; if (!el.closest('.home')) el.parentElement.style.height = Math.round(370 * k) + 'px'; }
   const strip = root.querySelector('.hstrip'), room = strip && strip.querySelector('.hroom'); if (!room) return;
   const s = strip.clientHeight / HALL_H, w = +room.dataset.w;
   room.style.transform = `scale(${s})`;
