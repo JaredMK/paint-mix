@@ -2029,7 +2029,9 @@ function duetFinish() {
   r.res = { ...(p2 ? { pre: p2, preC: preColor(r), add: r.seq.slice(p2) } : {}), m, c, pct: sc.pct, pts: sc.pts, band: sc.band, exact, fx: 1 };
   const delay = playMix(r, m);
   render({ anim: !!delay });
-  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); r.res.fx = 0; render({ keepTimers: true }); }, delay ? delay + LAND_MS : 0);
+  // as Endless does: the landing redraw still carries the splash (fx), so it plays out; it was cleared first and the
+  // Perfect splash was gone 60 ms after it came (Jared, 2026-12-23)
+  later(() => { haptic(exact ? 'exact' : sc.band === 0 ? 'perfect' : sc.pts ? 'good' : 'miss', resultSound(sc, exact)); render({ keepTimers: true }); r.res.fx = 0; }, delay ? delay + LAND_MS : 0);
 }
 const DUET_ACT = {
   duetfin: () => duetFinish(),
