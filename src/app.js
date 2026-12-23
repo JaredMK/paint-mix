@@ -1962,8 +1962,6 @@ function warmNext() {
 // picked; Mix can be pressed again and again (each try mixes what is in the bowl and keeps it), Finish scores it with the
 // 100% splash. Nothing is saved and nothing counts: no brushes, points, XP or stats.
 const DUET_HEX = '#714A5F', DUET_CAPS = [8, 12, 16], DUET_MAX_KEYS = 7, DUET_EVALS = 150000;
-// Duet's slow mix (for filming): the stir takes this long, so viewers watch each paint fold in. Normal is PMT.swirl.
-const SWIRL_0 = PMT.swirl, DUET_SPEEDS = { normal: SWIRL_0, slow: 3600, slower: 6000 };
 let duet = null;
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec((h || '').trim()); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const rgbHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -2011,7 +2009,6 @@ function duetHtml(o = {}) {
   const setup = D.set ? `<div class="duset">
     <label class="durow">Target <input type="color" data-duet="pick" value="${D.hex.toLowerCase()}"><input type="text" data-duet="hex" value="${D.hex}" maxlength="7" spellcheck="false" autocomplete="off"></label>
     <div class="durow">Frame <button class="dusz${D.frame !== 'lr' ? ' on' : ''}" data-act="duetframe" data-v="tb">Top/bottom 9:8</button><button class="dusz${D.frame === 'lr' ? ' on' : ''}" data-act="duetframe" data-v="lr">Side by side 9:16</button></div>
-    <div class="durow">Stir ${Object.keys(DUET_SPEEDS).map(k => `<button class="dusz${k === (D.speed || 'slow') ? ' on' : ''}" data-act="duetspeed" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
     <div class="durow">Bowl ${DUET_CAPS.map(c => `<button class="dusz${c === D.cap ? ' on' : ''}" data-act="duetcap" data-v="${c}">${c}</button>`).join('')}</div>
     <div class="dubest">Best these paints make: <b>${B.pct}%</b> <span class="recipe">${dots}</span>${B.pct < 100 ? ' <button class="dusz" data-act="duetsnap">Use it as the target</button>' : ''}</div>
     <div class="dukeys"><small>Paints (up to ${DUET_MAX_KEYS})</small>${chips}</div></div>` : '';
@@ -2040,7 +2037,6 @@ const DUET_ACT = {
   duetback: () => go('home'),
   duetset: () => { duet.set = !duet.set; render(); },
   duetframe: el => { duet.frame = el.dataset.v; render(); },   // TikTok's left/right duet uses the standard 9:16 (Jared)
-  duetspeed: el => { duet.speed = el.dataset.v; render(); },
   duetcap: el => { duet.cap = +el.dataset.v; duetSetup(); render(); },
   duetsnap: () => { const B = duet.best; duet.hex = rgbHex(B.c); duet.c = B.c; duetSetup(); render(); },
   duetkey: el => {
@@ -2164,7 +2160,6 @@ function gameCenter(now = false) {
   gcCheck(facts(S, { rooms: EXHIBITS, find: paintingOf, levelOf: ptLevel, starsOf }), !now);
 }
 function render(opts = {}) {
-  PMT.swirl = S.screen === 'duet' && duet ? DUET_SPEEDS[duet.speed || 'slow'] || SWIRL_0 : SWIRL_0;   // the duet stir's length, everywhere else the game's own
   gameCenter();
   if (!opts.keepTimers) { clearTimers(); autoWait = false; }
   if (S.screen !== 'play' || (paintSetsOpen && !practiceSets().length)) paintSetsOpen = false;
