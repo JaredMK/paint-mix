@@ -18,15 +18,15 @@ import { frameUrl, prepShare, shareNow, shareFile } from './share.js';
 import { dayName, dayNo, dayRecipe, dailyStats, dailyText, triesWord } from './daily.js';
 import { drawDaily } from './dailycard.js';
 import { autoMix, canFill, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
-import { ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
-import { APP_STORE_URL, askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
+import { SITE, ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
+import { askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
 import { CALM, DEFAULT_SONG, SONGS, songOf } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { facts } from './achieve.js';
 import { gcCheck, gcOpen, gcOn } from './gamecenter.js';
 import { remote, setArea, startRemote, track } from './remote.js';
-import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, noteHtml, wallOf as flatHallWall, wingHtml } from './hall.js';
+import { FRAMES, HALL, bannerHtml, closeHtml, fitHall, hallAny, hallDue, wallOf as flatHallWall, wingHtml } from './hall.js';
 import { hallPicture } from './hallpics.js';
 import { closeViewer, openViewer, viewerOpen } from './viewer.js';
 import { startSwirl } from './swirl.js';
@@ -849,28 +849,63 @@ function refillAlert() {
 // Endless's mix number (Jared, 2026-12-16): the mix being played, counted over every Endless mix ever, so it climbs for
 // good (thousands, with a comma). On the home screen it is the next mix's.
 const mixNo = n => `Mix #${n.toLocaleString('en-US')}`;
+// Home (Jared, 2026-12-23): the daily color on top for everyone, then the museum, then Endless. Once the day's color is
+// matched its card goes, what was under it moves up, and the daily stands last as a done row until the next one at midnight.
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const BLOB = 'M60 8c22-6 44 8 48 30 3 14-3 20 2 34 4 14-8 32-26 34-12 2-18-4-30 2-16 8-38-2-44-20-4-14 4-20 0-34C5 34 24 12 60 8z';
+const MUSEUM_ICON = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3L45 15H3zM8 19v14M19 19v14M29 19v14M40 19v14M3 37h42"/></svg>';
+const POTS = `<i class="hpots" aria-hidden="true">${['r', 'y', 'b'].map(k => `<u style="background:${rgb(PM_PAINT[k].c)}"></u>`).join('')}</i>`;
+// The visitors' drops wait in a jar on the museum's banner (in place of a pop-up at every opening); a tap on it collects them.
+const JAR = '<svg viewBox="0 0 62 72" aria-hidden="true"><path d="M11 16h38v6c5 3 7 7 7 13v23a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V35c0-6 2-10 7-13z" fill="#1c2a4a" transform="translate(3 3)"/><path d="M11 16h38v6c5 3 7 7 7 13v23a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V35c0-6 2-10 7-13z" fill="#dcebf0"/><path d="M4 42q13-6 26 0t26 0v16a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9z" fill="#2a8fd8"/><path d="M12 32v22" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="8" y="9" width="44" height="9" rx="3" fill="#8f5a36"/><rect x="21" y="11.5" width="18" height="3.6" rx="1.8" fill="#3a2414"/></svg>';
+const museumOpen = () => museumOn() && hallAny(S.pt.done);
+function jarHtml() {
+  const n = museumOpen() ? hallDue(S.hall, S.pt.done, Date.now()).drops : 0;
+  return n < 1 ? '' : `<button class="hjar" data-act="halljar" aria-label="Your visitors left ${n} paint drop${n === 1 ? '' : 's'}: collect">${JAR}<b>+${n}</b></button>`;
+}
+function dayCard(D) {
+  const n = D.tries.length, c = rgb(D.r.target.c);
+  return `<button class="hday${n || S.rounds ? '' : ' first'}" data-act="daily"><svg class="hblob" viewBox="0 0 120 120" aria-hidden="true"><path d="${BLOB}" fill="#1c2a4a" transform="translate(4 4)"/><path d="${BLOB}" fill="${c}"/><path d="M32 34c6-9 14-12 22-13"/></svg>
+    <span><small>${dayName(D.n)}</small><b>Today’s color</b><em>${n ? `${triesWord(n)} so far` : 'Same color for everyone'}</em><i class="hgo">${n ? 'Keep going' : 'Play'}</i></span></button>`;
+}
+// The jar, put right in place: a redraw would replay the screen's entrance.
+function jarSync() {
+  const box = app.querySelector('.hmus'); if (!box) return;
+  box.querySelector('.hjar')?.remove(); box.insertAdjacentHTML('beforeend', jarHtml());
+}
+// Collected: the +N flies up to the wallet, whose count changes as it lands.
+function jarPour(el) {
+  const jar = el.closest('.hjar'), from = jar.querySelector('b'), chip = app.querySelector('.wchip'), to = chip && chip.querySelector('.wcc b');
+  const land = () => { if (chip && chip.isConnected) chip.outerHTML = walletChip(); };
+  if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches) { jar.remove(); land(); return; }
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), fly = document.createElement('b');
+  fly.className = 'hjfly'; fly.textContent = from.textContent; fly.style.cssText = `left:${a.left}px;top:${a.top}px`; document.body.append(fly); jar.remove();
+  const end = () => { fly.remove(); land(); };
+  fly.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(.7)`, opacity: .9 }], { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' }).finished.then(end, end);
+}
+const dayDone = D => `<div class="hdone"><button class="hdsee" data-act="daily"><i class="hdot" style="background:${rgb(D.r.target.c)}">${TICK}</i><span><b>Daily</b><small>Solved in ${triesWord(D.tries.length)}</small></span></button><button class="hdshare" data-act="dailytext">Share</button></div>`;
 function homeHtml() {
-  const started = S.rounds > 0;
-  const sub = started ? mixNo(S.rounds + 1) : '';   // nothing before the first mix: the play screen says it (Jared, 2026-12-17)
+  const started = S.rounds > 0, sub = started ? mixNo(S.rounds + 1) : '';
   // Gallery's subtext: the paintings finished so far (Jared, 2026-12-16), none said before the first.
   const pdone = [].concat(...EXHIBITS.map(x => x.paintings)).filter(p => S.pt.done[p.id]).length;
-  const psub = pdone ? `<small>${pdone.toLocaleString('en-US')} painting${pdone === 1 ? '' : 's'} completed</small>` : '';
+  const count = pdone ? `${pdone.toLocaleString('en-US')} painting${pdone === 1 ? '' : 's'}` : '', isNew = ptNew() ? '<i class="pmnew">New</i>' : '';
   egg = { n: 0, a: 'r', b: 'y' };
-  const D = dailyRound(), dn = D.tries.length;
-  const daily = `<button class="mode alt practice daily" data-act="daily"><i class="dsw" style="background:${rgb(D.r.target.c)}"></i><span><b>Daily</b><small>${dn ? triesWord(dn) + (D.r.res ? '' : ' so far') : dayName(D.n)}</small></span></button>`;
-  return `<div class="scr home">${topBar()}
+  const D = dailyRound(), done = !!D.r.res, museum = museumOpen();
+  const row = `<button class="mode alt practice hrow" data-act="play">${POTS}<span><b>Endless</b><small>${sub || 'Mix colors as long as you like'}</small></span></button>`;
+  const modes = ptLocked()
+    ? `${done ? `<button class="mode main" data-act="play"><b>Endless</b>${sub ? `<small>${sub}</small>` : ''}</button>` : row}
+      <button class="hlock" data-act="gallery" aria-label="Your museum: opens at level ${PT_LEVEL}">${MUSEUM_ICON}<span><b>Your museum</b><small>Opens at level ${PT_LEVEL}</small></span></button>`
+    : museum
+      ? `<div class="hmus">${bannerHtml(S.pt.done, false, true)}${jarHtml()}</div>
+      <div class="mrow"><button class="mode alt practice" data-act="gallery"><b>Gallery</b>${count ? `<small>${count}</small>` : ''}${isNew}</button><button class="mode alt practice" data-act="play"><b>Endless</b>${sub ? `<small>${sub}</small>` : ''}</button></div>`
+      : `<button class="mode main" data-act="gallery"><b>Gallery</b>${count ? `<small>${count} completed</small>` : ''}${isNew}</button>${row}`;
+  return `<div class="scr home${done ? ' solved' : ''}">${topBar()}
     <div class="hero">
       <div class="hpal">${board()}
         <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
         ${INK.map((k, i) => { const [x, y] = spot(i, INK.length); return `<button class="hdab" data-act="ink" data-v="${k}" style="left:${x.toFixed(2)}%;top:${(y + 3).toFixed(2)}%" aria-label="${INK_NAME[k]} paint">${paintDab(PM_PAINT[k].c, i)}</button>`; }).join('')}
       </div>
     </div>
-    <div class="modes">${ptLocked()
-    ? `<button class="mode${started ? '' : ' nudge'}" data-act="play"><b>${started ? 'Endless' : 'Play'}</b>${sub ? `<small>${sub}</small>` : ''}</button>
-      <div class="mrow">${daily}<button class="mode alt practice locked" data-act="gallery" aria-label="Gallery: locked until level ${PT_LEVEL}"><b>${LOCKED}Gallery</b><small>Reach level ${PT_LEVEL}</small></button></div>`
-    : `<button class="mode main" data-act="gallery"><b>Gallery</b>${psub}${ptNew() ? '<i class="pmnew">New</i>' : ''}</button>
-      <div class="mrow">${daily}<button class="mode alt practice" data-act="play"><b>Endless</b>${started ? `<small>${mixNo(S.rounds + 1)}</small>` : ''}</button></div>`}
-    </div>
+    <div class="modes">${done ? '' : dayCard(D)}${modes}${done ? dayDone(D) : ''}</div>
     ${prefs.lab ? '<button class="aboutbtn labgo" data-act="lab">Test games</button>' : ''}<p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
 }
@@ -1178,7 +1213,7 @@ function galleryHtml() {
   const started = EXHIBITS.some(x => x.paintings.some(p => S.pt.done[p.id]));
   const rooms = exhibitsByLevel(EXHIBITS), open = rooms.filter(x => exhibitOpen(x, S.pt.done)), shut = museumOn() ? rooms.filter(x => !exhibitOpen(x, S.pt.done)) : [];
   const head = t => `<h3 class="galh">${t}</h3>`;
-  const museum = museumOn() && hallAny(S.pt.done) ? bannerHtml(S.pt.done) : museumPreview() ? bannerHtml(S.pt.done, true) : '';
+  const museum = museumOn() && hallAny(S.pt.done) ? `<div class="hmus">${bannerHtml(S.pt.done)}${jarHtml()}</div>` : museumPreview() ? bannerHtml(S.pt.done, true) : '';
   const body = (freeDue() && freeLater() ? freeBanner() : '') + museum + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
   return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: started ? '' : 'Pick an exhibit', below: true })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater() ? freeHtml() : ''}</div>`;
@@ -1186,8 +1221,6 @@ function galleryHtml() {
 
 // The hall: a wing for each open exhibit (chips under the room), or one painting up close (hallPick).
 let hallPick = null;                               // the painting up close
-let hallNote = null;                               // the visitors' note to show: { people, drops }
-const NOTE_ON = ['home', 'gallery', 'exhibit', 'hall'];        // never over a painting under way
 // the open rooms, in the order of their spots in the hall (the player can move them: src/curate.js)
 function hallWings() {
   const open = new Map(EXHIBITS.filter(x => exhibitOpen(x, S.pt.done)).map(x => [x.id, x]));
@@ -1719,13 +1752,8 @@ function h3Live(fx) {
   if (curHalf() || decoOn) { try { const o = h3Opts(); o.fx = fx || null; h3.openHall(o); } catch (e) { /* the sheet still works */ } }
   decoSync();
 }
-// The visitors' note: owed once the game has been shut `away` ms or longer and they have left a drop or more.
-function hallCheck(away) {
-  const now = Date.now();
-  if (!museumOn() || !hallAny(S.pt.done)) { S.hall.at = now; return; }
-  const due = hallDue(S.hall, S.pt.done, now);
-  if (away >= HALL.awayMs && due.drops >= 1) hallNote = { people: due.people, drops: due.drops };
-}
+// No museum yet: nobody is on the way, so the visitors' clock starts only once it opens.
+const hallIdle = () => { if (!museumOpen()) S.hall.at = Date.now(); };
 
 // An exhibit's room: its paintings, and (the first time in, or from the "i" at the top) its card: what this art is and
 // the paints it was made with, which are the pots here.
@@ -2208,7 +2236,6 @@ function render(opts = {}) {
   flyDab(app);
   const chips = app.querySelector('.dchips'); if (chips) chips.scrollLeft = rowX == null ? chips.scrollWidth : rowX;      // the daily color's latest try in view
   startSwirl(app);                                                       // a mix on show: the bowl's stir (src/swirl.js)
-  if (hallNote && !shop && NOTE_ON.includes(S.screen)) app.insertAdjacentHTML('beforeend', noteHtml(hallNote.people, coins(hallNote.drops), S.pt.done));
   fitHall(app);
   setArea(shop ? 'shop' : areaOf(S.screen));
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
@@ -2520,7 +2547,7 @@ const ACT = {
   dend: () => { dendRound(); haptic('tap'); go('dend'); },
   dendnext: () => { const D = S.dend; if (S.screen !== 'dend' || !D || !D.r.res) return; D.n = null; haptic('tap'); render(); save(); },
   dailysee: () => { if (S.screen !== 'daily') return; dailyWin = false; render(); },
-  dailytext: () => { const D = S.daily; if (S.screen !== 'daily' || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, APP_STORE_URL)); track('share', { from: 'daily', r: 'copy' }); },
+  dailytext: () => { const D = S.daily; if (!['daily', 'home'].includes(S.screen) || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, `${SITE}?daily`)); track('share', { from: 'daily', r: 'copy' }); },
   dailynew: () => { S.daily = null; haptic('tap'); render(); save(); },
   ink: el => { haptic('tap'); eggTap(el.dataset.v); },
   gallery: () => { if (ptLocked()) { haptic('miss'); toast(`Reach level ${PT_LEVEL} to unlock`); return; } go('gallery'); },
@@ -2656,7 +2683,12 @@ const ACT = {
     haptic('tap'); viewPainting(p, el.dataset.v === 'orig' ? null : d.cols);
   },
   hallagain: () => { const id = hallPick; if (S.screen !== 'hall' || !paintingOf(id)) return; ptOpen(id, true); },
-  hallcollect: () => { if (!hallNote) return; const n = earn(S.econ, hallNote.drops, 'hall'); S.hall.at = Date.now(); S.hall.n++; S.hall.got += n; hallNote = null; touch(); haptic('perfect', 'collect'); render(); },
+  halljar: el => {
+    const due = museumOpen() ? hallDue(S.hall, S.pt.done, Date.now()) : null; if (!due || due.drops < 1) return;
+    const n = earn(S.econ, due.drops, 'hall'); S.hall.at = due.next; S.hall.n++; S.hall.got += n;
+    touch(); save(); haptic('perfect', 'collect'); jarPour(el);
+    toast(`${due.people === 1 ? '1 person' : `${due.people.toLocaleString('en-US')} people`} came to see your paintings`, 2400);
+  },
   ptgo: () => ptGift(),
   ptlater: () => ptGift(),
   // An exhibit's card in the gallery: into its room (its opening card first, the first time), or what it still needs.
@@ -2797,7 +2829,6 @@ const OFF_CARD = [
   ['xin', () => ACT.exskip()],
   ['buy', () => ACT.buyno()],
   ['free', () => ACT.freelater()],
-  ['hnote', () => ACT.hallcollect()],
   ['hgift', () => { if (!S.hallGift) return; S.hallGift = false; haptic('tap'); touch(); render(); }],
   ['ptunl', () => { if (!S.ptGift || S.screen !== 'play') return; S.ptGift = false; startRound(); touch(); haptic('tap'); render(); }],
   ['newp', () => got()],
@@ -2843,17 +2874,17 @@ document.addEventListener('contextmenu', e => { if (!e.target.closest('pre')) e.
 let hidAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { gameCenter(true); hidAt = Date.now(); if (S.econ.graceUntil != null) { tick(S.econ, hidAt); save(); } return; }
-  const had = hallNote; if (hidAt) hallCheck(Date.now() - hidAt);
+  hallIdle();
   refreshClocks(); touch(); refillAlert(); sweep(); loadPrices();
   if (['home', 'daily'].includes(S.screen) && S.daily && S.daily.n < dayNo() && !shop && !timers.length) render();   // a new day's color
-  if (hallNote && !had && !shop && !timers.length && NOTE_ON.includes(S.screen)) render();
+  else if (['home', 'gallery'].includes(S.screen)) jarSync();                    // what the visitors left meanwhile
 });
 window.addEventListener('resize', () => { fitHall(app); fitNames(); });
 
 try { for (const t of FRAMES) document.documentElement.style.setProperty(`--frame-${t}`, `url(${frameUrl(80, t)})`); } catch (e) { /* plain frames */ }
 // ── Start ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 if (S.screen === 'stats' || S.screen === 'settings') S.screen = 'home';
-{ const s = S.sessions[S.sessions.length - 1]; hallCheck(s ? Date.now() - s.last : 0); }
+hallIdle();
 touch();
 try { render(); } catch (e) {      // the screen it was left on won't draw: home, rather than not opening at all
   console.error('Could not draw ' + S.screen, e);
@@ -2870,7 +2901,7 @@ initDebug({
   locks: true, locked: x => !exhibitFree(x) && !S.econ.open[x.id],
   galleryLevel: PT_LEVEL,
   openMuseum: () => {
-    cur = null; hang = null; hallNote = null; hungRoom = null; h3Focus = null; curRoom = null;
+    cur = null; hang = null; hungRoom = null; h3Focus = null; curRoom = null;
     tourFree = false; tourBuild = false;
     if (h3Shown) { h3.closeHall(); h3Shown = false; }
     ACT.hall();
@@ -2878,6 +2909,8 @@ initDebug({
   duet: duetOpen, lab: labOpen,
 });
 if (/^#duet\b/.test(location.hash)) duetOpen();
+// The link in a shared daily result: straight into today's color (Jared, 2026-12-23); the address goes back to plain as below.
+if (new URLSearchParams(location.search).has('daily')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* the address stays */ } S.screen = 'daily'; dailyRound(); render(); save(); }
 // The testers' link: Test games opens, and the address goes back to plain so a reload carries on where it was.
 if (new URLSearchParams(location.search).has('test')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* the address stays */ } labOpen(); }
 // The admin site: its switches downloaded for next time, the anonymous play log started (src/remote.js).

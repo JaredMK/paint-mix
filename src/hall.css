@@ -5,8 +5,8 @@
 .hstrip::-webkit-scrollbar, .hwings::-webkit-scrollbar { display: none; }
 .hpad { position: relative; height: 100%; }
 .hroom { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #120d09; }
-.hroom > i, .hbroom > i, .hnroom > i, .hvis, .hvis i, .hspot, .hlab, .hname { position: absolute; display: block; }
-.hroom > i, .hbroom > i, .hnroom > i, .hvis { pointer-events: none; }
+.hroom > i, .hbroom > i, .hvis, .hvis i, .hspot, .hlab, .hname { position: absolute; display: block; }
+.hroom > i, .hbroom > i, .hvis { pointer-events: none; }
 .hwall, .hshade { inset: 0 0 190px 0; }
 .hwall { background: linear-gradient(var(--w1), var(--w2)); }
 .hshade { background: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 70%, rgba(0,0,0,.3)); }
@@ -102,24 +102,23 @@ button.hspot:active .hfr { filter: brightness(1.1); }
 .hbanner { grid-column: 1 / -1; position: relative; display: block; margin: 0; padding: 0; border: 0; border-radius: 8px; overflow: hidden; width: 100%; height: 190px; flex: none; background: #120d09; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; text-align: left; color: #fbf3df; }
 button.hbanner:active { translate: 4px 4px; box-shadow: none; }
 .hbanner.preview { cursor: default; }
-.hbroom, .hnroom { position: absolute; left: 0; top: 0; width: 684px; height: 400px; transform-origin: 0 0; display: block; pointer-events: none; }
-.hbroom .hwall, .hbroom .hshade, .hnroom .hwall, .hnroom .hshade { inset: 0 0 70px 0; }
+.hbroom { position: absolute; left: 0; top: 0; width: 684px; height: 400px; transform-origin: 0 0; display: block; pointer-events: none; }
+.hbroom .hwall, .hbroom .hshade { inset: 0 0 70px 0; }
 .hbfloor { left: 0; right: 0; top: 330px; bottom: 0; background: linear-gradient(rgba(20,10,4,.45), rgba(20,10,4,.05) 60%), repeating-linear-gradient(90deg, rgba(40,22,8,.5) 0 2px, rgba(0,0,0,0) 2px 76px), linear-gradient(#8f5f33, #a9763f); }
 .hbskirt { left: 0; right: 0; top: 316px; height: 14px; background: linear-gradient(#efe7d4, #cfc5ae); box-shadow: 0 3px 7px rgba(0,0,0,.5); }
 .hbfoot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 26px 14px 9px; background: linear-gradient(rgba(10,6,3,0), rgba(10,6,3,.72)); }
 .hbfoot b { font: 400 20px/1 var(--font-display); letter-spacing: .03em; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .hbfoot em { font: 400 15px/1 var(--font-display); font-style: normal; color: var(--gold); letter-spacing: .03em; }
 
-/* back in the game: what the visitors left */
-.hnote .unlcard { padding: 0 18px 20px; gap: 8px; }
-.hnote .unlcard > .hnroom { position: relative; z-index: 0; margin: 0 -18px calc(440px * (var(--rk, .5) - 1)); height: 440px; align-self: flex-start; }
-.hnroom .hwall, .hnroom .hshade { inset: 0 0 100px 0; }
-.hnroom .hbfloor { top: 340px; } .hnroom .hbskirt { top: 326px; }
-.hnote .unlh { font-size: 27px; color: var(--ink); text-shadow: none; letter-spacing: .02em; margin-top: 8px; }
-.hnote .unlsay { margin: 0; }
-.hngot { margin: 2px 0 8px; padding: 5px 18px 3px 14px; border-radius: 999px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); font: 400 24px/1 var(--font-display); display: inline-flex; align-items: center; }
-.hngot .pds b { font-size: 24px; } .hngot .pdi { width: 24px; height: 24px; }
-.hnote .big.pmgo.next { background: var(--red); }
+/* the visitors' drops, waiting on the banner (home and gallery) */
+.hmus { grid-column: 1 / -1; position: relative; flex: none; }
+.hjar { position: absolute; right: 16px; bottom: 8px; width: 74px; height: 86px; padding: 14px 10px 0 8px; border: 0; background: none; cursor: pointer; }
+.hjar svg { display: block; width: 56px; overflow: visible; }
+.hjar b, .hjfly { font: 400 17px/1 var(--font-display); background: var(--gold); color: var(--ink); border-radius: 12px; padding: 6px 8px 4px; box-shadow: 2px 2px 0 var(--ink); }
+.hjar b { position: absolute; right: -6px; top: 0; white-space: nowrap; }
+.hjar:active { translate: 0 3px; }
+.hjfly { position: fixed; z-index: 6; pointer-events: none; transform-origin: 0 0; }
+.gal .hmus:has(.hjar) .hbfoot em { visibility: hidden; }   /* the jar stands where "Visit" does */
 
 /* ---- Arranging the museum (src/curate.js): the Decorate button, the museum sheet and hanging a painting ---- */
 .decobtn, .exbtn { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: 12px; background: var(--gold); box-shadow: 3px 3px 0 var(--ink); color: var(--ink); font: 400 16px/1 var(--font-display); letter-spacing: .02em; cursor: pointer; }

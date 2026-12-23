@@ -53,9 +53,11 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - The first paintings' five paints for everyone, whatever is unlocked. No brushes, points or streak at stake; no hints.
 - When matched: the share picture, then the player's record as Wordle keeps it: played, average, streak, best streak, a bar for 1 to 9 and 10+ tries, today's in green (`S.dailyLog`, `dailyStats`).
 - Share copies text, as Wordle does (decided 2026-12-22): `Perfect Palette #N`, the tries, a row of the nearest emoji square a try, one square per full 20% (`dailyText`); past 12 tries, the first 5 and last 6. The picture is the second button.
-- The share picture (`src/dailycard.js`): a brush stroke a try, longer the nearer it came, the day's color flooding the foot. No recipe, no small print under its title, no link until the App Store one (`APP_STORE_URL`).
+- The share picture (`src/dailycard.js`): a brush stroke a try, longer the nearer it came, the day's color flooding the foot. No recipe, no small print under its title, no link on it.
 - Home: the logo label lies on the big walnut palette, the five paints under it (Jared, 2026-12-22; no jars or shelf). A tap on a paint recolors PER, the next FECT. The logo is only `src/wordmark.js`, so a new one drops in there.
-- Home: Daily sits beside Endless, or beside the locked Gallery before level 6. Test: `node tools/test-daily.mjs`.
+- Home (Jared, 2026-12-23, "Daily on top"): today's color is the big card on top for everyone, then the museum's banner, then Gallery and Endless. Before level 6: Endless, then the locked museum. Once matched, the daily moves to the very bottom as a flat done row ("Solved in N tries", Share) and what was under it moves up; the card is back at local midnight. Test: `node tools/test-home.mjs`, `node tools/test-daily.mjs`.
+- No "While you were away" pop-up (Jared, 2026-12-23): the visitors' drops wait in a jar on the museum's banner, on home and in the Gallery, up to 24 hours of them; a tap collects. Never show how many visitors make a drop there.
+- The Daily's copied text ends with the website link `?daily`, which opens today's color at once (Jared, 2026-12-23). Painting shares still carry only the App Store link.
 
 ## Test games (a test, 2026-12-22)
 - Jared asked for two experiments to try with friends: the daily puzzle played endlessly, and three mixes per color. Neither is part of the normal game.
@@ -77,7 +79,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Run `node tools/catalog.mjs` after changing traced artwork or mixing rules that affect its colors. `src/catalog.js` gives the app its recipes and save indices at startup. Drawing loads the traced paths as needed. The app build checks that the catalog is current.
 - A visibly separate object never shares a color id with a background region.
 - Difficulty: Apprentice (<60), Artisan (<70), Master (70+), computed from recipes in `src/exhibits.js`. Gallery and rooms are sorted easiest first (display only; data order stays). Level tags show only where a room's levels differ.
-- No progress counts on Gallery tiles ("3 of 8", color counts). Home's Gallery button shows "N paintings completed".
+- No progress counts on Gallery tiles ("3 of 8", color counts). Home's Gallery button shows "N paintings".
 - Exhibit cards: name, the say line, the paints. No badges, no date/artist line.
 - **Inserting a color mid-list or replacing a painting's colors shifts saves**: add a save migration (see `PT_ADDED`/`ptMend` and `PT_REAL` in `src/app.js`).
 
