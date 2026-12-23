@@ -356,7 +356,7 @@ const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' 
 const ratioOf = p => ((p.w || 200) / (p.h || 150)).toFixed(4);
 const place = ([x, y]) => `;left:${x.toFixed(2)}%;top:${y.toFixed(2)}%`;
 // at: its place on the palette.
-const pot = (k, n, on, tag, i = 0, hand, at) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}${place(at)}" aria-label="${pname(k)}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${paintDab(PM_PAINT[k].c, i)}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
+const pot = (k, n, on, tag, i = 0, hand, at) => `<button class="pmpot${tag === 'pop' ? ' pop' : tag === 'out' ? ' out' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}${place(at)}" aria-label="${pname(k)}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${paintDab(PM_PAINT[k].c, i)}</span><span class="pmnm">${potName(k)}</span>${tag === 'in' ? `<i class="pmin" role="img" aria-label="In today’s color">${TICK}</i>` : tag && tag !== 'out' ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
 // A pot's name under its tin. The longest word may break where marked (a soft hyphen); fitNames shrinks any name still too wide.
 const potName = k => pname(k).replace(/(ultra)(marine)/i, '$1&shy;$2');
 // Practice keeps the room's pot names. Use the round on screen, since the next set can already be queued.
@@ -2083,6 +2083,17 @@ const DUET_ACT = {
 // unlocked. Every press of Mix is a try and says its match; between tries paint is added or the bowl cleared, until it is
 // 100%. The score is the number of tries (Jared, 2026-12-22). No brushes, points or streak. S.daily: { n: the day, r: the
 // round, tries: [{ c, pct, seq }] }; S.dailyLog: every day finished, { day: tries }.
+// Hints (Jared, 2026-12-23): one after the 8th try and one more every 2 after that, each confirming a paint in the color.
+// D.hints: the paints confirmed so far. They keep a tick on the palette; with every paint confirmed the others fade.
+const HINT_AT = 8, HINT_STEP = 2;
+const inColor = D => PM_KEYS.filter(k => D.r.target.m[k]);
+const hintsDue = (D, tries) => (tries < HINT_AT ? 0 : Math.min(inColor(D).length, 1 + Math.floor((tries - HINT_AT) / HINT_STEP)) - (D.hints || []).length);
+// The next paint to confirm: one the nearest try so far went without, else the one there is least of.
+function nextHint(D) {
+  const left = inColor(D).filter(k => !(D.hints || []).includes(k)), best = D.tries.reduce((a, t) => (t.pct > a.pct ? t : a));
+  const missing = left.filter(k => !(best.seq || []).includes(k));
+  return (missing.length ? missing : left).sort((a, b) => D.r.target.m[a] - D.r.target.m[b])[0];
+}
 let dailyWin = false;                              // the 100% still being shown, before the picture of the tries
 function dailyRound() {
   const n = dayNo(); let D = S.daily;
@@ -2113,11 +2124,14 @@ function dailyHtml(o = {}) {
   if (!end && res && !dailyWin) return dailyDoneHtml(D);
   const pre = preOf(r), n = r.seq.length, shown = D.tries.slice(0, D.tries.length - (anim || trial ? 1 : 0));   // a try joins the row once it has been seen
   const line = end && res && !anim ? `<p class="pmline ok" role="status">${triesWord(D.tries.length)} <span class="pmtail">· ${dendAvg(D)} average</span></p>` : res || trial ? '' : pre ? `<p class="pmline" role="status">${paintScore(preColor(r), r.target.c).pct}% match</p>` : !n && !shown.length && !(end ? D.log : Object.keys(S.dailyLog)).length ? '<p class="pmline note">Reach 100% in the fewest tries</p>' : '';
-  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: r.keys, line });
+  const known = end ? [] : D.hints || [], all = known.length && known.length === inColor(D).length;
+  const said = o.hint ? `<p class="pmline note hint" role="status">${pname(o.hint)} is in it${all ? '. That’s all' : ''}</p>` : line;
+  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: r.keys, line: said, tag: k => (known.includes(k) ? 'in' : all ? 'out' : '') });
+  const hint = !end && !res && hintsDue(D, shown.length) > 0 ? '<button class="dhint" data-act="dailyhint">Hint</button>' : '';
   // Each try is a button: its paints go back on the palette, mixed, to go on from (Jared, 2026-12-22). at: the one there now.
   const now = pre && r.seq.slice(0, pre).join(''), at = now ? shown.map(t => (t.seq || []).join('')).lastIndexOf(now) : -1;
   const chips = shown.map((t, i) => `<button data-act="dailytry" data-v="${i}"${t.seq && !res ? '' : ' disabled'} class="${i === at ? 'at' : ''}${i === shown.length - 1 && o.landed ? ' nw' : ''}" aria-label="Try ${i + 1}, ${t.pct}%: go on from it" style="background:${rgb(t.c)};color:${lum(t.c) < 125 ? '#fff8e8' : 'var(--ink)'}">${t.pct}</button>`).join('');
-  const row = `<div class="pmrow dtrail"><div class="streak"><div class="st"><small>Tries</small><b>${shown.length}</b></div></div><div class="dchips scroll" aria-label="Your tries">${chips || `<span>${end ? `Color ${D.log.length + 1}${D.log.length ? ` · ${dendAvg(D)} average` : ''}` : `Daily color, ${dayName(D.n)}`}</span>`}</div></div>`;
+  const row = `<div class="pmrow dtrail"><div class="streak"><div class="st"><small>Tries</small><b>${shown.length}</b></div></div><div class="dchips scroll" aria-label="Your tries">${chips || `<span>${end ? `Color ${D.log.length + 1}${D.log.length ? ` · ${dendAvg(D)} average` : ''}` : `Daily color, ${dayName(D.n)}`}</span>`}</div>${hint}</div>`;
   const full = pre && n >= r.cap;                  // no room to add to it: only Clear is left
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big${full ? ' dfull' : ''}" data-act="clear"${!res && n ? '' : ' disabled'}>Clear</button>`
     + (res ? `<button class="big pmgo next" data-act="${end ? 'dendnext' : 'dailysee'}"${anim ? ' disabled' : ''}>${end ? 'Next' : 'See it'} ›</button>` : `<button class="big pmgo" data-act="mix"${n > pre ? '' : ' disabled'}>Mix</button>`) + '</div>';
@@ -2546,6 +2560,10 @@ const ACT = {
   labstop: () => { setPref('mixes', 2); setPref('lab', false); haptic('tap'); go('home'); },
   dend: () => { dendRound(); haptic('tap'); go('dend'); },
   dendnext: () => { const D = S.dend; if (S.screen !== 'dend' || !D || !D.r.res) return; D.n = null; haptic('tap'); render(); save(); },
+  dailyhint: () => {
+    const D = S.screen === 'daily' && S.daily; if (!D || D.r.res || hintsDue(D, D.tries.length) < 1) return;
+    const k = nextHint(D); D.hints = [...(D.hints || []), k]; track('dhint', { n: D.n, tries: D.tries.length }); touch(); haptic('good'); render({ hint: k });
+  },
   dailysee: () => { if (S.screen !== 'daily') return; dailyWin = false; render(); },
   dailytext: () => { const D = S.daily; if (!['daily', 'home'].includes(S.screen) || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, `${SITE}?daily`)); track('share', { from: 'daily', r: 'copy' }); },
   dailynew: () => { S.daily = null; haptic('tap'); render(); save(); },
