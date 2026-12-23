@@ -76,6 +76,32 @@ async function play(width, height, veteran) {
   await page.goto('https://palette.test/?daily'); await page.waitForSelector('.dailyp .pmpot'); assert.equal(page.url(), 'https://palette.test/'); await page.click('[data-act="home"]'); assert.equal(await page.locator('.hday').count(), 1);
   assert.deepEqual(errors, []); await ctx.close();
 }
+// Hints: none before the 8th try, one after it, the next at the 10th, until every paint in the color is confirmed.
+async function hints(width, height) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' }), errors = []; page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00-05:00') });
+  const hint = () => page.locator('.dhint').count(), save = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
+  const shot = async n => { if (dir) await page.screenshot({ path: `${dir}/${width}x${height}-hint-${n}.png` }); };
+  await page.goto('https://palette.test/?daily'); await page.waitForSelector('.dailyp .pmpot'); await page.clock.runFor(1500);
+  const use = Object.keys(dayRecipe(0)), at = [];
+  for (let t = 1; t <= 14; t++) {
+    if (await page.locator('[data-act="clear"]').isEnabled()) await page.click('[data-act="clear"]', { force: true });
+    await page.click(`.pmpot[data-v="${'rbyk'[t % 4]}"]`); await page.clock.runFor(350); await page.click('[data-act="mix"]'); await page.clock.runFor(1700);
+    assert.equal((await save()).daily.tries.length, t);
+    if (!(await hint())) continue;
+    const box = await page.locator('[data-act="mix"]').boundingBox(); if (t === 8) await shot('1-button');
+    at.push(t); await page.click('.dhint'); await page.clock.runFor(400);
+    assert.deepEqual(await page.locator('[data-act="mix"]').boundingBox(), box, 'nothing moves'); assert.equal(await hint(), 0, 'one hint at a time');
+    const D = (await save()).daily; assert.equal(D.hints.length, at.length); assert(D.hints.every(k => use.includes(k)) && new Set(D.hints).size === D.hints.length); assert.equal(D.tries.length, t, 'no try spent');
+    assert.equal(await page.locator('.pmin').count(), at.length); assert.match(await page.locator('.pmline.hint').innerText(), /is in it/);
+    const over = await page.evaluate(() => { const l = document.querySelector('.pmline.hint'); return l.scrollWidth > l.clientWidth + 1; }); assert(!over, 'the hint fits'); await shot(`2-after-${at.length}`);
+  }
+  assert.deepEqual(at, [8, 10, 12]); assert.equal(await page.locator('.pmpot.out').count(), 5 - use.length);
+  await page.reload(); await page.waitForSelector('.pmin'); assert.equal(await page.locator('.pmin').count(), use.length, 'kept over a reload');
+  assert.deepEqual(errors, []); await page.close();
+}
+await Promise.all([[390, 844], [360, 640], [320, 568]].map(a => hints(...a)));
 for (const v of [false, true]) await Promise.all([[390, 844], [360, 640], [320, 568], [430, 932]].map(([w, h]) => play(w, h, v)));
 await browser.close();
 console.log('ok daily color');
