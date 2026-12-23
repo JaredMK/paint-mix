@@ -937,6 +937,9 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dustage:not(.lr) .pal { --mix: min(80cqw, (var(--band) - var(--say) - 2cqh) * 200 / 124); }
 .dustage:not(.lr) .pal .ponp { top: 2.5%; }
 .dustage.fin .pal .pmpot { visibility: hidden; }
+/* the finished mix stays in the well (Jared, 2026-12-23): no slide towards the card, and in 9:16 it is not handed to the target */
+.dustage .pmbowl.at { transform: none; } .dustage .pmbowl.go { animation: none; }
+.dustage .solo .pmbowl.at :is(.pmfin, .pstk) { visibility: visible; } .dustage .solo .pmbowl.go :is(.pmfin, .pstk) { animation: appear .25s calc(var(--tc) - .25s) ease-in backwards; }
 .dustage .dustars { position: absolute; left: 0; right: 0; bottom: 7%; min-height: 0; z-index: 3; }
 .dustage .dustars .star { width: 54px; height: 54px; }
 .dustage.lr { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.75fr); gap: 10px; padding: 18px 10px 16px 8px; }
