@@ -977,8 +977,8 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dustage.lr .pal .ponp { left: calc(44% - var(--mix) / 2); top: 2.5%; }
 .dustage.lr .pal .pmline { margin: 0; font-size: min(28px, 6.2cqw); }   /* the 100% line whole in 9:16 ("Perfect!" was cut) */
 .dustage.lr .ponp .burst { inset: 0 -30cqw; translate: 1.5cqw 0; }
-/* The daily's hints: the button at the end of the row of tries, a tick on each paint confirmed, the rest faded once all are */
+/* The daily's hints: the button at the end of the row of tries, a padlock on each locked splash, gold rings on their marks */
 .dhint { flex: none; height: 40px; padding: 4px 12px 0; border: 0; border-radius: 10px; background: var(--gold); box-shadow: 2px 2px 0 var(--ink); font: 400 17px/1 var(--font-display); cursor: pointer; animation: giftpulse 1.1s 3 ease-in-out; }
-.pal .pmin { position: absolute; left: 2px; top: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--green); display: grid; place-items: center; } .pmin svg { width: 14px; height: 14px; fill: none; stroke: var(--panel); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.pal .pmpot.out .pmtn, .pal .pmpot.out .pmnm { opacity: .35; }
+.pmlock path { fill: none; stroke: var(--lk); stroke-width: 2.8; stroke-linecap: round; } .pmlock rect { fill: var(--lk); } .pmlock.nw { animation: appear .2s .45s ease-out backwards; }
+.pal .pmmk.on.lk { stroke: var(--gold); stroke-width: 2.2; }
 .pal .pmline.hint { color: #fbf3e2; font-size: min(17px, 5cqw); font-weight: 800; }

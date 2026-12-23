@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { dayNo, dayRecipe, dayName, dailyStats, dailyText, square } from '../src/daily.js';
+import { dayNo, dayRecipe, dayName, dailyStats, dailyText, square, hintsDue, nextSplash, lockIn } from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
 assert.equal(dayNo(new Date(2026, 11, 22, 23, 59)), 0); assert.equal(dayNo(new Date(2026, 11, 23, 0, 0)), 1); assert.equal(dayNo(new Date(2027, 6, 1, 1)), 191);
@@ -22,6 +22,12 @@ const many = Array.from({ length: 30 }, (_, i) => ({ c: [250, 140, 20], pct: i =
 assert.equal(dailyText(0, [{ c: [90, 160, 80], pct: 7 }, { c: [250, 140, 20], pct: 99 }, { c: [250, 140, 20], pct: 100 }]), 'Perfect Palette #1\n3 tries\n\n🟩 7%\n🟧🟧🟧🟧 99%\n🟧🟧🟧🟧🟧 100%');
 assert.equal(dailyText(0, many).split('\n').length, 3 + 12); assert.match(dailyText(0, many), /… 19 more/);
 for (const [m, e] of [[{ r: 1 }, '🟥'], [{ y: 1 }, '🟨'], [{ b: 1 }, '🟦'], [{ k: 1 }, '⬛'], [{ w: 1 }, '⬜'], [{ r: 1, y: 1 }, '🟧'], [{ y: 1, b: 1 }, '🟩'], [{ r: 1, b: 1 }, '🟪'], [{ r: 1, y: 2, k: 1 }, '🟫']]) assert.equal(square(paintMix(m)), e, JSON.stringify(m));
+
+// Hints: one at the 8th try, one more every 2, as many as the recipe has splashes; together they are the recipe.
+assert.deepEqual([7, 8, 9, 10, 20, 40].map(t => hintsDue({ r: 2, y: 1, w: 4 }, [], t)), [0, 1, 1, 2, 7, 7]);
+for (let n = 0; n < 260; n++) { const m = dayRecipe(n), locks = []; for (let k; (k = nextSplash(m, locks, ['r', 'r', 'w']));) locks.push(k); assert.deepEqual(Object.fromEntries(Object.keys(m).map(k => [k, locks.filter(x => x === k).length])), m); }
+assert.deepEqual(lockIn(['y', 'r', 'w'], ['r', 'r'], 8), { seq: ['r', 'r', 'y', 'w'], whole: false }); assert.deepEqual(lockIn(['y', 'r', 'w'], ['r'], 8), { seq: ['r', 'y', 'w'], whole: true });
+assert.equal(lockIn(Array(8).fill('b'), ['r'], 8).seq.length, 8);
 
 const browser = await chromium.launch(), dir = process.env.SHOTS;
 async function play(width, height, veteran) {
@@ -84,21 +90,35 @@ async function hints(width, height) {
   const hint = () => page.locator('.dhint').count(), save = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
   const shot = async n => { if (dir) await page.screenshot({ path: `${dir}/${width}x${height}-hint-${n}.png` }); };
   await page.goto('https://palette.test/?daily'); await page.waitForSelector('.dailyp .pmpot'); await page.clock.runFor(1500);
-  const use = Object.keys(dayRecipe(0)), at = [];
-  for (let t = 1; t <= 14; t++) {
-    if (await page.locator('[data-act="clear"]').isEnabled()) await page.click('[data-act="clear"]', { force: true });
-    await page.click(`.pmpot[data-v="${'rbyk'[t % 4]}"]`); await page.clock.runFor(350); await page.click('[data-act="mix"]'); await page.clock.runFor(1700);
-    assert.equal((await save()).daily.tries.length, t);
+  const m = dayRecipe(0), total = Object.values(m).reduce((a, b) => a + b, 0), at = [], clear = '[data-act="clear"]', seqOf = async () => (await save()).daily.r.seq;
+  const add = async k => { await page.click(`.pmpot[data-v="${k}"]`); await page.clock.runFor(350); }, mix = async () => { await page.click('[data-act="mix"]'); await page.clock.runFor(1700); };
+  let t = 0;
+  while (at.length < total) {
+    t++; assert(t < 40);
+    if (await page.locator(clear).isEnabled()) await page.click(clear, { force: true });
+    assert.deepEqual(await seqOf(), (await save()).daily.hints || [], 'Clear leaves the locked splashes');
+    await add('k'); await mix(); assert.equal((await save()).daily.tries.length, t, 'no hint by itself');
     if (!(await hint())) continue;
-    const box = await page.locator('[data-act="mix"]').boundingBox(); if (t === 8) await shot('1-button');
-    at.push(t); await page.click('.dhint'); await page.clock.runFor(400);
-    assert.deepEqual(await page.locator('[data-act="mix"]').boundingBox(), box, 'nothing moves'); assert.equal(await hint(), 0, 'one hint at a time');
-    const D = (await save()).daily; assert.equal(D.hints.length, at.length); assert(D.hints.every(k => use.includes(k)) && new Set(D.hints).size === D.hints.length); assert.equal(D.tries.length, t, 'no try spent');
-    assert.equal(await page.locator('.pmin').count(), at.length); assert.match(await page.locator('.pmline.hint').innerText(), /is in it/);
-    const over = await page.evaluate(() => { const l = document.querySelector('.pmline.hint'); return l.scrollWidth > l.clientWidth + 1; }); assert(!over, 'the hint fits'); await shot(`2-after-${at.length}`);
+    const box = await page.locator('.pboard').boundingBox(); if (t === 8) await shot('1-button');
+    at.push(t); await page.click('.dhint'); await page.clock.runFor(900); await page.waitForTimeout(300);
+    assert.equal(await page.locator('.pmlock').count(), at.length);
+    assert.deepEqual(await page.locator('.pboard').boundingBox(), box, 'nothing moves'); assert.equal(await hint(), 0, 'one hint at a time');
+    const D = (await save()).daily; assert.equal(D.hints.length, at.length); assert.deepEqual(D.r.seq, D.hints); assert.equal(D.tries.length, t, 'no try spent');
+    assert.match(await page.locator('.pmline.hint').innerText(), /splash locked in/); assert.equal(await page.locator('.pmmk.lk').count(), at.length);
+    assert(await page.locator('[data-act="undo"]').isDisabled()); assert(await page.locator(clear).isDisabled());
+    assert(!await page.evaluate(() => { const l = document.querySelector('.pmline.hint'); return l.scrollWidth > l.clientWidth + 1; }), 'the hint fits'); if (dir) await page.waitForTimeout(700); await shot(`2-after-${at.length}`);
+    if (at.length === 2) {                         // more paint, an Undo, a try from before the hints, a reload: the locks stay
+      await add('b'); await page.click('[data-act="undo"]'); assert.deepEqual(await seqOf(), D.hints);
+      await page.click('.dchips button:nth-child(1)'); await page.clock.runFor(400); assert.deepEqual(await seqOf(), [...D.hints, 'k']); assert(await page.locator('[data-act="mix"]').isEnabled());
+      await page.reload(); await page.waitForSelector('.pmmk.lk'); assert.equal(await page.locator('.pmmk.lk').count(), 2);
+    }
   }
-  assert.deepEqual(at, [8, 10, 12]); assert.equal(await page.locator('.pmpot.out').count(), 5 - use.length);
-  await page.reload(); await page.waitForSelector('.pmin'); assert.equal(await page.locator('.pmin').count(), use.length, 'kept over a reload');
+  assert.deepEqual(at, Array.from({ length: total }, (_, i) => 8 + 2 * i));
+  await page.click('[data-act="mix"]'); await page.clock.runFor(8000); await page.waitForSelector('.dailyd'); assert.equal((await save()).daily.tries.at(-1).pct, 100, 'every splash locked is the color');
+  // a save from when a hint only named a paint: that paint's splash is locked in
+  const old = await save(); old.daily.r = { seq: ['k', 'k'], res: null, pre: 2 }; old.daily.hints = ['r', 'w']; old.daily.tries.length = 11;
+  await page.addInitScript(x => localStorage.setItem('paintmix.v1', x), JSON.stringify(old));
+  await page.reload(); await page.waitForSelector('.pmpot'); assert.equal(await page.locator('.pmmk.lk').count(), 2); await add('y'); assert.deepEqual(await seqOf(), ['r', 'w', 'y']);
   assert.deepEqual(errors, []); await page.close();
 }
 await Promise.all([[390, 844], [360, 640], [320, 568]].map(a => hints(...a)));

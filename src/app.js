@@ -15,7 +15,7 @@ import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonT
 import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf, LEVELS as DIFF_NAMES, ptLevel, exLevel, paintingsByLevel, exhibitsByLevel } from './exhibits.js';
 import { frameUrl, prepShare, shareNow, shareFile } from './share.js';
-import { dayName, dayNo, dayRecipe, dailyStats, dailyText, triesWord } from './daily.js';
+import { dayName, dayNo, dayRecipe, dailyStats, dailyText, hintsDue, lockIn, nextSplash, triesWord } from './daily.js';
 import { drawDaily } from './dailycard.js';
 import { autoMix, canFill, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { SITE, ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
@@ -356,7 +356,7 @@ const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' 
 const ratioOf = p => ((p.w || 200) / (p.h || 150)).toFixed(4);
 const place = ([x, y]) => `;left:${x.toFixed(2)}%;top:${y.toFixed(2)}%`;
 // at: its place on the palette.
-const pot = (k, n, on, tag, i = 0, hand, at) => `<button class="pmpot${tag === 'pop' ? ' pop' : tag === 'out' ? ' out' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}${place(at)}" aria-label="${pname(k)}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${paintDab(PM_PAINT[k].c, i)}</span><span class="pmnm">${potName(k)}</span>${tag === 'in' ? `<i class="pmin" role="img" aria-label="In today’s color">${TICK}</i>` : tag && tag !== 'out' ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
+const pot = (k, n, on, tag, i = 0, hand, at) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}${place(at)}" aria-label="${pname(k)}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${paintDab(PM_PAINT[k].c, i)}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
 // A pot's name under its tin. The longest word may break where marked (a soft hyphen); fitNames shrinks any name still too wide.
 const potName = k => pname(k).replace(/(ultra)(marine)/i, '$1&shy;$2');
 // Practice keeps the room's pot names. Use the round on screen, since the next set can already be queued.
@@ -610,6 +610,7 @@ const peekRow = x => `<div class="buypeek">${x.paintings.slice(0, 4).map(p => pa
 
 // The out card shows over a round waiting for its mix (none over a result, a new paint's moment or the Gallery's).
 // Two-step mixing (the default; one step only from the debug tools): the squirts already given their first mix (r.pre; 0 none yet), and their color.
+const floorOf = r => Math.max(preOf(r), (r && r.lock) || 0);   // what Undo and Clear leave: the paint already mixed, the daily's locked splashes
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
 const preColor = r => paintMix(counts(r.seq.slice(0, preOf(r))));
 const mixesOf = () => (prefs.one ? 1 : prefs.mixes > 2 ? prefs.mixes : remote.twoStep !== false ? 2 : 1);   // presses of Mix a color gets, the last one scored (3 and 4: a test, Jared 2026-12-22)
@@ -635,8 +636,10 @@ function table(r, anim, justAdded, secret = false, trial = false, big = false) {
   const mixed = res ? res.c : null;
   // Each used mark is filled with the paint that went in at that squirt (an ink ring, so white still shows on the rim).
   const used = !res ? r.seq : r.seq && r.seq.length === n ? r.seq : seqOf(res.m);
-  const marks = Array.from({ length: cap }, (_, i) => { const ang = Math.PI * (0.5 + (i - (cap - 1) / 2) * (cap > 6 ? 0.17 : 0.2)), x = BOWL.x + Math.cos(ang) * 43, y = BOWL.y + Math.sin(ang) * 43, k = i < n ? used[i] : null; return `<circle class="pmmk${i < n ? ' on' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.9"${k && PM_PAINT[k] ? ` style="fill:${rgb(PM_PAINT[k].c)}"` : ''}/>`; }).join('');
+  const marks = Array.from({ length: cap }, (_, i) => { const ang = Math.PI * (0.5 + (i - (cap - 1) / 2) * (cap > 6 ? 0.17 : 0.2)), x = BOWL.x + Math.cos(ang) * 43, y = BOWL.y + Math.sin(ang) * 43, k = i < n ? used[i] : null; return `<circle class="pmmk${i < n ? ' on' : ''}${i < (r.lock || 0) ? ' lk' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.9"${k && PM_PAINT[k] ? ` style="fill:${rgb(PM_PAINT[k].c)}"` : ''}/>`; }).join('');
   const blobs = (base && !trial || under ? pool('pmbase', rgb(under || base)) + strokes(false) : '') + seq.map((k, i) => { const [x, y, rr] = slot(i, sn); return `<circle class="pmblob${anim ? ' late' : ''}${!res && justAdded && i + off === n - 1 ? ' nw' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${rgb(PM_PAINT[k].c)}"${anim ? ` style="--t:${i * PMT.drop}ms"` : ''}/>`; }).join('');
+  // the daily's locked splashes, while they still lie unmixed: a padlock on each
+  const locks = res || trial ? '' : seq.map((k, i) => { if (i + off >= (r.lock || 0)) return ''; const [x, y] = slot(i, sn), c = PM_PAINT[k].c; return `<g class="pmlock${justAdded && i + off === n - 1 ? ' nw' : ''}" transform="translate(${(x - 5).toFixed(1)} ${(y - 6).toFixed(1)}) scale(.42)" style="--lk:${lum(c) < 125 ? '#fff8e8' : 'var(--ink)'}"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></g>`; }).join('');
   // the newest blob's flecks: little drops of its paint splashing out as it lands
   const nk = !res && !trial && justAdded && sn ? seq[sn - 1] : null, nx = nk ? slot(sn - 1, sn) : null;
   const flecks = nk ? [0, 1, 2, 3, 4].map(j => `<circle class="pmspl" cx="${nx[0].toFixed(1)}" cy="${nx[1].toFixed(1)}" r="${(2.4 - (j % 2) * 0.8).toFixed(1)}" fill="${rgb(PM_PAINT[nk].c)}" style="--a:${j * 72 + 20}deg;--r:${(nx[2] + 6 + (j % 3) * 2).toFixed(1)}px"/>`).join('') : '';
@@ -650,7 +653,7 @@ function table(r, anim, justAdded, secret = false, trial = false, big = false) {
   const swirl = anim || trial ? `<g class="pmswl" clip-path="url(#pmwellc)"><g class="pmarms">${arms.map((color, i) => `<path d="${arm}" stroke="${color}" transform="rotate(${Math.round(360 * i / arms.length)} ${BOWL.x} ${BOWL.y})"/>`).join('')}</g></g>` : '';
   // Under the paint: the hollow carved in the palette (it stays when the paint slides to the card). A stirred puddle keeps inside its outline.
   const well = hollow(), stirred = anim || trial;
-  const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"${trial ? ` style="--tm:${PMT.pre}ms;--tw:${PMT.swirl}ms"` : ''}><g class="pmblobs${res ? (anim ? ' go' : ' gone') : trial ? ' go' : ''}">${stirred ? `<g clip-path="url(#pmwellc)">${blobs}</g>` : blobs}${flecks}</g>${swirl}${fin}${marks}</g>`;
+  const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"${trial ? ` style="--tm:${PMT.pre}ms;--tw:${PMT.swirl}ms"` : ''}><g class="pmblobs${res ? (anim ? ' go' : ' gone') : trial ? ' go' : ''}">${stirred ? `<g clip-path="url(#pmwellc)">${blobs}</g>` : blobs}${locks}${flecks}</g>${swirl}${fin}${marks}</g>`;
   const top = CHIP.h - CHIP.strip, cy0 = CHIP.y + CHIP.strip, R = CHIP.rx;   // MATCH along the card's top, the color under it (Jared, 2026-12-22)
   const dab = res ? `<g clip-path="url(#pmclip)"><circle class="pmdab${anim ? ' go' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${cy0 + top / 2}" r="25" fill="${rgb(mixed)}"/></g>`
     : base ? `<g clip-path="url(#pmclip)"><circle class="pmdab${trial ? ' go trial' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${cy0 + top / 2}" r="25" fill="${rgb(base)}"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''}/></g>` : '';
@@ -2083,17 +2086,8 @@ const DUET_ACT = {
 // unlocked. Every press of Mix is a try and says its match; between tries paint is added or the bowl cleared, until it is
 // 100%. The score is the number of tries (Jared, 2026-12-22). No brushes, points or streak. S.daily: { n: the day, r: the
 // round, tries: [{ c, pct, seq }] }; S.dailyLog: every day finished, { day: tries }.
-// Hints (Jared, 2026-12-23): one after the 8th try and one more every 2 after that, each confirming a paint in the color.
-// D.hints: the paints confirmed so far. They keep a tick on the palette; with every paint confirmed the others fade.
-const HINT_AT = 8, HINT_STEP = 2;
-const inColor = D => PM_KEYS.filter(k => D.r.target.m[k]);
-const hintsDue = (D, tries) => (tries < HINT_AT ? 0 : Math.min(inColor(D).length, 1 + Math.floor((tries - HINT_AT) / HINT_STEP)) - (D.hints || []).length);
-// The next paint to confirm: one the nearest try so far went without, else the one there is least of.
-function nextHint(D) {
-  const left = inColor(D).filter(k => !(D.hints || []).includes(k)), best = D.tries.reduce((a, t) => (t.pct > a.pct ? t : a));
-  const missing = left.filter(k => !(best.seq || []).includes(k));
-  return (missing.length ? missing : left).sort((a, b) => D.r.target.m[a] - D.r.target.m[b])[0];
-}
+// D.hints: the splashes the Hint button has locked on the palette (src/daily.js); r.lock, how many: always the first in
+// the bowl, and neither Undo nor Clear takes them out.
 let dailyWin = false;                              // the 100% still being shown, before the picture of the tries
 function dailyRound() {
   const n = dayNo(); let D = S.daily;
@@ -2101,6 +2095,9 @@ function dailyRound() {
   // a new day's color; not on the screen itself (a color begun before midnight can be finished), nor a day back after flying west
   if (!ok || (D.n !== n && D.n !== n + 1 && !(S.screen === 'daily' && D.tries.length))) { D = S.daily = { n, r: { seq: [], res: null, pre: 0 }, tries: [] }; dealt = true; }
   const m = dayRecipe(D.n); D.r.target = { m, c: paintMix(m) }; D.r.cap = 8; D.r.keys = PM_KEYS.slice();
+  if (!Array.isArray(D.hints)) D.hints = [];
+  D.r.lock = D.hints.length;
+  if (D.r.lock && !D.r.res && D.hints.some((k, i) => D.r.seq[i] !== k)) { D.r.seq = D.hints.slice(); D.r.pre = 0; }   // a save from when a hint only named a paint
   return D;
 }
 // Endless daily, a test (Jared, 2026-12-22: is it more fun than Endless's two mixes?): the daily's own play on one random
@@ -2124,16 +2121,16 @@ function dailyHtml(o = {}) {
   if (!end && res && !dailyWin) return dailyDoneHtml(D);
   const pre = preOf(r), n = r.seq.length, shown = D.tries.slice(0, D.tries.length - (anim || trial ? 1 : 0));   // a try joins the row once it has been seen
   const line = end && res && !anim ? `<p class="pmline ok" role="status">${triesWord(D.tries.length)} <span class="pmtail">· ${dendAvg(D)} average</span></p>` : res || trial ? '' : pre ? `<p class="pmline" role="status">${paintScore(preColor(r), r.target.c).pct}% match</p>` : !n && !shown.length && !(end ? D.log : Object.keys(S.dailyLog)).length ? '<p class="pmline note">Reach 100% in the fewest tries</p>' : '';
-  const known = end ? [] : D.hints || [], all = known.length && known.length === inColor(D).length;
-  const said = o.hint ? `<p class="pmline note hint" role="status">${pname(o.hint)} is in it${all ? '. That’s all' : ''}</p>` : line;
-  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: r.keys, line: said, tag: k => (known.includes(k) ? 'in' : all ? 'out' : '') });
-  const hint = !end && !res && hintsDue(D, shown.length) > 0 ? '<button class="dhint" data-act="dailyhint">Hint</button>' : '';
+  const lock = r.lock || 0;
+  const said = o.hint ? `<p class="pmline note hint" role="status">${pname(o.hint)} splash locked in</p>` : line;
+  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: r.keys, line: said });
+  const hint = !end && !res && hintsDue(r.target.m, D.hints, shown.length) > 0 ? '<button class="dhint" data-act="dailyhint">Hint</button>' : '';
   // Each try is a button: its paints go back on the palette, mixed, to go on from (Jared, 2026-12-22). at: the one there now.
-  const now = pre && r.seq.slice(0, pre).join(''), at = now ? shown.map(t => (t.seq || []).join('')).lastIndexOf(now) : -1;
+  const same = q => q.slice().sort().join(''), now = pre && same(r.seq.slice(0, pre)), at = now ? shown.map(t => same(t.seq || [])).lastIndexOf(now) : -1;
   const chips = shown.map((t, i) => `<button data-act="dailytry" data-v="${i}"${t.seq && !res ? '' : ' disabled'} class="${i === at ? 'at' : ''}${i === shown.length - 1 && o.landed ? ' nw' : ''}" aria-label="Try ${i + 1}, ${t.pct}%: go on from it" style="background:${rgb(t.c)};color:${lum(t.c) < 125 ? '#fff8e8' : 'var(--ink)'}">${t.pct}</button>`).join('');
   const row = `<div class="pmrow dtrail"><div class="streak"><div class="st"><small>Tries</small><b>${shown.length}</b></div></div><div class="dchips scroll" aria-label="Your tries">${chips || `<span>${end ? `Color ${D.log.length + 1}${D.log.length ? ` · ${dendAvg(D)} average` : ''}` : `Daily color, ${dayName(D.n)}`}</span>`}</div>${hint}</div>`;
   const full = pre && n >= r.cap;                  // no room to add to it: only Clear is left
-  const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && n > pre ? '' : ' disabled'}>Undo</button><button class="big${full ? ' dfull' : ''}" data-act="clear"${!res && n ? '' : ' disabled'}>Clear</button>`
+  const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && n > Math.max(pre, lock) ? '' : ' disabled'}>Undo</button><button class="big${full ? ' dfull' : ''}" data-act="clear"${!res && n > lock ? '' : ' disabled'}>Clear</button>`
     + (res ? `<button class="big pmgo next" data-act="${end ? 'dendnext' : 'dailysee'}"${anim ? ' disabled' : ''}>${end ? 'Next' : 'See it'} ›</button>` : `<button class="big pmgo" data-act="mix"${n > pre ? '' : ' disabled'}>Mix</button>`) + '</div>';
   return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn(end ? 'lab' : 'home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, !!o.justAdded, false, trial, true) + M.burst)}${btns}</div>`;
 }
@@ -2553,7 +2550,9 @@ const ACT = {
   // No try is spent by this: only the next Mix is one.
   dailytry: el => {
     const D = dayPlay(), t = D && D.tries[+el.dataset.v]; if (!t || !t.seq || D.r.res) return;
-    D.r.seq = t.seq.slice(); D.r.pre = t.seq.length; D.r.pp = 0; touch(); haptic('tap', 'squirt', t.seq[0]); render();
+    const q = lockIn(t.seq, D.r.lock ? D.hints : [], D.r.cap);
+    D.r.seq = q.seq; D.r.pre = q.whole ? q.seq.length : 0; D.r.pp = 0;   // a try from before a hint comes back with the locked splashes in it, to be mixed
+    touch(); haptic('tap', 'squirt', t.seq[0]); render();
   },
   lab: labOpen,
   labmix: el => { setPref('one', false); setPref('mixes', +el.dataset.v); haptic('tap'); ACT.play(); },
@@ -2561,8 +2560,11 @@ const ACT = {
   dend: () => { dendRound(); haptic('tap'); go('dend'); },
   dendnext: () => { const D = S.dend; if (S.screen !== 'dend' || !D || !D.r.res) return; D.n = null; haptic('tap'); render(); save(); },
   dailyhint: () => {
-    const D = S.screen === 'daily' && S.daily; if (!D || D.r.res || hintsDue(D, D.tries.length) < 1) return;
-    const k = nextHint(D); D.hints = [...(D.hints || []), k]; track('dhint', { n: D.n, tries: D.tries.length }); touch(); haptic('good'); render({ hint: k });
+    const D = S.screen === 'daily' && S.daily; if (!D || D.r.res || hintsDue(D.r.target.m, D.hints, D.tries.length) < 1) return;
+    const best = D.tries.reduce((a, t) => (t.pct > a.pct ? t : a)), k = nextSplash(D.r.target.m, D.hints, best.seq);
+    // the bowl goes back to the locked splashes, the new one dropping in last; an earlier try can still be tapped to go on from
+    D.hints.push(k); D.r.seq = D.hints.slice(); D.r.lock = D.hints.length; D.r.pre = 0; D.r.pp = 0;
+    track('dhint', { n: D.n, tries: D.tries.length }); touch(); haptic('good', 'squirt', k); render({ hint: k, justAdded: true, added: k });
   },
   dailysee: () => { if (S.screen !== 'daily') return; dailyWin = false; render(); },
   dailytext: () => { const D = S.daily; if (!['daily', 'home'].includes(S.screen) || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, `${SITE}?daily`)); track('share', { from: 'daily', r: 'copy' }); },
@@ -2765,8 +2767,8 @@ const ACT = {
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else if (n.g) { haptic('tap'); go('gallery'); } else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
   add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
-  undo: () => { const r = round(); if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
-  clear: () => { const r = round(); if (dayPlay() && r && !r.res) r.pre = 0; if (!r || r.res || r.seq.length <= preOf(r)) return; r.seq = r.seq.slice(0, preOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
+  undo: () => { const r = round(); if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
+  clear: () => { const r = round(); if (dayPlay() && r && !r.res) r.pre = 0; if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq = r.seq.slice(0, floorOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
   dbgfill: () => { if (canFill()) dbgFill(); },
   mix: () => (S.screen === 'duet' ? duetTry() : dayPlay() ? dailyMix() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
