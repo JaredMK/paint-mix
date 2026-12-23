@@ -3,12 +3,11 @@
 //
 //   openHall(o)  shows the hall (building it, or building it again when the paintings changed); safe to call often.
 //   closeHall()  hides it and stops drawing; the visitor's place is kept for the next visit.
-//   hallOk()     false where there is no WebGL: the game keeps its flat hall then.
 //
 // o: { exhibits, open: [exhibit ids, in the order opened], done: { id: { cols, avg, at } }, draw(p, d, px) -> canvas
 //      (or a promise of one), sound: bool, hint: bool, leave(), paintMore() or null, paint(id), repaint(id), share(id), quick(id or null) }
 import * as THREE from 'three';
-import { makePlan, at, into, K, xf, areaOf } from './plan.js';
+import { makePlan, at, into, K, areaOf } from './plan.js';
 import { SLOT_NAME, slotKind } from '../../src/decor.js';
 import { World, baseFov } from './build.js';
 import { portal } from './exterior.js';
@@ -24,10 +23,6 @@ const KEEP_MS = 30 * 60e3;          // come back within this and you stand where
 const SMALL = 256, HI = 900;        // a picture's longest side on the shared sheet, and up close
 
 let H = null;                       // everything, once made
-
-export function hallOk() {
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
-}
 
 // Keep only the pictures for the current sheet. World owns the full-size canvases with their textures.
 const keyOf = (it, px) => it.src + '|' + it.d.at + '|' + it.d.avg + '|' + px;
@@ -173,6 +168,7 @@ function relabel() {
   // Rebuilding the signs resets navigation. Let the walk from outside finish first.
   if (H.shown && H.nav.walk?.approach) { H.relabelPending = true; return; }
   H.sig = '';
+  H.world.reletter();
   if (H.shown) { const o = Object.assign({}, H.o, { fx: null, enter: false, focus: null }); openHall(o); if (H.dv) spotsMake(); }
 }
 function letters(plan) {

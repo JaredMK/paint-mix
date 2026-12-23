@@ -440,7 +440,6 @@ const MODELS = {
 // the shadow each throws: [across, front to back] on the floor
 const SHADOW = { bench: [0.84, 0.39], slab: [0.84, 0.39], settee: [0.9, 0.42], console: [0.76, 0.3], plinths: [0.75, 0.28], bigpalm: [0.9, 0.9], armillary: [0.78, 0.78], fountain: [1.45, 1.45], marbleurn: [0.76, 0.76], orrery: [0.79, 0.79], crystalobelisk: [0.85, 0.85] };
 
-export const hasModel = m => m === 'guest' || !!MODELS[m];
 // Set a piece down: p from src/decor.js, m the matrix of the place it stands on (its front along that matrix's +z).
 export function addPiece(zone, m, p, seed = 1, shadow = true, letters) {
   const fn = MODELS[p.m]; if (!fn && p.m !== 'guest') return;

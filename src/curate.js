@@ -80,18 +80,12 @@ export function swapIn(x, order, a, b) {
 }
 
 // The way a spot of the hall lies from the way in: straight ahead, then right, left, right, left round the hall
-// (src/decor.js hallBays, the 3D hall's own layout). Its name and the angle for its little arrow.
-// k: the room's place among its hall's rooms; n: how many rooms the hall has; sub: a wing (the great hall keeps an arch
-// for each wing, so its rooms skip those).
+// (src/decor.js hallBays, the 3D hall's own layout).
 function ordinal(n) {
   const last = n % 100;
   return n + (last >= 11 && last <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 }
 const spotName = t => t === 0 ? 'Straight ahead' : `${ordinal(Math.abs(t))} on the ${t < 0 ? 'right' : 'left'}`;
-export function spotOf(k, n, sub) {
-  const lay = hallBays(n, sub), t = slotTurn(lay.rooms[k]);
-  return { yaw: t * 360 / lay.N, name: spotName(t) };
-}
 
 // A hall from above: round, with the way in at the foot and each of its rooms at its own arch (north at the top).
 // A room shows its wall color and a painting of yours from it (its first letter until there is one). The great hall

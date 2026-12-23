@@ -55,7 +55,6 @@ export const MOULD = [0.06, 0.092, 0.105, 0.128];
 // Each room's wall is one of the game's own paints (src/decor.js, shared with the museum map).
 export const WALLS = ROOM_WALLS, wallOf = roomWall;
 
-export const dirOf = psi => [-Math.sin(psi), 0, -Math.cos(psi)];
 export const rightOf = psi => [Math.cos(psi), 0, -Math.sin(psi)];
 // a point in a bay's frame -> the world
 export const at = (psi, lx, y, dist) => { const s = Math.sin(psi), c = Math.cos(psi); return [c * lx - s * dist, y, -s * lx - c * dist]; };

@@ -27,7 +27,6 @@ import { ANIMALS } from './exhibit-animals.js';
 import { FAIRYTALES } from './exhibit-fairytales.js';
 import { WINTER } from './exhibit-winter.js';
 import { OFF_EX, OFF_PT } from './remote.js';
-// Holidays (exhibit-holidays.js) waits to be redone from real pictures.
 
 // The first paintings: the eight starters as a room of their own, open from the start.
 export const FIRST_ID = 'first';
