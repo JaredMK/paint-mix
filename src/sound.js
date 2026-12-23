@@ -333,7 +333,6 @@ export function sfxPick(slot, id) {
   if (!id || id === Object.keys(SLOTS[slot].opts)[0] || !SLOTS[slot].opts[id]) delete picks[slot]; else picks[slot] = id;
   try { localStorage.setItem(PICK_KEY, JSON.stringify(picks)); } catch (e) { /* this visit only */ }
 }
-export const sfxPicks = () => ({ ...picks });
 
 export function mixSound(seq, T, swirlMs, drop) {
   if (!prefs.sfx || !ready()) return;
