@@ -74,7 +74,7 @@ export const KINDS = {
     hall: [
       'The dome is fine. I\'d have gone bigger.',
       'You can tell a lot about a museum from its floor. This floor says "trying".',
-      'I don\'t do the hall. I go straight to the rooms nobody likes.',
+      'I don\'t do the lobby. I go straight to the rooms nobody likes.',
       "Do you suppose the echo has a second opinion?",
     ],
     any: [
@@ -341,7 +341,7 @@ export const KINDS = {
     ],
     hall: [
       'Isn\'t it gorgeous? The light! The ceiling!',
-      'I\'ve walked round the hall three times. I just love it.',
+      'I\'ve walked round the lobby three times. I just love it.',
       "I wish I could send my sister this whole ceiling.",
     ],
     any: [
@@ -398,7 +398,7 @@ export const KINDS = {
     hall: [
       'How many rooms are there? Don\'t tell me. No, tell me.',
       'I came for the gift shop. I\'m told this is not the gift shop.',
-      "A round hall. So that's why I keep passing myself.",
+      "A round lobby. So that's why I keep passing myself.",
     ],
     any: [
       'My friend said this would take an hour. It\'s been three.',

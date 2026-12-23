@@ -174,10 +174,10 @@ async function run(gl) {
   let m1 = await mid();
   check(m1.d < 0.4, `walked in to the middle of the hall (${m1.d.toFixed(2)} off)`);
   await page.evaluate(() => window.__hall.nav.toRoom('ukiyoe')); await page.waitForTimeout(3500);
-  check(await page.evaluate(() => (b => b.getAttribute('aria-label') === 'Leave hall' && b.innerText.trim() === '' && b.offsetWidth <= 48)(document.querySelector('.h3-top .h3-leave'))), 'the way out is a small arrow');
-  await page.click('.h3-top .h3-leave');           // Leave hall: a walk out to the doors, also from inside a room
+  check(await page.evaluate(() => (b => b.getAttribute('aria-label') === 'Leave museum' && b.innerText.trim() === '' && b.offsetWidth <= 48)(document.querySelector('.h3-top .h3-leave'))), 'the way out is a small arrow');
+  await page.click('.h3-top .h3-leave');           // Leave museum: a walk out to the doors, also from inside a room
   await page.waitForTimeout(500);
-  check(await page.evaluate(() => document.body.classList.contains('h3on') && !!window.__hall.nav.walk), 'Leave hall walks to the exit first');
+  check(await page.evaluate(() => document.body.classList.contains('h3on') && !!window.__hall.nav.walk), 'Leave museum walks to the exit first');
   await page.waitForFunction(() => !document.body.classList.contains('h3on'), null, { timeout: 20000 });
   await page.waitForTimeout(300);
   check(await page.evaluate(() => !!document.querySelector('.galgrid')), 'and then leaves for the Gallery from inside a room');

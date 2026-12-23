@@ -133,7 +133,7 @@ function html() {
       ${sw('auto', 'Auto-mix: fill the bowl and mix by itself')}
       ${sw('recipe', 'Show the recipe (tap it to fill the bowl)')}
       ${sw('live', 'Show the bowl’s match as it fills')}
-      <h4>Gallery</h4>
+      <h4>Paintings</h4>
       ${api.locks ? sw('all', 'Unlock every painting and exhibit') : ''}
       ${act('furnish', 'Set up furnished museum', '', '', 'Set up furnished museum? Tap again')}
       ${act('finishall', 'Finish all paintings', '', '', 'Finish all paintings? Tap again')}

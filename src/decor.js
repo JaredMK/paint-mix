@@ -99,7 +99,7 @@ export const pieceOf = id => BY[id] || null;
 // Where things stand in a room: its four corners (the far two, then the two by the door), a place on each long wall.
 export const SLOTS = ['c0', 'c1', 'c2', 'c3', 'wl', 'wr'];
 export const slotKind = s => (s === 'rug' ? 'rug' : s === 'centre' ? 'centre' : s[0] === 'c' ? 'corner' : 'side');
-export const SLOT_NAME = { c0: 'Far left corner', c1: 'Far right corner', c2: 'Back left corner', c3: 'Back right corner', wl: 'Left wall', wr: 'Right wall', rug: 'Floor', centre: 'Great hall' };
+export const SLOT_NAME = { c0: 'Far left corner', c1: 'Far right corner', c2: 'Back left corner', c3: 'Back right corner', wl: 'Left wall', wr: 'Right wall', rug: 'Floor', centre: 'Centerpiece' };
 
 // The room's own finishes: each bought for one room, and that room's to keep (S.hall.own['fin:panel@<room>'],
 // ['floor:walnut@<room>'], ['wall:#hex@<room>']). A bare key ('wall:#hex') is one bought before that rule and not yet
@@ -154,7 +154,7 @@ export const stylePrice = (kind, basePrice, isHall) => basePrice * (isHall && ['
 // Bought per room, like the finishes (S.hall.own['font:<key>@<room>']). The faces are in src/fonts.css.
 export const FONTS = [
   ['', 'Poster', 0, ''],
-  ['abril', 'Gallery', 40, 'Abril Fatface'],
+  ['abril', 'Classic', 40, 'Abril Fatface'],
   ['marker', 'Marker', 40, 'Permanent Marker'],
   ['bungee', 'Marquee', 40, 'Bungee'],
   ['lobster', 'Script', 40, 'Lobster'],

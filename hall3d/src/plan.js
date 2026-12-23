@@ -45,7 +45,7 @@ export const K = {
 // a: the great hall's part, b: the other hall's (the least; it grows until the two halls' rooms clear each other).
 export const LINKS = { wing: { a: 5, b: 5 }, stairs: { a: 5, b: 5 } };
 export const SUBS = WINGS.map(([id, name]) => [id, 'wing', name]);   // the halls a player can add: id, how it is reached, its name (src/decor.js WINGS)
-export const MAIN_NAME = 'Great hall';
+export const MAIN_NAME = 'Lobby';
 export const FRAMES = ['plain', 'wood', 'silver', 'gold'];           // by the number of stars
 export const TIERS = [['wood', 70, 'Wood'], ['silver', 80, 'Silver'], ['gold', 90, 'Gold']];
 export const starsOf = avg => TIERS.filter(([, at]) => avg >= at).length;

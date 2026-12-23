@@ -319,16 +319,16 @@ await page.click('.h3-place');
 await settle();
 await page.screenshot({ path: out + `5b-exhibits-${W}.png` });
 check(await page.$$eval('.h3-map-hall', b => b.map(x => x.textContent).join()) === 'East wing', 'the Exhibits map names the wing that is owned, and no other');
-check(await page.$$eval('.h3-rlist .h3-rrow b', b => b.slice(0, 2).map(x => x.textContent).join()) === 'Your hall,East wing', 'the halls lead the Exhibits list');
+check(await page.$$eval('.h3-rlist .h3-rrow b', b => b.slice(0, 2).map(x => x.textContent).join()) === 'Lobby,East wing', 'the halls lead the Exhibits list');
 await page.locator('.h3-rlist .h3-rrow', { hasText: 'East wing' }).click();
 await settle(20000);
 check((await here()).area === 'east', 'a tap on East wing walks there');
 await page.click('.h3-place');
 await settle();
 await page.screenshot({ path: out + `5c-exhibits-east-${W}.png` });
-await page.locator('.h3-rlist .h3-rrow', { hasText: 'Your hall' }).click();
+await page.locator('.h3-rlist .h3-rrow', { hasText: 'Lobby' }).click();
 await settle(20000);
-check((await here()).area === 'main', 'a tap on Your hall walks back');
+check((await here()).area === 'main', 'a tap on Lobby walks back');
 
 // Exhibits: the halls, a wing added, a room moved by tap and by drag
 await page.click('.h3-place');
@@ -336,7 +336,7 @@ await page.click('.h3-arrange');
 await page.waitForSelector('.cuhalls');
 await settle();
 await page.screenshot({ path: out + `6-map-${W}.png` });
-check(await page.$$eval('.cuhall', b => b.map(x => x.textContent.trim()).join('|')) === 'Great hall|East wing', 'the chips are the halls that are theirs');
+check(await page.$$eval('.cuhall', b => b.map(x => x.textContent.trim()).join('|')) === 'Lobby|East wing', 'the chips are the halls that are theirs');
 check(await page.$$eval('.cumapwing', b => b.map(x => x.dataset.v + (x.classList.contains('add') ? '+' : '')).sort().join()) === 'east,north+,south+,west+', 'the map shows the east wing and the three wings to add');
 {
   const box = async sel => page.$eval(sel, e => { const r = e.getBoundingClientRect(), m = e.closest('.cumap').getBoundingClientRect(); return { x: (r.left + r.width / 2 - m.left) / m.width, y: (r.top + r.height / 2 - m.top) / m.height, in: r.left >= 0 && r.right <= innerWidth }; });
@@ -449,7 +449,7 @@ await settle(25000);
   await page.screenshot({ path: out + `12-wing-centre-${W}.png` });
 }
 await page.click('.cutab[data-v="music"]'); await page.waitForTimeout(400);
-check(/Same as the great hall/.test(await page.$eval('.cubody', e => e.textContent)), "the wing's song is the great hall's until it has its own");
+check(/Same as the lobby/.test(await page.$eval('.cubody', e => e.textContent)), "the wing's song is the lobby's until it has its own");
 await page.screenshot({ path: out + `13-wing-music-${W}.png` });
 await page.click('[data-act="curclose"]');
 await settle();

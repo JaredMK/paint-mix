@@ -420,7 +420,7 @@ function shopHtml() {
       <p>Free: every 5 levels, each new exhibit</p></section>
     <section class="ssec drops">${head(DROP, 'Paint drops', `${E.coins.toLocaleString('en-US')} left`)}
       ${packs(SHOP.packs, DROP)}
-      <p>Free: ${ECON.star} a star, ${ECON.level} a level, gallery visitors</p></section>
+      <p>Free: ${ECON.star} a star, ${ECON.level} a level, museum visitors</p></section>
     ${NATIVE ? '' : '<p>Packs are sold in the App Store version</p>'}
   </div></div>`;
 }
@@ -827,11 +827,11 @@ function markPv() {
 }
 function songBuy(id) {
   const g = songOf(id); if (!g || ownsSong(S.econ, id)) return;
-  confirmBuy({ title: `Buy “${g.name}”?`, sub: 'Yours to play in your hall or any of its rooms.', cost: g.price, run: () => {
+  confirmBuy({ title: `Buy “${g.name}”?`, sub: 'Yours to play in your museum or any of its rooms.', cost: g.price, run: () => {
     if (!pay(g.price)) return;
     S.econ.songs[id] = true;
     if (cur) S.tunes[tuneKey(cur.x)] = id;
-    save(); musicTune(); paintCur(); toast(cur && tuneKey(cur.x) !== 'main' ? `Now playing in ${cur.x.name}` : 'Now playing in your hall', 2200);
+    save(); musicTune(); paintCur(); toast(cur && tuneKey(cur.x) !== 'main' ? `Now playing in ${cur.x.name}` : 'Now playing in your museum', 2200);
   } });
 }
 async function setNotif(on) {
@@ -853,7 +853,7 @@ const mixNo = n => `Mix #${n.toLocaleString('en-US')}`;
 // matched its card goes, what was under it moves up, and the daily stands last as a done row until the next one at midnight.
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const BLOB = 'M60 8c22-6 44 8 48 30 3 14-3 20 2 34 4 14-8 32-26 34-12 2-18-4-30 2-16 8-38-2-44-20-4-14 4-20 0-34C5 34 24 12 60 8z';
-const MUSEUM_ICON = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3L45 15H3zM8 19v14M19 19v14M29 19v14M40 19v14M3 37h42"/></svg>';
+const FRAME_ICON = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M4 4h40v32H4zM10 10h28v20H10zM10 27l8-9 7 7 5-4 8 7"/></svg>';
 const POTS = `<i class="hpots" aria-hidden="true">${['r', 'y', 'b'].map(k => `<u style="background:${rgb(PM_PAINT[k].c)}"></u>`).join('')}</i>`;
 // The visitors' drops wait in a jar on the museum's banner (in place of a pop-up at every opening); a tap on it collects them.
 const JAR = '<svg viewBox="0 0 62 72" aria-hidden="true"><path d="M11 16h38v6c5 3 7 7 7 13v23a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V35c0-6 2-10 7-13z" fill="#1c2a4a" transform="translate(3 3)"/><path d="M11 16h38v6c5 3 7 7 7 13v23a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V35c0-6 2-10 7-13z" fill="#dcebf0"/><path d="M4 42q13-6 26 0t26 0v16a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9z" fill="#2a8fd8"/><path d="M12 32v22" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/><rect x="8" y="9" width="44" height="9" rx="3" fill="#8f5a36"/><rect x="21" y="11.5" width="18" height="3.6" rx="1.8" fill="#3a2414"/></svg>';
@@ -887,17 +887,17 @@ function homeHtml() {
   const started = S.rounds > 0, sub = started ? mixNo(S.rounds + 1) : '';
   // Gallery's subtext: the paintings finished so far (Jared, 2026-12-16), none said before the first.
   const pdone = [].concat(...EXHIBITS.map(x => x.paintings)).filter(p => S.pt.done[p.id]).length;
-  const count = pdone ? `${pdone.toLocaleString('en-US')} painting${pdone === 1 ? '' : 's'}` : '', isNew = ptNew() ? '<i class="pmnew">New</i>' : '';
+  const count = pdone ? `${pdone.toLocaleString('en-US')} completed` : '', isNew = ptNew() ? '<i class="pmnew">New</i>' : '';
   egg = { n: 0, a: 'r', b: 'y' };
   const D = dailyRound(), done = !!D.r.res, museum = museumOpen();
   const row = `<button class="mode alt practice hrow" data-act="play">${POTS}<span><b>Endless</b><small>${sub || 'Mix colors as long as you like'}</small></span></button>`;
   const modes = ptLocked()
     ? `${done ? `<button class="mode main" data-act="play"><b>Endless</b>${sub ? `<small>${sub}</small>` : ''}</button>` : row}
-      <button class="hlock" data-act="gallery" aria-label="Your museum: opens at level ${PT_LEVEL}">${MUSEUM_ICON}<span><b>Your museum</b><small>Opens at level ${PT_LEVEL}</small></span></button>`
+      <button class="hlock" data-act="gallery" aria-label="Paintings: opens at level ${PT_LEVEL}">${FRAME_ICON}<span><b>Paintings</b><small>Opens at level ${PT_LEVEL}</small></span></button>`
     : museum
       ? `<div class="hmus">${bannerHtml(S.pt.done, false, true)}${jarHtml()}</div>
-      <div class="mrow"><button class="mode alt practice" data-act="gallery"><b>Gallery</b>${count ? `<small>${count}</small>` : ''}${isNew}</button><button class="mode alt practice" data-act="play"><b>Endless</b>${sub ? `<small>${sub}</small>` : ''}</button></div>`
-      : `<button class="mode main" data-act="gallery"><b>Gallery</b>${count ? `<small>${count} completed</small>` : ''}${isNew}</button>${row}`;
+      <div class="mrow"><button class="mode alt practice" data-act="gallery"><b>Paintings</b>${count ? `<small>${count}</small>` : ''}${isNew}</button><button class="mode alt practice" data-act="play"><b>Endless</b>${sub ? `<small>${sub}</small>` : ''}</button></div>`
+      : `<button class="mode main" data-act="gallery"><b>Paintings</b>${count ? `<small>${count}</small>` : ''}${isNew}</button>${row}`;
   return `<div class="scr home${done ? ' solved' : ''}">${topBar()}
     <div class="hero">
       <div class="hpal">${board()}
@@ -931,12 +931,12 @@ function unlockHtml(k) {
 function galleryUnlockHtml() {
   const p = PAINTINGS[0], cols = ['#e2452b', '#f6bf1c', '#2a56c6', '#3f8f5a', '#e2452b', '#f6bf1c'];
   const drops = Array.from({ length: 12 }, (_, i) => `<b style="--a:${i * 30 + 8}deg;--d:${i % 3 * 60}ms;background:${cols[i % cols.length]}"></b>`).join('');
-  return `<div class="unl ptunl" role="dialog" aria-label="Gallery unlocked"><div class="unlcard">
+  return `<div class="unl ptunl" role="dialog" aria-label="Paintings unlocked"><div class="unlcard">
     <p class="unlh">Unlocked!</p>
     <div class="unlart"><div class="unlrays"></div><div class="unldrops">${drops}</div><div class="unlpic">${paintingSvg(p, p.colors.map(c => c.c), { cls: 'thumb', label: p.name })}</div></div>
-    <p class="unlname">The Gallery</p>
+    <p class="unlname">Paintings</p>
     <p class="unlsay">Now paint with what you mix.</p>
-    <button class="big pmgo next" data-act="ptgo">Visit the Gallery ›</button>
+    <button class="big pmgo next" data-act="ptgo">Start painting ›</button>
   </div></div>`;
 }
 
@@ -1216,7 +1216,7 @@ function galleryHtml() {
   const museum = museumOn() && hallAny(S.pt.done) ? `<div class="hmus">${bannerHtml(S.pt.done)}${jarHtml()}</div>` : museumPreview() ? bannerHtml(S.pt.done, true) : '';
   const body = (freeDue() && freeLater() ? freeBanner() : '') + museum + head('Exhibits') + open.map(exhibitCard).join('') + (shut.length ? head(shut.length > 1 ? 'More exhibits' : 'One more exhibit') + shut.map(exhibitCard).join('') : '');
   const bx = buyX && exhibitOf(buyX), buy = bx && !exhibitOpen(bx, S.pt.done) ? buyHtml(bx) : '';
-  return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Gallery', sub: started ? '' : 'Pick an exhibit', below: true })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater() ? freeHtml() : ''}</div>`;
+  return `<div class="scr gal">${topBar({ back: backBtn(fromHall === 'gallery' ? 'tohall' : 'home'), title: 'Paintings', sub: started ? '' : 'Pick an exhibit', below: true })}<div class="galgrid scroll">${body}</div>${buy}${!buy && freeDue() && !freeLater() ? freeHtml() : ''}</div>`;
 }
 
 // The hall: a wing for each open exhibit (chips under the room), or one painting up close (hallPick).
@@ -1543,7 +1543,7 @@ function openSide(side) {
 function addHall(id) {
   const row = WINGS.find(h => h[0] === id); if (!cur || !row || Array.isArray(S.hall.areas[id])) return;
   const there = curWings().find(w => w.id === S.hall.spots[id] && hallOfRoom(S.hall, w.id) === 'main');   // the exhibit standing there
-  confirmBuy({ title: `Add ${/^[aeiou]/i.test(row[1]) ? 'an' : 'a'} ${row[1].toLowerCase()}?`, sub: `A passage leads from your great hall to a new hall for your exhibits.${there ? ` ${there.name} moves to a regular spot.` : ''}`, cost: CUR.hall, run: () => {
+  confirmBuy({ title: `Add ${/^[aeiou]/i.test(row[1]) ? 'an' : 'a'} ${row[1].toLowerCase()}?`, sub: `A passage leads from the lobby to a new wing for your exhibits.${there ? ` ${there.name} moves to a regular spot.` : ''}`, cost: CUR.hall, run: () => {
     if (Array.isArray(S.hall.areas[id]) || !pay(CUR.hall)) return;
     if (there) appendRoom(there.id);
     delete S.hall.spots[id];
@@ -1634,7 +1634,7 @@ function hallHtml() {
   const x = wings.find(w => w.id === S.hall.wing) || wings.find(has) || wings[0];
   S.hall.wing = x.id;
   const p = hallPick && paintingOf(hallPick), d = p && S.pt.done[p.id];
-  const top = topBar({ back: backBtn(d ? 'hallback' : 'hallout'), title: 'Your hall' });
+  const top = topBar({ back: backBtn(d ? 'hallback' : 'hallout'), title: 'Your museum' });
   if (d) {
     hallShare(p, d);
     return `<div class="scr hall">${top}${closeHtml(p, d, exhibitOf(p.ex) || x)}</div>`;
@@ -1822,7 +1822,7 @@ function doneHtml(anim) {
   const n = p.colors.length, st = starsOf(d.avg), nx = nextStop(p), gift = nx && nx.x && !S.pt.seen[nx.x.id];
   const note = L ? (L.first ? '' : L.best ? 'New best!' : `Best ${best.avg}%`) : `Painted ${best.n} time${best.n === 1 ? '' : 's'}`;
   const pct = anim ? `<b class="cnt" data-delay="500" data-ms="700">${d.avg}</b>` : `<b>${d.avg}</b>`;
-  const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : nx && nx.g ? 'Gallery ›' : 'Next ›'}</button>`;
+  const next = `<button class="big pmgo next${gift ? ' gift' : ''}" data-act="nextpt"${nx ? '' : ' disabled'}>${gift ? 'New exhibit ›' : nx && nx.x ? 'Exhibit ›' : nx && nx.g ? 'Paintings ›' : 'Next ›'}</button>`;
   // Just finished: what it added to the level, the level's bar filling by it ("+N" beside it, a gold "Level N" where it reached one).
   let lvl = '';
   if (L && L.xp > 0) {
@@ -1841,12 +1841,12 @@ function doneHtml(anim) {
 // The first painting ever finished: once its score has landed, a card says it belongs in the gallery and takes the
 // player there (the hall opens with it). Kept in the save until Go, so a reload shows it again.
 function hallGiftHtml(p, cols, anim) {
-  return `<div class="unl hgift${anim ? ' late' : ''}" role="dialog" aria-label="Your gallery"><div class="unlcard">
+  return `<div class="unl hgift${anim ? ' late' : ''}" role="dialog" aria-label="Your museum"><div class="unlcard">
     <p class="unlh">Wow!</p>
     <div class="unlpic">${paintingSvg(p, cols, { cls: 'thumb', label: p.name })}</div>
     <p class="unlname">Nice painting!</p>
-    <p class="unlsay">Hang it in your gallery and people will come to see it.</p>
-    <button class="big pmgo next" data-act="hallgo">Go to gallery ›</button>
+    <p class="unlsay">Hang it in your museum and people will come to see it.</p>
+    <button class="big pmgo next" data-act="hallgo">Go to your museum ›</button>
   </div></div>`;
 }
 // Where Next leads from a finished painting: { p } the next one in its room not painted yet; with the room all painted,
@@ -1892,9 +1892,9 @@ function statsText() {
     `Paints ${paints().length} of ${PM_ENDLESS.length}: ${paintNames(paints())}`,
     `Brushes ${S.econ.unlimited ? 'unlimited' : `${S.econ.b} of ${ECON.max}`} · drops ${S.econ.coins} · broken ${S.econ.st.broke} · given back ${S.econ.st.back} · ran out ${S.econ.st.outs} · refills ${S.econ.st.refills} · drops earned ${S.econ.st.coinsIn}, spent ${S.econ.st.coinsOut}${Object.keys(S.econ.open).length ? ` · exhibits bought: ${Object.keys(S.econ.open).join(', ')}` : ''}`,
     `Total play time ${Math.round(S.sessions.reduce((t, s) => t + (s.last - s.start), 0) / 60000)} min`,
-    `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Gallery ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
+    `Time by mode: Endless ${min(S.sessions.reduce((t, s) => t + (s.te || 0), 0))} min · Paintings ${min(S.sessions.reduce((t, s) => t + (s.tp || 0), 0))} min`,
     '',
-    `Gallery: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.filter(x => !x.first).map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colors} colors mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
+    `Paintings: ${S.pt.finished} finished (${ALL_PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${ALL_PAINTINGS.length} different; starters ${PAINTINGS.filter(p => S.pt.done[p.id]).length} of ${PAINTINGS.length}${EXHIBITS.filter(x => !x.first).map(x => `, ${x.name} ${x.paintings.filter(p => S.pt.done[p.id]).length} of ${x.paintings.length}${exhibitOpen(x, S.pt.done) ? '' : ' (locked)'}`).join('')}) · ${S.pt.colors} colors mixed · ${S.pt.pts} points · ${S.pt.perfect} perfect · average match ${avg(S.sessions.flatMap(s => (s.p ? s.p.scores : [])))}%`,
   ];
   ALL_PAINTINGS.forEach(p => {
     const d = S.pt.done[p.id], r = S.pt.cur[p.id], bits = [];
@@ -1904,7 +1904,7 @@ function statsText() {
   });
   lines.push('');
   S.sessions.slice().reverse().forEach((s, i) => {
-    lines.push(`#${S.sessions.length - i} ${when(s.start)} · ${Math.max(1, Math.round((s.last - s.start) / 60000))} min (Endless ${min(s.te)}, Gallery ${min(s.tp)}) · ${s.rounds} rounds · avg ${avg(s.scores)}% · ${s.pts} pts · best streak ${s.best} · started L${s.lv}`);
+    lines.push(`#${S.sessions.length - i} ${when(s.start)} · ${Math.max(1, Math.round((s.last - s.start) / 60000))} min (Endless ${min(s.te)}, Paintings ${min(s.tp)}) · ${s.rounds} rounds · avg ${avg(s.scores)}% · ${s.pts} pts · best streak ${s.best} · started L${s.lv}`);
     if (s.scores.length) lines.push(`   matches: ${s.scores.join(' ')}`);
     if (s.p && s.p.n) lines.push(`   paintings: ${s.p.n} colors · avg ${avg(s.p.scores)}% · finished ${s.p.done}${s.p.names && s.p.names.length ? ` (${s.p.names.join(', ')})` : ''}`, `   painting matches: ${s.p.scores.join(' ')}`);
   });
@@ -2652,7 +2652,7 @@ const ACT = {
       if (cost && !S.hall.own[`${k}:${v}@${x.id}`]) { delete S.hall.own[`${k}:${v}`]; S.hall.own[`${k}:${v}@${x.id}`] = 1; }   // one bought before the rule: this room's now
       setStyle(x.id, k, v); touch(); paintCur(); haptic('good', 'ok'); return;
     }
-    const sub = x.hall ? x.area === 'main' ? 'For the great hall' : 'For this wing' : 'For this exhibit';
+    const sub = x.hall ? x.area === 'main' ? 'For the lobby' : 'For this wing' : 'For this exhibit';
     cur.try = { k, v, name: row[1], sub, cost }; haptic('tap'); paintCur();
   },
   // the museum map: a room tapped is picked up, the next one tapped trades places with it (a drag does the same)

@@ -16,7 +16,7 @@ export const CUR = { move: 0, hall: 300, pull: 0.08 };
 // The halls of the museum: the great hall, and up to four wings off it, north, east, south and west (S.hall.areas:
 // { north: [rooms], ... }, a wing is theirs once its list is there). A room is in the great hall unless one of those
 // lists names it. Only the player moves rooms between halls.
-export const HALLS = [['main', 'Great hall'], ...WINGS];
+export const HALLS = [['main', 'Lobby'], ...WINGS];
 export const hallOfRoom = (H, id) => { for (const [h] of WINGS) if (Array.isArray((H.areas || {})[h]) && H.areas[h].includes(id)) return h; return 'main'; };
 // wings: the open rooms in spot order. -> the player's halls, each with its rooms in the order of their spots
 export function hallsOf(H, wings) {
@@ -25,7 +25,7 @@ export function hallsOf(H, wings) {
     rooms: h === 'main' ? wings.filter(w => hallOfRoom(H, w.id) === 'main') : A[h].map(id => wings.find(w => w.id === id)).filter((w, i, l) => w && l.indexOf(w) === i && hallOfRoom(H, w.id) === h) }));
 }
 // Each hall as a room of the sheet (its centrepiece and its song): the great hall, then the wings that are theirs.
-export const HALL_ROOM = { id: 'hall', name: 'Great hall', hall: true, area: 'main', paintings: [] };
+export const HALL_ROOM = { id: 'hall', name: 'Lobby', hall: true, area: 'main', paintings: [] };
 export const hallRooms = H => [HALL_ROOM, ...WINGS.filter(([w]) => Array.isArray((H.areas || {})[w])).map(([w, name]) => ({ id: 'hall:' + w, name, hall: true, area: w, paintings: [] }))];
 // Wall paints cost more for some colors, and each is bought for one exhibit.
 const PREMIUM_WALL_COST = WALL_COST * 1.5;
@@ -115,8 +115,8 @@ export function hallMap(wings, H, done, sel, here, o = {}) {
     return mine ? `<button class="cumapwing ${w}" data-act="curhall" data-v="${w}" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%">${name}</button>`
       : `<button class="cumapwing add ${w}${o.into === w ? ' into' : ''}" data-act="curside" data-v="${w}" aria-label="Empty spot, ${w} side" style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%">Empty spot</button>`;
   }).join('');
-  const mid = picked ? `<b>${picked.name}</b>${halls.length > 1 ? '' : '<small>Tap the room it swaps with</small>'}` : !n && o.name ? `<b>${o.name}</b><small>No exhibits here yet</small>` : here && !here.hall && wings.includes(here) ? `<b>${here.name}</b><small>You are here</small>` : `<b>${o.name || 'Great hall'}</b>`;
-  const door = sub ? `<button class="cumapdoor back" data-act="curhall" data-v="main">Great hall</button>` : `<span class="cumapdoor">Way in</span>`;
+  const mid = picked ? `<b>${picked.name}</b>${halls.length > 1 ? '' : '<small>Tap the room it swaps with</small>'}` : !n && o.name ? `<b>${o.name}</b><small>No exhibits here yet</small>` : here && !here.hall && wings.includes(here) ? `<b>${here.name}</b><small>You are here</small>` : `<b>${o.name || 'Lobby'}</b>`;
+  const door = sub ? `<button class="cumapdoor back" data-act="curhall" data-v="main">Lobby</button>` : `<span class="cumapdoor">Way in</span>`;
   return `<div class="cumap${sel || o.into ? ' picking' : ''}${sub ? ' sub' : ''}"><span class="cumaphall" style="width:${(hall * 2).toFixed(2)}%">${mid}</span>${door}${doors}${rooms}</div>`;
 }
 
@@ -255,7 +255,7 @@ export const decorKinds = x => (x.hall ? ['centre'] : ['side', 'corner']);
 function decorTab(x, H, o) {
   const tr = o.try && o.try.k === 'piece' ? o.try : null;
   if (o.half) {
-    if (x.hall) return `<div class="cukrow"><p class="cunow">${tr ? 'See how it looks, then buy it.' : `Something for the middle of your ${x.area === 'main' ? 'hall' : x.name.toLowerCase()}.`}</p></div>${tray(x, H, o.slot, o, decorKinds(x))}`;
+    if (x.hall) return `<div class="cukrow"><p class="cunow">${tr ? 'See how it looks, then buy it.' : `Something for the middle of the ${x.name.toLowerCase()}.`}</p></div>${tray(x, H, o.slot, o, decorKinds(x))}`;
     // Wall slots first, then the corners as seen from the door. During preview, only offer places the piece fits.
     const source = tr?.slot || o.moveSlot;
     const slots = ['wl', 'wr', ...SLOTS.filter(s => s !== 'wl' && s !== 'wr')].filter(s => !source || slotKind(s) === slotKind(source));
