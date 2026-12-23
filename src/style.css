@@ -944,5 +944,5 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .dustage.lr .tgt { margin: 0 4px 0 2px; min-height: 0; }
 .dustage.lr .pal { --mix: min(72cqw, var(--band) - var(--say) - 2cqh); }
 .dustage.lr .pal .ponp { left: calc(44% - var(--mix) / 2); top: 2.5%; }
-.dustage.lr .pal .pmline { margin: 0; }
+.dustage.lr .pal .pmline { margin: 0; font-size: min(28px, 6.2cqw); }   /* the 100% line whole in 9:16 ("Perfect!" was cut) */
 .dustage.lr .ponp .burst { inset: 0 -30cqw; translate: 1.5cqw 0; }
