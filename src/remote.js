@@ -8,7 +8,7 @@ import { FIREBASE } from './firebase-config.js';
 import { BUILD } from './build.js';
 
 const CFG_KEY = 'paintmix.remote', DEV_KEY = 'paintmix.dev', Q_KEY = 'paintmix.evq', X_KEY = 'paintmix.devx';
-export const DEFAULTS = { twoStep: true, debugRow: true, offEx: [], offPt: [] };
+export const DEFAULTS = { twoStep: true, debugRow: true, live: true, offEx: [], offPt: [] };
 const ON = !!(FIREBASE.projectId && FIREBASE.apiKey);
 const DOCS = ON ? `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents` : '';
 const ls = {
@@ -22,6 +22,7 @@ function clean(c) {
   if (c && typeof c === 'object') {
     if (typeof c.twoStep === 'boolean') o.twoStep = c.twoStep;
     if (typeof c.debugRow === 'boolean') o.debugRow = c.debugRow;
+    if (typeof c.live === 'boolean') o.live = c.live;      // live updates of the iOS app (src/liveupdate.js)
     if (Array.isArray(c.offEx)) o.offEx = c.offEx.filter(s => typeof s === 'string' && s !== 'first');
     if (Array.isArray(c.offPt)) o.offPt = c.offPt.filter(s => typeof s === 'string');
   }
@@ -52,7 +53,7 @@ export async function fetchSwitches() {
     for (const [k, v] of Object.entries(doc.fields || {})) c[k] = val(v);
     const next = clean(c);
     ls.set(CFG_KEY, JSON.stringify(next));
-    remote.twoStep = next.twoStep; remote.debugRow = next.debugRow;
+    remote.twoStep = next.twoStep; remote.debugRow = next.debugRow; remote.live = next.live;
     return next;
   } catch (e) { return null; }
 }
@@ -90,6 +91,7 @@ function bank() {
   since = visible() ? Date.now() : 0;
 }
 // The area on screen now (app.js after every render): endless, paintings, museum, shop, home, settings, other.
+export const areaNow = () => area;
 export function setArea(a) { if (a === area) return; bank(); area = a; since = visible() ? Date.now() : 0; }
 function spendOut() {
   bank();
