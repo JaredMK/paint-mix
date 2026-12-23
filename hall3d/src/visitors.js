@@ -2,7 +2,7 @@
 // other, and wander from one picture to the next. Only the vertices in a visitor's own part of the shared room meshes
 // move, and only while someone could see them. The reflection uses the same geometry.
 import * as THREE from 'three';
-import { smooth, clamp, rng } from './geo.js';
+import { smooth, rng } from './geo.js';
 import { at, into, wrap, yawTo, sight } from './plan.js';
 import { Body, Walk, clearPath, pathOf } from './motion.js';
 

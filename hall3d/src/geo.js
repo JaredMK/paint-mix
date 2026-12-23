@@ -51,11 +51,29 @@ const _v = new THREE.Vector3();
 
 export class Geo {
   constructor() {
-    this.P = []; this.N = []; this.U = []; this.C = []; this.I = [];
+    // points, normals, uvs and colors in typed arrays that double as they fill (the museum has a million of these numbers,
+    // and plain arrays had to be copied over once more in build()). Only the first `verts` are in use.
+    this.verts = 0; this.I = [];
+    this.P = new Float32Array(192); this.N = new Float32Array(192); this.C = new Float32Array(192); this.U = new Float32Array(128);
     this.m = null; this.nm = null;
   }
   get empty() { return this.I.length === 0; }
-  get verts() { return this.P.length / 3; }
+  room(n) {
+    const need = this.verts + n;
+    let cap = this.P.length / 3;
+    if (need <= cap) return;
+    while (cap < need) cap *= 2;
+    for (const [k, size] of [['P', 3], ['N', 3], ['C', 3], ['U', 2]]) { const a = new Float32Array(cap * size); a.set(this[k]); this[k] = a; }
+  }
+  // points made before (people.js), added as they are
+  append({ P, N, U, C, I }) {
+    const at = this.verts, n = P.length / 3;
+    this.room(n);
+    this.P.set(P, at * 3); this.N.set(N, at * 3); this.C.set(C, at * 3); this.U.set(U, at * 2);
+    for (let i = 0; i < I.length; i++) this.I.push(I[i] + at);
+    this.verts += n;
+    return this;
+  }
   // every vertex added from now on goes through this matrix (null: none)
   xf(m) {
     this.m = m || null;
@@ -68,8 +86,12 @@ export class Geo {
       _v.set(x, y, z).applyMatrix4(this.m); x = _v.x; y = _v.y; z = _v.z;
       _v.set(nx, ny, nz).applyMatrix3(this.nm).normalize(); nx = _v.x; ny = _v.y; nz = _v.z;
     }
-    this.P.push(x, y, z); this.N.push(nx, ny, nz); this.U.push(uv[0], uv[1]); this.C.push(c[0], c[1], c[2]);
-    return this.P.length / 3 - 1;
+    const v = this.verts, i = v * 3, { P, N, C, U } = v * 3 < this.P.length ? this : (this.room(1), this);
+    P[i] = x; P[i + 1] = y; P[i + 2] = z;
+    N[i] = nx; N[i + 1] = ny; N[i + 2] = nz;
+    C[i] = c[0]; C[i + 1] = c[1]; C[i + 2] = c[2];
+    U[v * 2] = uv[0]; U[v * 2 + 1] = uv[1];
+    return this.verts++;
   }
   // four corners in order round the face; `face` says which way the front must look (it flips the winding if needed)
   quad(a, b, c, d, o = {}) {
@@ -178,6 +200,8 @@ export class Geo {
     const a0 = o.a0 || 0, a1 = o.a1 === undefined ? Math.PI * 2 : o.a1;
     const colOf = typeof o.c === 'function' ? o.c : () => o.c || WHITE;
     const f = o.flip ? -1 : 1;
+    const turn = [];
+    for (let j = 0; j <= seg; j++) { const th = a0 + (a1 - a0) * (j / seg); turn.push([th, Math.cos(th), Math.sin(th)]); }
     if (typeof parts[0][0] === 'number') parts = [parts];
     parts.forEach((prof, pi) => {
       const rings = [];
@@ -188,7 +212,7 @@ export class Geo {
         const nr = ty * f, ny = -tr * f;
         const ring = [];
         for (let j = 0; j <= seg; j++) {
-          const th = a0 + (a1 - a0) * (j / seg), cs = Math.cos(th), sn = Math.sin(th);
+          const [th, cs, sn] = turn[j];
           const p = [cx + prof[k][0] * cs * sx, cy + prof[k][1], cz + prof[k][0] * sn * sz];
           const n = norm([nr * cs / sx, ny, nr * sn / sz]);
           ring.push(this.vert(p, n, o.uv ? o.uv(k, j, pi) : [j / seg, k / (prof.length - 1)], colOf(k, prof[k], th, pi)));
@@ -277,24 +301,13 @@ export class Geo {
   }
   build() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(this.P.slice(0, this.verts * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, this.verts * 3), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(this.U.slice(0, this.verts * 2), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(this.C.slice(0, this.verts * 3), 3));
     g.setIndex(this.verts > 65535 ? new THREE.Uint32BufferAttribute(this.I, 1) : new THREE.Uint16BufferAttribute(this.I, 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
   }
 }
-
-// the outline of an arched opening, from the left foot up and over to the right foot: [[x, y], ...]
-export const archLine = (half, spring, steps = 14) => {
-  const pts = [[-half, 0], [-half, spring]];
-  for (let i = 1; i < steps; i++) {
-    const a = Math.PI - (i / steps) * Math.PI;
-    pts.push([Math.cos(a) * half, spring + Math.sin(a) * half]);
-  }
-  pts.push([half, spring], [half, 0]);
-  return pts;
-};

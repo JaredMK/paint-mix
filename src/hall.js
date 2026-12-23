@@ -69,9 +69,9 @@ ${bag ? `<i style="left:${p(24)}px;top:${p(44)}px;width:${p(11)}px;height:${p(13
 // The same people in the same places each time a wing is drawn (a seed from the wing and what hangs in it).
 function rng(seed) { let a = 2166136261; for (const ch of seed) a = Math.imul(a ^ ch.charCodeAt(0), 16777619); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-// The room is drawn 660 units tall (the wall WH, the floor FH) and scaled to the room it is given (fitHall below).
+// The room is drawn 660 units tall (the wall WH of them, then the floor) and scaled to the room it is given (fitHall below).
 export const HALL_H = 660;
-const WH = 470, FH = 190, MID = 282;
+const WH = 470, MID = 282;
 // A wing: its wall with every painting of the exhibit in its place (the finished ones framed and lit, the others a
 // faint mark under an unlit lamp), the floor, and the people looking. A tap on a frame is `hallpick`, on a mark `open`.
 export function wingHtml(x, done, H) {

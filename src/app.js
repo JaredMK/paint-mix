@@ -32,7 +32,7 @@ import { closeViewer, openViewer, viewerOpen } from './viewer.js';
 import { startSwirl } from './swirl.js';
 import { dab as paintDab, blankDab, board, spot, PUD, hollow } from './palette.js';
 import { CUR, HALLS, HALL_ROOM, WALL_PAINTS, hallRooms, hallOfRoom, hallsOf, curFields, curTabs, curateHtml, decorKinds, hangHtml, pieceAt, swapIn, wingOrder } from './curate.js';
-import { CEILINGS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HEIGHTS, MOODS, SLOT_NAME, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
+import { CEILINGS, DOORS, FINISHES, FIXTURES, FLOORS, FONTS, HEIGHTS, MOODS, SLOTS, WINGS, centreOf, hallKey, fontFamily, normDeco, ownCount, ownsStyle, pieceOf, placedAll, priceOf, roomWall, slotKind, spareCount, stylePrice } from './decor.js';
 
 // Every haptic has its sound (Settings can turn either off): a tap ticks, a good moment chimes, a big one rings.
 // A call can name another sound (a squirt, a mix's own result) or none ('').
@@ -719,7 +719,6 @@ function eggTap(k) {
 const PT_LEVEL = 6;
 const ptLocked = () => !unlockAll() && level() < PT_LEVEL;                // debug mode can open it early
 const ptNew = () => !S.pt.colors && !S.pt.finished;
-const LOCKED = '<svg class="mlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';
 const GEAR_BTN = `<button class="back gear" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="#1c2a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.4"/></svg></button>`;
 
 // The same gear at the right end of every other screen's top bar (Jared, 2026-12-14: Settings from anywhere).
@@ -2937,3 +2936,5 @@ if (new URLSearchParams(location.search).has('test')) { try { history.replaceSta
 startRemote(() => ({ lv: level(), drops: S.econ.coins, done: Object.keys(S.pt.done).length, rooms: Object.keys(S.econ.open || {}).length, two: twoOn() ? 1 : 0 }));
 startStore(packPaid, paintShop);
 registerServiceWorker();
+// The museum's code (the biggest file) is read ahead once the first screen has settled, so its first opening waits less.
+setTimeout(() => { if (museumOpen() && !h3 && !h3Load) import('./hall3d.js').catch(() => {}); }, 3000);

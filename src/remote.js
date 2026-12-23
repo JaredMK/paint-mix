@@ -69,7 +69,6 @@ const devId = (() => {
   return d;
 })();
 export const deviceId = () => devId;
-export const isNewDevice = () => fresh;
 // "Leave this device out of the numbers" (Debug tools): its events are still sent, marked, and the admin site hides them.
 export const excluded = () => ls.get(X_KEY) === '1';
 export const setExcluded = on => ls.set(X_KEY, on ? '1' : '0');

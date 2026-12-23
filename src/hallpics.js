@@ -2,9 +2,11 @@
 // It looks exactly as paintingSvg draws it (src/paintings.js), from the colors the player mixed (S.pt.done[id].cols).
 // A real painting is drawn by hand: an SVG drawn as an image may not load the brushwork pictures it points to.
 import { PAPER, paintingSvg, loadArtwork } from './paintings.js';
+import { BUILD } from './build.js';
 
 const rgb = c => (c ? `rgb(${c[0]},${c[1]},${c[2]})` : PAPER);
 const imgs = new Map(), paths = new Map();
+const IMGS = 24;            // brushwork pictures kept ready: a full museum has hundreds, too much memory to hold for a phone
 
 function load(src) {
   let p = imgs.get(src);
@@ -12,6 +14,7 @@ function load(src) {
     p = new Promise((ok, no) => { const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = no; im.src = src; });
     p.catch(() => imgs.delete(src));
     imgs.set(src, p);
+    if (imgs.size > IMGS) imgs.delete(imgs.keys().next().value);
   }
   return p;
 }
@@ -61,7 +64,70 @@ async function drawn(p, cols, px) {
   return cv;
 }
 
-export function hallPicture(p, d, px) {
+const draw = (p, cols, px) => (p.art ? real(p, cols, px) : drawn(p, cols, px));
+
+// The small copies (the museum's sheet of every picture) are kept on the phone once drawn. A full museum took half a
+// minute to fill in at each visit: every painting's shapes and brushwork read and drawn again. Kept for one build only,
+// since a new one may bring new art. Without storage they are simply drawn each time.
+const SMALL = 256;          // the longest side of a copy worth keeping
+const DB = 'paintmix.pics', STORE = 'small';
+let shelf = null;           // a promise of { db, had: Map(key -> { px, jpg }) }, or of null
+const openShelf = () => shelf || (shelf = new Promise(ok => {
+  const none = () => ok(null);
+  // Storage that never answers (Safari has done it) must not hold the pictures up. Counted from after the museum is built,
+  // which can keep the phone busy for longer than this.
+  setTimeout(() => setTimeout(none, 2000), 0);
+  try {
+    const rq = indexedDB.open(DB, 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore(STORE);
+    rq.onerror = rq.onblocked = none;
+    rq.onsuccess = () => {
+      const db = rq.result, had = new Map();
+      try {
+        const cur = db.transaction(STORE, 'readwrite').objectStore(STORE).openCursor();
+        cur.onerror = none;
+        cur.onsuccess = () => {
+          const c = cur.result; if (!c) { ok({ db, had }); return; }
+          if (String(c.key).startsWith(BUILD + '|')) had.set(c.key, c.value); else c.delete();
+          c.continue();
+        };
+      } catch (e) { none(); }
+    };
+  } catch (e) { none(); }
+}));
+// Named by the colors themselves, so a painting done again never shows its old copy.
+function keyOf(p, cols) {
+  let h = 2166136261;
+  for (const c of cols) for (const v of c || [-1]) h = Math.imul(h ^ (v + 1), 16777619);
+  return `${BUILD}|${p.id}|${cols.length}|${h >>> 0}`;
+}
+async function unpack({ jpg, w, h }) {
+  const url = URL.createObjectURL(new Blob([jpg], { type: 'image/jpeg' }));
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(im, 0, 0, w, h);
+    return cv;
+  } finally { URL.revokeObjectURL(url); }
+}
+function keep(s, key, id, px, cv) {
+  cv.toBlob(async b => {
+    try {
+      if (!b) return;
+      const pic = { px, w: cv.width, h: cv.height, jpg: await b.arrayBuffer() }, st = s.db.transaction(STORE, 'readwrite').objectStore(STORE);
+      for (const k of s.had.keys()) if (k !== key && k.startsWith(`${BUILD}|${id}|`)) { s.had.delete(k); st.delete(k); }      // its colors before
+      s.had.set(key, pic); st.put(pic, key);
+    } catch (e) { /* full, or closed: drawn again next time */ }
+  }, 'image/jpeg', 0.92);
+}
+
+// kept: false for someone else's museum, whose pictures are drawn and not put by.
+export async function hallPicture(p, d, px, kept = true) {
   const cols = (d && d.cols) || [];
-  return p.art ? real(p, cols, px) : drawn(p, cols, px);
+  if (px > SMALL || !kept) return draw(p, cols, px);
+  const s = await openShelf(), key = keyOf(p, cols), was = s && s.had.get(key);
+  if (was && was.px >= px) { try { return await unpack(was); } catch (e) { /* drawn afresh below */ } }
+  const cv = await draw(p, cols, px);
+  if (s) keep(s, key, p.id, px, cv);
+  return cv;
 }

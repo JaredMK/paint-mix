@@ -143,7 +143,6 @@ const NUDGE = {
   less: ['Maybe a little less {p}', 'Go easy on the {p}', 'A bit less {p}, perhaps', 'Try holding back the {p}'],
   more: ['Maybe a little more {p}', 'A bit more {p} might help', 'Try another dab of {p}', 'More {p} could bring it in'],
 };
-export const paintNudge = (target, mix, tc) => nudgeOf(target, mix, tc).text;
 // target and mix are paint counts, tc is the target color. For a swap, k is the incoming paint.
 export function nudgeOf(target, mix, tc, name = k => PM_PAINT[k].name) {
   const keys = [...new Set([...Object.keys(target), ...Object.keys(mix)])].filter(k => PM_PAINT[k] && (target[k] || mix[k]));

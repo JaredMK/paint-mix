@@ -24,6 +24,14 @@ const SHEETS = {
   plaque: p => [2048, 682, 150, p.areas.reduce((n, a) => n + a.bays.filter(b => b.wing || b.link || b === a.rope).length, 0), {}],
   title: p => [2560, 640, 480, p.all.wings.length + Number(hasGuestGifts(p)) + Number(!!p.book), { mask: true }]
 };
+// Everything a room's walls, pictures and furniture are made from, as text: while it stays the same, so do they.
+// Its visitors are left out (they are made apart), and so is what a painting looks like (that is on the pictures' sheet).
+const roomKey = (a, w, rects, ...more) => JSON.stringify([a.R, a.r0, a.floor, more,
+  w.items.map(it => it.d && rects[it.src]), w], (k, v) => {
+  if (k === 'wing' || k === 'bay' || k === 'people' || k === 'guest' || k === 'label') return undefined;
+  if (!v || typeof v !== 'object') return v;
+  return k === 'x' ? [v.id, v.name, v.long, v.who, v.when, v.first] : k === 'p' ? [v.id, v.name, v.by] : k === 'd' ? 1 : v;
+});
 const HI_KEEP = 22;        // full-size pictures kept ready at once
 
 export class World {
@@ -46,10 +54,14 @@ export class World {
     this.M = M; this.T = T; this.aniso = aniso; this.setShine = setShine;
     this.sheets = {};
     this.byZone = new Map(); this.zoneOn = new Map(); this.zoneOf = new Map();
+    this.rooms = new Map();                                         // room id -> its meshes' shapes, kept while the room stays as it is
     this.overlays = new Map(); this.hiTex = new Map(); this.gen = 0; this.stamp = 0;
     this.size = { w: 1, h: 1, dpr: 1 }; this.quality = { ratio: 1, mirror: true };
     this.fov0 = 60; this.dirty = true; this.cullOn = true;
     this.quad = this.unitQuad();
+
+    // a font that arrives late: what was lettered without it is lettered again at the next build
+    document.fonts?.addEventListener?.('loadingdone', () => this.reletter());
 
     // where a walk will end: a ring on the floor
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.235, 48).rotateX(-Math.PI / 2),
@@ -105,7 +117,7 @@ export class World {
   }
 
   clear() {
-    for (const list of this.byZone.values()) for (const m of list) { m.parent.remove(m); if (!m.userData.twin) m.geometry.dispose(); }
+    for (const list of this.byZone.values()) for (const m of list) { m.parent.remove(m); if (!m.userData.twin && !m.userData.kept) m.geometry.dispose(); }
     this.byZone.clear(); this.zoneOn.clear(); this.zoneOf.clear();
     for (const o of this.overlays.values()) if (o.mesh) { o.mesh.parent.remove(o.mesh); o.mesh.material.dispose(); }
     this.overlays.clear();
@@ -113,6 +125,9 @@ export class World {
     this.groups.clear();
     this.gen++;
   }
+
+  // A font arrived (or was measured afresh): the lettering is drawn again at the next build.
+  reletter() { for (const s of Object.values(this.sheets)) s.forget(); }
 
   // plan: the great hall's, with every hall of the museum in plan.areas. `here`: the hall the eye is in
   build(plan, here = plan) {
@@ -122,7 +137,8 @@ export class World {
     this.sizeSheets(plan);
     const giftLabels = hasGuestGifts(plan) ? giftLettering(this.sheets.title) : null;
     const bookLabel = plan.book ? bookLettering(this.sheets.title) : null;
-    const zones = new Map();
+    const zones = new Map(), crowds = [], S = this.sheets, old = this.rooms, rooms = this.rooms = new Map();
+    let label0 = S.label.n, title0 = S.title.n;
     for (const a of plan.areas) {
       const f = a.frame, G = { g: new THREE.Group(), real: new THREE.Group(), mirror: new THREE.Group(), over: new THREE.Group() };
       G.g.matrixAutoUpdate = false;
@@ -136,10 +152,37 @@ export class World {
         if (!z) { zones.set(key, z = new Zone(key)); z.area = a; z.wing = wing || a.wings.find(w => w.id === name) || null; z.fx = name.startsWith('fx:'); }
         return z;
       };
-      buildHall(a, Z, this.sheets);
+      // A room that is as it was keeps its shapes: doing up one room builds that room and the halls, not the whole museum.
+      const same = new Map(), fresh = new Map();
       for (const w of a.wings) {
-        buildWing(a, w, Z(w.id, w), { sheets: this.sheets, giftLabels, atlas: this.atlasInfo, fx: s => Z('fx:' + s) });
-        if (a.deco !== w.id) for (const who of w.people) addPerson(Z(w.id, w), who);      // the room being done up is cleared of visitors
+        const key = roomKey(a, w, this.atlasInfo.rects, label0, title0, S.label.w, S.label.h, S.title.w, S.title.h), was = old.get(w.id);
+        // The room being done up has its pieces in zones of their own, so it is made each time. How it was before stays by.
+        const apart = a.deco === w.id || !!(a.fx && a.fx.room === w.id);
+        if (apart) { if (was) rooms.set(w.id, was); }
+        else if (was && was.key === key) { same.set(w.id, was); rooms.set(w.id, was); }
+        else { const room = { key }; fresh.set(w.id, room); rooms.set(w.id, room); }
+        label0 += w.items.filter(it => it.d).length; title0++;
+      }
+      const spare = new Zone('');                                  // where the hall's part of a room that is kept goes
+      buildHall(a, (name, wing) => (same.has(name) ? spare : Z(name, wing)), S);
+      for (const w of a.wings) {
+        const zone = Z(w.id, w), was = same.get(w.id);
+        if (was) {
+          for (const [sheet, draw] of was.letters) S[sheet].add(draw);
+          w.items.forEach((it, i) => { it.label = was.labels[i]; });
+          zone.kept = was;
+        } else {
+          const room = fresh.get(w.id), letters = [];
+          const lettering = sheet => ({ add: draw => { letters.push([sheet, draw]); return S[sheet].add(draw); } });
+          buildWing(a, w, zone, { sheets: { label: lettering('label'), title: lettering('title') }, giftLabels, atlas: this.atlasInfo, fx: s => Z('fx:' + s) });
+          if (room) { Object.assign(room, { letters, labels: w.items.map(it => it.label) }); zone.keep = room; }
+        }
+        // The visitors move, so they are meshes of their own. The room being done up is cleared of them.
+        if (a.deco !== w.id && w.people.length) {
+          const crowd = new Zone(w.id); crowd.area = a;
+          for (const who of w.people) addPerson(crowd, who);
+          crowds.push(crowd);
+        }
       }
       for (const who of a.hallPeople) addPerson(Z('hall'), who);
       if (a.book) addBook(Z('hall'), placeAt(null, a.book.x, a.book.z, a.book.ry), bookLabel);
@@ -148,16 +191,15 @@ export class World {
     }
 
     let tris = 0, meshes = 0;
-    for (const [name, zone] of zones) {
-      const list = [], G = this.groups.get(zone.area.id);
-      for (const bucket of Object.keys(zone.g)) {
-        const g = zone.g[bucket];
-        if (g.empty) continue;
+    const put = zone => {
+      const list = [], { name } = zone, G = this.groups.get(zone.area.id), room = zone.kept || zone.keep;
+      const shapes = zone.kept ? zone.kept.shapes : Object.keys(zone.g).filter(bucket => !zone.g[bucket].empty).map(bucket => [bucket, zone.g[bucket].build()]);
+      if (zone.keep) zone.keep.shapes = shapes;
+      for (const [bucket, geom] of shapes) {
         if (!this.M[bucket]) throw new Error('no material for ' + bucket);
-        const geom = g.build();
         tris += geom.index.count / 3;
         const mesh = new THREE.Mesh(geom, this.M[bucket]);
-        mesh.matrixAutoUpdate = false; mesh.renderOrder = BUCKETS[bucket].order || 0; mesh.userData = { zone: name, bucket };
+        mesh.matrixAutoUpdate = false; mesh.renderOrder = BUCKETS[bucket].order || 0; mesh.userData = { zone: name, bucket, kept: !!room };
         G.real.add(mesh); list.push(mesh);
         if (BUCKETS[bucket].twin && !zone.notwin) {
           const twin = new THREE.Mesh(geom, this.M[bucket]);
@@ -167,8 +209,13 @@ export class World {
       }
       this.visitors.actors.push(...bindVisitors(zone, list));
       meshes += list.length;
-      this.byZone.set(name, list); this.zoneOn.set(name, true); this.zoneOf.set(name, { area: zone.area, wing: zone.wing, fx: zone.fx, link: zone.link });
+      return list;
+    };
+    for (const [name, zone] of zones) {
+      this.byZone.set(name, put(zone)); this.zoneOn.set(name, true); this.zoneOf.set(name, { area: zone.area, wing: zone.wing, fx: zone.fx, link: zone.link });
     }
+    for (const crowd of crowds) this.byZone.get(crowd.name).push(...put(crowd));
+    for (const [id, room] of old) if (rooms.get(id) !== room) for (const [, geom] of room.shapes) geom.dispose();
     this.root0 = plan;
     this.setArea(here);
     this.built = { ms: Math.round(performance.now() - t0), tris, zones: zones.size, meshes };

@@ -1,9 +1,9 @@
 // One room: a long gallery in its exhibit's own color. Pictures hang down both walls, the exhibit's cover picture on the end wall.
 // Everything is placed from the plan (plan.js), so a room is exactly as long as its pictures need.
 import * as THREE from 'three';
-import { K, MOULD, rightOf } from './plan.js';
+import { K, rightOf } from './plan.js';
 import { lin, mul, mix, ramp, smooth, clamp } from './geo.js';
-import { dim, gain, stain, C, AH, TILE, SLAB, floorSurface, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip, patch } from './kit.js';
+import { dim, gain, stain, C, AH, TILE, SLAB, floorSurface, UP, CLAY, GLOSS, bayM, span, archWall, archivolt, strip } from './kit.js';
 import { WALL_FINISH, drawLabel, drawTitle } from './tex.js';
 import { lightRoom, dramaticWash, pictureSpots } from './lighting.js';
 import { addPiece, addRug, placeAt, rugSize } from './decor3d.js';
