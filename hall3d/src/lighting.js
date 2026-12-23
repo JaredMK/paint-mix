@@ -20,9 +20,9 @@ export function lightRoom(zone, w, M, roof, ink) {
   const mood = MOODS[w.mood];
   if (mood) {
     const sky = lin(mood.sky), cs = Math.cos(w.psi), sn = Math.sin(w.psi);
-    for (const [bucket, { P, C }] of Object.entries(zone.g)) {
+    for (const [bucket, { P, C, verts }] of Object.entries(zone.g)) {
       if (bucket === 'shade' || bucket === 'light') continue;
-      for (let i = 0; i < C.length; i += 3) {
+      for (let i = 0; i < verts * 3; i += 3) {
         const d = -P[i] * sn - P[i + 2] * cs, k = smooth(1 + (d - w.r0) / K.neckMin);
         for (let j = 0; j < 3; j++) {
           const c = C[i + j];

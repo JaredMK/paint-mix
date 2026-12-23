@@ -357,7 +357,7 @@ export class Sheet {
   constructor(w, h, cw, ch, o = {}) {
     this.w = w; this.h = h; this.cw = cw; this.ch = ch; this.cols = Math.floor(w / cw); this.rows = Math.floor(h / ch);
     this.c = canvas(w, h); this.x = this.c.getContext('2d');
-    this.n = 0; this.o = o;
+    this.n = 0; this.o = o; this.held = [];      // what is lettered in each cell (a drawing's key), so it is not drawn twice
     // a mask sheet is white lettering on black: its brightness is how solid the lettering is (see mats.js, title)
     this.tex = tex(this.c, { aniso: o.aniso || 4, data: !!o.mask });
     this.wipe(0, 0, w, h);
@@ -367,21 +367,25 @@ export class Sheet {
   // draw(x, w, h) paints one cell; the answer is its corner of the sheet: [u0, v0, u1, v1], v measured upwards as three.js does
   add(draw) {
     const i = Math.min(this.n, this.cols * this.rows - 1); this.n++;
-    const X = (i % this.cols) * this.cw, Y = Math.floor(i / this.cols) * this.ch, x = this.x;
+    const X = (i % this.cols) * this.cw, Y = Math.floor(i / this.cols) * this.ch, x = this.x, e = 0.75;      // e: stay off the neighbours
+    const at = [(X + e) / this.w, 1 - (Y + this.ch - e) / this.h, (X + this.cw - e) / this.w, 1 - (Y + e) / this.h];
+    if (draw.key && this.held[i] === draw.key) return at;
+    this.held[i] = draw.key;
     x.save(); x.beginPath(); x.rect(X, Y, this.cw, this.ch); x.clip(); this.wipe(X, Y, this.cw, this.ch); x.translate(X, Y);
     draw(x, this.cw, this.ch);
     x.restore();
     this.tex.needsUpdate = true;
-    const e = 0.75;      // stay off the neighbours
-    return [(X + e) / this.w, 1 - (Y + this.ch - e) / this.h, (X + this.cw - e) / this.w, 1 - (Y + e) / this.h];
+    return at;
   }
-  clear() { this.n = 0; this.wipe(0, 0, this.w, this.h); this.tex.needsUpdate = true; }
+  clear() { this.n = 0; }                 // from the first cell again: a cell with the same words in it stays as it is
+  forget() { this.held.length = 0; }      // the letters themselves changed (a font arrived): draw every cell again
 }
 
 // the board over an arch: the room's name, the game's own way (parchment, navy letters)
 // a room's own lettering (the player's pick), with the game's own behind it
+const keyed = (draw, ...key) => Object.assign(draw, { key: JSON.stringify(key) });
 const fam = f => (f ? `"${f}", ` : '') + FONT_D;
-export const drawPlaque = (name, edge, font) => (x, w, h) => {
+export const drawPlaque = (name, edge, font) => keyed((x, w, h) => {
   const FONT_D = fam(font);
   x.fillStyle = PARCH; x.fillRect(0, 0, w, h);
   x.fillStyle = edge || INK; x.fillRect(0, h - 16, w, 16);
@@ -390,10 +394,10 @@ export const drawPlaque = (name, edge, font) => (x, w, h) => {
   const s = fit(x, name, `400 %px ${FONT_D}`, Math.round(h * 0.56), w - 90);
   x.font = `400 ${s}px ${FONT_D}`;
   x.fillText(name, w / 2, mid + s * 0.04);
-};
+}, name, edge, font);
 
 // the card beside a picture
-export const drawLabel = (name, line, font) => (x, w, h) => {
+export const drawLabel = (name, line, font) => keyed((x, w, h) => {
   const FONT_D = fam(font);
   x.fillStyle = '#f6eedc'; x.fillRect(0, 0, w, h);
   x.strokeStyle = 'rgba(28,42,74,0.35)'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3);
@@ -403,7 +407,7 @@ export const drawLabel = (name, line, font) => (x, w, h) => {
   x.fillStyle = '#4a4a55';
   const s2 = fit(x, line, `700 %px ${FONT_T}`, 28, w - 40);
   x.font = `700 ${s2}px ${FONT_T}`; x.fillText(line, 20, h * 0.5 + 38);
-};
+}, name, line, font);
 
 // a room's name lettered straight onto its wall (clear background): the name big, a short bar, then a line or two about it
 const wrapText = (x, text, font, size, maxW) => {
@@ -422,7 +426,7 @@ const wrapText = (x, text, font, size, maxW) => {
     if (s <= 20) return { s, rows: [text] };
   }
 };
-export const drawTitle = (name, lines, color, font) => (x, w, h) => {
+export const drawTitle = (name, lines, color, font) => keyed((x, w, h) => {
   const FONT_D = fam(font);
   const pad = 10, maxW = w - pad * 2, fontD = `400 %px ${FONT_D}`;
   x.fillStyle = color; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
@@ -455,14 +459,8 @@ export const drawTitle = (name, lines, color, font) => (x, w, h) => {
   const y0 = Math.max(4, (h - L.total) / 2);
   for (const r of L.out) { x.font = r.font; x.fillText(r.t, pad, y0 + r.y); }
   x.fillRect(pad, y0 + L.bar, 170, 8);
-};
+}, name, lines, color, font);
 
-export const loadImage = src => new Promise((res, rej) => {
-  const im = new Image();
-  im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => res(im));
-  im.onerror = () => rej(new Error('image ' + src));
-  im.src = src;
-});
 export const imageTexture = (im, aniso) => {
   const t = new THREE.Texture(im);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso || 1; t.needsUpdate = true;

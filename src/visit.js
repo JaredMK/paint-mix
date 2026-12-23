@@ -40,7 +40,7 @@ export async function start(code) {
   document.body.classList.add('h3on');
   try {
     h3.openHall({
-      exhibits: EXHIBITS_ALL, open, done: s.done, draw: hallPicture, sound: !!prefs.sfx, hint: true,
+      exhibits: EXHIBITS_ALL, open, done: s.done, draw: (p, d, px) => hallPicture(p, d, px, false), sound: !!prefs.sfx, hint: true,
       order: s.order, deco: s.deco, centre: s.centre, door: s.door, centres: s.centres, areas: s.areas, spots: s.spots, focus: null, enter: true, decoRoom: null, trySlot: null,
       visit: { hall: 'A friend’s museum', by: 'your friend' },
       leave: () => { location.href = GAME; },

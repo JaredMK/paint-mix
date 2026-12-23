@@ -1,12 +1,9 @@
-// Perfect Palette: the drawing kit the later exhibits share. Everything returns SVG path data (a string) for
+// Perfect Palette: the drawing kit of the first paintings. Everything returns SVG path data (a string) for
 // paintings.js's P(color, d), so a picture is still a list of flat shapes; the kit only makes them less stiff:
-// smooth outlines through points, strokes with a body, brush dabs along a flow, and a seeded dice so a picture
-// is the same on every phone.
+// smooth outlines through points, strokes with a body and brush dabs.
 // It imports nothing, so paintings.js can use it too.
 export const n1 = v => +(+v).toFixed(1);
 const f = n1;
-// A seeded random number (mulberry32): rnd = dice(7); rnd() -> 0..1
-export const dice = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // A smooth closed outline through the points (Catmull-Rom as cubic Béziers). k: how round (1 = full).
 export function blob(pts, k = 1) {
@@ -26,11 +23,8 @@ function run(pts, k = 1) {
   }
   return d;
 }
-// A smooth open line, for the ink layer: l(line(pts)).
-export const line = (pts, k = 1) => `M${f(pts[0][0])} ${f(pts[0][1])}` + run(pts, k);
-// A shape whose top edge runs smoothly through `top` (left to right) and whose other edges are the straight lines
-// through `rest` (going back): hills, shores, a wave's back. edge(top, [[200,150],[0,150]]).
-export const edge = (top, rest, k = 1) => line(top, k) + rest.map(p => `L${f(p[0])} ${f(p[1])}`).join('') + 'Z';
+// A smooth open line.
+const line = (pts, k = 1) => `M${f(pts[0][0])} ${f(pts[0][1])}` + run(pts, k);
 // A stroke with a body: the smooth line through pts, as wide as w (a number, or one per point), ends tapering to a
 // point when taper (default) or cut square.
 export function stroke(pts, w, taper = true) {
@@ -56,5 +50,3 @@ export function oval(cx, cy, rx, ry, rot = 0) {
 }
 export const poly = pts => 'M' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
 export const box = (x, y, w, h) => `M${f(x)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}Z`;
-// Brushwork gathered by color and tone: add(key, tone, d), then shapes() gives one detail shape per color and tone.
-export const strokes = () => { const m = new Map(); return { add(k, t, d) { const id = k + '|' + t; m.set(id, (m.get(id) || '') + d); }, shapes() { return [...m].map(([id, d]) => { const [k, t] = id.split('|'); return [k, `<path d="${d}"/>`, +t, 1]; }); } }; };

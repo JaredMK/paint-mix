@@ -449,4 +449,3 @@ function fadeOut(sec) {
 // Music off: a quick fade, then the track is stopped and let go.
 export function musicStop() { music.on = false; music.gen++; fadeOut(0.6); }
 export function setSfx(on) { if (fxBus) fxBus.gain.value = on ? FX_VOL : 0; }
-export const musicPlaying = () => music.on;

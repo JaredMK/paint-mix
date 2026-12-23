@@ -38,10 +38,8 @@ const shadow = (zone, sc) => {
 export function addPerson(zone, who) {
   const was = made.get(who.seed);
   if (was) {
-    const g = zone.geo('clay'), start = g.verts, { P, N, U, C, I } = was;
-    for (let i = 0; i < P.length; i++) { g.P.push(P[i]); g.N.push(N[i]); g.C.push(C[i]); }
-    for (let i = 0; i < U.length; i++) g.U.push(U[i]);
-    for (let i = 0; i < I.length; i++) g.I.push(I[i] + start);
+    const g = zone.geo('clay'), start = g.verts, { P, N } = was;
+    g.append(was);
     who.height = was.height;
     (zone.actors ||= []).push({ who, sc: was.sc, kind: was.kind, bounds: was.bounds.map(v => v + start), pos: P, norm: N, ...shadow(zone, was.sc) });
     return;
@@ -137,8 +135,8 @@ export function addPerson(zone, who) {
   const bounds = [start, ...legsAt, ...armsAt, headAt, g.verts];
   if (made.size >= KEEP) made.clear();
   // (the unposed points and normals are the ones a visitor walks from, visitors.js: one copy serves both)
-  const P = Float32Array.from(g.P.slice(start * 3)), N = Float32Array.from(g.N.slice(start * 3));
+  const P = g.P.slice(start * 3, g.verts * 3), N = g.N.slice(start * 3, g.verts * 3);
   made.set(who.seed, { sc, kind, height: who.height, bounds: bounds.map(v => v - start), P, N,
-    U: Float32Array.from(g.U.slice(start * 2)), C: Float32Array.from(g.C.slice(start * 3)), I: Uint16Array.from(g.I.slice(first), v => v - start) });
+    U: g.U.slice(start * 2, g.verts * 2), C: g.C.slice(start * 3, g.verts * 3), I: Uint16Array.from(g.I.slice(first), v => v - start) });
   (zone.actors ||= []).push({ who, sc, kind, bounds, pos: P, norm: N, ...shadow(zone, sc) });
 }

@@ -59,7 +59,7 @@ for (const [i, p] of GUEST_GIFTS.entries()) {
       addPiece(zone, placeAt(null, b.lx, -b.d, b.ry), p, 1, false);
       assert(zone.g.clay.verts > 0);
       for (const g of Object.values(zone.g)) {
-        for (let n = 0; n < g.P.length; n += 3) {
+        for (let n = 0; n < g.verts * 3; n += 3) {
           const lx = g.P[n], d = -g.P[n + 2], [x,,z] = at(w.psi, lx, 0, d);
           assert(Math.abs(lx) <= w.hw - 0.05 && d > w.r0 + 0.05 && d < w.r1 - 0.05, p.name + ' clears the wall');
           assert(!walkable(plan, x, z), p.name + ' clears the walk');

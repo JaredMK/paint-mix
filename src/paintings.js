@@ -365,7 +365,6 @@ function splitFirst(b) {
   return { ...b, colors, shapes };
 }
 export const PAINTINGS = FIRST_FLAT.map(splitFirst);
-export const PM_ORDER = PM_KEYS;
 
 // ── Drawing ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
