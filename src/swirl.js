@@ -35,8 +35,25 @@ function outline(d, half, s) {
   return `path("${d.replace(/-?\d+(\.\d+)?/g, v => ((+v + from[Math.min(i++, 2)]) * s).toFixed(2))}")`;
 }
 
+// A slow mix (Duet's, for filming) is worked with a palette knife instead: strokes back and forth at turning angles, each
+// dragging a band of paint along it, so the colors fold into thinning ribbons the way a painter mixes on the board.
+const KNIFE_FROM = 2000;                 // a stir this long (ms) or more uses the knife
+const KNIFE = [[0, 0.1, 1], [180, -0.3, 1], [62, 0.25, 0.95], [242, -0.1, 0.95], [118, 0.0, 1], [298, 0.32, 0.9], [20, -0.28, 0.95], [200, 0.18, 1], [92, -0.15, 0.95], [272, 0.25, 0.9], [150, 0.05, 1], [330, -0.2, 0.95]];
+const KS = KNIFE.map(([deg, off, a]) => { const t = deg * Math.PI / 180; return { dx: Math.cos(t), dy: Math.sin(t), c: off * BOWL.r, a: a * BOWL.r * 1.2, w: BOWL.r * 0.3 }; });
+const K0 = 0.04, K1 = 0.8;               // the strokes run between these parts of the stir; the bowl settles after
+export function knifeAt(u) { const v = (u - K0) / (K1 - K0) * KS.length; if (v <= 0) return { j: 0, f: 0 }; if (v >= KS.length) return { j: KS.length, f: 0 }; const j = Math.floor(v), f = v - j; return { j, f: f * f * (3 - 2 * f) }; }
+function unknife(x, y, j, f) {           // where the paint now at (x, y) was before the strokes so far
+  for (let i = j; i >= 0; i--) {
+    const S = KS[i]; if (!S) continue; const amt = i === j ? f : 1; if (!amt) continue;
+    const n = -x * S.dy + y * S.dx - S.c, g = Math.exp(-(n * n) / (S.w * S.w)) * S.a * amt;
+    x -= S.dx * g; y -= S.dy * g;
+  }
+  const R = Math.sqrt(x * x + y * y), m = BOWL.r * (0.55 + 0.6 * Math.max(0, 1 - j - f)); if (R > m) { x *= m / R; y *= m / R; }   // no hole at the rim: what came from past the paint takes the paint at its edge
+  return [x, y];
+}
+
 function painter(sc, N) {
-  const { blobs, base, pre, final, pud } = sc, under = WELL, nb = blobs.length, total = nb + pre;
+  const { blobs, base, pre, final, pud } = sc, knife = sc.dur >= KNIFE_FROM, turns = TURNS, under = WELL, nb = blobs.length, total = nb + pre;
   // the distinct colors in the bowl and each one's share of the squirts
   const cols = [], share = [], of = new Uint8Array(nb);
   const slotOf = c => { let i = cols.findIndex(o => o[0] === c[0] && o[1] === c[1] && o[2] === c[2]); if (i < 0) { i = cols.length; cols.push(c); share.push(0); } return i; };
@@ -54,22 +71,27 @@ function painter(sc, N) {
   const lim = pud ? Infinity : (half + px * 0.2) * (half + px * 0.2);
   return function draw(u, data) {
     if (u >= 1) { for (let i = 0; i < data.length; i += 4) { data[i] = final[0]; data[i + 1] = final[1]; data[i + 2] = final[2]; data[i + 3] = 255; } return; }
-    const e1 = 1 - (1 - u) * (1 - u), turn = Math.PI * 2 * TURNS * (0.25 * u + 0.75 * e1 * smooth(0, 0.25, u) + 0.75 * e1 * (1 - smooth(0, 0.25, u)) * u * 4);
+    const e1 = 1 - (1 - u) * (1 - u), turn = Math.PI * 2 * turns * (0.25 * u + 0.75 * e1 * smooth(0, 0.25, u) + 0.75 * e1 * (1 - smooth(0, 0.25, u)) * u * 4);
     // the stir's middle wanders round the bowl, as a spoon does, so the streaks fold over rather than run in rings
     const sr = 6.5 * Math.sin(Math.PI * Math.min(1, u * 1.1)), sa = Math.PI * 2 * (0.15 + 1.35 * u), ox = sr * Math.cos(sa), oy = sr * Math.sin(sa);
     const g = grow * smooth(0, base ? 0.45 : 0.4, u), layer = (1 - sat(u / 0.16)) ** 2;
-    const soft = 1 / (SHARP * Math.exp(-4.4 * u)), settle = smooth(0.58, 0.97, u);
+    const kn = knife ? knifeAt(u) : null;
+    const soft = knife ? 1 / (SHARP * Math.exp(-0.7 * u)) : 1 / (SHARP * Math.exp(-4.4 * u)), settle = knife ? smooth(0.8, 0.995, u) : smooth(0.58, 0.97, u);
     let o = 0;
     for (let y = 0; y < N; y++) {
       const py = (y + 0.5) * px - half;
       for (let x = 0; x < N; x++, o += 4) {
         const pxx = (x + 0.5) * px - half;
         if (pxx * pxx + py * py > lim) { data[o + 3] = 0; continue; }
-        const qx = pxx - ox, qy = py - oy, rho = Math.sqrt(qx * qx + qy * qy) / BOWL.r, den = 0.4 + rho;
-        const phi = turn / den, cs = Math.cos(phi), sn = Math.sin(phi);
-        const sx = ox + qx * cs + qy * sn, sy = oy - qx * sn + qy * cs;
-        // drawn-out paint is thin paint: the more a streak has been stretched here, the softer its edge
-        const k = 1 / (soft + turn * rho / (den * den) / 15);
+        let sx, sy, k;
+        if (kn) { [sx, sy] = unknife(pxx, py, kn.j, kn.f); k = 1 / (soft + (kn.j + kn.f) * 0.035); }
+        else {
+          const qx = pxx - ox, qy = py - oy, rho = Math.sqrt(qx * qx + qy * qy) / BOWL.r, den = 0.4 + rho;
+          const phi = turn / den, cs = Math.cos(phi), sn = Math.sin(phi);
+          sx = ox + qx * cs + qy * sn; sy = oy - qx * sn + qy * cs;
+          // drawn-out paint is thin paint: the more a streak has been stretched here, the softer its edge
+          k = 1 / (soft + turn * rho / (den * den) / 15);
+        }
         let near = 1e9, best = 1e9;
         for (let i = 0; i < nb; i++) {
           const dx = sx - bx[i], dy = sy - by[i], d = Math.sqrt(dx * dx + dy * dy) * ir[i];
@@ -116,6 +138,21 @@ export function startSwirl(root) {
   const size = n => { N = n; canvas.width = canvas.height = N; img = ctx.createImageData(N, N); draw = painter(sc, N); };
   size(N);
   svg.after(canvas);
+  // the palette knife working the paint, drawn over it while a stroke runs (the slow mix only)
+  const knife = sc.dur >= KNIFE_FROM, half = sc.pud ? PUDDLE : BOWL.r - 0.9;
+  const blade = u => {
+    if (!knife) return; const { j, f } = knifeAt(u), S = KS[j]; if (!S || u >= 1) return;
+    const q = N / (2 * half), t = (-1.25 + 2.5 * f) * BOWL.r * Math.sign(S.a), nx = -S.dy, ny = S.dx;
+    const x = (half + nx * S.c + S.dx * t) * q, y = (half + ny * S.c + S.dy * t) * q, L = BOWL.r * 0.9 * q, W = BOWL.r * 0.3 * q;
+    const fade = Math.min(1, f * 6, (1 - f) * 6);
+    ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * fade; ctx.translate(x, y); ctx.rotate(Math.atan2(S.dy, S.dx) + Math.PI / 2 + 0.35);
+    ctx.lineWidth = Math.max(1, q * 0.9); ctx.strokeStyle = '#1f2a44';
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(W * 0.25, W * 0.3, W, L / 2, 0, 0, Math.PI * 2); ctx.fill();   // its shadow
+    const g = ctx.createLinearGradient(-W, 0, W, 0); g.addColorStop(0, '#e9ecf1'); g.addColorStop(0.55, '#b9c0cb'); g.addColorStop(1, '#8f97a4');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -L / 2); ctx.quadraticCurveTo(W * 0.95, -L * 0.3, W * 0.8, L * 0.05); ctx.lineTo(W * 0.12, L / 2); ctx.lineTo(-W * 0.12, L / 2); ctx.lineTo(-W * 0.8, L * 0.05); ctx.quadraticCurveTo(-W * 0.95, -L * 0.3, 0, -L / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7a5a3a'; ctx.fillRect(-W * 0.18, L / 2, W * 0.36, L * 0.8); ctx.strokeRect(-W * 0.18, L / 2, W * 0.36, L * 0.8);   // the neck, going off the board
+    ctx.restore();
+  };
   const t0 = performance.now();
   let raf = 0, shown = false, slow = 0, frames = 0;
   const frame = ms => {
@@ -123,7 +160,7 @@ export function startSwirl(root) {
     if (u < 0) return true;
     if (!shown) { shown = true; place(); canvas.style.visibility = 'visible'; svg.classList.add('live'); }
     const a = performance.now();
-    draw(Math.min(1, u), img.data); ctx.putImageData(img, 0, 0);
+    draw(Math.min(1, u), img.data); ctx.putImageData(img, 0, 0); blade(Math.min(1, u));
     // a phone that can't keep up paints a smaller picture rather than drop frames
     if (++frames <= 4 && performance.now() - a > 9 && ++slow === 2 && N > 104) { size(Math.round(N * 0.62 / 8) * 8); draw(Math.min(1, u), img.data); ctx.putImageData(img, 0, 0); }   // resizing clears it
     return u < 1;
