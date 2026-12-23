@@ -5,6 +5,7 @@
   "appVersion": "1.0.0",
   "scripts": {
     "build:app": "node scripts/build-app.js",
+    "live": "node scripts/build-live.js",
     "app-art": "node scripts/make-app-art.js",
     "achievement-art": "node scripts/make-achievement-art.js",
     "ios:build": "node scripts/ios-build.js",
@@ -19,6 +20,7 @@
     "@capacitor/ios": "^9.1.1",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-updater": "9.1.9",
     "@capgo/native-purchases": "^9.0.1",
     "playwright": "^1.58.2"
   }

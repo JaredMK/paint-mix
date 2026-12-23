@@ -32,6 +32,11 @@ service worker never caches it.
 - With no connection, or before the first download, the game uses its built-in defaults (everything released,
   two-step on, Debug row shown). The last switches downloaded stay on the phone.
 - A hidden exhibit or painting keeps every player's progress; turning it back on brings it back.
+- **Live updates** (iPhone app): on, an installed app takes the website's newest game by itself (see
+  `docs/PROJECT_NOTES.md`, Build, test, deploy). Off, apps stay on the game they have; turn it off if a bad build went
+  out, fix it, then turn it on again. The first time you turn it off, publish `firestore.rules` again first
+  (`firebase deploy --only firestore:rules`, or paste the file into the console): the rules from before don't know
+  this switch and refuse the save.
 
 ## The play log
 

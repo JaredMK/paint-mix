@@ -6,7 +6,12 @@ import { BUILD } from './build.js';
 const code = (() => { try { return new URLSearchParams(location.search).get('visit'); } catch (e) { return null; } })();
 const worker = (() => { try { return !code && !NATIVE ? navigator.serviceWorker : null; } catch (e) { return null; } })();
 const initialController = worker?.controller;
-const start = code ? import('./visit.js').then(m => m.start(code.toLowerCase())) : import('./app.js');
+// The iOS app: a newer game downloaded from the website earlier takes over here, before anything is drawn (src/liveupdate.js).
+const live = NATIVE && !code ? import('./liveupdate.js').catch(() => null) : null;
+const game = () => import('./app.js');
+const start = code ? import('./visit.js').then(m => m.start(code.toLowerCase()))
+  : !live ? game()
+    : live.then(l => (l ? l.liveBoot() : false)).catch(() => false).then(going => (going ? new Promise(() => {}) : game()));
 
 const REPAIRED = 'paintmix.repaired';      // the build last downloaded again, so a failure that stays doesn't loop
 
@@ -29,7 +34,7 @@ async function repair() {
   location.reload();
 }
 
-start.then(() => { try { localStorage.removeItem(REPAIRED); } catch (e) { /* private */ } }, async error => {
+start.then(() => { try { localStorage.removeItem(REPAIRED); } catch (e) { /* private */ } live?.then(l => l && l.liveReady()); }, async error => {
   console.error('Perfect Palette could not start', error);
   const status = document.getElementById('boot-status');
   if (status) {
@@ -38,6 +43,7 @@ start.then(() => { try { localStorage.removeItem(REPAIRED); } catch (e) { /* pri
     why.textContent = `${BUILD} · ${error}`;
     status.after(why);
   } else if (document.getElementById('app')?.childElementCount) return;
+  if (NATIVE) (await live)?.liveFailed(error);      // a live update that will not open: back to the app as installed
   if (NATIVE || code) return;
 
   if (!initialController) await repair();      // nothing installed yet: the browser's own cache is the mix, and quick to replace

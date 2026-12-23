@@ -15,9 +15,10 @@ service cloud.firestore {
     match /config/live {
       allow read: if true;
       allow write: if isAdmin()
-        && request.resource.data.keys().hasOnly(['twoStep', 'debugRow', 'offEx', 'offPt', 'at'])
+        && request.resource.data.keys().hasOnly(['twoStep', 'debugRow', 'live', 'offEx', 'offPt', 'at'])
         && request.resource.data.twoStep is bool
         && request.resource.data.debugRow is bool
+        && (!('live' in request.resource.data) || request.resource.data.live is bool)
         && request.resource.data.offEx is list && request.resource.data.offEx.size() <= 200
         && request.resource.data.offPt is list && request.resource.data.offPt.size() <= 2000;
     }

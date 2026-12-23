@@ -59,13 +59,14 @@ async function loadLog(force) {
 async function loadCfg() {
   const s = await getDoc(doc(db, 'config', 'live'));
   const c = Object.assign({}, DEFAULTS, s.exists() ? s.data() : {});
-  cfg = { twoStep: c.twoStep !== false, debugRow: c.debugRow !== false, offEx: new Set(c.offEx || []), offPt: new Set(c.offPt || []), at: c.at && c.at.toDate ? c.at.toDate().getTime() : 0 };
+  cfg = { twoStep: c.twoStep !== false, debugRow: c.debugRow !== false, live: c.live !== false, offEx: new Set(c.offEx || []), offPt: new Set(c.offPt || []), at: c.at && c.at.toDate ? c.at.toDate().getTime() : 0 };
   const first = EXHIBITS_ALL.find(x => x.first);
   cfg.offEx.delete(first.id);
   first.paintings.forEach(p => cfg.offPt.delete(p.id));
   cfgSaved = JSON.stringify(cfgOut());
 }
-const cfgOut = () => ({ twoStep: cfg.twoStep, debugRow: cfg.debugRow, offEx: [...cfg.offEx].sort(), offPt: [...cfg.offPt].sort() });
+// `live` is written only when off (on is the game's default), so the other switches save under rules from before it too.
+const cfgOut = () => Object.assign({ twoStep: cfg.twoStep, debugRow: cfg.debugRow, offEx: [...cfg.offEx].sort(), offPt: [...cfg.offPt].sort() }, cfg.live ? {} : { live: false });
 
 async function draw() {
   const tabs = `<nav class="tabs">${TABS.map(([k, n]) => `<button class="${ui.tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</nav>`;
@@ -168,6 +169,7 @@ function switchesHtml() {
   }).join('');
   return `<div class="savebar${dirty ? ' dirty' : ''}"><span>${dirty ? 'Unsaved changes' : cfg.at ? `Saved ${when(cfg.at)}` : 'Not saved yet: the game uses its built-in defaults'}</span><button class="btn small" data-a="cfgundo"${dirty ? '' : ' disabled'}>Undo</button><button class="btn primary small" data-a="cfgsave"${dirty ? '' : ' disabled'}>Save</button></div>
     ${card('Game', sw(cfg.twoStep, 'data-k="twoStep"', 'Two-step mix', 'Off: one Mix scores at once, for everyone') + sw(cfg.debugRow, 'data-k="debugRow"', 'Debug tools row in Settings', 'Off: hidden from Settings. The hidden gestures still open it on your phone'))}
+    ${card('iPhone app', sw(cfg.live, 'data-k="live"', 'Live updates', 'On: the app takes the website’s newest game by itself. Off: apps stay on the game they have now'))}
     ${card('Exhibits and paintings', ex, 'Turn off an exhibit or a painting to hide it from players. Their progress is kept and comes back when it’s turned on again. Tap an exhibit’s arrow to see its paintings.')}
     <p class="note">Players get the change the next time they open the game with a connection. The two switches above apply at once then; exhibits and paintings from the launch after that.</p>`;
 }

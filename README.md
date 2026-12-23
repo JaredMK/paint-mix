@@ -60,6 +60,9 @@ through the App Store (`src/store.js`, the `@capgo/native-purchases` plugin).
 - `npm ci`, then `npm run ios:build` (Node 22+, Xcode 26): the web files into `_app/`, the iOS project's settings
   (`scripts/ios-setup.js`: team, version from `package.json` `appVersion`, a build number, Info.plist, the privacy
   manifest, icon and launch screen) and `npx cap sync ios`. `npm run ios:open` opens Xcode (scheme **App**).
+- Live updates: an installed app takes the website's newer game by itself, without an App Store build
+  (`src/liveupdate.js`, `scripts/build-live.js`, `app/latest.json`; see `docs/PROJECT_NOTES.md`). Only native changes
+  need a new build.
 - `npm run app-art` redraws the icon and the launch screen (`assets/app/`, `scripts/make-app-art.js`, Playwright).
 - When the App Store page exists, put its URL in `APP_STORE_URL` (`src/platform.js`): the share message then carries it.
 - `privacy.html` and `support.html` are the App Store's privacy policy and support pages (served by GitHub Pages).
