@@ -49,6 +49,12 @@ export class Sound {
     this.wake();
     return true;
   }
+  // work that can wait a moment, one piece at a time (at once in a test)
+  soon(f) {
+    if (this.test) { f(); return; }
+    this.wait = (this.wait || 0) + 1;
+    setTimeout(() => { try { f(); } catch (e) { /* no echo, then */ } }, 60 * this.wait);
+  }
   wake() {
     const c = this.ctx;
     if (c && c.state === 'suspended' && c.resume) { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not now */ } }
@@ -67,7 +73,9 @@ export class Sound {
     bus.connect(out);
     const mk = (secs, pre, dark, lvl) => {
       const send = c.createGain(), conv = c.createConvolver(), back = c.createGain();
-      conv.buffer = echo(c, secs, pre, dark); send.gain.value = 0; back.gain.value = lvl;
+      // the echo is a second of sums to make, so it comes a moment after the press that began the sound, not in it
+      this.soon(() => { conv.buffer = echo(c, secs, pre, dark); });
+      send.gain.value = 0; back.gain.value = lvl;
       bus.connect(send); send.connect(conv); conv.connect(back); back.connect(out);
       return send;
     };
@@ -75,8 +83,9 @@ export class Sound {
     this.sendRoom = mk(1.15, 0.006, 0.8, 0.8);
     this.noise = hiss(c, 1.5);
     const tone = c.createBufferSource(), lp = c.createBiquadFilter(), tg = this.tone = c.createGain();
-    tone.buffer = air(c, 4); tone.loop = true; lp.type = 'lowpass'; lp.frequency.value = 240; tg.gain.value = 0.028;
-    tone.connect(lp); lp.connect(tg); tg.connect(out); tone.start();
+    tone.loop = true; lp.type = 'lowpass'; lp.frequency.value = 240; tg.gain.value = 0.028;
+    tone.connect(lp); lp.connect(tg); tg.connect(out);
+    this.soon(() => { tone.buffer = air(c, 4); tone.start(); });
     this.setSpace(this.space, true);
   }
   get live() { return !!this.ctx && this.on && (this.test || this.ctx.state === 'running'); }

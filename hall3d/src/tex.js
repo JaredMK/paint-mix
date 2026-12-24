@@ -19,18 +19,26 @@ const tex = (c, o = {}) => {
   return t;
 };
 
+// A surface's canvas is drawn once and kept: the game can draw them ahead of the first visit (warmTextures), a few at a time
+const drawn = new Map();
+const kept = (id, draw) => { let c = drawn.get(id); if (!c) drawn.set(id, c = draw()); return c; };
+
 // noise that repeats every `size` pixels: a few layers of smoothed random values
 function tileNoise(size, cells, seed) {
   const R = rng(seed), g = new Float32Array(cells * cells);
   for (let i = 0; i < g.length; i++) g[i] = R();
   const out = new Float32Array(size * size), k = cells / size;
+  // where each column falls among the cells, worked out once (the same sums as doing it per pixel)
+  const X0 = new Int32Array(size), X1 = new Int32Array(size), TX = new Float64Array(size);
+  for (let x = 0; x < size; x++) {
+    const f = x * k, i = Math.floor(f), t = f - i;
+    X0[x] = i; X1[x] = (i + 1) % cells; TX[x] = t * t * (3 - 2 * t);
+  }
   for (let y = 0; y < size; y++) {
+    const r0 = X0[y] * cells, r1 = X1[y] * cells, ty = TX[y], o = y * size;
     for (let x = 0; x < size; x++) {
-      const fx = x * k, fy = y * k, x0 = Math.floor(fx), y0 = Math.floor(fy);
-      let tx = fx - x0, ty = fy - y0; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
-      const x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells;
-      const a = g[y0 * cells + x0], b = g[y0 * cells + x1], c = g[y1 * cells + x0], d = g[y1 * cells + x1];
-      out[y * size + x] = a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+      const tx = TX[x], a = g[r0 + X0[x]], b = g[r0 + X1[x]], c = g[r1 + X0[x]], d = g[r1 + X1[x]];
+      out[o + x] = a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
     }
   }
   return out;
@@ -49,13 +57,16 @@ function fbm(size, seed, layers) {
 
 // painted plaster: nearly white, it multiplies the wall's own color
 export function plaster(aniso) {
-  const S = 256, c = canvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S);
-  const n = fbm(S, 11, [[4, 0.5], [16, 0.3], [64, 0.35], [128, 0.3]]);
-  for (let i = 0; i < S * S; i++) {
-    const v = 232 + (n[i] - 0.5) * 46;
-    im.data[i * 4] = v; im.data[i * 4 + 1] = v; im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255;
-  }
-  x.putImageData(im, 0, 0);
+  const c = kept('plaster', () => {
+    const S = 256, c = canvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S);
+    const n = fbm(S, 11, [[4, 0.5], [16, 0.3], [64, 0.35], [128, 0.3]]);
+    for (let i = 0; i < S * S; i++) {
+      const v = 232 + (n[i] - 0.5) * 46;
+      im.data[i * 4] = v; im.data[i * 4 + 1] = v; im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return c;
+  });
   return tex(c, { repeat: true, aniso });
 }
 
@@ -155,21 +166,24 @@ export function wallMap(id, aniso) {
 
 // polished stone for the hall's floor: warm and pale, with soft veins, laid in big slabs (one tile is 2 x 2 slabs)
 export function stone(aniso) {
-  const S = 512, c = canvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S);
-  const a = fbm(S, 5, [[3, 0.6], [8, 0.5], [32, 0.3], [128, 0.22]]);
-  const b = fbm(S, 23, [[4, 0.7], [12, 0.4], [48, 0.2]]);
-  const R = rng(91), slab = [0.97 + R() * 0.06, 0.97 + R() * 0.06, 0.97 + R() * 0.06, 0.97 + R() * 0.06];
-  for (let i = 0; i < S * S; i++) {
-    const px = i % S, py = (i / S) | 0, h = S / 2;
-    // veins where one noise field crosses its middle
-    const vein = Math.max(0, 1 - Math.abs(b[i] - 0.5) * 26);
-    let v = 0.86 + (a[i] - 0.5) * 0.3 - vein * 0.09;
-    v *= slab[(px < h ? 0 : 1) + (py < h ? 0 : 2)];
-    const jx = Math.min(px % h, h - (px % h)), jy = Math.min(py % h, h - (py % h)), j = Math.min(jx, jy);
-    if (j < 1.5) v *= 0.8; else if (j < 2.5) v *= 0.93;
-    im.data[i * 4] = Math.min(255, 255 * v); im.data[i * 4 + 1] = Math.min(255, 247 * v); im.data[i * 4 + 2] = Math.min(255, 232 * v); im.data[i * 4 + 3] = 255;
-  }
-  x.putImageData(im, 0, 0);
+  const c = kept('stone', () => {
+    const S = 512, c = canvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S);
+    const a = fbm(S, 5, [[3, 0.6], [8, 0.5], [32, 0.3], [128, 0.22]]);
+    const b = fbm(S, 23, [[4, 0.7], [12, 0.4], [48, 0.2]]);
+    const R = rng(91), slab = [0.97 + R() * 0.06, 0.97 + R() * 0.06, 0.97 + R() * 0.06, 0.97 + R() * 0.06];
+    for (let i = 0; i < S * S; i++) {
+      const px = i % S, py = (i / S) | 0, h = S / 2;
+      // veins where one noise field crosses its middle
+      const vein = Math.max(0, 1 - Math.abs(b[i] - 0.5) * 26);
+      let v = 0.86 + (a[i] - 0.5) * 0.3 - vein * 0.09;
+      v *= slab[(px < h ? 0 : 1) + (py < h ? 0 : 2)];
+      const jx = Math.min(px % h, h - (px % h)), jy = Math.min(py % h, h - (py % h)), j = Math.min(jx, jy);
+      if (j < 1.5) v *= 0.8; else if (j < 2.5) v *= 0.93;
+      im.data[i * 4] = Math.min(255, 255 * v); im.data[i * 4 + 1] = Math.min(255, 247 * v); im.data[i * 4 + 2] = Math.min(255, 232 * v); im.data[i * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return c;
+  });
   return tex(c, { repeat: true, aniso });
 }
 
@@ -184,94 +198,103 @@ export function checkedStone(base) {
 
 // a herringbone oak floor. One tile is 20 x 20 plank widths and repeats both ways (see the notes in build.js for its size on the floor)
 export function oak(aniso) {
-  const S = 1024, U = 20, n = 5, px = S / U;
-  const c = canvas(S, S), x = c.getContext('2d'), R = rng(77);
-  x.fillStyle = '#8a5f35'; x.fillRect(0, 0, S, S);
-  const plank = (gx, gy, w, h) => {
-    const tone = R(), warm = R();
-    const l = 0.86 + tone * 0.26;
-    const col = `rgb(${Math.round((176 + warm * 14) * l)},${Math.round((126 + warm * 6) * l)},${Math.round(74 * l)})`;
-    for (const ox of [-U, 0, U]) for (const oy of [-U, 0, U]) {
-      const X = (gx + ox) * px, Y = (gy + oy) * px, W = w * px, H = h * px;
-      if (X > S || Y > S || X + W < 0 || Y + H < 0) continue;
-      x.fillStyle = col; x.fillRect(X, Y, W, H);
-      // the grain runs along the plank
-      x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip();
-      const G = rng(Math.floor(tone * 1e6) + 3);
-      for (let i = 0; i < 9; i++) {
-        x.strokeStyle = `rgba(${G() < 0.5 ? '60,34,12' : '255,226,170'},${0.05 + G() * 0.08})`;
-        x.lineWidth = 0.6 + G() * 1.6;
-        x.beginPath();
-        if (w > h) { const yy = Y + G() * H; x.moveTo(X, yy); x.bezierCurveTo(X + W * 0.3, yy + (G() - 0.5) * 6, X + W * 0.7, yy + (G() - 0.5) * 6, X + W, yy + (G() - 0.5) * 4); }
-        else { const xx = X + G() * W; x.moveTo(xx, Y); x.bezierCurveTo(xx + (G() - 0.5) * 6, Y + H * 0.3, xx + (G() - 0.5) * 6, Y + H * 0.7, xx + (G() - 0.5) * 4, Y + H); }
-        x.stroke();
+  const c = kept('oak', () => {
+    const S = 1024, U = 20, n = 5, px = S / U;
+    const c = canvas(S, S), x = c.getContext('2d'), R = rng(77);
+    x.fillStyle = '#8a5f35'; x.fillRect(0, 0, S, S);
+    const plank = (gx, gy, w, h) => {
+      const tone = R(), warm = R();
+      const l = 0.86 + tone * 0.26;
+      const col = `rgb(${Math.round((176 + warm * 14) * l)},${Math.round((126 + warm * 6) * l)},${Math.round(74 * l)})`;
+      for (const ox of [-U, 0, U]) for (const oy of [-U, 0, U]) {
+        const X = (gx + ox) * px, Y = (gy + oy) * px, W = w * px, H = h * px;
+        if (X > S || Y > S || X + W < 0 || Y + H < 0) continue;
+        x.fillStyle = col; x.fillRect(X, Y, W, H);
+        // the grain runs along the plank
+        x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip();
+        const G = rng(Math.floor(tone * 1e6) + 3);
+        for (let i = 0; i < 9; i++) {
+          x.strokeStyle = `rgba(${G() < 0.5 ? '60,34,12' : '255,226,170'},${0.05 + G() * 0.08})`;
+          x.lineWidth = 0.6 + G() * 1.6;
+          x.beginPath();
+          if (w > h) { const yy = Y + G() * H; x.moveTo(X, yy); x.bezierCurveTo(X + W * 0.3, yy + (G() - 0.5) * 6, X + W * 0.7, yy + (G() - 0.5) * 6, X + W, yy + (G() - 0.5) * 4); }
+          else { const xx = X + G() * W; x.moveTo(xx, Y); x.bezierCurveTo(xx + (G() - 0.5) * 6, Y + H * 0.3, xx + (G() - 0.5) * 6, Y + H * 0.7, xx + (G() - 0.5) * 4, Y + H); }
+          x.stroke();
+        }
+        x.restore();
+        x.strokeStyle = 'rgba(46,26,10,0.55)'; x.lineWidth = 1.4; x.strokeRect(X + 0.5, Y + 0.5, W - 1, H - 1);
+        x.strokeStyle = 'rgba(255,230,180,0.10)'; x.lineWidth = 1; x.strokeRect(X + 2, Y + 2, W - 4, H - 4);
       }
-      x.restore();
-      x.strokeStyle = 'rgba(46,26,10,0.55)'; x.lineWidth = 1.4; x.strokeRect(X + 0.5, Y + 0.5, W - 1, H - 1);
-      x.strokeStyle = 'rgba(255,230,180,0.10)'; x.lineWidth = 1; x.strokeRect(X + 2, Y + 2, W - 4, H - 4);
+    };
+    // planks lying flat step up to the right; the upright ones fill between them
+    for (let k = -U; k < U * 2; k++) for (let j = -2; j <= 2; j++) {
+      const hx = k + 2 * n * j, hy = k;
+      const mod = v => ((v % U) + U) % U;
+      if (k >= 0 && k < U) {
+        if (hx >= 0 && hx < U) plank(mod(hx), mod(hy), n, 1);
+        const vx = k + n + 2 * n * j, vy = k - n + 1;
+        if (vx >= 0 && vx < U) plank(mod(vx), mod(vy), 1, n);
+      }
     }
-  };
-  // planks lying flat step up to the right; the upright ones fill between them
-  for (let k = -U; k < U * 2; k++) for (let j = -2; j <= 2; j++) {
-    const hx = k + 2 * n * j, hy = k;
-    const mod = v => ((v % U) + U) % U;
-    if (k >= 0 && k < U) {
-      if (hx >= 0 && hx < U) plank(mod(hx), mod(hy), n, 1);
-      const vx = k + n + 2 * n * j, vy = k - n + 1;
-      if (vx >= 0 && vx < U) plank(mod(vx), mod(vy), 1, n);
-    }
-  }
+    return c;
+  });
   return tex(c, { repeat: true, aniso });
 }
 
 // Polished terrazzo with angular chips in a warm stone base.
 export function terrazzo(aniso) {
-  const S = 256, c = canvas(S, S), x = c.getContext('2d'), random = rng(51);
-  const colors = ['#f4e9d6', '#b3a390', '#8e654e', '#80635e', '#55645e', '#604d46'];
-  x.fillStyle = '#d7c9b4';
-  x.fillRect(0, 0, S, S);
-  for (let i = 0; i < 170; i++) {
-    const radius = 1 + random() ** 2 * 6, angle = random() * Math.PI * 2;
-    const px = radius + random() * (S - radius * 2), py = radius + random() * (S - radius * 2);
-    x.fillStyle = colors[Math.floor(random() * colors.length)];
-    x.beginPath();
-    for (let j = 0; j < 5; j++) {
-      const a = angle + j * Math.PI * 2 / 5, d = radius * (0.55 + random() * 0.45);
-      x.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d);
+  const c = kept('terrazzo', () => {
+    const S = 256, c = canvas(S, S), x = c.getContext('2d'), random = rng(51);
+    const colors = ['#f4e9d6', '#b3a390', '#8e654e', '#80635e', '#55645e', '#604d46'];
+    x.fillStyle = '#d7c9b4';
+    x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 170; i++) {
+      const radius = 1 + random() ** 2 * 6, angle = random() * Math.PI * 2;
+      const px = radius + random() * (S - radius * 2), py = radius + random() * (S - radius * 2);
+      x.fillStyle = colors[Math.floor(random() * colors.length)];
+      x.beginPath();
+      for (let j = 0; j < 5; j++) {
+        const a = angle + j * Math.PI * 2 / 5, d = radius * (0.55 + random() * 0.45);
+        x.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d);
+      }
+      x.closePath();
+      x.fill();
     }
-    x.closePath();
-    x.fill();
-  }
+    return c;
+  });
   return tex(c, { repeat: true, aniso });
 }
 
 // Alternating squares of walnut planks with dark joints and fine grain.
 export function parquet(aniso) {
-  const S = 256, c = canvas(S, S), x = c.getContext('2d'), random = rng(83);
-  const square = S / 2, plank = square / 4;
-  const colors = ['#8d5e3c', '#a06d47', '#875437', '#966140', '#a77550'];
-  x.fillStyle = '#503322';
-  x.fillRect(0, 0, S, S);
-  for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
-    x.save();
-    x.translate(square * (col + 0.5), square * (row + 0.5));
-    if ((row + col) % 2) x.rotate(Math.PI / 2);
-    x.translate(-square / 2, -square / 2);
-    for (let i = 0; i < 4; i++) {
-      const y = i * plank;
-      x.fillStyle = colors[Math.floor(random() * colors.length)];
-      x.fillRect(1, y + 1, square - 2, plank - 2);
-      for (let j = 0; j < 7; j++) {
-        const gy = y + 4 + random() * (plank - 8);
-        x.strokeStyle = random() < 0.5 ? 'rgba(49,25,13,.17)' : 'rgba(230,177,120,.20)';
-        x.beginPath();
-        x.moveTo(2, gy);
-        x.bezierCurveTo(square * 0.35, gy + 2, square * 0.72, gy - 2, square - 2, gy);
-        x.stroke();
+  const c = kept('parquet', () => {
+    const S = 256, c = canvas(S, S), x = c.getContext('2d'), random = rng(83);
+    const square = S / 2, plank = square / 4;
+    const colors = ['#8d5e3c', '#a06d47', '#875437', '#966140', '#a77550'];
+    x.fillStyle = '#503322';
+    x.fillRect(0, 0, S, S);
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
+      x.save();
+      x.translate(square * (col + 0.5), square * (row + 0.5));
+      if ((row + col) % 2) x.rotate(Math.PI / 2);
+      x.translate(-square / 2, -square / 2);
+      for (let i = 0; i < 4; i++) {
+        const y = i * plank;
+        x.fillStyle = colors[Math.floor(random() * colors.length)];
+        x.fillRect(1, y + 1, square - 2, plank - 2);
+        for (let j = 0; j < 7; j++) {
+          const gy = y + 4 + random() * (plank - 8);
+          x.strokeStyle = random() < 0.5 ? 'rgba(49,25,13,.17)' : 'rgba(230,177,120,.20)';
+          x.beginPath();
+          x.moveTo(2, gy);
+          x.bezierCurveTo(square * 0.35, gy + 2, square * 0.72, gy - 2, square - 2, gy);
+          x.stroke();
+        }
       }
+      x.restore();
     }
-    x.restore();
-  }
+    return c;
+  });
   return tex(c, { repeat: true, aniso });
 }
 
@@ -466,3 +489,12 @@ export const imageTexture = (im, aniso) => {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso || 1; t.needsUpdate = true;
   return t;
 };
+
+// The slow canvases, one per call, for drawing ahead of the first visit (no screen needed). Returns false when all are drawn.
+const AHEAD = [['plaster', plaster], ['stone', stone], ['oak', oak], ['terrazzo', terrazzo], ['parquet', parquet]];
+export function warmTextures() {
+  const next = AHEAD.find(([id]) => !drawn.has(id));
+  if (!next) return false;
+  next[1](1).dispose();
+  return true;
+}

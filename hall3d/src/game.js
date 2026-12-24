@@ -15,7 +15,7 @@ import { Nav } from './nav.js';
 import { smooth } from './geo.js';
 import { UI } from './ui.js';
 import { Sound } from './sound.js';
-import { imageTexture } from './tex.js';
+import { imageTexture, warmTextures } from './tex.js';
 import { setGuest } from './guest.js';
 
 const STEPS = [{ ratio: 1, mirror: true }, { ratio: 0.85, mirror: true }, { ratio: 0.72, mirror: true }, { ratio: 0.72, mirror: false }, { ratio: 0.6, mirror: false }];
@@ -621,14 +621,14 @@ function make(o) {
   window.addEventListener('pointercancel', e => grabEnd(e, false));
 
   let size = '';
-  H.fit = () => {
+  H.fit = (draw = true) => {
     if (!H.shown) return;
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight, dpr = window.devicePixelRatio || 1;
     const key = w + 'x' + h + '@' + dpr;
     if (key === size) return;
     size = key;
     world.resize(w, h, dpr); nav.resize(w, h); H.ui.layout();
-    nav.update(0); world.render();
+    if (draw) { nav.update(0); world.render(); }
   };
   window.addEventListener('resize', H.fit);
   if (window.ResizeObserver) new ResizeObserver(H.fit).observe(canvas);
@@ -686,6 +686,16 @@ function make(o) {
   window.__hall = { get spots() { return H.spots; }, get world() { return H.world; }, get nav() { return H.nav; }, get ui() { return H.ui; }, get plan() { return H.plan; }, fontReady, stats: () => H.world.stats() };
 }
 
+// Before the first visit, while the player is doing something else: draw the walls' and floors' surfaces a little at a
+// time, so opening the museum does not have to. `busy` says when to wait (a mix being stirred).
+export function warm(busy = () => false) {
+  const step = () => {
+    if (H) return;
+    if (busy()) { setTimeout(step, 600); return; }
+    if (warmTextures()) setTimeout(step, 120);
+  };
+  setTimeout(step, 0);
+}
 export function openHall(o) {
   if (!H) make(o);
   H.o = o;
@@ -703,7 +713,7 @@ export function openHall(o) {
   H.root.hidden = false;
   document.body.classList.add('h3on');
   H.quiet(true);
-  H.fit();
+  H.fit(false);                      // sized here, drawn once below, from where the walk in begins
   // come in from the list of exhibits (o.enter): always in at the door; back from a painting or Settings: where you stood
   const mark = !o.enter && H.mark && Date.now() - H.mark.at < KEEP_MS ? H.mark.b : null;
   if (mark) { H.nav.restore(mark); H.ui.reset(); if (o.area) o.area(H.nav.plan === H.plan ? 'main' : H.nav.plan.id); if (focus) H.nav.toItem(focus); }
