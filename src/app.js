@@ -1042,7 +1042,7 @@ function mixerParts(r, anim, o = {}) {
   const keeps = b => !!o.bands && b.at >= GOOD;
   const pill = (b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}${keeps(b) ? ' title="Keeps your streak"' : ''}>${keeps(b) ? FLAME : ''}<b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`;
   const key = o.noPts ? '' : `<div class="pmlegend k${list.length}${list.some(keeps) ? ' stk' : ''}${o.hideKey ? ' hid' : ''}"${o.hideKey ? ' aria-hidden="true"' : ''} aria-label="${list.some(keeps) ? `Scoring: ${GOOD}% or better keeps your streak` : 'Scoring'}">${list.map(pill).join('')}</div>`;
-  const m = counts(r.seq), can = !res && r.seq.length < r.cap;
+  const m = counts(r.seq), can = !res && !r.shut && r.seq.length < r.cap;
   const keys = o.keys || PM_KEYS;
   // Where to tap: an empty bowl waiting for paint sets the pots hopping in a wave now and then ('idle'); the very first
   // round hops at once, with a hand tapping the first pot ('first'), and once paint is in, Mix! pulses (the next step).
@@ -2084,9 +2084,10 @@ const DUET_ACT = {
 // One color a day, the same for everyone (src/daily.js), in the first paintings' five paints whatever the player has
 // unlocked. Every press of Mix is a try and says its match; between tries paint is added or the bowl cleared, until it is
 // 100%. The score is the number of tries (Jared, 2026-12-22). No brushes, points or streak. S.daily: { n: the day, r: the
-// round, tries: [{ c, pct, seq }] }; S.dailyLog: every day finished, { day: tries }.
+// round, tries: [{ c, pct, seq, h (hints taken for it) }] }; S.dailyLog: every day finished, { day: tries }.
 // D.hints: the splashes the Hint button has locked on the palette (src/daily.js); r.lock, how many: always the first in
 // the bowl, and neither Undo nor Clear takes them out.
+const HINT_END = 1300;                             // the last splash is seen going in before it mixes
 let dailyWin = false;                              // the 100% still being shown, before the picture of the tries
 function dailyRound() {
   const n = dayNo(); let D = S.daily;
@@ -2096,7 +2097,9 @@ function dailyRound() {
   const m = dayRecipe(D.n); D.r.target = { m, c: paintMix(m) }; D.r.cap = 8; D.r.keys = PM_KEYS.slice();
   if (!Array.isArray(D.hints)) D.hints = [];
   D.r.lock = D.hints.length;
-  if (D.r.lock && !D.r.res && D.hints.some((k, i) => D.r.seq[i] !== k)) { D.r.seq = D.hints.slice(); D.r.pre = 0; }   // a save from when a hint only named a paint
+  // Every splash of the answer locked in: that is the end of it, and it mixes by itself (Jared, 2026-12-24; render() sets it off). No more paint goes in.
+  D.r.shut = !D.r.res && D.r.lock === paintSum(m);
+  if (D.r.lock && !D.r.res && (D.r.shut || D.hints.some((k, i) => D.r.seq[i] !== k))) { D.r.seq = D.hints.slice(); D.r.pre = 0; }   // or a save from when a hint only named a paint
   return D;
 }
 // Endless daily, a test (Jared, 2026-12-22: is it more fun than Endless's two mixes?): the daily's own play on one random
@@ -2161,7 +2164,8 @@ function dailyDoneHtml(D) {
 function dailyMix() {
   const D = dayPlay(), r = D && D.r; if (!r || r.res || r.seq.length <= preOf(r)) return;
   const m = counts(r.seq), c = paintMix(m), sc = paintScore(c, r.target.c), p2 = preOf(r);
-  D.tries.push({ c, pct: sc.pct, seq: r.seq.slice() });
+  const h = (D.hints || []).length - D.tries.reduce((a, t) => a + (t.h || 0), 0);   // the hints taken for this try: its stars in the share
+  D.tries.push({ c, pct: sc.pct, seq: r.seq.slice(), ...(h > 0 ? { h } : {}) });
   if (sc.pct < EXACT.at) {
     r.pp = p2; r.pre = r.seq.length; touch();
     const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
@@ -2271,6 +2275,7 @@ function render(opts = {}) {
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
   if (S.screen === 'home') bindHold();
+  if (S.screen === 'daily' && S.daily.r.shut && !S.daily.r.res) later(dailyMix, HINT_END);
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
   if (S.screen === 'paint' && !shop && !guide && !opts.anim && !opts.keepTimers && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
   fitNames();
@@ -2548,7 +2553,7 @@ const ACT = {
   daily: () => { dailyRound(); haptic('tap'); go('daily'); },
   // No try is spent by this: only the next Mix is one.
   dailytry: el => {
-    const D = dayPlay(), t = D && D.tries[+el.dataset.v]; if (!t || !t.seq || D.r.res) return;
+    const D = dayPlay(), t = D && D.tries[+el.dataset.v]; if (!t || !t.seq || D.r.res || D.r.shut) return;
     const q = lockIn(t.seq, D.r.lock ? D.hints : [], D.r.cap);
     D.r.seq = q.seq; D.r.pre = q.whole ? q.seq.length : 0; D.r.pp = 0;   // a try from before a hint comes back with the locked splashes in it, to be mixed
     touch(); haptic('tap', 'squirt', t.seq[0]); render();
@@ -2765,7 +2770,7 @@ const ACT = {
   },
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else if (n.g) { haptic('tap'); go('gallery'); } else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
-  add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
+  add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.shut || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
   undo: () => { const r = round(); if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
   clear: () => { const r = round(); if (dayPlay() && r && !r.res) r.pre = 0; if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq = r.seq.slice(0, floorOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.

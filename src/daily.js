@@ -25,7 +25,7 @@ export function dailyStats(log, today) {
 }
 
 // The result as text to paste anywhere: a row a try in the emoji square of its color, a square for every full 20%
-// (one at least), so only 100% has five. A long game keeps its first 5 rows and its last 6.
+// (one at least), so only 100% has five, and a * after the % for every hint taken. A long game keeps its first 5 rows and its last 6.
 const ROWS = 12;
 function oklab([r, g, b]) {
   const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, R = f(r), G = f(g), B = f(b);
@@ -42,10 +42,12 @@ export function square(c) {
   if (h >= 15 && h < 100 && (L < .58 && C < .16 || L < .7 && C < .13)) return '🟫';
   return h >= 82 && h < 112 ? '🟨' : h >= 38 && h < 82 ? '🟧' : '🟥';
 }
+export const hintStars = tries => '*'.repeat(tries.reduce((a, t) => a + (t.h || 0), 0));
+export const HINT_KEY = '* hint';
 export function dailyText(n, tries, link = '') {
-  const row = t => `${square(t.c).repeat(Math.max(1, Math.floor(t.pct / 20)))} ${t.pct}%`;
-  const rows = tries.length <= ROWS ? tries.map(row) : [...tries.slice(0, 5).map(row), `… ${tries.length - 11} more`, ...tries.slice(-6).map(row)];
-  return `Perfect Palette #${n + 1}\n${triesWord(tries.length)}\n\n${rows.join('\n')}${link ? `\n\n${link}` : ''}`;
+  const row = t => `${square(t.c).repeat(Math.max(1, Math.floor(t.pct / 20)))} ${t.pct}%${hintStars([t])}`;
+  const rows = tries.length <= ROWS ? tries.map(row) : [...tries.slice(0, 5).map(row), `… ${tries.length - 11} more${hintStars(tries.slice(5, -6))}`, ...tries.slice(-6).map(row)];
+  return `Perfect Palette #${n + 1}\n${triesWord(tries.length)}\n\n${rows.join('\n')}${hintStars(tries) ? `\n\n${HINT_KEY}` : ''}${link ? `\n\n${link}` : ''}`;
 }
 
 // Hints (Jared, 2026-12-23): from the 8th try and every 2 tries after, until the color is matched, the Hint button puts
