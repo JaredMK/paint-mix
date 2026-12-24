@@ -85,6 +85,7 @@ async function play(width, height, veteran) {
   assert.deepEqual(errors, []); await ctx.close();
 }
 // Hints: none before the 8th try, one after it, the next at the 10th, until every paint in the color is confirmed.
+const rest = (seq, locks) => { const r = seq.slice(); for (const k of locks) { const i = r.indexOf(k); if (i >= 0) r.splice(i, 1); } return r; };
 async function hints(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' }), errors = []; page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
@@ -102,15 +103,15 @@ async function hints(width, height) {
     await add('k'); await mix(); assert.equal((await save()).daily.tries.length, t, 'no hint by itself');
     if (!(await hint())) continue;
     const box = await page.locator('.pboard').boundingBox(); if (t === 8) await shot('1-button');
-    at.push(t); await page.click('.dhint'); await page.clock.runFor(900); await page.waitForTimeout(300);
+    const before = await seqOf(); at.push(t); await page.click('.dhint'); await page.clock.runFor(900); await page.waitForTimeout(300);
     assert.equal(await page.locator('.pmlock').count(), at.length);
     assert.deepEqual(await page.locator('.pboard').boundingBox(), box, 'nothing moves'); assert.equal(await hint(), 0, 'one hint at a time');
-    const D = (await save()).daily; assert.equal(D.hints.length, at.length); assert.deepEqual(D.r.seq, D.hints); assert.equal(D.tries.length, t, 'no try spent');
+    const D = (await save()).daily; assert.equal(D.hints.length, at.length); assert.deepEqual(D.r.seq.slice(0, at.length), D.hints); assert.deepEqual(D.r.seq.slice(at.length), rest(before, D.hints), 'the bowl is kept'); assert.equal(D.r.pre, 0); assert.equal(D.tries.length, t, 'no try spent');
     assert.match(await page.locator('.pmline.hint').innerText(), /splash locked in/); assert.equal(await page.locator('.pmmk.lk').count(), at.length);
-    assert(await page.locator('[data-act="undo"]').isDisabled()); assert(await page.locator(clear).isDisabled());
+    assert.equal(await page.locator('.pmlock.nw').count(), 1, 'the new lock is the one that lands');
     assert(!await page.evaluate(() => { const l = document.querySelector('.pmline.hint'); return l.scrollWidth > l.clientWidth + 1; }), 'the hint fits'); if (dir) await page.waitForTimeout(700); await shot(`2-after-${at.length}`);
     if (at.length === 2) {                         // more paint, an Undo, a try from before the hints, a reload: the locks stay
-      await add('b'); await page.click('[data-act="undo"]'); assert.deepEqual(await seqOf(), D.hints);
+      await add('b'); await page.click('[data-act="undo"]'); assert.deepEqual(await seqOf(), D.r.seq); await page.click(clear); assert.deepEqual(await seqOf(), D.hints);
       await page.click('.dchips button:nth-child(1)'); await page.clock.runFor(400); assert.deepEqual(await seqOf(), [...D.hints, 'k']); assert(await page.locator('[data-act="mix"]').isEnabled());
       await page.reload(); await page.waitForSelector('.pmmk.lk'); assert.equal(await page.locator('.pmmk.lk').count(), 2);
     }
