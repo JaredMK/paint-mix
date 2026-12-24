@@ -17,7 +17,7 @@ import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf,
 import { frameUrl, prepShare, shareNow, shareFile } from './share.js';
 import { dayName, dayNo, dayRecipe, dailyStats, dailyText, hintsDue, lockIn, nextSplash, triesWord } from './daily.js';
 import { drawDaily } from './dailycard.js';
-import { autoMix, canFill, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
+import { autoMix, canFill, debugAllowed, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { SITE, ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
 import { askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
@@ -634,14 +634,16 @@ function table(r, anim, justAdded, secret = false, trial = false, big = false) {
   const pp = trial && !res ? Math.min(r.pp || 0, pre) : 0, under = pp ? paintMix(counts(r.seq.slice(0, pp))) : null;
   const seq = res ? all : trial ? r.seq.slice(pp, pre) : r.seq.slice(pre), sn = seq.length, off = res ? 0 : trial ? pp : pre;
   const mixed = res ? res.c : null;
+  // justAdded: true, the last splash is new; a number, the one at that place (a daily hint's, among the locked ones)
+  const ja = res || justAdded === false || justAdded == null ? -1 : justAdded === true ? n - 1 : justAdded;
   // Each used mark is filled with the paint that went in at that squirt (an ink ring, so white still shows on the rim).
   const used = !res ? r.seq : r.seq && r.seq.length === n ? r.seq : seqOf(res.m);
   const marks = Array.from({ length: cap }, (_, i) => { const ang = Math.PI * (0.5 + (i - (cap - 1) / 2) * (cap > 6 ? 0.17 : 0.2)), x = BOWL.x + Math.cos(ang) * 43, y = BOWL.y + Math.sin(ang) * 43, k = i < n ? used[i] : null; return `<circle class="pmmk${i < n ? ' on' : ''}${i < (r.lock || 0) ? ' lk' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.9"${k && PM_PAINT[k] ? ` style="fill:${rgb(PM_PAINT[k].c)}"` : ''}/>`; }).join('');
-  const blobs = (base && !trial || under ? pool('pmbase', rgb(under || base)) + strokes(false) : '') + seq.map((k, i) => { const [x, y, rr] = slot(i, sn); return `<circle class="pmblob${anim ? ' late' : ''}${!res && justAdded && i + off === n - 1 ? ' nw' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${rgb(PM_PAINT[k].c)}"${anim ? ` style="--t:${i * PMT.drop}ms"` : ''}/>`; }).join('');
+  const blobs = (base && !trial || under ? pool('pmbase', rgb(under || base)) + strokes(false) : '') + seq.map((k, i) => { const [x, y, rr] = slot(i, sn); return `<circle class="pmblob${anim ? ' late' : ''}${i + off === ja ? ' nw' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${rgb(PM_PAINT[k].c)}"${anim ? ` style="--t:${i * PMT.drop}ms"` : ''}/>`; }).join('');
   // the daily's locked splashes, while they still lie unmixed: a padlock on each
-  const locks = res || trial ? '' : seq.map((k, i) => { if (i + off >= (r.lock || 0)) return ''; const [x, y] = slot(i, sn), c = PM_PAINT[k].c; return `<g class="pmlock${justAdded && i + off === n - 1 ? ' nw' : ''}" transform="translate(${(x - 5).toFixed(1)} ${(y - 6).toFixed(1)}) scale(.42)" style="--lk:${lum(c) < 125 ? '#fff8e8' : 'var(--ink)'}"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></g>`; }).join('');
+  const locks = res || trial ? '' : seq.map((k, i) => { if (i + off >= (r.lock || 0)) return ''; const [x, y] = slot(i, sn), c = PM_PAINT[k].c; return `<g class="pmlock${i + off === ja ? ' nw' : ''}" transform="translate(${(x - 5).toFixed(1)} ${(y - 6).toFixed(1)}) scale(.42)" style="--lk:${lum(c) < 125 ? '#fff8e8' : 'var(--ink)'}"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></g>`; }).join('');
   // the newest blob's flecks: little drops of its paint splashing out as it lands
-  const nk = !res && !trial && justAdded && sn ? seq[sn - 1] : null, nx = nk ? slot(sn - 1, sn) : null;
+  const ni = trial ? -1 : ja - off, nk = ni >= 0 && ni < sn ? seq[ni] : null, nx = nk ? slot(ni, sn) : null;
   const flecks = nk ? [0, 1, 2, 3, 4].map(j => `<circle class="pmspl" cx="${nx[0].toFixed(1)}" cy="${nx[1].toFixed(1)}" r="${(2.4 - (j % 2) * 0.8).toFixed(1)}" fill="${rgb(PM_PAINT[nk].c)}" style="--a:${j * 72 + 20}deg;--r:${(nx[2] + 6 + (j % 3) * 2).toFixed(1)}px"/>`).join('') : '';
   const fin = res ? pool(`pmfin${anim ? ' go' : ''}`, rgb(mixed)) + strokes(anim) : trial ? pool('pmfin go', rgb(base)) + strokes(true) : '';
   // A previous mix swirls as one color. Only fresh drops still have their pot colors.
@@ -752,7 +754,7 @@ function settingsHtml() {
       ${row('vib', 'Vibration', prefs.vib)}
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
       ${gcOn() ? '<button class="setrow" data-act="gamecenter"><span><b>Game Center</b><small>Achievements and longest streak</small></span><i class="setgo">›</i></button>' : ''}
-    ${remote.debugRow === false ? '' : `<button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>`}
+    ${remote.debugRow === false || !debugAllowed() ? '' : `<button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>`}
     </div>
     <button class="aboutbtn" data-act="about">About</button>
     <p class="build">Build ${BUILD}</p>
@@ -760,6 +762,8 @@ function settingsHtml() {
 }
 // About (a small button at the foot of Settings: Jared, 2026-12-22): the music credits its licenses ask for.
 let about = false;
+// Apple asks for the privacy policy inside the app too (guideline 5.1.1): About links it and the support page. In the
+// app they open in Safari.
 function aboutHtml() {
   const free = [...CALM, ...SONGS.filter(g => g.lic === 'CC0')].map(g => `${g.name} by ${g.by}`).join(', ');
   const macLeod = SONGS.filter(g => g.lic === 'CC BY 4.0').map(g => g.name).join(', ');
@@ -768,6 +772,7 @@ function aboutHtml() {
     <p class="xinw">Music</p>
     <p>${free}. From OpenGameArt (CC0).</p>
     <p>${macLeod}. Recordings by Kevin MacLeod (incompetech.com), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Previews are excerpts. Some tracks have adjusted levels or shortened silence.</p>
+    <p class="ablinks"><a href="${SITE}privacy.html" target="_blank" rel="noopener">Privacy</a><a href="${SITE}support.html" target="_blank" rel="noopener">Support</a></p>
   </div></div>`;
 }
 function openAbout() { if (about || S.screen !== 'settings') return; about = true; haptic('tap'); app.insertAdjacentHTML('beforeend', aboutHtml()); }
@@ -2125,7 +2130,9 @@ function dailyHtml(o = {}) {
   const line = end && res && !anim ? `<p class="pmline ok" role="status">${triesWord(D.tries.length)} <span class="pmtail">· ${dendAvg(D)} average</span></p>` : res || trial ? '' : pre ? `<p class="pmline" role="status">${paintScore(preColor(r), r.target.c).pct}% match</p>` : !n && !shown.length && !(end ? D.log : Object.keys(S.dailyLog)).length ? '<p class="pmline note">Reach 100% in the fewest tries</p>' : '';
   const lock = r.lock || 0;
   const said = o.hint ? `<p class="pmline note hint" role="status">${pname(o.hint)} splash locked in</p>` : line;
-  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: r.keys, line: said });
+  // a new player who starts here gets Endless's hand on a pot (Claude's pick, 2026-12-24)
+  const first = !end && S.rounds === 0 && !shown.length && !Object.keys(S.dailyLog).length;
+  const M = mixerParts(r, anim, { bands: EBANDS, noPts: true, keys: r.keys, line: said, first });
   const hint = !end && !res && hintsDue(r.target.m, D.hints, shown.length) > 0 ? '<button class="dhint" data-act="dailyhint">Hint</button>' : '';
   // Each try is a button: its paints go back on the palette, mixed, to go on from (Jared, 2026-12-22). at: the one there now.
   const same = q => q.slice().sort().join(''), now = pre && same(r.seq.slice(0, pre)), at = now ? shown.map(t => same(t.seq || [])).lastIndexOf(now) : -1;
@@ -2134,7 +2141,7 @@ function dailyHtml(o = {}) {
   const full = pre && n >= r.cap;                  // no room to add to it: only Clear is left
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && n > Math.max(pre, lock) ? '' : ' disabled'}>Undo</button><button class="big${full ? ' dfull' : ''}" data-act="clear"${!res && n > lock ? '' : ' disabled'}>Clear</button>`
     + (res ? `<button class="big pmgo next" data-act="${end ? 'dendnext' : 'dailysee'}"${anim ? ' disabled' : ''}>${end ? 'Next' : 'See it'} ›</button>` : `<button class="big pmgo" data-act="mix"${n > pre ? '' : ' disabled'}>Mix</button>`) + '</div>';
-  return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn(end ? 'lab' : 'home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, !!o.justAdded, false, trial, true) + M.burst)}${btns}</div>`;
+  return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn(end ? 'lab' : 'home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, o.at != null ? o.at : !!o.justAdded, false, trial, true) + M.burst)}${btns}</div>`;
 }
 const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
 // Matched: Share copies the tries as emoji squares (Jared, 2026-12-22: as Wordle's), Picture sends the card on screen.
@@ -2566,9 +2573,10 @@ const ACT = {
   dailyhint: () => {
     const D = S.screen === 'daily' && S.daily; if (!D || D.r.res || hintsDue(D.r.target.m, D.hints, D.tries.length) < 1) return;
     const best = D.tries.reduce((a, t) => (t.pct > a.pct ? t : a)), k = nextSplash(D.r.target.m, D.hints, best.seq);
-    // the bowl goes back to the locked splashes, the new one dropping in last; an earlier try can still be tapped to go on from
-    D.hints.push(k); D.r.seq = D.hints.slice(); D.r.lock = D.hints.length; D.r.pre = 0; D.r.pp = 0;
-    track('dhint', { n: D.n, tries: D.tries.length }); touch(); haptic('good', 'squirt', k); render({ hint: k, justAdded: true, added: k });
+    // the paints on the palette stay, the locked splashes first and the new one last of those (Claude's pick, 2026-12-24: a
+    // bowl cleared by the hint scored far worse on the next try); a full bowl with no such splash in it gives up its last one
+    D.hints.push(k); D.r.seq = lockIn(D.r.seq, D.hints, D.r.cap).seq; D.r.lock = D.hints.length; D.r.pre = 0; D.r.pp = 0;
+    track('dhint', { n: D.n, tries: D.tries.length }); touch(); haptic('good', 'squirt', k); render({ hint: k, justAdded: true, at: D.r.lock - 1, added: k });
   },
   dailysee: () => { if (S.screen !== 'daily') return; dailyWin = false; render(); },
   dailytext: () => { const D = S.daily; if (!['daily', 'home'].includes(S.screen) || !D || !D.r.res) return; haptic('tap'); copyText(dailyText(D.n, D.tries, `${SITE}?daily`)); track('share', { from: 'daily', r: 'copy' }); },
@@ -2884,7 +2892,7 @@ async function copyText(text) {
 
 // The long press on the title opens the stats (a hidden screen for the test week).
 function bindHold() {
-  const h = document.getElementById('title'); if (!h) return;
+  const h = document.getElementById('title'); if (!h || !debugAllowed()) return;   // not in the App Store app
   let t = null; const stop = () => { clearTimeout(t); t = null; };
   h.addEventListener('pointerdown', () => { stop(); t = setTimeout(() => { t = null; haptic('good'); go('stats'); }, HOLD_MS); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => h.addEventListener(ev, stop));

@@ -603,6 +603,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .aboutbtn { align-self: center; margin-top: auto; min-height: 44px; padding: 0 18px; border: 0; background: none; font: 700 15px/1 var(--font-text); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .unl.about .unlcard { gap: 12px; max-height: 100%; overflow-y: auto; }
 .unl.about .unlcard > p:not(.xinw) { margin: 0; font: 700 14px/1.45 var(--font-text); color: var(--muted); overflow-wrap: anywhere; }
+.unl.about .ablinks { display: flex; justify-content: center; gap: 28px; } .unl.about .ablinks a { min-height: 44px; display: inline-flex; align-items: center; color: var(--muted); text-decoration: underline; }
 .unl .pingme { width: 100%; margin-top: 2px; }
 
 /* The first painting's card: "Wow! Nice painting!", into the gallery. Just finished, it waits for the score to land. */

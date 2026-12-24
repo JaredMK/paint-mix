@@ -19,6 +19,7 @@ import { deviceId, excluded, setExcluded } from './remote.js';
 import { WALL_PAINTS } from './curate.js';
 import { CEILINGS, DECOR, FINISHES, FIXTURES, FLOORS, MOODS, SLOTS, WINGS, placedAll, slotKind } from './decor.js';
 import { hasGrace } from './econ.js';
+import { NATIVE } from './platform.js';
 
 const PREFS = 'paintmix.debug';                    // the switches below
 const COPY = 'paintmix.debug.save';                // the old test copy of the save (no longer used: removed)
@@ -31,8 +32,13 @@ const ARM_MS = 4000;                               // how long a two-tap button 
 export const DBG = { on: false, recipe: true, live: false, all: false, auto: false };
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+// The App Store app has no debug tools (2026-12-24): they change the real save, and Apple reviews what players can
+// reach. On the web they stay. In the app they are there only in a build run from Xcode (Capacitor's DEBUG, false in
+// an App Store or TestFlight build) or on a phone already left out of the stats from one (Jared's own).
+export const debugAllowed = () => { if (!NATIVE) return true; try { return !!(window.Capacitor && window.Capacitor.DEBUG) || excluded(); } catch (e) { return false; } };
 try { const p = JSON.parse(get(PREFS)); if (p && typeof p === 'object') for (const k of Object.keys(DBG)) if (typeof p[k] === 'boolean') DBG[k] = p[k]; } catch (e) { /* the defaults */ }
 set(COPY, null);                                   // the test copy from before: gone, the real save is the one played
+if (!debugAllowed()) DBG.on = false;               // not saved: the switches are as they were if the tools come back
 const keep = () => set(PREFS, JSON.stringify(DBG));
 
 // ── What the app asks ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -166,7 +172,7 @@ function flip(el, on) {
   el.classList.toggle('on', on); el.setAttribute('aria-checked', String(on));
   const i = el.querySelector('i'); if (i) i.textContent = on ? 'On' : 'Off';
 }
-export function openDebug() { if (!api) return; open = true; armed = ''; say = ''; draw(); }
+export function openDebug() { if (!api || !debugAllowed()) return; open = true; armed = ''; say = ''; draw(); }
 function close() { open = false; armed = ''; say = ''; draw(); }
 // A two-tap button: the first tap arms it (for a few seconds), the second does it.
 function twice(k) {
@@ -366,7 +372,7 @@ export function initDebug(a) {
   // The way in: five quick taps on the stats screen's heading.
   let n = 0, t0 = 0;
   document.addEventListener('click', e => {
-    if (!e.target.closest || !e.target.closest('.stats h2')) return;
+    if (!debugAllowed() || !e.target.closest || !e.target.closest('.stats h2')) return;
     const now = Date.now(); if (now - t0 > TAP_MS) { n = 0; t0 = now; }
     if (++n >= TAPS) { n = 0; openDebug(); }
   });
