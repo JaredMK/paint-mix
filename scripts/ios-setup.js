@@ -4,7 +4,9 @@
 //   - signing: the team, automatic signing, the version (package.json's appVersion) and a build number, iPhone only,
 //   - Info.plist: arm64, portrait only, the light appearance always (the page is light), no export-compliance question
 //     (the app uses no encryption at all), the full screen, and why it may add to Photos (the share sheet's Save Image),
-//   - the privacy manifest: nothing collected, no tracking (the game keeps everything in the phone's own storage),
+//   - the privacy manifest: no tracking; the anonymous play log (src/remote.js: a random ID for the install, what was
+//     tapped and played) and a shared museum's copy, none of it linked to a person (the same as privacy.html and the
+//     App Store's privacy label must say),
 //   - the app icon and the launch screen from `npm run app-art` (assets/app/),
 //   - the audio session: ambient, so the game's sound mixes with an audiobook or music and the silent switch mutes it.
 //   node scripts/ios-setup.js [--build N]
@@ -52,7 +54,45 @@ const PRIVACY = `<?xml version="1.0" encoding="UTF-8"?>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeGameplayContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array/>
 </dict>
@@ -107,7 +147,7 @@ function project(build) {
   wr(path.join(APP, 'PrivacyInfo.xcprivacy'), PRIVACY);
   wr(path.join(APP, 'App.entitlements'), ENTITLEMENTS);
   wr(PBX, projectText(rd(PBX), build));
-  log(`project: team ${TEAM}, automatic signing, version ${PKG.appVersion} (${build}), iPhone only, PrivacyInfo.xcprivacy (nothing collected, no tracking)`);
+  log(`project: team ${TEAM}, automatic signing, version ${PKG.appVersion} (${build}), iPhone only, PrivacyInfo.xcprivacy (anonymous play stats, not linked, no tracking)`);
 }
 
 // The launch screen: the launch picture (phone-tall, aspect fill) over the page's warm white, a fixed color (no Dark Mode change).

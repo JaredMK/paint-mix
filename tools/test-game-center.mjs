@@ -122,7 +122,7 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
 
   // Debug tools on: nothing is sent.
   s.exact = 60; s.rounds = 1200;
-  await page.evaluate(() => localStorage.setItem('paintmix.debug', JSON.stringify({ on: true })));
+  await page.evaluate(() => { localStorage.setItem('paintmix.devx', '1'); localStorage.setItem('paintmix.debug', JSON.stringify({ on: true })); });
   await load(page, s);
   assert.deepEqual(await page.evaluate(() => window.gc.log), []);
   assert.deepEqual(page.errors, []);

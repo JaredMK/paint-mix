@@ -17,7 +17,7 @@ import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf,
 import { frameUrl, prepShare, shareNow, shareFile } from './share.js';
 import { dayName, dayNo, dayRecipe, dailyStats, dailyText, hintsDue, lockIn, nextSplash, triesWord } from './daily.js';
 import { drawDaily } from './dailycard.js';
-import { autoMix, canFill, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
+import { autoMix, canFill, debugAllowed, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { SITE, ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
 import { askNotify, canNotify, NATIVE, copyText as platformCopy, shareLink, haptic as hap, mixHaptic, notifyAllowed, registerServiceWorker, scheduleRefill } from './platform.js';
 import { mixSound, musicSong, musicStop, previewPlay, previewStop, setSfx, sfx, unlock as soundOn } from './sound.js';
@@ -752,7 +752,7 @@ function settingsHtml() {
       ${row('vib', 'Vibration', prefs.vib)}
       ${canNotify() ? row('notif', 'Brush alerts', !!prefs.notif, notifDenied ? 'Turn on notifications for Perfect Palette in iPhone Settings' : 'A note when all your brushes are back') : ''}
       ${gcOn() ? '<button class="setrow" data-act="gamecenter"><span><b>Game Center</b><small>Achievements and longest streak</small></span><i class="setgo">›</i></button>' : ''}
-    ${remote.debugRow === false ? '' : `<button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>`}
+    ${remote.debugRow === false || !debugAllowed() ? '' : `<button class="setrow" data-act="debug"><span><b>Debug tools</b><small>For testing. Changes your real game</small></span><i class="setgo">›</i></button>`}
     </div>
     <button class="aboutbtn" data-act="about">About</button>
     <p class="build">Build ${BUILD}</p>
@@ -760,6 +760,8 @@ function settingsHtml() {
 }
 // About (a small button at the foot of Settings: Jared, 2026-12-22): the music credits its licenses ask for.
 let about = false;
+// Apple asks for the privacy policy inside the app too (guideline 5.1.1): About links it and the support page. In the
+// app they open in Safari.
 function aboutHtml() {
   const free = [...CALM, ...SONGS.filter(g => g.lic === 'CC0')].map(g => `${g.name} by ${g.by}`).join(', ');
   const macLeod = SONGS.filter(g => g.lic === 'CC BY 4.0').map(g => g.name).join(', ');
@@ -768,6 +770,7 @@ function aboutHtml() {
     <p class="xinw">Music</p>
     <p>${free}. From OpenGameArt (CC0).</p>
     <p>${macLeod}. Recordings by Kevin MacLeod (incompetech.com), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Previews are excerpts. Some tracks have adjusted levels or shortened silence.</p>
+    <p class="ablinks"><a href="${SITE}privacy.html" target="_blank" rel="noopener">Privacy</a><a href="${SITE}support.html" target="_blank" rel="noopener">Support</a></p>
   </div></div>`;
 }
 function openAbout() { if (about || S.screen !== 'settings') return; about = true; haptic('tap'); app.insertAdjacentHTML('beforeend', aboutHtml()); }
@@ -2884,7 +2887,7 @@ async function copyText(text) {
 
 // The long press on the title opens the stats (a hidden screen for the test week).
 function bindHold() {
-  const h = document.getElementById('title'); if (!h) return;
+  const h = document.getElementById('title'); if (!h || !debugAllowed()) return;   // not in the App Store app
   let t = null; const stop = () => { clearTimeout(t); t = null; };
   h.addEventListener('pointerdown', () => { stop(); t = setTimeout(() => { t = null; haptic('good'); go('stats'); }, HOLD_MS); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => h.addEventListener(ev, stop));
