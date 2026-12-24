@@ -21,6 +21,8 @@ assert.equal(dailyStats({ 1: 4 }, 3).streak, 0); assert.equal(dailyStats({}, 0).
 const many = Array.from({ length: 30 }, (_, i) => ({ c: [250, 140, 20], pct: i === 29 ? 100 : i }));
 assert.equal(dailyText(0, [{ c: [90, 160, 80], pct: 7 }, { c: [250, 140, 20], pct: 99 }, { c: [250, 140, 20], pct: 100 }]), 'Perfect Palette #1\n3 tries\n\n🟩 7%\n🟧🟧🟧🟧 99%\n🟧🟧🟧🟧🟧 100%');
 assert.equal(dailyText(0, many).split('\n').length, 3 + 12); assert.match(dailyText(0, many), /… 19 more/);
+assert.equal(dailyText(0, [{ c: [90, 160, 80], pct: 7 }, { c: [250, 140, 20], pct: 50, h: 2 }, { c: [250, 140, 20], pct: 100, h: 1 }], 'L'), 'Perfect Palette #1\n3 tries\n\n🟩 7%\n🟧🟧 50%**\n🟧🟧🟧🟧🟧 100%*\n\n* hint\n\nL');
+assert.match(dailyText(0, many.map((t, i) => (i === 8 || i === 10 ? { ...t, h: 1 } : t))), /… 19 more\*\*\n/);
 for (const [m, e] of [[{ r: 1 }, '🟥'], [{ y: 1 }, '🟨'], [{ b: 1 }, '🟦'], [{ k: 1 }, '⬛'], [{ w: 1 }, '⬜'], [{ r: 1, y: 1 }, '🟧'], [{ y: 1, b: 1 }, '🟩'], [{ r: 1, b: 1 }, '🟪'], [{ r: 1, y: 2, k: 1 }, '🟫']]) assert.equal(square(paintMix(m)), e, JSON.stringify(m));
 
 // Hints: one at the 8th try, one more every 2, as many as the recipe has splashes; together they are the recipe.
@@ -114,7 +116,10 @@ async function hints(width, height) {
     }
   }
   assert.deepEqual(at, Array.from({ length: total }, (_, i) => 8 + 2 * i));
-  await page.click('[data-act="mix"]'); await page.clock.runFor(8000); await page.waitForSelector('.dailyd'); assert.equal((await save()).daily.tries.at(-1).pct, 100, 'every splash locked is the color');
+  // the whole answer locked in: no more paint, and it mixes and ends by itself
+  assert(await page.locator('.pmpot[data-v="k"]').isDisabled()); await page.click('.dchips button:last-child', { force: true });
+  await page.clock.runFor(9000); await page.waitForSelector('.dpic img[src]'); await page.waitForTimeout(300); await shot('3-ended');
+  { const D = (await save()).daily; assert.equal(D.tries.length, t + 1); assert.equal(D.tries.at(-1).pct, 100); assert.equal(D.tries.reduce((a, x) => a + (x.h || 0), 0), total); assert.equal(D.tries.at(-1).h, 1); assert.equal(D.tries[8].h, 1); }
   // a save from when a hint only named a paint: that paint's splash is locked in
   const old = await save(); old.daily.r = { seq: ['k', 'k'], res: null, pre: 2 }; old.daily.hints = ['r', 'w']; old.daily.tries.length = 11;
   await page.addInitScript(x => localStorage.setItem('paintmix.v1', x), JSON.stringify(old));

@@ -1,7 +1,7 @@
 // The daily color's share picture: a brush stroke a try, longer the nearer it came, the last one running off into the
 // day's color. It never shows the recipe.
 import { cssVar, rrect, wordmarkImg } from './share.js';
-import { triesWord } from './daily.js';
+import { HINT_KEY, hintStars, triesWord } from './daily.js';
 
 const W = 1080, H = 1350, TOP = 220, FLOOD = 1010;   // the strokes stand between TOP and FLOOD
 const rgb = c => `rgb(${c.join(',')})`;
@@ -36,6 +36,7 @@ export async function drawDaily(d) {
 
   g.fillStyle = cssVar('--bg'); g.fillRect(0, 0, W, H);
   say('Match today’s color', 60, 142, `84px ${display}`, ink);
+  if (hintStars(d.tries)) { g.textAlign = 'right'; say(HINT_KEY, W - 60, 208, `36px ${display}`, ink); g.textAlign = 'left'; }
 
   const gap = Math.min(14, 60 / n), h = Math.min(n === 1 ? 320 : 210, (FLOOD - TOP - gap * (n - 1)) / n), y0 = FLOOD - h * n - gap * (n - 1);
   const r = seeded(5), edge = FLOOD - Math.min(h * .55, 90);
@@ -45,11 +46,14 @@ export async function drawDaily(d) {
   d.tries.forEach((t, i) => {
     const y = y0 + i * (h + gap), fs = Math.min(66, h * .66);
     stroke(g, 30, y, i === n - 1 ? W + 80 : (W - 60) * (.32 + .64 * t.pct / 100), h, t.c, i * 77 + 9);
-    if (fs >= 20) say(`${t.pct}%`, 74 + Math.min(h, 120) * .3, y + h / 2 + fs * .36, `${fs}px ${display}`, on(t.c));   // too many tries to letter: the strokes alone
+    const st = hintStars([t]), x = 74 + Math.min(h, 120) * .3;
+    if (fs >= 20) say(`${t.pct}%${st}`, x, y + h / 2 + fs * .36, `${fs}px ${display}`, on(t.c));   // too many tries to letter: the strokes and the hints' stars alone
+    else if (st) say(st, x, y + h / 2 + 15, `30px ${display}`, on(t.c));
   });
 
   const c = on(d.target);
-  say(triesWord(n), 64, 1180, `150px ${display}`, c);
+  g.font = `150px ${display}`;
+  say(triesWord(n), 64, 1180, `${Math.min(150, 150 * 590 / g.measureText(triesWord(n)).width)}px ${display}`, c);   // clear of the logo
   say(n === 1 ? 'Can you match that?' : 'Can you do better?', 68, 1262, `52px ${display}`, c);
   g.translate(W - 218, 1178); g.rotate(.03);
   g.fillStyle = ink; rrect(g, -160, -104, 344, 232, 22); g.fill();
