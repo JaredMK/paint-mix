@@ -2942,4 +2942,4 @@ startRemote(() => ({ lv: level(), drops: S.econ.coins, done: Object.keys(S.pt.do
 startStore(packPaid, paintShop);
 registerServiceWorker();
 // The museum's code (the biggest file) is read ahead once the first screen has settled, so its first opening waits less.
-setTimeout(() => { if (museumOpen() && !h3 && !h3Load) import('./hall3d.js').catch(() => {}); }, 3000);
+setTimeout(() => { if (museumOpen() && !h3 && !h3Load) import('./hall3d.js').then(m => { if (m.warm) m.warm(() => !!document.querySelector('.pmblobs.go')); }).catch(() => {}); }, 3000);

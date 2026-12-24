@@ -110,15 +110,34 @@ async function unpack({ jpg, w, h }) {
     return cv;
   } finally { URL.revokeObjectURL(url); }
 }
+// Putting a copy by costs a little each time (the picture is packed as a JPEG), and a museum's worth at once made the
+// first walk round stutter. So they wait until no picture has been drawn for a moment, then go one at a time.
+const later = [];
+let saving = 0, drew = 0;
+const QUIET = 900, GAP = 180;
+function saveNext() {
+  saving = 0;
+  if (!later.length) return;
+  const wait = QUIET - (performance.now() - drew);
+  if (wait > 0) { saving = setTimeout(saveNext, wait); return; }
+  const [s, key, id, px, cv] = later.shift();
+  const next = () => { if (!saving) saving = setTimeout(saveNext, GAP); };
+  try {
+    cv.toBlob(async b => {
+      try {
+        if (!b) return;
+        const pic = { px, w: cv.width, h: cv.height, jpg: await b.arrayBuffer() }, st = s.db.transaction(STORE, 'readwrite').objectStore(STORE);
+        for (const k of s.had.keys()) if (k !== key && k.startsWith(`${BUILD}|${id}|`)) { s.had.delete(k); st.delete(k); }      // its colors before
+        s.had.set(key, pic); st.put(pic, key);
+      } catch (e) { /* full, or closed: drawn again next time */ }
+      next();
+    }, 'image/jpeg', 0.92);
+  } catch (e) { next(); }
+}
 function keep(s, key, id, px, cv) {
-  cv.toBlob(async b => {
-    try {
-      if (!b) return;
-      const pic = { px, w: cv.width, h: cv.height, jpg: await b.arrayBuffer() }, st = s.db.transaction(STORE, 'readwrite').objectStore(STORE);
-      for (const k of s.had.keys()) if (k !== key && k.startsWith(`${BUILD}|${id}|`)) { s.had.delete(k); st.delete(k); }      // its colors before
-      s.had.set(key, pic); st.put(pic, key);
-    } catch (e) { /* full, or closed: drawn again next time */ }
-  }, 'image/jpeg', 0.92);
+  later.push([s, key, id, px, cv]);
+  drew = performance.now();
+  if (!saving) saving = setTimeout(saveNext, QUIET);
 }
 
 // kept: false for someone else's museum, whose pictures are drawn and not put by.

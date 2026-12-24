@@ -87,7 +87,7 @@ for (const { name, same, kept } of steps) {
   assert.deepEqual(same, [true, true, true], `${name}: shapes, letters, labels`);
   assert(kept, `${name}: the other rooms are kept`);
 }
-await page.waitForTimeout(500);      // the last copies written
+await page.waitForTimeout(8000);     // the copies are written one at a time once the drawing has stopped
 await open();
 const again = asked.filter(p => /\/art\/.*-p\.jpg/.test(p)).length;
 assert(drawn >= 25, `${drawn} drawn at first`);

@@ -363,7 +363,11 @@ export class World {
     let t = this.hiTex.get(src);
     if (!t) {
       t = { tex: null, at: 0 };
-      t.ready = this.pics.hi(it).then(im => {
+      // One at a time with a breath between: a room's worth drawn in the same moment made walking in stutter.
+      const turn = (this.hiLine || Promise.resolve()).then(() => this.hiTex.get(src) === t ? this.pics.hi(it) : null);
+      this.hiLine = turn.then(() => new Promise(r => setTimeout(r, 24)), () => {});
+      t.ready = turn.then(im => {
+        if (!im) return null;
         // A room change or repaint can replace this request before the drawing finishes.
         if (this.hiTex.get(src) !== t) { im.width = 0; return null; }
         t.tex = imageTexture(im, this.aniso);
