@@ -699,6 +699,7 @@ function chipRecipe(r, anim) {
 
 // ── Screens ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The home screen's paints on the palette and the printer's color bar under the wordmark.
+const HOME_WM = WORDMARK.replace('viewBox="0 0 1000 571"', 'viewBox="109 100 800 395"');   // cut to its letters: home's label has margins of its own
 const INK = ['r', 'y', 'b', 'w', 'k'];                                    // the game's own paints
 const INK_NAME = { r: 'Red', y: 'Yellow', b: 'Blue', w: 'White', k: 'Black' };
 const CBAR = ['#e2452b', '#ef8a24', '#f6bf1c', '#3f8f5a', '#2a56c6', '#1c2a4a'];
@@ -908,7 +909,7 @@ function homeHtml() {
   return `<div class="scr home${done ? ' solved' : ''}">${topBar()}
     <div class="hero">
       <div class="hpal">${board()}
-        <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${WORDMARK}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
+        <div class="label"><i class="tape"></i><div class="lin"><h1 id="title">${HOME_WM}</h1><div class="cbar" aria-hidden="true">${CBAR.map(c => `<i style="background:${c}"></i>`).join('')}</div></div></div>
         ${INK.map((k, i) => { const [x, y] = spot(i, INK.length); return `<button class="hdab" data-act="ink" data-v="${k}" style="left:${x.toFixed(2)}%;top:${(y + 3).toFixed(2)}%" aria-label="${INK_NAME[k]} paint">${paintDab(PM_PAINT[k].c, i)}</button>`; }).join('')}
       </div>
     </div>
