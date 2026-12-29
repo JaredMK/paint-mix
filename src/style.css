@@ -877,6 +877,8 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .tgt { flex: 1 1 0; min-height: 84px; display: flex; flex-direction: column; margin: 6px 4px 6px 0; border-radius: 18px; background: var(--panel); box-shadow: 4px 4px 0 var(--ink); } .tgt.fly { position: relative; z-index: 4; }
 .tgc { flex: 1; min-height: 0; position: relative; border-radius: 0 0 18px 18px; }
 .tgdab { position: absolute; top: 9%; right: 4%; height: 82%; width: auto; aspect-ratio: 94 / 92; overflow: visible; }
+/* Endless and the daily: the mix hangs over the card's lower edge, so a close match is seen against the page too (Jared, 2026-12-29) */
+.endl .tgt { position: relative; z-index: 4; } .endl .tgdab { top: auto; bottom: -26%; height: max(82%, 60px); }
 /* the mix lifts out of its hollow and lands on the target (flyDab in app.js measures the way); after a try the puddle stays for more paint */
 .tgdab.go { animation: pmfly2 var(--tl) var(--tc) cubic-bezier(.4, 0, .2, 1) both, pmhide var(--tc) step-end; }
 @keyframes pmfly2 { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(var(--fs, 1)); } } @keyframes pmhide { from { visibility: hidden; } to { visibility: visible; } }
