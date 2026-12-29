@@ -158,6 +158,13 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Test at 390×844 and 360×640.
 - TikTok Duet mode uses the home screen’s paint-splash background for both recording frames. Top/bottom is 9:8 and side by side is 9:16. Both mix on the palette (2026-12-22): top/bottom has the match card on the wood, side by side has the large target above it as Endless does. The score only shows after Finish, where the paints were.
 
+## Promo videos
+
+- The launch teaser is in `promo/teaser/` (its `README.md` has the cut, the formats and what is not checked; `rig/` the scripts that filmed it). The folder is not part of the game: it is outside `sw.js`'s `FILES` and the app's `KEEP` list.
+- Jared (2026-12-29): promo videos are really smooth, nice and interesting, and get people excited to play. They must not feel AI generated at all; they have to feel human made. Whoever works on them has full creative authority to change them or make new ones.
+- Every shot is the real game, recorded from a simulator or the web build. Never film with CSS zoom (it moves the stir off the bowl), and look at every part of a clip before sending it.
+- An App Store preview is 886x1920 (the large iPhones), 15 to 30 s, 30 fps at most, H.264 High up to Level 4.0 with stereo AAC, and shows the app only. Until the app is live an ending says "Coming soon to the App Store".
+
 ## Build, test, deploy
 
 - **Every change bumps `VERSION` in `sw.js` and `BUILD` in `src/build.js` to the same value** (`pm-vNNN`, one past main's). The service worker is cache-first, so two merges on the same VERSION leave phones on old files. If another PR merged first, bump past it before merging. `scripts/build-app.js` fails if they differ.
