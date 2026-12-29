@@ -113,6 +113,8 @@ async function check(width, height) {
   const final = rgb(paintMix({ r: 1, b: 7 }));
   assert.equal(await fill('.pmfin'), final);
   assert.equal(await fill('.tgdab path'), final);
+  // the mix hangs over the target's lower edge, so a close match still shows against the page
+  assert(await page.evaluate(() => { const [d, c] = ['.tgdab path', '.tgc'].map(q => document.querySelector(q).getBoundingClientRect()); return d.top > c.top && d.bottom > c.bottom + 6; }), 'the mix hangs off the target');
   await page.waitForSelector('.tgrec:not(.late)');
   assert.deepEqual(await opacity(), ['1', '1', '1']);
   assert.equal(await page.locator('.pmstir').count(), 0);
