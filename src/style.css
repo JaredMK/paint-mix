@@ -994,3 +994,7 @@ svg.dk .pmlid { fill: var(--panel); opacity: .45; }
 .pmlock path { fill: none; stroke: var(--lk); stroke-width: 2.8; stroke-linecap: round; } .pmlock rect { fill: var(--lk); } .pmlock.nw { animation: appear .2s .45s ease-out backwards; }
 .pal .pmmk.on.lk { stroke: var(--gold); stroke-width: 2.2; }
 .pal .pmline.hint { color: #fbf3e2; font-size: min(17px, 5cqw); font-weight: 800; }
+/* The daily's title: one line, close to the row of tries */
+.dailyp .phead b, .dailyd .phead b { font-size: min(26px, 6.4vw); white-space: nowrap; }
+.dailyp .phead { padding-top: 3px; } .dailyp .dchips { min-height: 48px; }   /* the row's height before the first try too, so nothing moves */
+@media (max-height: 700px) { .dailyp { gap: 5px; } .dailyp .phead b { font-size: min(21px, 6vw); } }

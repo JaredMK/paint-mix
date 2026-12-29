@@ -62,7 +62,7 @@ async function check(width, height, screen) {
   for (const close of [() => act('outx').click(), () => page.mouse.click(4, height - 4)]) {
     await act('outcard').click();
     await page.locator('.unl.out').waitFor();
-    await page.clock.runFor(1500);
+    await page.locator('.unl.out').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));   // a tap beside a card still fading in is ignored
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${screen}-card-${width}x${height}.png` });
     await close();
     assert.equal(await page.locator('.unl.out').count(), 0);
