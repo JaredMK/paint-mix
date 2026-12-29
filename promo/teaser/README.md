@@ -1,5 +1,49 @@
 # Perfect Palette teaser
 
+## Launch cuts · Build pm-v271
+
+Start with [This blue needs pink](perfect-palette-reels-blue-coming-soon.mp4). The player adds Beni rose to Prussian blue, matches the third color in Great Wave and fills in the other fourteen. The camera follows the game's own walk through the blue arch to that same picture.
+
+| File | Length | Use |
+| --- | ---: | --- |
+| [Reels](perfect-palette-reels-blue-coming-soon.mp4) | 19.50 s | Full story with music and game sounds |
+| [Reels, game sounds](perfect-palette-reels-blue-coming-soon-no-music.mp4) | 19.50 s | Same picture for adding music in the social app |
+| [Short](perfect-palette-reels-blue-short-coming-soon.mp4) | 10.77 s | Opens right on the swirl, skips the results screen and joins the walk inside the exhibit |
+| [App preview](perfect-palette-app-preview-blue-886x1920.mp4) | 17.77 s | 886×1920, 30 fps, H.264 High 4.0, stereo AAC at 48 kHz. Full app screen through the last frame |
+
+All three Reels exports are 1080×1920 at 60 fps and end with “Coming soon to the App Store” on the game's home palette. The App Store preview ends on the painting. The videos stay outside the app download.
+
+### Filming and editing
+
+The source is the web game from pm-v270 in phone-sized Chromium, with staged saves and scripted taps. The two opening takes meet on the same dabs of paint to skip the replay of the drops on Mix. The middle is a time-lapse. We see a full brush stroke, each successive color in the same position, then the last stroke in real time. The framed result cuts to a furnished museum with Woodblock prints straight ahead. The walk runs at game speed with one camera position per exposure and no blending between frames.
+
+The rig steps the game at 60 Hz, lifts the museum pixel ratio cap and uses its existing sound adjustment for the game jingles. The soundtrack uses the game's CC0 recording of The Ancient Legend, brush sounds, completion chime and museum footsteps. The Reels titles use the game's fonts, background and palette. There are no generated pictures, clips or voices.
+
+With the dependencies in [rig/README.md](rig/README.md) and a WebGL-capable Chromium, run from the repository root. These settings use software rendering on Linux.
+
+```sh
+cd promo/teaser/rig
+export CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2
+D=/tmp/palette-blue
+mkdir -p "$D"
+node blue/titles.mjs "$D/titles"
+for m in reels store; do
+  node blue/paint.mjs "$m" "$D/$m"
+  node blue/paint.mjs "$m" "$D/$m-pickup" intro
+  node wall/walk.mjs "$m" "$D/wall/$m"
+done
+cd blue
+for m in reels store short; do bash export.sh "$D" "$m"; done
+```
+
+The export writes the four MP4s here and keeps intermediate frames, takes and sound in `$D`. Check each export with `python3 ../comp/qa2.py ../../<file>.mp4 "$D/<mix>.wav"` from `rig/blue`. Mix names are `reels`, `game-sounds`, `short` and `store`. Check every frame visually too, especially the join going into Mix and the transition through the arch.
+
+### Release checks
+
+Reviewed every frame of each distinct edit in sequence, including closer views of the pink drops going into the stir and the entrance to Woodblock prints. The two full-length Reels files have identical video streams. The four exports decoded with evenly spaced timestamps, no isolated repeats during motion and no measured sound shift against their source mixes. The music versions measured −14.7 to −14.4 LUFS and the game sounds version measured −20 LUFS. Listening by ear, real-time playback on iPhone, social app overlays and App Store Connect acceptance are unverified.
+
+## Original 27-second cuts
+
 One 27-second teaser in four cuts, made 2026-12-28 from Build pm-v269. Every picture in it is the game itself.
 
 | File | For | Format |
