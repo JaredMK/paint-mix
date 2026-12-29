@@ -139,6 +139,7 @@ async function check(width, height) {
 
   // Empty brushes: a single tap works with no drops and persists the remaining refill.
   await load({ ...paid, screen: 'play', econ: { ...paid.econ, b: 0 } });
+  await act('outcard').click();
   await checkStock('out', 2);
   assert.equal(await act('refillnow').innerText(), 'Use a refill');
   await act('refillnow').click();
@@ -153,9 +154,11 @@ async function check(width, height) {
 
   // Even a large drop balance cannot buy a refill when inventory is empty.
   await load({ ...paid, screen: 'play', econ: { ...paid.econ, b: 0, coins: 500, brushRefills: 0 } });
+  await act('outcard').click();
   await checkStock('out', 0);
   assert.ok(await act('refillnow').isDisabled());
-  await page.locator('.out [data-act="home"]').click();
+  await act('outx').click();
+  await act('home').click();
   await act('shop').click();
   await checkStock('shop', 0);
   assert.ok(await act('refill').isDisabled());
