@@ -35,7 +35,7 @@ function outline(d, half, s) {
   return `path("${d.replace(/-?\d+(\.\d+)?/g, v => ((+v + from[Math.min(i++, 2)]) * s).toFixed(2))}")`;
 }
 
-function painter(sc, N) {
+export function painter(sc, N) {
   const { blobs, base, pre, final, pud } = sc, under = WELL, nb = blobs.length, total = nb + pre;
   // the distinct colors in the bowl and each one's share of the squirts
   const cols = [], share = [], of = new Uint8Array(nb);
@@ -86,7 +86,8 @@ function painter(sc, N) {
           const d = w - share[c]; off += d * d;
           const L = logc[c]; l0 += w * L[0]; l1 += w * L[1]; l2 += w * L[2];
         }
-        let m = 1 - Math.sqrt(off / far); m = m <= 0 ? 0 : m * Math.sqrt(m);
+        let m = nc < 2 ? 1 : 1 - Math.sqrt(off / far);   // one color alone is already the whole blend (its `far` is 0)
+        m = m <= 0 ? 0 : m * Math.sqrt(m);
         let r = Math.exp(l0 + m * corr[0]) - EPS, gg = Math.exp(l1 + m * corr[1]) - EPS, b = Math.exp(l2 + m * corr[2]) - EPS;
         let a = 255;
         if (!base && cover < 1) { if (pud) a = cover * 255; else { r = under[0] + (r - under[0]) * cover; gg = under[1] + (gg - under[1]) * cover; b = under[2] + (b - under[2]) * cover; } }
