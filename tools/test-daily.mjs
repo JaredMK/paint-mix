@@ -70,13 +70,13 @@ async function play(width, height, veteran) {
   await fits('done'); await shot('6-done');
   const s = await save(); assert.equal(s.daily.tries.length, 5); assert.equal(s.daily.tries[4].pct, 100); assert.equal(s.econ.b, brushes, 'no brush broken'); assert.equal(s.xp, xp); assert.equal(s.dailyLog[0], 5);
   assert.equal(await page.locator('.dnums b').first().innerText(), veteran ? '15' : '1'); assert.equal(await page.locator('.dbars .on b').innerText(), '5');
-  await page.click('[data-act="dailytext"]'); const text = await page.evaluate(() => navigator.clipboard.readText()); if (veteran && width === 390) console.log(text);
+  assert.equal(await page.locator('.dailyd .pmgo[data-act="share"]').innerText(), 'Share'); await page.click('[data-act="dailytext"]'); const text = await page.evaluate(() => navigator.clipboard.readText()); if (veteran && width === 390) console.log(text);
   assert.match(text, /^Perfect Palette #1\n5 tries\n\n/); assert.match(text, /100%\n\nhttps:\/\/jaredmk\.github\.io\/paint-mix\/\?daily$/);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="share"]')]); const f = await dl.path();
   const png = fs.readFileSync(f); assert.equal(png.readUInt32BE(16), 1080); assert.equal(png.readUInt32BE(20), 1350);
   if (dir) fs.copyFileSync(f, `${dir}/share-${width}.png`);
   await page.click('[data-act="home"]'); assert.match(await page.locator('.hdone').innerText(), /Daily\s+Solved in 5 tries\s+Share/); assert.equal(await page.locator('.hday').count(), 0); await fits('home, done'); await shot('7-home-after');
-  await page.evaluate(() => navigator.clipboard.writeText('')); await page.click('.hdone [data-act="dailytext"]'); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), text, 'shared from home');
+  { await page.clock.runFor(2000); const [again] = await Promise.all([page.waitForEvent('download'), page.click('.hdone [data-act="share"]')]); assert(fs.readFileSync(await again.path()).equals(png), 'the same picture from home'); }
   await page.click('[data-act="daily"]'); assert(await page.locator('.dpic').count(), 'one play a day');
   await page.clock.setSystemTime(new Date('2026-12-23T00:05:00-05:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.click('[data-act="dailynew"]'); assert.equal((await save()).daily.n, 1); assert.equal(await page.locator('.dchips button').count(), 0);

@@ -47,7 +47,7 @@ async function play(width, height) {
 
   let t = await open('new'); assert.deepEqual(await order(t.page), ['daily', 'play', 'gallery']); assert.match(await t.page.locator('.hday').innerText(), /^(December 23\s+)?Today’s color\s+Same color for everyone\s+Play/); await t.end();
   t = await open('new-trying', day(3)); assert.match(await t.page.locator('.hday').innerText(), /3 tries so far\s+Keep going/); await t.end();
-  t = await open('new-done', day(4, true)); assert.deepEqual(await order(t.page), ['play', 'gallery', 'daily', 'dailytext']); await t.end();
+  t = await open('new-done', day(4, true)); assert.deepEqual(await order(t.page), ['play', 'gallery', 'daily', 'share']); await t.end();
   t = await open('gallery', s => Object.assign(s, { xp: 80, rounds: 40, own: ['w', 'k'] })); assert.deepEqual(await order(t.page), ['daily', 'gallery', 'play']); await t.end();
 
   t = await open('museum-empty-jar', museum(8, 0)); assert.equal(await t.page.locator('.hjar').count(), 0); await t.end();
@@ -60,7 +60,7 @@ async function play(width, height) {
   await t.page.waitForFunction(v => document.querySelector('.wcc b').textContent === v, String(before + n));
   await t.page.clock.runFor(5 * 3600e3); await t.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); assert.equal(await t.page.locator('.hjar').count(), 1, 'back later: more in the jar'); assert.equal(await t.page.locator('.unl').count(), 0);
   await t.end();
-  t = await open('museum-done', all(museum(8, 30), day(12, true))); assert.deepEqual(await order(t.page), ['hall', 'gallery', 'play', 'daily', 'dailytext']); assert.match(await t.page.locator('.hdone').innerText(), /Solved in 12 tries/);
+  t = await open('museum-done', all(museum(8, 30), day(12, true))); assert.deepEqual(await order(t.page), ['hall', 'gallery', 'play', 'daily', 'share']); assert.match(await t.page.locator('.hdone').innerText(), /Solved in 12 tries/);
   await t.page.clock.setSystemTime(NOON + 12.1 * 3600e3); await t.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await t.page.waitForSelector('.hday');
   assert.deepEqual(await order(t.page), ['daily', 'hall', 'gallery', 'play'], 'on top again the next day'); assert.match(await t.page.locator('.hday').textContent(), /December 24/); await t.end();
 }
