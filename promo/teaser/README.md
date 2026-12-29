@@ -1,5 +1,22 @@
 # Perfect Palette teaser
 
+## Instagram Reels · Build pm-v272
+
+| Audience | Reel | Cover | Duration |
+| --- | --- | --- | --- |
+| Casual color matching | [Just one more mix](perfect-palette-reels-just-one-more.mp4) | [JPG](perfect-palette-reels-just-one-more-cover.jpg) | 11.52 s |
+| Museum builders | [More walls](perfect-palette-reels-more-walls.mp4) | [JPG](perfect-palette-reels-more-walls-cover.jpg) | 21.60 s |
+
+[Posting copy and placement notes](instagram-copy.txt) · [Capture and verification](rig/ads/README.md)
+
+Both MP4s are 1080×1920, progressive 60 fps, H.264 High, Rec. 709, with stereo AAC at 48 kHz. Both end with “Coming soon to the App Store.”
+
+**Just one more mix** opens on a yellow and blue swirl. Two more rounds of Endless let the viewer guess the orange and lavender recipes. The sound is the taps, splashes, swirls and rewards from the game. There is no music or voice-over.
+
+**More walls** starts in a finished gallery. The same gold frame disappears, Great Wave comes together color by color, and an empty room fills up around it. The last walk leads back to the painting, then the Lobby opens up. The soundtrack uses the game's CC0 recording of Fantasy Grasslands by Doge.
+
+Reviewed the decoded frames in sequence and checked the cuts, title bounds, timing and audio levels. No listening test, physical iPhone playback, Instagram upload, ad review or live placement check.
+
 ## Launch cuts · Build pm-v271
 
 Start with [This blue needs pink](perfect-palette-reels-blue-coming-soon.mp4). The player adds Beni rose to Prussian blue, matches the third color in Great Wave and fills in the other fourteen. The camera follows the game's own walk through the blue arch to that same picture.
