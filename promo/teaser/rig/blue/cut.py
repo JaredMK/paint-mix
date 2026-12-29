@@ -100,7 +100,7 @@ class Edit:
             return im
         return self.card(n-NAME)
 
-    def encode(self,dest):
+    def encode(self,dest,hold_from=NAME+33):
         rate=self.rate
         opts=['-level:v','4.0','-b:v','11M','-maxrate','12M','-bufsize','12M'] if self.store else ['-level:v','4.2','-crf','16','-maxrate','32M','-bufsize','40M']
         cmd=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{self.size[0]}x1920','-r',str(rate),'-i','-','-filter_threads','1','-vf','scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-threads','3','-preset','veryfast','-profile:v','high','-refs','4','-g',str(2*rate),'-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-color_range','tv',*opts,dest]
@@ -109,7 +109,7 @@ class Edit:
             for j,n in enumerate(self.frames):
                 if j%120==0:print(j,n,flush=True)
                 if card is None: raw=self.shot(n).tobytes()
-                if n>=NAME+33 and not self.store:card=raw
+                if n>=hold_from and not self.store:card=raw
                 enc.stdin.write(raw)
         if enc.returncode:raise RuntimeError('Encoder failed')
 if __name__=='__main__':
