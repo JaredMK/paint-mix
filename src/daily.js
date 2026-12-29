@@ -7,6 +7,8 @@ const DAY_1 = Date.UTC(2026, 11, 22);
 // The day's number on this phone's calendar (0 on December 22, 2026): the color changes at midnight where the player is.
 export const dayNo = (d = new Date()) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - DAY_1) / 864e5);
 export const dayName = n => new Date(DAY_1 + n * 864e5).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+// The screen's title: "Today’s Color • Dec 29"; a color still open after its midnight is no longer today's.
+export const dayTitle = (n, today = n) => `${today > n ? 'Daily' : 'Today’s'} Color • ${new Date(DAY_1 + n * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
 export function dayRecipe(n) {
   const m = {}, s = DAYS[((n % DAYS.length) + DAYS.length) % DAYS.length];
   for (const [, k, q] of s.matchAll(/([a-z])(\d)/g)) m[k] = +q;

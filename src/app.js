@@ -15,7 +15,7 @@ import { EXACT, LESSON, LEVELS, NEAR_WORD, UNLOCK, clampLv, firstTarget, lessonT
 import { PAINTINGS, paintingSvg } from './paintings.js';
 import { ALL_PAINTINGS, EXHIBITS, EXHIBITS_ALL, FIRST_ID, ptReleased, exhibitOf, exhibitEarnedOld, exhibitOpen as exhibitFree, findPainting as paintingOf, opensAfter, roomOf, LEVELS as DIFF_NAMES, ptLevel, exLevel, paintingsByLevel, exhibitsByLevel } from './exhibits.js';
 import { frameUrl, prepShare, shareNow, shareFile } from './share.js';
-import { dayName, dayNo, dayRecipe, dailyStats, dailyText, hintsDue, lockIn, nextSplash, triesWord } from './daily.js';
+import { dayName, dayNo, dayRecipe, dayTitle, dailyStats, dailyText, hintsDue, lockIn, nextSplash, triesWord } from './daily.js';
 import { drawDaily } from './dailycard.js';
 import { autoMix, canFill, debugAllowed, debugOn, initDebug, mixerPeek, openDebug, saveKey, unlockAll } from './debug.js';
 import { SITE, ON as VISIT_ON, packMuseum, uploadMuseum, visitUrl } from './museum.js';
@@ -2138,11 +2138,11 @@ function dailyHtml(o = {}) {
   // Each try is a button: its paints go back on the palette, mixed, to go on from (Jared, 2026-12-22). at: the one there now.
   const same = q => q.slice().sort().join(''), now = pre && same(r.seq.slice(0, pre)), at = now ? shown.map(t => same(t.seq || [])).lastIndexOf(now) : -1;
   const chips = shown.map((t, i) => `<button data-act="dailytry" data-v="${i}"${t.seq && !res ? '' : ' disabled'} class="${i === at ? 'at' : ''}${i === shown.length - 1 && o.landed ? ' nw' : ''}" aria-label="Try ${i + 1}, ${t.pct}%: go on from it" style="background:${rgb(t.c)};color:${lum(t.c) < 125 ? '#fff8e8' : 'var(--ink)'}">${t.pct}</button>`).join('');
-  const row = `<div class="pmrow dtrail"><div class="streak"><div class="st"><small>Tries</small><b>${shown.length}</b></div></div><div class="dchips scroll" aria-label="Your tries">${chips || `<span>${end ? `Color ${D.log.length + 1}${D.log.length ? ` · ${dendAvg(D)} average` : ''}` : `Daily color, ${dayName(D.n)}`}</span>`}</div>${hint}</div>`;
+  const row = `<div class="pmrow dtrail"><div class="streak"><div class="st"><small>Tries</small><b>${shown.length}</b></div></div><div class="dchips scroll" aria-label="Your tries">${chips || (end ? `<span>Color ${D.log.length + 1}${D.log.length ? ` · ${dendAvg(D)} average` : ''}</span>` : '')}</div>${hint}</div>`;
   const full = pre && n >= r.cap;                  // no room to add to it: only Clear is left
   const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && n > Math.max(pre, lock) ? '' : ' disabled'}>Undo</button><button class="big${full ? ' dfull' : ''}" data-act="clear"${!res && n > lock ? '' : ' disabled'}>Clear</button>`
     + (res ? `<button class="big pmgo next" data-act="${end ? 'dendnext' : 'dailysee'}"${anim ? ' disabled' : ''}>${end ? 'Next' : 'See it'} ›</button>` : `<button class="big pmgo" data-act="mix"${n > pre ? '' : ' disabled'}>Mix</button>`) + '</div>';
-  return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn(end ? 'lab' : 'home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, o.at != null ? o.at : !!o.justAdded, false, trial, true) + M.burst)}${btns}</div>`;
+  return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn(end ? 'lab' : 'home'), title: end ? '' : dayTitle(D.n, dayNo()), below: true })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, o.at != null ? o.at : !!o.justAdded, false, trial, true) + M.burst)}${btns}</div>`;
 }
 const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
 // Matched: Share sends the card on screen (Jared, 2026-12-28; the text before), Text copies the tries as emoji squares.
@@ -2162,7 +2162,7 @@ function dailyDoneHtml(D) {
   const next = dayNo() > D.n, st = dailyStats(S.dailyLog, D.n), most = Math.max(...st.bars), at = Math.min(D.tries.length, 10) - 1;
   const nums = [[st.played, 'Played'], [st.avg.toFixed(1), 'Average'], [st.streak, 'Streak'], [st.best, 'Best streak']].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
   const bars = st.bars.map((v, i) => `<div class="${i === at ? 'on' : ''}" aria-label="${i === 9 ? '10 or more tries' : triesWord(i + 1)}: ${v}"><b>${i === 9 ? '10+' : i + 1}</b><span><i style="width:${most ? 100 * v / most : 0}%">${v}</i></span></div>`).join('');
-  return `<div class="scr dailyd">${topBar({ back: backBtn('home'), title: 'Daily color', sub: next ? dayName(D.n) : `${dayName(D.n)}. New color tomorrow`, below: true })}
+  return `<div class="scr dailyd">${topBar({ back: backBtn('home'), title: dayTitle(D.n, dayNo()), sub: next ? '' : 'New color tomorrow', below: true })}
     <div class="dpic"><img alt="Your ${triesWord(D.tries.length)}" ${have ? `src="${dailyPic.url}"` : 'hidden'}></div>
     <div class="dnums">${nums}</div>
     <div class="dbars">${bars}</div>

@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { dayNo, dayRecipe, dayName, dailyStats, dailyText, square, hintsDue, nextSplash, lockIn } from '../src/daily.js';
+import { dayNo, dayRecipe, dayName, dayTitle, dailyStats, dailyText, square, hintsDue, nextSplash, lockIn } from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
 assert.equal(dayNo(new Date(2026, 11, 22, 23, 59)), 0); assert.equal(dayNo(new Date(2026, 11, 23, 0, 0)), 1); assert.equal(dayNo(new Date(2027, 6, 1, 1)), 191);
-assert.equal(dayName(10), 'January 1');
+assert.equal(dayName(10), 'January 1'); assert.equal(dayTitle(7), 'Today’s Color • Dec 29'); assert.equal(dayTitle(7, 8), 'Daily Color • Dec 29');
 for (let n = -3; n < 600; n++) {
   const m = dayRecipe(n), q = Object.values(m).reduce((a, b) => a + b, 0);
   assert(q >= 4 && q <= 7 && Object.keys(m).every(k => 'rybkw'.includes(k)));
@@ -49,13 +49,14 @@ async function play(width, height, veteran) {
   await fits('home'); await shot('1-home');
   const brushes = (await save()).econ.b, xp = (await save()).xp;
   await page.click('[data-act="daily"]'); await page.clock.runFor(1500);
-  await fits('empty'); await shot('2-empty');
+  const title = async () => { const b = page.locator('.phead b'); assert.equal(await b.innerText(), 'Today’s Color • Dec 22'); assert(await b.evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'the title fits'); };
+  await title(); await fits('empty'); await shot('2-empty'); const card = await page.locator('.tgt').boundingBox();
   const add = async m => { for (const [k, q] of Object.entries(m)) for (let i = 0; i < q; i++) { await page.click(`.pmpot[data-v="${k}"]`); await page.clock.runFor(350); } };
   const mix = async () => { await page.click('[data-act="mix"]'); await page.clock.runFor(1700); };
   await add({ r: 1, y: 1 }); await mix(); assert.equal((await save()).daily.tries.length, 1);
   assert.equal(await page.locator('.dchips button').count(), 1);
   assert(await page.locator('[data-act="mix"]').isDisabled(), 'nothing new to mix');
-  await add({ w: 2 }); await mix(); await fits('second try'); await shot('3-second-try');
+  await add({ w: 2 }); await mix(); await title(); await fits('second try'); assert.equal((await page.locator('.tgt').boundingBox()).y, card.y, 'the first try moves nothing'); await shot('3-second-try');
   await add({ b: 4 }); await mix(); assert(await page.locator('.dfull').count(), 'a full bowl points at Clear'); await shot('4-full');
   await page.click('[data-act="clear"]', { force: true }); assert.equal((await save()).daily.r.seq.length, 0);
   await add({ k: 1 }); await mix(); await page.reload(); await page.waitForSelector('.dchips button'); assert.equal(await page.locator('.dchips button').count(), 4, 'kept over a reload');
@@ -67,7 +68,7 @@ async function play(width, height, veteran) {
   await page.click('[data-act="clear"]'); await add(dayRecipe(0)); await page.click('[data-act="mix"]'); await page.clock.runFor(3300); await shot('5-perfect');
   assert.equal(await page.locator('.dchips button').count(), 5);
   await page.clock.runFor(3000); await page.waitForSelector('.dpic img[src]'); await page.waitForTimeout(400);
-  await fits('done'); await shot('6-done');
+  await title(); await fits('done'); await shot('6-done');
   const s = await save(); assert.equal(s.daily.tries.length, 5); assert.equal(s.daily.tries[4].pct, 100); assert.equal(s.econ.b, brushes, 'no brush broken'); assert.equal(s.xp, xp); assert.equal(s.dailyLog[0], 5);
   assert.equal(await page.locator('.dnums b').first().innerText(), veteran ? '15' : '1'); assert.equal(await page.locator('.dbars .on b').innerText(), '5');
   assert.equal(await page.locator('.dailyd .pmgo[data-act="share"]').innerText(), 'Share'); await page.click('[data-act="dailytext"]'); const text = await page.evaluate(() => navigator.clipboard.readText()); if (veteran && width === 390) console.log(text);
