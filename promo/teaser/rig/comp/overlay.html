@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="/src/fonts.css">
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; font-family: 'Titan One', sans-serif; --ink: #1c2a4a; --paper: #f2e6cc; --red: #e2452b; --yel: #f6bf1c; }
+  .cap { position: absolute; left: 0; width: 1080px; text-align: center; color: #fff; line-height: 1.04; letter-spacing: .01em; will-change: transform, opacity; }
+  .cap span.w { display: inline-block; white-space: pre; -webkit-text-stroke: var(--sw, 16px) var(--ink); paint-order: stroke fill; text-shadow: 0 var(--off, 9px) 0 var(--ink); }
+  .cap .l { display: block; }
+  .tag { display: inline-block; padding: 14px 34px 10px; border-radius: 26px; background: var(--paper); color: var(--ink); box-shadow: 7px 8px 0 var(--ink); }
+  #dim { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; background: #131c33; opacity: 0; }
+  #logo { position: absolute; left: 540px; top: 760px; width: 0; height: 0; }
+  #logo img { position: absolute; transform: translate(-50%, -50%); width: 900px; }
+  #cta { top: 1085px; }
+  #cta .tag { font-size: 54px; }
+  #cta small { display: block; font: 700 40px/1.1 'Karla', sans-serif; letter-spacing: .02em; color: var(--paper); margin-top: 18px; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+</style></head><body>
+<div id="dim"></div>
+<div id="stage">
+  <div class="cap" id="c1"></div>
+  <div class="cap" id="c1b"></div>
+  <div class="cap" id="c2"></div>
+  <div class="cap" id="c3"></div>
+  <div id="logo"><img id="logoimg" alt=""></div>
+  <div class="cap" id="cta"></div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search), CUT = Q.get('cut') || 'reels', VAR = Q.get('var') || 'soon';
+const TL = JSON.parse(decodeURIComponent(Q.get('tl')));
+const W = CUT === 'store' ? 886 : 1080, K = W / 1080;
+const stage = document.getElementById('stage'); stage.style.transform = `scale(${K})`; if (CUT === 'store') stage.style.width = '1080px';
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const outBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const outCubic = t => 1 - Math.pow(1 - t, 3), inCubic = t => t * t * t;
+// a caption: lines of words; each word pops in a beat after the one before; the whole goes out together
+function cap(id, lines, { size, top, rot = 0, sw = 16, off = 9, tag = false }) {
+  const el = $(id); el.style.top = top + 'px'; el.style.fontSize = size + 'px'; el.style.setProperty('--sw', sw + 'px'); el.style.setProperty('--off', off + 'px'); el.style.rotate = rot + 'deg';
+  el.innerHTML = lines.map(l => `<span class="l">${l.split(' ').map(w => `<span class="w">${w}</span>`).join('<span class="w"> </span>')}</span>`).join('');
+  const ws = [...el.querySelectorAll('.w')].filter(w => w.textContent.trim());
+  return { el, ws };
+}
+const C = {
+  c1: cap('c1', ['Can you mix', 'this color?'], { size: CUT === 'store' ? 122 : 118, top: CUT === 'store' ? 400 : 398, rot: -2 }),
+  c1b: cap('c1b', ['Not quite…'], { size: 92, top: CUT === 'store' ? 470 : 468, rot: -2, sw: 14, off: 8 }),
+  c2: cap('c2', ['Now paint', 'a masterpiece'], { size: 112, top: 300, rot: -2 }),
+  c3: cap('c3', ['Hang them in', 'your own museum'], { size: 92, top: 324, rot: -2, sw: 15 }),
+};
+$('cta').innerHTML = CUT === 'store' ? '' : (VAR === 'now' ? '<span class="tag">Download on the App Store</span>' : '<span class="tag">Coming soon to the App Store</span>');
+$('logoimg').src = Q.get('label');
+// when each caption is on: [in, out]
+const ON = { c1: [0.0, 3.2], c1b: [5.1, 6.5], c2: [12.3, 15.95], c3: [19.22, 24.0] };
+function show(c, t, [a, b], { stagger = 0.075, first = false } = {}) {
+  let any = false;
+  // the hook is all there on the very first frame and settles from a little larger, as one block
+  c.el.style.transform = first ? `scale(${(1 + 0.07 * (1 - outCubic(clamp(t / 0.35)))).toFixed(4)})` : '';
+  c.ws.forEach((w, i) => {
+    const ti = first ? 1 : clamp((t - a - i * stagger) / 0.26), to = clamp((t - b) / 0.16);
+    const s = (ti <= 0 ? 0 : first ? 1 : outBack(ti)) * (1 - inCubic(to)), o = clamp(ti * 3) * (1 - to);
+    w.style.transform = `scale(${s.toFixed(4)}) translateY(${((1 - clamp(ti)) * 22).toFixed(2)}px)`; w.style.opacity = o.toFixed(3); if (o > 0) any = true;
+  });
+  c.el.style.visibility = any ? 'visible' : 'hidden';
+  return any;
+}
+window.seek = t => {
+  let key = [];
+  key.push(show(C.c1, t, ON.c1, { first: true }));
+  key.push(show(C.c1b, t, ON.c1b)); key.push(show(C.c2, t, ON.c2)); key.push(show(C.c3, t, ON.c3));
+  // the end: the last picture dims, the label drops in with a bounce, then the line under it
+  const e = t - TL.end.at, d = clamp(e / 0.35);
+  $('dim').style.opacity = (0.62 * outCubic(clamp((e + 0.12) / 0.4))).toFixed(3);
+  const li = clamp(e / 0.42), ls = e <= 0 ? 0 : outBack(li) * (1 + 0.012 * Math.sin(Math.max(0, e - 0.42) * 2.2));
+  $('logo').style.transform = `scale(${ls.toFixed(4)}) rotate(${(lerp(-9, 0, outCubic(li))).toFixed(2)}deg)`; $('logo').style.opacity = e <= 0 ? 0 : 1;
+  const ci = clamp((e - 0.5) / 0.3); $('cta').style.transform = `translateY(${((1 - outBack(ci)) * 60).toFixed(2)}px)`; $('cta').style.opacity = clamp(ci * 2.5).toFixed(3);
+  return document.fonts.ready.then(() => 1);
+};
+</script></body></html>
