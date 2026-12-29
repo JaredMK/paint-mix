@@ -890,7 +890,7 @@ function jarPour(el) {
   const end = () => { fly.remove(); land(); };
   fly.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(.7)`, opacity: .9 }], { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' }).finished.then(end, end);
 }
-const dayDone = D => `<div class="hdone"><button class="hdsee" data-act="daily"><i class="hdot" style="background:${rgb(D.r.target.c)}">${TICK}</i><span><b>Daily</b><small>Solved in ${triesWord(D.tries.length)}</small></span></button><button class="hdshare" data-act="dailytext">Share</button></div>`;
+const dayDone = D => `<div class="hdone"><button class="hdsee" data-act="daily"><i class="hdot" style="background:${rgb(D.r.target.c)}">${TICK}</i><span><b>Daily</b><small>Solved in ${triesWord(D.tries.length)}</small></span></button><button class="hdshare" data-act="share">Share</button></div>`;
 function homeHtml() {
   const started = S.rounds > 0, sub = started ? mixNo(S.rounds + 1) : '';
   // Gallery's subtext: the paintings finished so far (Jared, 2026-12-16), none said before the first.
@@ -2145,7 +2145,7 @@ function dailyHtml(o = {}) {
   return `<div class="scr play endl dailyp" style="${M.vars}">${topBar({ back: backBtn(end ? 'lab' : 'home') })}${row}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, o.at != null ? o.at : !!o.justAdded, false, trial, true) + M.burst)}${btns}</div>`;
 }
 const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
-// Matched: Share copies the tries as emoji squares (Jared, 2026-12-22: as Wordle's), Picture sends the card on screen.
+// Matched: Share sends the card on screen (Jared, 2026-12-28; the text before), Text copies the tries as emoji squares.
 function dailyShare(D) {
   prepShare(`daily|${D.n}|${D.tries.length}`, { draw: drawDaily, name: `Daily color ${dayName(D.n)}`, target: D.r.target.c, tries: D.tries, wordmark: WORDMARK });
 }
@@ -2167,7 +2167,7 @@ function dailyDoneHtml(D) {
     <div class="dnums">${nums}</div>
     <div class="dbars">${bars}</div>
     ${next ? '<button class="big pmgo" data-act="dailynew">Today’s color ›</button>' : ''}
-    <div class="pmbtns"><button class="big" data-act="share">Picture</button><button class="big pmgo next" data-act="dailytext">Share</button></div></div>`;
+    <div class="pmbtns"><button class="big" data-act="dailytext" aria-label="Copy as text">Text</button><button class="big pmgo next" data-act="share">Share</button></div></div>`;
 }
 function dailyMix() {
   const D = dayPlay(), r = D && D.r; if (!r || r.res || r.seq.length <= preOf(r)) return;
@@ -2282,7 +2282,7 @@ function render(opts = {}) {
   musicTune();                                                     // in the hall its song; everywhere else the calm tracks
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
-  if (S.screen === 'home') bindHold();
+  if (S.screen === 'home') { bindHold(); if (S.daily && S.daily.r.res) dailyShare(S.daily); }   // the done row's Share: its picture ready before the tap
   if (S.screen === 'daily' && S.daily.r.shut && !S.daily.r.res) later(dailyMix, HINT_END);
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
   if (S.screen === 'paint' && !shop && !guide && !opts.anim && !opts.keepTimers && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
@@ -2773,8 +2773,10 @@ const ACT = {
   again: () => ptOpen(S.pt.open, true),
   share: async () => {
     const from = S.screen, id = from === 'done' ? S.pt.open : from === 'hall' ? hallPick : null;
-    if ((from !== 'daily' && !id) || Date.now() - sharedAt < 1200) return; sharedAt = Date.now(); haptic('tap');   // a double tap opens one sheet
-    const r = await shareNow(); track('share', { ...(id ? { id } : {}), from, r: r || 'ok' });
+    const day = ['daily', 'home'].includes(from) && S.daily && S.daily.r.res ? S.daily : null;
+    if ((!day && !id) || Date.now() - sharedAt < 1200) return; sharedAt = Date.now(); haptic('tap');   // a double tap opens one sheet
+    if (day) dailyShare(day);
+    const r = await shareNow(); track('share', { ...(id ? { id } : {}), from: day ? 'daily' : from, r: r || 'ok' });
     if (r === 'saved') toast('Picture saved'); else if (r === 'again') toast('Ready: tap Share again'); else if (r === 'failed') toast('Could not share');
   },
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else if (n.g) { haptic('tap'); go('gallery'); } else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
