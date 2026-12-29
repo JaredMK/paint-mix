@@ -356,7 +356,7 @@ const tin = c => `<svg viewBox="0 0 56 60" aria-hidden="true"${darkPaint(c) ? ' 
 const ratioOf = p => ((p.w || 200) / (p.h || 150)).toFixed(4);
 const place = ([x, y]) => `;left:${x.toFixed(2)}%;top:${y.toFixed(2)}%`;
 // at: its place on the palette.
-const pot = (k, n, on, tag, i = 0, hand, at) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : ' disabled'} style="--i:${i}${place(at)}" aria-label="${pname(k)}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${paintDab(PM_PAINT[k].c, i)}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
+const pot = (k, n, on, tag, i = 0, hand, at, out) => `<button class="pmpot${tag === 'pop' ? ' pop' : ''}${hand ? ' hand' : ''}" data-act="add" data-v="${k}"${on ? '' : out ? ' aria-disabled="true"' : ' disabled'} style="--i:${i}${place(at)}" aria-label="${pname(k)}${n ? `: ${n} in the bowl` : ''}"><span class="pmtn">${paintDab(PM_PAINT[k].c, i)}</span><span class="pmnm">${potName(k)}</span>${tag ? '<i class="pmnew">New</i>' : ''}<i class="pmn${n ? ' on' : ''}">${n || ''}</i>${hand ? HAND : ''}</button>`;
 // A pot's name under its tin. The longest word may break where marked (a soft hyphen); fitNames shrinks any name still too wide.
 const potName = k => pname(k).replace(/(ultra)(marine)/i, '$1&shy;$2');
 // Practice keeps the room's pot names. Use the round on screen, since the next set can already be queued.
@@ -392,11 +392,29 @@ const coins = n => `<span class="pds">${DROP}<b>${n}</b></span>`;   // an amount
 // (before a result lands); d: as a result lands a brush broken (the brush snaps, the old count shakes and turns into
 // the new one; no "−1", Jared, 2026-12-17) or given back (bump, "+1").
 function walletChip(b = S.econ.b, d = 0) {
+  if (outHere()) return outChip();
   const E = S.econ, free = hasGrace(E, Date.now()), unlimited = E.unlimited || free, n = unlimited ? '∞' : b, low = !unlimited && b <= 2;
   return `<button class="wchip${low ? ' low' : ''}${d < 0 ? ' drop' : d > 0 ? ' bump' : ''}" data-act="shop" data-free-brushes="${free ? 'yes' : 'no'}" aria-label="${free ? 'Free brushes during your first six hours' : `${n} brush${b === 1 ? '' : 'es'}`}, ${E.coins} paint drops: the shop"><span class="wcb">${d < 0 ? `<i class="brsw">${brushSvg(true)}${brushSvg(false)}</i>` : brushSvg(false)}<b${d < 0 && !unlimited ? ` class="wsw" data-was="${b + 1}"` : ''}>${n}</b>${d > 0 ? '<em class="brd">+1</em>' : ''}</span><span class="wcc">${DROP}<b>${E.coins}</b></span></button>`;
 }
 // A Brush Refill: a full set of brushes standing in a green cup.
 const REFILL = '<svg class="rfi" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.4 0)"><g transform="rotate(-25 12 23) translate(0 1.6)"><rect class="rfw" x="11" y="9.5" width="2" height="9"/><rect class="rff" x="9.8" y="6.6" width="4.4" height="3.2" rx=".5"/><path class="rfr" d="M9.8 6.7V2.2l1.5-.7 1.4.5 1.5-.8v5.5z"/></g><g transform="rotate(25 12 23) translate(0 1.6)"><rect class="rfw" x="11" y="9.5" width="2" height="9"/><rect class="rff" x="10.3" y="6.8" width="3.4" height="3.4" rx=".5"/><path class="rfb" d="M10.3 6.9C9.5 4.4 11 2.4 12 .6c1 1.8 2.5 3.8 1.7 6.3z"/></g><g transform="rotate(0 12 23) translate(0 -0.4)"><rect class="rfw" x="11" y="9.5" width="2" height="9"/><rect class="rff" x="9.8" y="6.6" width="4.4" height="3.2" rx=".5"/><path class="rfg" d="M9.8 6.7V2.2l1.5-.7 1.4.5 1.5-.8v5.5z"/></g></g><path class="rfo" d="M17.4 15.6h2a2.4 2.4 0 0 1 0 4.8h-2"/><path class="rfa" d="M17.4 15.6h2a2.4 2.4 0 0 1 0 4.8h-2"/><path class="rfc" d="M3.6 13.4h14v8.4a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6z"/></svg>';
+// Out of brushes on a mixing screen (Jared, 2026-12-29): the player stays where they are. The wallet and the level give their
+// place in the top bar to an empty can that keeps shaking, with the wait for the next brush; the paints and Mix are locked
+// (a tap on one shakes the can harder), and a tap on the can opens the out card.
+const CAN = '<svg class="rfi can" viewBox="2 9.5 21 15" aria-hidden="true"><path class="rfo" d="M17.4 15.6h2a2.4 2.4 0 0 1 0 4.8h-2"/><path class="rfa" d="M17.4 15.6h2a2.4 2.4 0 0 1 0 4.8h-2"/><path class="rfc" d="M3.6 13v8.8a1.6 1.6 0 0 0 1.6 1.6H16a1.6 1.6 0 0 0 1.6-1.6V13z"/><ellipse class="rfin" cx="10.6" cy="13" rx="7" ry="2.1"/></svg>';
+const outHere = () => ['play', 'paint'].includes(S.screen) && outNow(round());
+function outChip() {
+  const t = clockHM(nextIn(S.econ, Date.now()) || 0);
+  return `<button class="wchip outchip" data-act="outcard" aria-label="Out of brushes: more about it">${CAN}<span class="outin"><small>Refill in</small><b data-clock="next" data-hm>${t}</b></span></button>`;
+}
+function outShake() {
+  haptic('miss');
+  const c = app.querySelector('.outchip'); if (!c) return;
+  c.classList.remove('hard'); void c.offsetWidth; c.classList.add('hard');
+}
+let outCard = false;
+function openOut() { if (outCard || !outHere()) return; outCard = true; haptic('tap'); app.insertAdjacentHTML('beforeend', outHtml()); clocks(); }
+function closeOut() { if (!outCard) return; outCard = false; haptic('tap'); app.querySelector('.unl.out')?.remove(); }
 const refillCount = n => `${n} refill${n === 1 ? '' : 's'} left`;
 const refillsLeft = n => `<span class="rfl">${REFILL}<span>${refillCount(n)}</span></span>`;
 const showRefillReward = n => { if (n) toast(`+${n} brush refill${n === 1 ? '' : 's'}`, 1600, false, REFILL); };
@@ -499,7 +517,7 @@ const BROKEN_BIG = `<svg class="brbig" viewBox="0 0 80 80" aria-hidden="true"><g
   <path class="brw" d="M16.5 33h7v15l-1.4 2.2-1.3-1.8-1.4 2.4-1.4-2-1.5 1.6z"/>
   <path class="brw" d="M16.5 56.5l1.5-1.6 1.4 2 1.4-2.4 1.3 1.8 1.4-2.2V73a3.5 3.5 0 0 1-7 0z" transform="translate(3.5 2.5) rotate(16 20 64)"/>
   <path class="brw" d="M12.5 50.5l-3-1.2 1.2 2.6z"/><path class="brw" d="M28 51.5l3.2-.6-1.8 2.4z"/></g></svg>`;
-// Out of brushes: show the wait and any stored refills.
+// The out card, opened by a tap on the empty can: the wait for a full set and any stored refills.
 function outHtml() {
   const E = S.econ, now = Date.now();
   return `<div class="unl out" role="dialog" aria-label="Out of brushes"><div class="unlcard">
@@ -510,7 +528,7 @@ function outHtml() {
       : `<button class="big pmgo next refill" data-act="refillnow"${E.brushRefills ? '' : ' disabled'}>Use a refill</button>`}
     <p class="outhave">${refillsLeft(E.brushRefills)}</p>
     ${canNotify() && prefs.notif == null ? '<button class="big ink pingme" data-act="notifyask">Remind me</button>' : ''}
-    <button class="unlnot" data-act="home">Home</button>
+    <button class="unlnot" data-act="outx">Close</button>
   </div></div>`;
 }
 // An exhibit not open yet: it is bought with coins (every room but the first paintings, in any order).
@@ -976,7 +994,7 @@ function playHtml(anim, justAdded, popKey, trial) {
     ghost: nx && r.lv >= 2 ? ghostPot(nx.lv, !!gift && !anim) : '', nextLabel: gift ? 'New paint ›' : '', nextCls: gift ? ' gift' : '' });
   let burst = M.burst;
   if (res && (anim || res.fx) && res.lvUp) burst += `<div class="burst lv" style="--t:${(anim ? T.say : -LAND_MS) + (res.exact ? 1500 : res.band === 0 ? 1000 : 150)}ms"><span>Level ${res.lvUp}!${res.coins ? `<small>+${coins(res.coins)}</small>` : ''}</span></div>`;
-  return `<div class="scr play endl" style="${M.vars}">${top}${stats}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, justAdded, false, trial, true) + burst)}${M.key}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : outNow(r) ? outHtml() : ''}</div>`;
+  return `<div class="scr play endl" style="${M.vars}">${top}${stats}${targetHtml(r, anim, trial)}${M.palette(table(r, anim, justAdded, false, trial, true) + burst)}${M.key}${M.btns}${gift && r.gift ? unlockHtml(gift) : S.ptGift && r.gift ? galleryUnlockHtml() : ''}</div>`;
 }
 
 // The practice picker is available once the player has an exhibit of their own.
@@ -1048,19 +1066,19 @@ function mixerParts(r, anim, o = {}) {
   const keeps = b => !!o.bands && b.at >= GOOD;
   const pill = (b, i) => `<span ${i === hit ? (anim ? late('pmk hit', T.say) : 'class="pmk hit"') : 'class="pmk"'}${keeps(b) ? ' title="Keeps your streak"' : ''}>${keeps(b) ? FLAME : ''}<b>${b.at}%${b.at < 100 ? '+' : ''}</b> = ${b.pts}</span>`;
   const key = o.noPts ? '' : `<div class="pmlegend k${list.length}${list.some(keeps) ? ' stk' : ''}${o.hideKey ? ' hid' : ''}"${o.hideKey ? ' aria-hidden="true"' : ''} aria-label="${list.some(keeps) ? `Scoring: ${GOOD}% or better keeps your streak` : 'Scoring'}">${list.map(pill).join('')}</div>`;
-  const m = counts(r.seq), can = !res && !r.shut && r.seq.length < r.cap;
+  const m = counts(r.seq), out = outHere(), can = !out && !res && !r.shut && r.seq.length < r.cap;
   const keys = o.keys || PM_KEYS;
   // Where to tap: an empty bowl waiting for paint sets the pots hopping in a wave now and then ('idle'); the very first
   // round hops at once, with a hand tapping the first pot ('first'), and once paint is in, Mix! pulses (the next step).
   const handAt = o.first && !r.seq.length && !res ? Math.max(0, keys.findIndex(k => r.target.m[k])) : -1;
   const cue = res || !can ? '' : !r.seq.length ? (o.first ? ' cue first' : ' cue') : '';
   const count = keys.length + (o.ghost ? 1 : 0), cls = `n${count}${cue}${dealt ? ' deal' : ''}`;
-  const potsAt = at => keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt, at(i))).join('');
+  const potsAt = at => keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt, at(i), out)).join('');
   // The palette: the board, the table (`mix`) at its top, what is said under that, the paints along its lower edge.
-  const palette = mix => `<div class="pmpots pal${count > 5 ? ' many' : ''} ${cls}" style="--hi:${spot(0, count)[1].toFixed(2)}">${board()}<div class="ponp">${mix}</div><div class="psay">${line}${recipe}</div>${potsAt(i => spot(i, count))}${o.ghost ? o.ghost(count - 1, spot(count - 1, count)) : ''}</div>`;
+  const palette = mix => `<div class="pmpots pal${out ? ' shut' : ''}${count > 5 ? ' many' : ''} ${cls}" style="--hi:${spot(0, count)[1].toFixed(2)}">${board()}<div class="ponp">${mix}</div><div class="psay">${line}${recipe}</div>${potsAt(i => spot(i, count))}${o.ghost ? o.ghost(count - 1, spot(count - 1, count)) : ''}</div>`;
   const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre && !canTry(r) ? 'Finish' : mixesOf() > 2 ? `Mix ${triesOf(r) + 1}` : 'Mix';
-  const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;
-  const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!res && r.seq.length > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!res && r.seq.length > pre ? '' : ' disabled'}>Clear</button>${go}</div>`;
+  const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${out ? ' aria-disabled="true"' : r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;
+  const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!out && !res && r.seq.length > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!out && !res && r.seq.length > pre ? '' : ' disabled'}>Clear</button>${go}</div>`;
   const vars = T ? `--tm:${T.mixAt}ms;--tw:${PMT.swirl}ms;--tc:${T.col}ms;--tl:${PMT.slide}ms;--ts:${T.side}ms` : '';
   return { T, line, key, recipe, palette, btns, vars, burst };
 }
@@ -1816,7 +1834,7 @@ function paintHtml(o = {}) {
   const under = art ? M.line + M.recipe : M.palette(table(r, !!o.anim, !!o.justAdded, true, !!o.trial));
   // The painting's name sits over the picture, not in the top bar (Jared, 2026-12-15).
   const name = `<h2 class="ptname">${p.name}</h2>`;
-  return `<div class="scr play paint" style="${M.vars};--pa:${PT_AUTO}ms">${top}${name}${box}${under}${M.btns}${outNow(r) ? outHtml() : ''}</div>`;
+  return `<div class="scr play paint" style="${M.vars};--pa:${PT_AUTO}ms">${top}${name}${box}${under}${M.btns}</div>`;
 }
 
 // The finished screen's Share button (top right): the iPhone share icon, a box with an arrow out of it, and the word.
@@ -1927,7 +1945,7 @@ function statsHtml() {
 // The first brush ever broken says what happened (once).
 let firstBreak = false;
 function brokeSay() { if (!firstBreak) return; firstBreak = false; toast(`That broke a brush. You have ${S.econ.b} left and get a new one in ${Math.round(ECON.regenMs / 60000)} mins.`, 4600, true); app.querySelectorAll('.wchip').forEach(c => c.classList.add('tell')); }   // at the top, clear of the pots and Mix (Jared)
-// The countdowns on screen tick each second; a brush coming back redraws a screen that waits on it (home, the out card).
+// The countdowns on screen tick each second; a brush coming back redraws a screen that waits on it (home, a mixing screen out of brushes).
 let clockT = 0, clockB = -1, clockFree = false, clockSaved = 0;
 function refreshClocks() {
   const now = Date.now(); tick(S.econ, now);
@@ -2263,6 +2281,7 @@ function render(opts = {}) {
   if (hx) { const now = app.querySelector('.hstrip'); if (now) now.scrollLeft = hx; }
   if (S.screen === 'exhibit' && S.pt.room === FIRST_ID && !card && !shop && !ask && freeDue() && !freeLater()) app.insertAdjacentHTML('beforeend', freeHtml());
   if (S.pt.tour === 'hang' && !shop && ['home', 'gallery', 'exhibit', 'done'].includes(S.screen)) app.insertAdjacentHTML('beforeend', hang && hang.intro ? hangSheet(paintingOf(hang.id)) : museumHtml(!!opts.anim && S.screen === 'done'));
+  if (outCard) { if (outHere()) app.insertAdjacentHTML('beforeend', outHtml()); else outCard = false; }
   if (shop) app.insertAdjacentHTML('beforeend', shopHtml());
   if (guide) { if (guideKeys().length) app.insertAdjacentHTML('beforeend', guideHtml()); else guide = false; }
   if (S.screen !== 'settings') about = false;
@@ -2516,7 +2535,7 @@ function autoKick() {
   autoT = setTimeout(() => {
     autoT = 0;
     const r = round();
-    if (!autoMix() || !r || r.res || !r.target || r.gift || shop || ask || timers.length || document.hidden || app.querySelector('.unl')) return;
+    if (!autoMix() || !r || r.res || outHere() || !r.target || r.gift || shop || ask || timers.length || document.hidden || app.querySelector('.unl')) return;
     if (!app.querySelector('[data-act="mix"]')) return;
     const want = recipeSeq(r);
     if (r.seq.join() !== want.join()) dbgFill(); else ACT.mix();
@@ -2781,12 +2800,12 @@ const ACT = {
   },
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else if (n.g) { haptic('tap'); go('gallery'); } else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
-  add: el => { const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.shut || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
+  add: el => { if (outHere()) { outShake(); return; } const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.shut || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
   undo: () => { const r = round(); if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
   clear: () => { const r = round(); if (dayPlay() && r && !r.res) r.pre = 0; if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq = r.seq.slice(0, floorOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
   dbgfill: () => { if (canFill()) dbgFill(); },
-  mix: () => (S.screen === 'duet' ? duetTry() : dayPlay() ? dailyMix() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
+  mix: () => (outHere() ? outShake() : S.screen === 'duet' ? duetTry() : dayPlay() ? dailyMix() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
   next: () => (S.screen === 'paint' ? ptNext() : S.screen === 'warm' ? warmNext() : next()),
   ...DUET_ACT,
   got,
@@ -2795,6 +2814,8 @@ const ACT = {
   // The shop asks first; the out card's Refill all is one tap (Jared).
   refill: () => { if (S.econ.brushRefills && !hasGrace(S.econ, Date.now())) confirmAction({ title: 'Use a refill?', sub: `Restore all ${ECON.max} brushes.`, refill: true, run: refillNow }); },
   refillnow: () => refillNow(),
+  outcard: () => openOut(),
+  outx: () => closeOut(),
   shop: () => openShop(),
   settings: () => { haptic('tap'); if (S.screen !== 'settings') setFrom = S.screen; go('settings'); },
   setback: () => { const to = setFrom || 'home'; setFrom = null; go(to); },
@@ -2848,12 +2869,13 @@ app.addEventListener('keydown', e => {
 });
 // A tap on the dimmed screen round a card closes it, as its safe way out would (Jared: "if I click off the pop up have it
 // close"). Only a tap that both starts and ends on the dim counts, so a scroll or a drag that strays off the card never
-// closes it. Kept: the out-of-brushes card (nothing to go back to: the bowl is under it) and the museum's half sheet in
+// closes it. Kept: the museum's half sheet in
 // the 3D room (no dim: the room itself takes those taps).
 const OFF_CARD = [
   ['gbmodal', () => bookModal('')],
   ['sg-preview', () => finishGuestPreview(false)],
   ['shop', () => closeShop()],
+  ['out', () => closeOut()],
   ['paintsets', closePaintSets],
   ['pguide', () => closeGuide()],
   ['about', () => closeAbout()],

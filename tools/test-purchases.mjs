@@ -150,6 +150,7 @@ async function app(width, height) {
   await page.addInitScript(() => { if (sessionStorage.seed) { localStorage.setItem('paintmix.v1', sessionStorage.seed); sessionStorage.removeItem('seed'); } });
   await page.evaluate(x => { sessionStorage.seed = JSON.stringify(x); }, s);
   await page.reload();
+  await page.locator('[data-act="outcard"]').click();
   await page.locator('.unl.out').waitFor();
   await page.locator('.unl.out [data-act="shop"]').click();
   await g.pack(r1).click(); await g.settled();
