@@ -1,10 +1,10 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=14';
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=14';
-import { stir } from './stir.js?v=14';
-import { paintCard, cardFile, inkOn } from './card.js?v=14';
-import { week, sheet, paint as paintCal } from './cal.js?v=14';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=14';
+import { coat } from './coat.js?v=15';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=15';
+import { stir } from './stir.js?v=15';
+import { paintCard, cardFile, inkOn } from './card.js?v=15';
+import { week, sheet, paint as paintCal } from './cal.js?v=15';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=15';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -30,6 +30,7 @@ function deal() {
   // a day back after flying west keeps the later one
   if (!PREVIEW && (!S.day || (S.day.n !== n && S.day.n !== n + 1))) S.day = blank(n);
   D = S.day; R = dayRecipe(D.n); TC = mixOf(R);
+  if (D.info == null) D.info = D.hints.length ? CLUES : 0;   // a play from before the clues goes on locking
   const st = document.documentElement.style; st.setProperty('--day', rgb(TC)); st.setProperty('--on', inkOn(TC));
   $('date').textContent = dayDate(PREVIEW ? dayNo() : D.n);
   save(); pour(); cal();
@@ -63,14 +64,14 @@ const squirt = (k, i, nw) => { const { x, y, r } = at(i), c = paint(k)[2], a = i
 const round = (r0, ph, grow = 0) => { const n = 160, o = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, drag = Math.max(0, Math.cos(a - 2.2)) ** 8 + .7 * Math.max(0, Math.cos(a + .7)) ** 10, r = r0 * (1 + .006 * Math.sin(2 * a + ph) + .011 * Math.sin(3 * a + 1.7 * ph + 1) + .008 * Math.sin(5 * a + ph + 2) + .005 * Math.sin(8 * a + 2 * ph) + grow * .008 * Math.sin(4 * a + 3 * ph) + .009 * drag * Math.sin(19 * a) * Math.sin(31 * a + 1)); o.push(`${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`); } return `polygon(${o.join()})`; };
 [0, .55, -.5].forEach((d, i) => { document.documentElement.style.setProperty(`--blob${i}`, round(48.3, .8 + d)); }); document.documentElement.style.setProperty('--rimc', round(48.2, .8, 1));
 const same = (a, b) => a.length === b.length && [...a].sort().join('') === [...b].sort().join('');
-const locked = () => D.hints.length;
+const locked = () => D.hints.length, taken = () => D.info + locked(), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const shut = () => locked() === sum(R);            // every splash of the answer locked in
 
 // The day's color: one dry coat of it in thick strokes, perfectly flat round the dish where colors are compared.
 function pour() {
   const cv = $('swatch'), box = cv.getBoundingClientRect(), W = box.width, H = box.height; if (W < 50 || H < 50) return;
-  const u = Math.min(2, devicePixelRatio || 1), d = $('dish').getBoundingClientRect(); cv.width = Math.round(W * u); cv.height = Math.round(H * u);
-  cv.getContext('2d').drawImage(coat(cv.width, cv.height, TC, { seed: D.n + 3, u, end: 11, calm: [(d.left - box.left + d.width / 2) * u, (d.top - box.top + d.height / 2) * u, (d.width / 2 + 8) * u] }), 0, 0);
+  const u = Math.min(2, devicePixelRatio || 1), d = $('dish'); cv.width = Math.round(W * u); cv.height = Math.round(H * u);   // where the dish lies, whatever size it is shown at just now
+  cv.getContext('2d').drawImage(coat(cv.width, cv.height, TC, { seed: D.n + 3, u, end: 11, calm: [(d.offsetLeft + d.offsetWidth / 2) * u, (d.offsetTop + d.offsetHeight / 2) * u, (d.offsetWidth / 2 + 8) * u] }), 0, 0);
 }
 new ResizeObserver(() => pour()).observe($('field'));
 // A paint to pick from: a small puddle of wet paint, smooth, its edge running out in a lobe or two, with a soft wet light
@@ -100,12 +101,16 @@ function draw(o = {}) {
   const pct = $('pct'), show = pre && !fresh;
   pct.className = show ? 'on' : ''; if (!o.landed && show) pct.style.animation = 'none'; else pct.style.animation = '';
   if (show) { pct.style.color = inkOn(base); const p = match(base, TC), say = saysOf(p); pct.innerHTML = `<b>${p}%</b><small>${say}</small>`; } else pct.textContent = '';
-  $('pips').innerHTML = Array.from({ length: CAP }, (_, i) => (D.seq[i] ? `<i class="on${i < locked() ? ' lk' : ''}" style="background:${rgb(paint(D.seq[i])[2])}"></i>` : '<i></i>')).join('');
+  const spots = sum(R), kinds = Object.keys(R).length;
+  $('pips').innerHTML = Array.from({ length: CAP }, (_, i) => (D.seq[i] ? `<i class="on${i < locked() ? ' lk' : ''}" style="background:${rgb(paint(D.seq[i])[2])}"></i>` : `<i${D.info && i >= spots ? ' class="x"' : ''}></i>`)).join('');
+  // what the first two hints told: it stays on the board
+  const clued = !$('clue').hidden; $('clue').hidden = !D.info; $('clue').textContent = D.info ? `Uses ${plural(spots, 'spot')}${D.info > 1 ? ` · ${plural(kinds, 'paint')}` : ''}` : '';
+  $('field').classList.toggle('clued', !!D.info); if (clued !== !$('clue').hidden) pour();
   const x = $('tries').scrollLeft, now = pre && !fresh ? D.tries.map(t => same(t.seq, D.seq)).lastIndexOf(true) : -1;
   $('tries').innerHTML = D.tries.length ? D.tries.map((t, i) => `<button data-i="${i}" class="${i === now ? 'at' : ''}${o.landed && i === D.tries.length - 1 ? ' nw' : ''}" style="background:${rgb(t.c)};color:${inkOn(t.c)}" aria-label="Try ${i + 1}, ${t.pct}%. Go on from it">${t.pct}</button>`).join('') : '';
-  document.querySelectorAll('#paints button').forEach(b => { const q = c[b.dataset.k], i = b.firstElementChild; b.disabled = n >= CAP || shut(); i.querySelector('b')?.remove(); if (q) i.insertAdjacentHTML('beforeend', `<b>${q}</b>`); b.setAttribute('aria-label', `${paint(b.dataset.k)[1]}${q ? `, ${q} in` : ''}`); });
+  document.querySelectorAll('#paints button').forEach(b => { const q = c[b.dataset.k], i = b.firstElementChild; b.disabled = shut(); b.classList.toggle('full', n >= CAP); i.querySelector('b')?.remove(); if (q) i.insertAdjacentHTML('beforeend', `<b>${q}</b>`); b.setAttribute('aria-label', `${paint(b.dataset.k)[1]}${q ? `, ${q} in` : ''}`); });
   $('undo').disabled = n <= Math.max(pre, locked()); $('clear').disabled = n <= locked(); $('mix').disabled = !fresh;
-  $('hint').disabled = false; $('hint').hidden = D.done || hintsDue(R, D.hints, D.tries.length) < 1;
+  $('hint').disabled = false; $('hint').hidden = D.done || hintsDue(R, taken(), D.tries.length) < 1;
   $('tries').scrollLeft = o.keep ? x : 1e5;           // the latest try in view
   $('play').classList.toggle('nudge', !n && !D.tries.length && !Object.keys(S.log).length);
 }
@@ -114,7 +119,11 @@ let toastT; const toast = s => { $('toast').textContent = s; $('toast').classLis
 
 function add(k) {
   if (busy || D.done || shut()) return;
-  if (D.seq.length >= CAP) { $('play').classList.remove('ask'); void $('play').offsetWidth; $('play').classList.add('ask'); return; }
+  endIntro();
+  if (D.seq.length >= CAP) {                       // full: say so, and what to do about it
+    const fresh = D.seq.length > D.pre; toast(fresh ? 'The bowl is full. Mix it, or undo some.' : 'The bowl is full. Clear it to go again.'); buzz(8);
+    $('play').classList.remove('ask', 'askmix'); void $('play').offsetWidth; $('play').classList.add(fresh ? 'askmix' : 'ask'); return;
+  }
   D.seq.push(k); buzz(8); fly(k, D.seq.length - 1 - D.pre); save(); draw({ added: D.seq.length - 1, keep: true });
 }
 // The squirt's flight from its paint to the dish.
@@ -132,7 +141,11 @@ function back(i) {                                 // an earlier try's paints, t
   const q = lockIn(t.seq, D.hints); D.seq = q.seq; D.pre = q.whole ? q.seq.length : 0; buzz(8); save(); draw({ keep: true });
 }
 async function hint() {
-  if (busy || D.done || hintsDue(R, D.hints, D.tries.length) < 1) return;
+  if (busy || D.done || hintsDue(R, taken(), D.tries.length) < 1) return;
+  if (D.info < CLUES) {                            // first how many spots, then how many paints
+    D.info++; buzz([18, 60, 18]); track('hint', { n: D.n, tries: D.tries.length }); save(); draw({ keep: true });
+    toast(D.info === 1 ? `It uses ${plural(sum(R), 'spot')}` : `It uses ${plural(Object.keys(R).length, 'paint')}`); return;
+  }
   const best = D.tries.reduce((a, t) => (t.pct > a.pct ? t : a)), k = nextSplash(R, D.hints, best.seq);
   D.hints.push(k); D.seq = lockIn(D.seq, D.hints).seq; D.pre = 0; if (shut()) D.seq = D.hints.slice();
   buzz([18, 60, 18]); track('hint', { n: D.n, tries: D.tries.length }); save(); draw({ added: locked() - 1 }); toast(`${paint(k)[1]} locked in`);
@@ -141,10 +154,10 @@ async function hint() {
 async function mix() {
   if (busy || D.done || D.seq.length <= D.pre) return;
   busy = true;
-  const pre = D.pre, m = counts(D.seq), c = mixOf(m), pct = match(c, TC), h = locked() - D.tries.reduce((a, t) => a + (t.h || 0), 0);
+  const pre = D.pre, m = counts(D.seq), c = mixOf(m), pct = match(c, TC), h = taken() - D.tries.reduce((a, t) => a + (t.h || 0), 0);
   const sc = { blobs: D.seq.slice(pre).map((k, i) => ({ ...at(i), c: paint(k)[2] })), base: pre ? mixOf(counts(D.seq.slice(0, pre))) : null, pre, final: c, under: [255, 255, 255] };
   D.tries.push({ c, pct, seq: D.seq.slice(), ...(h > 0 ? { h } : {}) }); D.pre = D.seq.length;
-  if (pct === 100) { D.done = true; S.log[D.n] = D.tries.length; track('done', { n: D.n, tries: D.tries.length, hints: locked() }); }
+  if (pct === 100) { D.done = true; S.log[D.n] = D.tries.length; track('done', { n: D.n, tries: D.tries.length, hints: taken() }); }
   else if (D.tries.length === 1) track('start', { n: D.n });
   save();                                          // before the show, so a closed tab loses nothing
   document.querySelectorAll('#desk button').forEach(b => { b.disabled = true; });
@@ -162,9 +175,14 @@ async function mix() {
   showDone(true); f.classList.add('out'); await wait(calm ? 0 : 360); f.className = ''; busy = false; landDot();
 }
 
+// The opening: the whole field is the target color and says so, then the round to mix in grows out of it.
+let introT = 0;
+function intro() { if (calm || D.done || D.seq.length || D.tries.length) return; $('field').classList.add('intro'); clearTimeout(introT); introT = setTimeout(endIntro, 1500); }
+function endIntro() { clearTimeout(introT); $('field').classList.remove('intro'); }
+
 // ── The result ───────────────────────────────────────────────────────────────────────────────────────────────────────
 const WORDS = ['First try!', 'Sharp eye', 'Great eye', 'Great eye', 'Nicely mixed', 'Nicely mixed', 'Got it', 'Got it', 'Got it'];
-const cardData = () => ({ n: D.n, target: TC, tries: D.tries, where: WHERE, word: locked() ? 'Got it' : WORDS[D.tries.length - 1] || 'You stuck with it' });
+const cardData = () => ({ n: D.n, target: TC, tries: D.tries, where: WHERE, word: taken() ? 'Got it' : WORDS[D.tries.length - 1] || 'You stuck with it' });
 function statsHtml() {
   const st = record(S.log, dayNo()), most = Math.max(1, ...st.bars), on = D.done ? Math.min(D.tries.length, 10) - 1 : -1;
   const nums = [[st.played, 'Played'], [st.played ? st.avg.toFixed(1) : '–', 'Average'], [st.streak, 'Streak'], [st.best, 'Best streak']].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
@@ -214,16 +232,16 @@ async function copy() {
 function openDlg(html) { $('dlgin').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); }
 function help() {
   openDlg(`<h2>How to play</h2><p class="step" aria-hidden="true"></p>
-    <div class="demo" aria-hidden="true"><div class="dsw"><div class="ddish"><svg viewBox="-39 -39 78 78"></svg><canvas></canvas><b></b></div><em>Target color</em></div>
+    <div class="demo" aria-hidden="true"><div class="dsw"><div class="ddish"><svg viewBox="-39 -39 78 78"></svg><canvas></canvas><b></b></div><span class="dpips">${'<i></i>'.repeat(CAP)}</span><em>Target color</em></div>
       <div class="dpaints">${PAINTS.map(([k, , c], i) => `<i data-p="${k}">${dab(c, i)}</i>`).join('')}</div><span class="dmix">Mix</span><span class="tap"></span></div>
     <div class="dnav"><button data-step="-1" aria-label="Back">${ARROW('M15 5l-7 7 7 7')}</button><span aria-hidden="true">${STEPS.map(() => '<i></i>').join('')}</span><button data-step="1" aria-label="Next">${ARROW('M9 5l7 7-7 7')}</button></div>
     <ol class="vh">${STEPS.map(t => `<li>${t}</li>`).join('')}</ol>
-    <p>Tap an old try to go back to it. You can get a hint after 8 tries.</p><p>New color every day.</p><button class="pill go" data-close>Play</button><p class="small">${BUILD_LINE}</p>`);
+    <button class="pill go" data-close>Play</button><p class="small">${BUILD_LINE}</p>`);
   demo();
 }
 // The steps, played on a small board of their own, round and round until the sheet closes. Back and Next go to a step,
 // which then repeats until they are tapped again.
-const STEPS = ['Mix paints to match the target color.', 'Tap paints to add them.', 'Tap Mix to see how close you are.', 'Add more paint and mix again.', 'Match it in as few tries as you can.'];
+const STEPS = ['Mix paints to match the target color.', 'Tap paints to add them.', `Use up to ${CAP} spots. The color may need fewer.`, 'Tap Mix to see how close you are.', 'Add more paint and mix again.', 'Match it in as few tries as you can.'];
 const ARROW = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 let demoRun = 0, demoAt = 0;
 async function demo(from = 0, stay = false) {
@@ -234,7 +252,8 @@ async function demo(from = 0, stay = false) {
   box.style.setProperty('--t', rgb(goal)); box.style.setProperty('--ton', inkOn(goal));
   const pause = async ms => { await wait(ms); if (!on()) throw 0; };
   let seq = [], pre = 0;
-  const show = nw => { cv.style.visibility = 'hidden'; svg.innerHTML = (pre ? `<rect x="-40" y="-40" width="80" height="80" fill="${rgb(mixOf(counts(seq.slice(0, pre))))}"/>` : '') + seq.slice(pre).map((k, i) => squirt(k, i, nw && pre + i === seq.length - 1)).join(''); };
+  const pips = [...box.querySelectorAll('.dpips i')];
+  const show = nw => { pips.forEach((e, i) => { e.style.background = seq[i] ? rgb(paint(seq[i])[2]) : ''; e.classList.toggle('on', !!seq[i]); }); cv.style.visibility = 'hidden'; svg.innerHTML = (pre ? `<rect x="-40" y="-40" width="80" height="80" fill="${rgb(mixOf(counts(seq.slice(0, pre))))}"/>` : '') + seq.slice(pre).map((k, i) => squirt(k, i, nw && pre + i === seq.length - 1)).join(''); };
   const result = () => { const c = mixOf(counts(seq)); pct.style.color = inkOn(c); pct.textContent = `${match(c, goal)}%`; };
   const touch = async el => {
     const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
@@ -249,12 +268,12 @@ async function demo(from = 0, stay = false) {
     pre = seq.length; show(); result();
   };
   // each step: what is in the dish as it starts (splashes, how many are mixed), then what happens
-  const play = [['', 0, () => pause(2600)], ['', 0, async () => { await pause(500); await add('y'); await add('b'); await pause(500); }], ['yb', 0, async () => { await pause(300); await blend(); await pause(1700); }],
+  const play = [['', 0, () => pause(2600)], ['', 0, async () => { await pause(500); await add('y'); await add('b'); await pause(500); }], ['yb', 0, async () => { await pause(350); box.classList.add('spots'); await pause(2700); }], ['yb', 0, async () => { await pause(300); await blend(); await pause(1700); }],
     ['yb', 2, async () => { await pause(500); await add('y'); await add('y'); await pause(200); await blend(); await pause(700); }], ['ybyy', 4, () => pause(2800)]];
   try {
     for (let i = from; ; i = stay ? i : (i + 1) % STEPS.length) {
       const [start, mixed, act] = play[i]; demoAt = i; seq = [...start]; pre = mixed; show(); pct.textContent = ''; if (pre) result();
-      dish.classList.toggle('mixed', !!pre); box.classList.toggle('goal', i === 0); if (i !== 2) tap.classList.remove('on');
+      dish.classList.toggle('mixed', !!pre); box.classList.toggle('goal', i === 0); box.classList.remove('spots'); if (i !== 3) tap.classList.remove('on');
       $('dlg').querySelector('.step').innerHTML = `<b>${i + 1}</b>${STEPS[i]}`; $('dlg').querySelectorAll('.dnav i').forEach((e, k) => e.classList.toggle('on', k === i));
       $('dlg').querySelector('[data-step="-1"]').disabled = i === 0; $('dlg').querySelector('[data-step="1"]').disabled = i === STEPS.length - 1;
       await act();
@@ -267,7 +286,7 @@ document.addEventListener('click', e => {
   if (b.dataset.k) add(b.dataset.k); else if (b.dataset.i) back(+b.dataset.i);
   else if (b.dataset.step) demo(Math.max(0, Math.min(STEPS.length - 1, demoAt + +b.dataset.step)), true);
   else if (b.closest('dialog')) $('dlg').close();
-  else ({ undo, clear, mix, hint, share, copy, bhelp: help, bcal: colors, bstats: () => openDlg(`<h2>Your stats</h2>${statsHtml()}`), again: () => { deal(); $('done').hidden = true; $('play').hidden = false; document.querySelectorAll('.ring').forEach(x => x.remove()); draw(); scrollTo(0, 0); } }[b.id] || (() => {}))();
+  else ({ undo, clear, mix, hint, share, copy, bhelp: help, bcal: colors, bstats: () => openDlg(`<h2>Your stats</h2>${statsHtml()}`), again: () => { deal(); $('done').hidden = true; $('play').hidden = false; document.querySelectorAll('.ring').forEach(x => x.remove()); draw(); intro(); scrollTo(0, 0); } }[b.id] || (() => {}))();
 });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || $('dlg').open || $('play').hidden) return;
@@ -283,7 +302,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', flush);
 
 deal();
-if (D.done) showDone(false); else { draw(); if (shut()) { busy = true; wait(1300).then(() => { busy = false; D.seq = D.hints.slice(); D.pre = 0; mix(); }); } }
+if (D.done) showDone(false); else { draw(); intro(); if (shut()) { busy = true; wait(1300).then(() => { busy = false; D.seq = D.hints.slice(); D.pre = 0; mix(); }); } }
 track('open', { nw: isNew ? 1 : 0 });
 if ('serviceWorker' in navigator && !/\.test$/.test(location.hostname)) {
   // A new build takes over a page already open: the play is saved, so it loads again as soon as nothing is moving.

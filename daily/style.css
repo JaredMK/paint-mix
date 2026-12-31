@@ -52,7 +52,12 @@ header p { font-size: 13px; color: var(--mute); margin-top: 1px; }
 #pips { display: flex; gap: 7px; height: 14px; }
 #pips i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .4; }
 #pips i.on { border-color: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); opacity: 1; }
-#pips i.lk { border-radius: 3px; }
+#pips i.lk { border-radius: 3px; } #pips i.x { opacity: .13; }
+#clue { height: 16px; line-height: 16px; margin-top: -6px; font-size: 14px; font-weight: 700; } .clued #dish { width: min(64cqw, calc(100cqh - 100px)); }
+/* the opening: all target color, then the round grows out of it */
+#target { position: absolute; inset: 0; display: grid; place-content: center; font-size: 30px; font-weight: 800; letter-spacing: -.03em; opacity: 0; pointer-events: none; transition: opacity .25s; }
+#dish { transition: scale .6s cubic-bezier(.3, 1.45, .5, 1); } #pips { transition: opacity .4s .2s; }
+.intro #target { opacity: 1; transition: none; } .intro #dish { scale: 0; transition: none; } .intro #pips { opacity: 0; transition: none; }
 
 #desk { padding: 12px 16px calc(10px + env(safe-area-inset-bottom)); }
 .row { display: flex; align-items: center; gap: 10px; height: 44px; }
@@ -67,7 +72,7 @@ header p { font-size: 13px; color: var(--mute); margin-top: 1px; }
 #paints svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #paints button:active:not(:disabled) i { transform: scale(1.08, .84); }
 #paints b { position: absolute; right: 0; top: -2px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--ink); color: #fff; border: 2px solid #fff; font-size: 12px; line-height: 18px; text-align: center; font-weight: 700; font-style: normal; }
-#paints button:disabled { opacity: .32; }
+#paints button:disabled, #paints button.full { opacity: .32; }
 .nudge #paints i { animation: nudge 2.6s ease-in-out infinite; } .nudge #paints button:nth-child(2) i { animation-delay: .12s; } .nudge #paints button:nth-child(3) i { animation-delay: .24s; } .nudge #paints button:nth-child(4) i { animation-delay: .36s; } .nudge #paints button:nth-child(5) i { animation-delay: .48s; }
 @keyframes nudge { 0%, 24%, 100% { transform: none; } 10% { transform: translateY(-7px); } 17% { transform: translateY(1px); } }
 .btns { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; }
@@ -77,7 +82,7 @@ header p { font-size: 13px; color: var(--mute); margin-top: 1px; }
 .btns button:disabled { border-color: var(--line); color: #8a8a8a; } .btns .go:disabled { background: #e4e4e4; border-color: #e4e4e4; color: #757575; }
 .btns button:active:not(:disabled), .pill:active { transform: scale(.97); }
 .more { display: block; width: fit-content; margin: 8px auto 0; padding: 6px 10px; font-size: 13px; color: var(--mute); text-underline-offset: 3px; }
-.ask #clear { animation: ask .5s 2; } @keyframes ask { 50% { transform: scale(1.06); } }
+.ask #clear, .askmix #mix { animation: ask .5s 2; } @keyframes ask { 50% { transform: scale(1.06); } }
 
 #flood { position: fixed; inset: 0; z-index: 5; background: var(--day); clip-path: circle(0 at var(--fx, 50%) var(--fy, 40%)); pointer-events: none; }
 #flood.go2 { transition: clip-path .7s cubic-bezier(.6, 0, .3, 1); clip-path: circle(150% at var(--fx, 50%) var(--fy, 40%)); }
@@ -102,10 +107,12 @@ h2 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; margin: 22px 0 1
 
 dialog { border: 0; padding: 26px 22px 24px; border-radius: 14px; width: min(440px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); margin: auto; color: var(--ink); box-shadow: 0 6px 40px rgba(0, 0, 0, .25); overflow: auto; } dialog::backdrop { background: rgba(255, 255, 255, .72); } dialog[open] { animation: rise .22s ease-out; }
 dialog .x { position: absolute; right: 8px; top: 8px; } dialog h2 { font-size: 26px; margin: 0 0 8px; } dialog p { margin-bottom: 12px; } dialog .bars { margin-bottom: 4px; }
-.step { display: flex; align-items: center; gap: 9px; min-height: 26px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 10px; }
+.step { display: flex; align-items: center; gap: 9px; min-height: 45px; line-height: 1.3; font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 10px; }
 .step b { flex: none; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: var(--ink); color: #fff; text-align: center; font-size: 13px; letter-spacing: 0; }
 .demo { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-bottom: 8px; overflow: hidden; }
-.dsw { position: relative; background: var(--t); border-radius: 10px; display: grid; place-items: center; padding: 14px 0; }
+.dsw { position: relative; background: var(--t); border-radius: 10px; display: grid; place-items: center; gap: 10px; padding: 14px 0 10px; }
+.dpips { display: flex; gap: 5px; transition: opacity .25s; } .goal .dpips { opacity: 0; } .dpips i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ton); opacity: .4; } .dpips i.on { border-color: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); opacity: 1; }
+.spots .dpips { animation: spots 1.3s ease-in-out 2; } .spots .dpips i { opacity: 1; } @keyframes spots { 50% { transform: scale(1.35); } }
 .ddish { position: relative; width: 118px; height: 118px; } .ddish::before { content: ''; position: absolute; inset: -5px; background: #fff; clip-path: var(--rimc); transition: opacity .4s; }
 .ddish { transition: scale .35s cubic-bezier(.3, 1.4, .5, 1); } .goal .ddish { scale: 0; } .dsw em { position: absolute; font-style: normal; font-weight: 700; font-size: 18px; color: var(--ton); opacity: 0; transition: opacity .25s; } .goal .dsw em { opacity: 1; }
 .dnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; } .dnav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; padding: 0; } .dnav button:disabled { opacity: .3; }
@@ -119,8 +126,7 @@ dialog .x { position: absolute; right: 8px; top: 8px; } dialog h2 { font-size: 2
 .dmix { display: block; width: 110px; margin: 0 auto; height: 32px; line-height: 32px; border-radius: 16px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; text-align: center; }
 .tap { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, .55); border: 2.5px solid var(--ink); opacity: 0; transition: translate .42s cubic-bezier(.4, 0, .2, 1), opacity .2s, scale .14s; }
 .tap.on { opacity: 1; } .tap.dn { scale: .72; }
-@media (max-width: 374px) { .step { min-height: 45px; } }
-@media (max-height: 600px) { .dsw { padding: 8px 0; } .ddish { width: 92px; height: 92px; } .ddish b { font-size: 26px; } .dpaints { margin: 8px 0 6px; } .dnav { margin-bottom: 6px; } .step { margin-bottom: 6px; } }
+@media (max-height: 600px) { .dsw { padding: 8px 0; gap: 7px; } .ddish { width: 92px; height: 92px; } .ddish b { font-size: 26px; } .dpaints { margin: 8px 0 6px; } .dnav { margin-bottom: 6px; } .step { margin-bottom: 6px; } }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tot { grid-template-columns: repeat(3, 1fr); }
 .mo h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; font-weight: 800; letter-spacing: -.02em; margin: 20px 0 6px; } .mo h3 small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--mute); }

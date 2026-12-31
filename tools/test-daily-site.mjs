@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=14';
+import * as G from '../daily/game.js?v=15';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
@@ -30,6 +30,7 @@ async function open(width, height, { save, old, time = '2026-12-31T12:00:00-05:0
   await page.clock.install({ time: new Date(time) });
   await page.addInitScript(([s, o]) => { if (sessionStorage.x) return; sessionStorage.x = 1; if (s) localStorage.setItem('todayscolor.v1', s); if (o) localStorage.setItem('paintmix.v1', o); }, [save && JSON.stringify(save), old && JSON.stringify(old)]);
   await page.goto('https://color.test/daily/'); await page.waitForSelector('#paints button'); await page.evaluate(() => document.fonts.ready);
+  if (await page.locator('#field.intro').count()) { assert.equal(await page.locator('#target').evaluate(e => getComputedStyle(e).opacity), '1', 'it opens on the target color'); await page.clock.runFor(1600); await page.waitForTimeout(700); assert.equal(await page.locator('#field.intro').count(), 0); }
   const run = ms => page.clock.runFor(ms), get = () => page.evaluate(() => JSON.parse(localStorage.getItem('todayscolor.v1')));
   return { ctx, page, errors, run, get,
     shot: async n => { if (shots) await page.waitForTimeout(450), await page.screenshot({ path: `${shots}/${width}x${height}-${n}.png` }); },
@@ -48,7 +49,8 @@ for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], 
   await p.add(wrong); await p.shot('3-paint'); await p.mix();
   let s = await p.get(); assert.equal(s.day.tries.length, 1); assert.equal(await p.page.locator('#pct b').innerText().then(t => parseInt(t)), s.day.tries[0].pct);
   assert(await p.page.locator('#mix').isDisabled(), 'nothing new to mix');
-  await p.add({ w: 2 }); await p.page.click('#undo'); await p.run(50); assert.equal((await p.get()).day.seq.length, 3); await p.mix(); await p.fits('second try'); await p.shot('4-second');
+  await p.add({ w: 6 }); assert.equal((await p.get()).day.seq.length, 8); await p.page.click('[data-k="b"]'); await p.run(50); assert.equal((await p.get()).day.seq.length, 8); assert.match(await p.page.locator('#toast').innerText(), /bowl is full/); for (let i = 0; i < 4; i++) await p.page.click('#undo');
+  await p.page.click('#undo'); await p.run(50); assert.equal((await p.get()).day.seq.length, 3); await p.mix(); await p.fits('second try'); await p.shot('4-second');
   await p.page.click('#clear'); await p.page.click('#tries button >> nth=0'); await p.run(50); s = await p.get(); assert.equal(s.day.pre, 2); assert.equal(s.day.tries.length, 2);
   await p.page.reload(); await p.page.waitForSelector('#tries .at'); assert.equal((await p.get()).day.tries.length, 2, 'a reload keeps the tries');
   await p.page.click('#clear'); await p.add(R); await p.page.click('#mix'); await p.run(300); await p.shot('5-stir'); await p.run(850); await p.shot('6-win'); await p.run(4200);
@@ -66,14 +68,17 @@ for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], 
 jobs.push((async () => { // hints to the very end: it finishes itself
   const p = await open(390, 664);
   for (let i = 0; i < 8; i++) { await p.page.click('#clear').catch(() => {}); await p.add({ b: 1 + (i % 7), k: 1 }); await p.mix(); if (i < 7) assert.equal(await p.page.locator('#hint').isVisible(), false); }
-  await p.shot('9-hint'); const all = G.sum(R);
+  await p.shot('9-hint'); const all = G.sum(R), two = async () => { for (let j = 0; j < 2; j++) { await p.page.click('#clear', { force: true, timeout: 500 }).catch(() => {}); await p.add({ [j ? 'k' : 'b']: 1 }); await p.mix(); } };
+  // the first two hints tell, and lock nothing
+  await p.page.click('#hint'); await p.run(100); assert.equal(await p.page.locator('#clue').innerText(), `Uses ${all} spots`); assert.equal(await p.page.locator('#pips .x').count(), 8 - all); assert.equal(await p.page.locator('#hint').isVisible(), false); await two();
+  await p.page.click('#hint'); await p.run(100); assert.equal(await p.page.locator('#clue').innerText(), `Uses ${all} spots · ${Object.keys(R).length} paints`); let s0 = await p.get(); assert.equal(s0.day.info, 2); assert.equal(s0.day.hints.length, 0); await p.shot('9b-clues'); await p.fits('clues'); await two();
   for (let i = 0; i < all; i++) {
     await p.page.click('#hint'); await p.run(400); let s = await p.get(); assert.equal(s.day.hints.length, i + 1); assert.deepEqual(s.day.seq.slice(0, i + 1), s.day.hints);
     if (i === all - 1) break;
-    for (let j = 0; j < 2; j++) { await p.page.click('#clear', { force: true, timeout: 500 }).catch(() => {}); await p.add({ [j ? 'k' : 'b']: 1 }); await p.mix(); }
+    await two();
     if (i === 0) await p.shot('10-locked');
   }
-  await p.run(9000); await p.page.waitForSelector('#share'); const s = await p.get(); assert(s.day.done); assert.equal(s.day.tries.reduce((a, t) => a + (t.h || 0), 0), all); await p.run(2500); await p.shot('11-many'); assert.deepEqual(p.errors, []); await p.ctx.close();
+  await p.run(9000); await p.page.waitForSelector('#share'); const s = await p.get(); assert(s.day.done); assert.equal(s.day.tries.reduce((a, t) => a + (t.h || 0), 0), all + 2); await p.run(2500); await p.shot('11-many'); assert.deepEqual(p.errors, []); await p.ctx.close();
 })());
 jobs.push((async () => { // the record from the daily inside Perfect Palette comes along, a color half done too
   const p = await open(390, 664, { old: { dailyLog: { 6: 5, 7: 4, 8: 6 }, daily: { n: 9, r: { seq: ['r', 'y'], pre: 2, res: null }, tries: [{ c: G.mixOf(wrong), pct: 40, seq: ['r', 'y'] }], hints: [] } } });

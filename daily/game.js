@@ -1,6 +1,6 @@
 // Today's Color: the rules. No page here, so tests run it alone. The days and the colors are the main game's own
 // (tools/test-daily-site.mjs holds them equal), so everyone has the same color on the same day, wherever they play.
-import MIXES from './mixes.js?v=14';
+import MIXES from './mixes.js?v=15';
 
 export const NAME = 'Today’s Color';
 export const PAINTS = [['r', 'Red', [226, 40, 70]], ['y', 'Yellow', [252, 214, 28]], ['b', 'Blue', [44, 84, 208]], ['k', 'Black', [46, 42, 44]], ['w', 'White', [250, 248, 242]]];
@@ -40,9 +40,11 @@ const SAYS = [[100, 'Gone!'], [95, 'Just a smidge off'], [88, 'So close'], [75, 
 export const saysOf = pct => SAYS.find(s => pct >= s[0])[1];
 export const triesWord = n => (n === 1 ? '1 try' : `${n} tries`);
 
-// Hints: from the 8th try and every 2 tries after. Each locks one right splash on the dish.
+// Hints: from the 8th try and every 2 tries after. The first says how many spots the color uses, the second how many
+// paints, and each one after locks a right splash on the dish (Jared, 2026-12-31; the game's own daily only locks).
+export const CLUES = 2;
 const HINT_AT = 8, HINT_STEP = 2, count = (seq, k) => seq.filter(x => x === k).length;
-export const hintsDue = (m, locks, tries) => (tries < HINT_AT ? 0 : Math.min(sum(m), 1 + Math.floor((tries - HINT_AT) / HINT_STEP)) - locks.length);
+export const hintsDue = (m, taken, tries) => (tries < HINT_AT ? 0 : Math.min(sum(m) + CLUES, 1 + Math.floor((tries - HINT_AT) / HINT_STEP)) - taken);
 export function nextSplash(m, locks, best = []) {
   const short = k => m[k] - count(locks, k), left = Object.keys(m).filter(k => short(k) > 0), fresh = left.filter(k => !locks.includes(k));
   if (!fresh.length) return left.sort((a, b) => short(b) - short(a))[0];
