@@ -48,7 +48,9 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 
 ## Today's Color (the daily's own site, `daily/`)
 
-- Jared, 2026-12-31: the daily as a standalone website, totally separate from Perfect Palette but for a link at the bottom, polished like a NYT puzzle, quick to start, made to spread. The name "Today's Color", the look and the address are working picks until he says.
+- Jared, 2026-12-31: the daily as a standalone website, totally separate from Perfect Palette but for a link at the bottom, polished like a NYT puzzle, quick to start, made to spread. He then asked for "a little more character" and the name Smidge; the name waits on him, because the check that night found a US trademark and other daily games called Smidge. The save's key and the cache keep the `todayscolor` name whatever it is called, so no record is lost.
+- Its character is the paint itself: the mix has eyes (`eyes.js`), unimpressed when far off, wide when close, and at 100% the paint is gone and only the eyes are left. It says a word or two after each mix (`saysOf`); "Just a smidge off" is for 95 to 99% only. Keep it to eyes: no mouth, arms or speech bubbles.
+- How to play is four short plain lines and an example (Jared, 2026-12-31: the first one read as if AI wrote it). No cleverness, no explaining why.
 - `daily/` holds everything and imports nothing from `src/`, so it can move to its own domain as it is (it links to `../` for the game, its icon and the privacy page: change those then, and the addresses in `index.html`'s meta tags). Records live per address: moving it loses streaks unless they are carried over.
 - Same days, mixing, scores, tries and hints as the game's daily; `tools/test-daily-site.mjs` holds them equal. `daily/mixes.js` is every possible mix, worked out ahead (`tools/daily-site-mixes.mjs`), so no mixing code ships. After any change to the paints, the mixing or the days: remake both.
 - The look: white page, black type (Schibsted Grotesk), the day's color as a field, the mix in a dish on it whose rim fades, so a close match disappears. At 100% the color floods the page and the tries paint themselves in.

@@ -1,8 +1,9 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText } from './game.js?v=1';
-import { stir } from './stir.js?v=1';
-import { paintCard, cardFile, inkOn } from './card.js?v=1';
-import { track, flush, isNew } from './log.js?v=1';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=2';
+import { eyes } from './eyes.js?v=2';
+import { stir } from './stir.js?v=2';
+import { paintCard, cardFile, inkOn } from './card.js?v=2';
+import { track, flush, isNew } from './log.js?v=2';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -53,7 +54,7 @@ function draw(o = {}) {
   $('empty').hidden = n > 0; $('empty').innerHTML = D.tries.length ? 'Go again' : 'Tap a paint<br>to start';
   const pct = $('pct'), show = pre && !fresh;
   pct.className = show ? 'on' : ''; if (!o.landed && show) pct.style.animation = 'none'; else pct.style.animation = '';
-  if (show) { pct.style.color = inkOn(base); pct.innerHTML = `${match(base, TC)}%<small>match</small>`; } else pct.textContent = '';
+  if (show) { pct.style.color = inkOn(base); const p = match(base, TC), say = saysOf(p); pct.innerHTML = `${eyes(say.mood, inkOn(base))}<b>${p}%</b><small>${say.word}</small>`; } else pct.textContent = '';
   $('pips').innerHTML = Array.from({ length: CAP }, (_, i) => (D.seq[i] ? `<i class="on${i < locked() ? ' lk' : ''}" style="background:${rgb(paint(D.seq[i])[2])}"></i>` : '<i></i>')).join('');
   const x = $('tries').scrollLeft, now = pre && !fresh ? D.tries.map(t => same(t.seq, D.seq)).lastIndexOf(true) : -1;
   $('tries').innerHTML = D.tries.length ? D.tries.map((t, i) => `<button data-i="${i}" class="${i === now ? 'at' : ''}${o.landed && i === D.tries.length - 1 ? ' nw' : ''}" style="background:${rgb(t.c)};color:${inkOn(t.c)}" aria-label="Try ${i + 1}, ${t.pct}%. Go on from it">${t.pct}</button>`).join('') : '<span>Match the color in as few tries as you can.</span>';
@@ -69,7 +70,15 @@ let toastT; const toast = s => { $('toast').textContent = s; $('toast').classLis
 function add(k) {
   if (busy || D.done || shut()) return;
   if (D.seq.length >= CAP) { $('play').classList.remove('ask'); void $('play').offsetWidth; $('play').classList.add('ask'); return; }
-  D.seq.push(k); buzz(8); save(); draw({ added: D.seq.length - 1, keep: true });
+  D.seq.push(k); buzz(8); fly(k, D.seq.length - 1 - D.pre); save(); draw({ added: D.seq.length - 1, keep: true });
+}
+// The squirt's flight from its paint to the dish.
+function fly(k, i) {
+  if (calm || !document.body.animate) return;
+  const a = document.querySelector(`#paints [data-k="${k}"] i`).getBoundingClientRect(), b = $('dish').getBoundingClientRect(), p = at(i), s = b.width / 78, d = document.createElement('span');
+  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2 + p.x * s, y1 = b.top + b.height / 2 + p.y * s;
+  d.className = 'fly'; d.style.background = rgb(paint(k)[2]); document.body.append(d);
+  d.animate([{ transform: `translate(${x0}px,${y0}px) scale(.8)` }, { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) + Math.abs(y1 - y0) * .22}px) scale(1.15,.95)` }, { transform: `translate(${x1}px,${y1}px) scale(.9)` }], { duration: 190, easing: 'cubic-bezier(.3,0,.7,1)' }).onfinish = () => d.remove();
 }
 function undo() { if (busy || D.done || D.seq.length <= Math.max(D.pre, locked())) return; D.seq.pop(); buzz(8); save(); draw({ keep: true }); }
 function clear() { if (busy || D.done || D.seq.length <= locked()) return; D.seq = D.hints.slice(); D.pre = 0; buzz(8); save(); draw({ keep: true }); }
@@ -102,7 +111,7 @@ async function mix() {
   if (pct < 100) { busy = false; return; }
   document.querySelectorAll('#desk button').forEach(b => { b.disabled = true; });
   $('dish').insertAdjacentHTML('beforeend', '<span class="ring"></span><span class="ring"></span>');
-  await wait(calm ? 700 : 1150);
+  await wait(calm ? 700 : 1000); $('pct').classList.add('gone'); await wait(calm ? 300 : 800);   // the number goes; only the eyes are left
   const b = $('dish').getBoundingClientRect(), f = $('flood'); f.style.setProperty('--fx', `${b.left + b.width / 2}px`); f.style.setProperty('--fy', `${b.top + b.height / 2}px`);
   void f.offsetWidth; f.classList.add('go2'); await wait(calm ? 0 : 720);
   showDone(true); f.classList.add('out'); await wait(calm ? 0 : 360); f.className = ''; busy = false;
@@ -157,10 +166,10 @@ async function copy() {
 // ── Help and stats ───────────────────────────────────────────────────────────────────────────────────────────────────
 function openDlg(html) { $('dlgin').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); }
 function help() {
-  const T = mixOf({ y: 2, b: 1, w: 2 }), eg = [[{ y: 1, b: 2 }, 'Way off'], [{ y: 2, b: 1, w: 1 }, 'Closer'], [{ y: 2, b: 1, w: 2 }, 'Matched']];
-  openDlg(`<h2>How to play</h2><p>Tap paints into the dish, then Mix. Every mix is a try.</p><p>The closer you get, the harder your paint is to see. At 100% it’s gone.</p>
-    <div class="eg">${eg.map(([m, w]) => { const c = mixOf(m), p = match(c, T); return `<section><div style="background:${rgb(T)}"><i style="background:${rgb(c)};color:${inkOn(c)}">${p}%</i></div>${w}</section>`; }).join('')}</div>
-    <p>Tap an earlier try to go back to it. Hints start after 8 tries.</p><p>Everyone gets the same color. A new one comes at midnight.</p><button class="pill go" data-close>Play</button>`);
+  const T = mixOf({ y: 2, b: 1, w: 2 }), eg = [{ y: 1, b: 2 }, { y: 2, b: 1, w: 1 }, { y: 2, b: 1, w: 2 }];
+  openDlg(`<h2>How to play</h2><p>Mix paints to match the color. Every mix is a try.</p>
+    <div class="eg">${eg.map(m => { const c = mixOf(m), p = match(c, T); return `<section><div style="background:${rgb(T)}"><i style="background:${rgb(c)};color:${inkOn(c)}">${p}%</i></div></section>`; }).join('')}</div>
+    <p>Tap an old try to go back to it. You can get a hint after 8 tries.</p><p>New color every day.</p><button class="pill go" data-close>Play</button>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === $('dlg')) $('dlg').close(); return; }

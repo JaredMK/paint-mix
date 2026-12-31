@@ -1,6 +1,7 @@
 // The day's result as a picture: a brush stroke a try, longer the nearer it came, the last one running off into the day's
 // color. The result screen draws the same thing stroke by stroke; Share sends it whole. It never shows the recipe.
-import { NAME, stars, triesWord } from './game.js?v=1';
+import { NAME, stars, triesWord } from './game.js?v=2';
+import { drawEyes } from './eyes.js?v=2';
 
 const FACE = '"Schibsted Grotesk", system-ui, sans-serif';
 const rgb = c => `rgb(${c.join(',')})`, sat = v => Math.max(0, Math.min(1, v));
@@ -54,11 +55,11 @@ export function paintCard(cv, d, o = {}) {
     say(triesWord(n), 60, FLOOD + 178, 170, 800, c); g.letterSpacing = '0px';
     if (!o.screen) { say(n === 1 ? 'Can you match that?' : 'Can you do better?', 66, FLOOD + 258, 52, 600, c); if (d.where) { g.globalAlpha *= .8; say(d.where, 66, FLOOD + 314, 34, 500, c); } }
     else say(d.word, 66, FLOOD + 246, 48, 600, c);
-    g.globalAlpha = 1;
+    g.globalAlpha = 1; drawEyes(g, 890, FLOOD + 128, 3.5, 'happy', c);
   }
 }
 export async function cardFile(d) {
   const cv = document.createElement('canvas'); paintCard(cv, d);
   const b = await new Promise(ok => cv.toBlob(ok, 'image/png'));
-  return b && new File([b], `todays-color-${d.n + 1}.png`, { type: 'image/png' });
+  return b && new File([b], `daily-color-${d.n + 1}.png`, { type: 'image/png' });
 }

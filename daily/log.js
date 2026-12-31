@@ -1,5 +1,5 @@
 // The anonymous play log: a random device ID and a few small events, sent to the same place as the main game's and kept
-// apart there by the build name ('daily-1'). Nothing here may throw into the game.
+// apart there by the build name ('daily-2'). Nothing here may throw into the game.
 const URL_ = 'https://firestore.googleapis.com/v1/projects/the-perfect-palette/databases/(default)/documents/ev?key=AIzaSyBTfNeh-Gbn3lnnL7bDioIvqQdpjdxhfmg';
 const BUILD = 'daily-1', LIVE = !/^(localhost|127\.|.*\.test$)/.test(location.hostname);
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };

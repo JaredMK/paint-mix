@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=1';
+import * as G from '../daily/game.js?v=2';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
@@ -42,7 +42,7 @@ for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], 
   await p.fits('start'); assert((await p.page.locator('#dish').boundingBox()).width > 90, 'the dish has room'); await p.shot('1-start');
   await p.page.click('#bhelp'); await p.run(300); await p.shot('2-help'); await p.page.click('[data-close]');
   await p.add(wrong); await p.shot('3-paint'); await p.mix();
-  let s = await p.get(); assert.equal(s.day.tries.length, 1); assert.equal(await p.page.locator('#pct').innerText().then(t => parseInt(t)), s.day.tries[0].pct);
+  let s = await p.get(); assert.equal(s.day.tries.length, 1); assert.equal(await p.page.locator('#pct b').innerText().then(t => parseInt(t)), s.day.tries[0].pct);
   assert(await p.page.locator('#mix').isDisabled(), 'nothing new to mix');
   await p.add({ w: 2 }); await p.page.click('#undo'); await p.run(50); assert.equal((await p.get()).day.seq.length, 3); await p.mix(); await p.fits('second try'); await p.shot('4-second');
   await p.page.click('#clear'); await p.page.click('#tries button >> nth=0'); await p.run(50); s = await p.get(); assert.equal(s.day.pre, 2); assert.equal(s.day.tries.length, 2);
@@ -53,7 +53,7 @@ for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], 
   if (shots) await p.page.screenshot({ path: `${shots}/${w}x${h}-8-full.png`, fullPage: true });
   await p.page.click('#copy'); await p.run(100); const text = await p.page.evaluate(() => navigator.clipboard.readText());
   assert.match(text, /^Today’s Color #10\n3 tries\n\n[\s\S]*100%\n\nhttps:\/\/color\.test\/daily\/$/);
-  const [dl] = await Promise.all([p.page.waitForEvent('download'), p.page.click('#share')]); assert.equal(dl.suggestedFilename(), 'todays-color-10.png'); if (shots) await dl.saveAs(`${shots}/share.png`);
+  const [dl] = await Promise.all([p.page.waitForEvent('download'), p.page.click('#share')]); assert.equal(dl.suggestedFilename(), 'daily-color-10.png'); if (shots) await dl.saveAs(`${shots}/share.png`);
   await p.page.reload(); await p.page.waitForSelector('#share'); assert.equal(await p.page.locator('#play').isVisible(), false);
   await p.page.clock.setFixedTime(new Date('2027-01-01T00:00:05-05:00')); await p.page.reload(); await p.page.waitForSelector('#paints button'); assert.equal((await p.get()).day.n, 10);
   assert.deepEqual(p.errors, []); await p.ctx.close();
