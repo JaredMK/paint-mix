@@ -1,7 +1,7 @@
 // The day's result as a picture: a brush stroke a try, longer the nearer it came, the last one running off into the day's
 // color. The result screen draws the same thing stroke by stroke; Share sends it whole. It never shows the recipe.
-import { coat } from './coat.js?v=9';
-import { NAME, stars, triesWord } from './game.js?v=9';
+import { coat } from './coat.js?v=10';
+import { NAME, stars, triesWord } from './game.js?v=10';
 
 const FACE = '"Schibsted Grotesk", system-ui, sans-serif';
 const rgb = c => `rgb(${c.join(',')})`, sat = v => Math.max(0, Math.min(1, v));
@@ -22,18 +22,18 @@ export function paintCard(cv, d, o = {}) {
   if (!o.screen) { g.letterSpacing = '-2px'; say(NAME, 60, 146, 100, 800, ink); g.letterSpacing = '0px'; g.textAlign = 'right'; say(`#${d.n + 1}`, W - 60, 146, 56, 500, '#6a6a6a'); if (stars(d.tries)) say('* hint', W - 60, 212, 34, 500, '#6a6a6a'); g.textAlign = 'left'; }
   else if (stars(d.tries)) { g.textAlign = 'right'; say('* hint', W - 48, 34, 32, 500, '#6a6a6a'); g.textAlign = 'left'; }
 
-  const gap = Math.min(14, 60 / n), h = Math.min(n === 1 ? 320 : 235, (FLOOD - TOP - gap * (n - 1)) / n), y0 = FLOOD - h * n - gap * (n - 1);
+  // Wide stripes, each lying a little over the one above (Jared, 2026-12-31), every one with its score on it however many there are.
+  const h = Math.min(n === 1 ? 320 : 235, (FLOOD - TOP) / n), y0 = FLOOD - h * n, tall = h * 1.2 + 16;
   const r = seeded(5), edge = FLOOD - Math.min(h * .55, 90), rise = sat((t - .78) / .22), up = (1 - (1 - rise) ** 3);
   g.save(); g.translate(0, (H - edge + 20) * (1 - up));
   g.beginPath(); g.moveTo(0, edge); for (let i = 0; i <= 90; i++) g.lineTo(W * i / 90, edge + Math.sin(i * .21) * 4 + Math.sin(i * .9) * 1.5 + r() * 1.5);
   g.lineTo(W, H + 2); g.lineTo(0, H + 2); g.closePath(); g.fillStyle = rgb(d.target); g.fill(); g.restore();
-  d.tries.forEach((x, i) => {
-    const y = y0 + i * (h + gap), fs = Math.min(62, h * .6), w = i === n - 1 ? W + 80 : (W - 60) * (.32 + .64 * x.pct / 100);
+  for (const text of [false, true]) d.tries.forEach((x, i) => {
+    const y = y0 + i * h, fs = Math.max(13, Math.min(62, h * .74)), w = i === n - 1 ? W + 80 : (W - 60) * (.32 + .64 * x.pct / 100);
     const k = sat((t / .8 * (n + 1) - i) / 2), ease = 1 - (1 - k) ** 3; if (!k) return;
-    g.save(); g.beginPath(); g.rect(0, y - 2, (w + 40) * ease, h + 4); g.clip();
-    stroke(g, 30, y, w, h, x.c, i * 77 + 9);
-    const st = stars([x]), tx = 74 + Math.min(h, 120) * .3;
-    if (fs >= 20) say(`${x.pct}%${st}`, tx, y + h / 2 + fs * .36, fs, 700, inkOn(x.c)); else if (st) say(st, tx, y + h / 2 + 15, 30, 700, inkOn(x.c));
+    g.save(); g.beginPath(); g.rect(0, y - tall, (w + 40) * ease, tall * 2 + h); g.clip();
+    if (!text) stroke(g, 30, y - (tall - h) / 2, w, tall, x.c, i * 77 + 9);
+    else say(`${x.pct}%${stars([x])}`, 74 + Math.min(h, 120) * .3, y + h / 2 + fs * .36, fs, 700, inkOn(x.c));
     g.restore();
   });
   if (rise > .5) {
