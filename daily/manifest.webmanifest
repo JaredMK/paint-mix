@@ -1,0 +1,14 @@
+{
+  "name": "Today’s Color",
+  "short_name": "Today’s Color",
+  "description": "One color a day. Match it in as few tries as you can.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
