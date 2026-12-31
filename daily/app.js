@@ -1,10 +1,10 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=11';
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=11';
-import { stir } from './stir.js?v=11';
-import { paintCard, cardFile, inkOn } from './card.js?v=11';
-import { mini, sheet, paint as paintCal } from './cal.js?v=11';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=11';
+import { coat } from './coat.js?v=12';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=12';
+import { stir } from './stir.js?v=12';
+import { paintCard, cardFile, inkOn } from './card.js?v=12';
+import { week, sheet, paint as paintCal } from './cal.js?v=12';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=12';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -41,14 +41,14 @@ function hist() {
   const today = PREVIEW ? dayNo() : Math.max(dayNo(), D.n), log = PREVIEW ? { ...SAMPLE, ...(D.done ? { [today]: D.tries.length } : {}) } : S.log;
   return { today, log, has: n => n >= 0 && n <= today && log[n] > 0, col: n => (PREVIEW && n === today ? TC : mixOf(dayRecipe(n))) };
 }
-const cal = () => { $('bcal').innerHTML = mini(hist()); };
-// Today's dot gets its color: a drop of it flies up from the result and lands there.
+const cal = () => { $('bcal').innerHTML = week(hist()); };
+// Today's place in the week gets its color: a drop of it flies up from the result and lands there.
 function landDot() {
-  const el = $('bcal').querySelector('.now'), pop = () => { cal(); $('bcal').querySelector('.td')?.classList.add('pop'); };
+  const el = $('bcal').querySelector('.now i'), pop = () => { cal(); $('bcal').querySelector('.td i')?.classList.add('pop'); };
   if (!el || calm || !el.animate || !hist().has(hist().today)) { cal(); return; }
   const b = el.getBoundingClientRect(), d = document.createElement('span'), x0 = innerWidth / 2, y0 = Math.min(innerHeight * .4, 300), x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
   d.className = 'fly'; d.style.background = rgb(TC); document.body.append(d);
-  d.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.5)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(${x1}px,${y1}px) scale(.26)`, opacity: 1 }], { duration: 640, easing: 'cubic-bezier(.5,0,.25,1)' }).onfinish = () => { d.remove(); pop(); buzz(8); };
+  d.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.5)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(${x1}px,${y1}px) scale(.8)`, opacity: 1 }], { duration: 640, easing: 'cubic-bezier(.5,0,.25,1)' }).onfinish = () => { d.remove(); pop(); buzz(8); };
 }
 function colors() { const H = hist(); openDlg(sheet(H)); paintCal($('dlgin'), H); track('cal'); }
 addEventListener('resize', () => { if ($('dlg').open && $('dlgin').querySelector('.mg')) paintCal($('dlgin'), hist()); });
