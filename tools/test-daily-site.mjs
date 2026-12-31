@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=13';
+import * as G from '../daily/game.js?v=14';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
@@ -18,6 +18,9 @@ assert.deepEqual(G.record({ 1: 4, 2: 12, 3: 4, 7: 1 }, 8), { played: 4, avg: 5.2
 const dir = fileURLToPath(new URL('../daily/', import.meta.url)), V = /const V = (\d+)/.exec(fs.readFileSync(dir + 'sw.js', 'utf8'))[1];
 for (const f of fs.readdirSync(dir).filter(x => /\.(js|html)$/.test(x))) for (const [, v] of fs.readFileSync(dir + f, 'utf8').matchAll(/\?v=(\d+)/g)) assert.equal(v, V, `${f} asks for build ${v}`);
 assert(fs.readFileSync(dir + 'log.js', 'utf8').includes(`BUILD = 'daily-${V}'`));
+// A link shows a picture of the day's color: one drawn for every color, the page pointing at one of them.
+for (let n = 0; n < G.DAY_COUNT; n++) assert(fs.statSync(`${dir}og/${n}.png`).size > 5000, `og/${n}.png`);
+assert.match(fs.readFileSync(dir + 'index.html', 'utf8'), /property="og:image" content="https:[^"]+\/daily\/og\/\d+\.png"/);
 
 const browser = await chromium.launch(), shots = process.env.SHOTS, ROOT = fileURLToPath(new URL('..', import.meta.url));
 async function open(width, height, { save, old, time = '2026-12-31T12:00:00-05:00', scale = 1 } = {}) {

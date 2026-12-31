@@ -2,9 +2,9 @@
 // from each solved day's color into the next. A missed day breaks the stroke (Jared, 2026-12-31: "something players will
 // want to keep filling out"; he picked the tiny month and the brush strokes from mock-ups).
 // H, the history to draw: { today, log: { day: tries }, has: day => solved, col: day => its color }.
-import { dayOf, dayAt, record } from './game.js?v=13';
-import { coat } from './coat.js?v=13';
-import { inkOn } from './card.js?v=13';
+import { dayOf, dayAt, record } from './game.js?v=14';
+import { coat } from './coat.js?v=14';
+import { inkOn } from './card.js?v=14';
 
 const rgb = c => `rgb(${c.join(',')})`;
 const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
