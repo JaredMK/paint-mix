@@ -23,11 +23,12 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="game.js?v=4">
-<link rel="modulepreload" href="mixes.js?v=4">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="modulepreload" href="game.js?v=5">
+<link rel="modulepreload" href="mixes.js?v=5">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
+<div id="bg" aria-hidden="true"></div>
 <header>
   <div class="ttl"><h1>Today’s Color</h1><p id="date"></p></div>
   <button class="ic" id="bstats" aria-label="Your stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-6h4v6"/></svg></button>
@@ -35,7 +36,7 @@
 </header>
 
 <main id="play">
-  <section id="field"><div class="in">
+  <section id="field"><svg id="swatch" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true"></svg><div class="in">
     <div id="dish">
       <div class="rim"></div>
       <svg id="paint" viewBox="-39 -39 78 78" aria-hidden="true"></svg>
@@ -60,6 +61,6 @@
 <dialog id="dlg"><button class="ic x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="dlgin"></div></dialog>
 <label id="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 <noscript>Today’s Color needs JavaScript to mix paint.</noscript>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
