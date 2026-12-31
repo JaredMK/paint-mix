@@ -23,11 +23,11 @@ header p { font-size: 13px; color: var(--mute); margin-top: 1px; }
 #swatch { position: absolute; inset: 0; width: 100%; height: 100%; }
 #field .in { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 18px 0 14px; container-type: size; }
 #dish { position: relative; width: min(64cqw, calc(100cqh - 74px)); aspect-ratio: 1; flex: none; }
-.rim { position: absolute; inset: -7px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .16); transition: opacity .55s ease; }
-#paint, #stir, .rim { border-radius: 49% 51% 47% 53% / 52% 47% 53% 48%; }
+.rim { position: absolute; inset: -7px; filter: drop-shadow(0 1px 2.5px rgba(0, 0, 0, .2)); transition: opacity .55s ease; } .rim::before { content: ''; position: absolute; inset: 0; background: #fff; clip-path: var(--rimc); }
+#paint, #stir { clip-path: var(--blob0); }
 #paint, #stir { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mixed #paint { background: none; animation: breathe 7s ease-in-out infinite; }
-@keyframes breathe { 33% { border-radius: 53% 47% 51% 49% / 48% 53% 47% 52%; } 66% { border-radius: 47% 53% 50% 50% / 53% 49% 51% 47%; } }
+@keyframes breathe { 33% { clip-path: var(--blob1); } 66% { clip-path: var(--blob2); } }
 #paint { background: #fff; } #stir { visibility: hidden; }
 .mixed .rim { opacity: 0; }
 #paint .bl { transform-box: fill-box; transform-origin: center; }
@@ -98,12 +98,12 @@ dialog .x { position: absolute; right: 8px; top: 8px; } dialog h2 { font-size: 2
 .step b { flex: none; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: var(--ink); color: #fff; text-align: center; font-size: 13px; letter-spacing: 0; }
 .demo { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-bottom: 8px; overflow: hidden; }
 .dsw { position: relative; background: var(--t); border-radius: 10px; display: grid; place-items: center; padding: 14px 0; }
-.ddish { position: relative; width: 118px; height: 118px; border-radius: 50%; box-shadow: 0 0 0 5px #fff; background: #fff; transition: box-shadow .4s; }
-.ddish { transition: box-shadow .4s, scale .35s cubic-bezier(.3, 1.4, .5, 1); } .goal .ddish { scale: 0; } .dsw em { position: absolute; font-style: normal; font-weight: 700; font-size: 18px; color: var(--ton); opacity: 0; transition: opacity .25s; } .goal .dsw em { opacity: 1; }
+.ddish { position: relative; width: 118px; height: 118px; } .ddish::before { content: ''; position: absolute; inset: -5px; background: #fff; clip-path: var(--rimc); transition: opacity .4s; }
+.ddish { transition: scale .35s cubic-bezier(.3, 1.4, .5, 1); } .goal .ddish { scale: 0; } .dsw em { position: absolute; font-style: normal; font-weight: 700; font-size: 18px; color: var(--ton); opacity: 0; transition: opacity .25s; } .goal .dsw em { opacity: 1; }
 .dnav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; } .dnav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; padding: 0; } .dnav button:disabled { opacity: .3; }
 .dnav svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .dnav span { display: flex; gap: 8px; } .dnav i { width: 7px; height: 7px; border-radius: 50%; background: #cfcfcf; } .dnav i.on { background: var(--ink); }
-.ddish.mixed { box-shadow: 0 0 0 0 #fff; background: none; }
-.ddish svg, .ddish canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; } .ddish canvas { visibility: hidden; }
+.ddish.mixed::before { opacity: 0; }
+.ddish svg, .ddish canvas { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: var(--blob0); } .ddish svg { background: #fff; } .ddish.mixed svg { background: none; } .ddish canvas { visibility: hidden; }
 .ddish b { position: absolute; inset: 0; display: grid; place-content: center; font-size: 32px; font-weight: 800; letter-spacing: -.04em; }
 .ddish .new { animation: land .36s cubic-bezier(.2, 1.9, .4, 1); }
 .dpaints { display: grid; grid-template-columns: repeat(5, 38px); justify-content: space-around; margin: 12px 0 10px; } .dpaints svg { display: block; width: 38px; height: 38px; }
