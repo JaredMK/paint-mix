@@ -1,6 +1,6 @@
 // Today's Color offline: every file kept, the page itself asked for fresh first so a new build shows on the next visit.
 // To release a change: raise the number here and in every ?v= (node tools/daily-site-bump.mjs does it all).
-const V = 12, PREFIX = 'todays-color:' + self.registration.scope + ':', CACHE = PREFIX + V;
+const V = 13, PREFIX = 'todays-color:' + self.registration.scope + ':', CACHE = PREFIX + V;
 const FILES = ['./', `style.css?v=${V}`, `app.js?v=${V}`, `game.js?v=${V}`, `mixes.js?v=${V}`, `stir.js?v=${V}`, `card.js?v=${V}`, `coat.js?v=${V}`, `cal.js?v=${V}`, `log.js?v=${V}`, 'font.woff2', 'bg.webp', 'bg-wide.webp', 'icon.svg', 'icon-180.png', 'manifest.webmanifest', '../icons/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const n of await caches.keys()) if (n.startsWith(PREFIX) && n !== CACHE) await caches.delete(n); await self.clients.claim(); })()));

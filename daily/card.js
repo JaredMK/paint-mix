@@ -1,7 +1,7 @@
 // The day's result as a picture: a brush stroke a try, longer the nearer it came, the last one running off into the day's
 // color. The result screen draws the same thing stroke by stroke; Share sends it whole. It never shows the recipe.
-import { coat } from './coat.js?v=12';
-import { NAME, stars, triesWord } from './game.js?v=12';
+import { coat } from './coat.js?v=13';
+import { NAME, stars, triesWord } from './game.js?v=13';
 
 const FACE = '"Schibsted Grotesk", system-ui, sans-serif';
 const rgb = c => `rgb(${c.join(',')})`, sat = v => Math.max(0, Math.min(1, v));

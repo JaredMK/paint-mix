@@ -1,10 +1,10 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=12';
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=12';
-import { stir } from './stir.js?v=12';
-import { paintCard, cardFile, inkOn } from './card.js?v=12';
-import { week, sheet, paint as paintCal } from './cal.js?v=12';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=12';
+import { coat } from './coat.js?v=13';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=13';
+import { stir } from './stir.js?v=13';
+import { paintCard, cardFile, inkOn } from './card.js?v=13';
+import { week, sheet, paint as paintCal } from './cal.js?v=13';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=13';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -96,7 +96,7 @@ function draw(o = {}) {
   $('dish').classList.toggle('mixed', !!pre && !fresh);
   $('stir').style.visibility = 'hidden';
   $('paint').innerHTML = (base ? `<rect x="-40" y="-40" width="80" height="80" fill="${rgb(base)}"/>` : '') + D.seq.slice(pre).map((k, i) => squirt(k, i, pre + i === o.added)).join('');
-  $('empty').hidden = n > 0; $('empty').innerHTML = D.tries.length ? 'Go again' : 'Tap a paint<br>to start';
+  $('empty').hidden = n > 0 || D.tries.length > 0; $('tries').hidden = !D.tries.length;   // the one instruction, right over the paints it is about
   const pct = $('pct'), show = pre && !fresh;
   pct.className = show ? 'on' : ''; if (!o.landed && show) pct.style.animation = 'none'; else pct.style.animation = '';
   if (show) { pct.style.color = inkOn(base); const p = match(base, TC), say = saysOf(p); pct.innerHTML = `<b>${p}%</b><small>${say}</small>`; } else pct.textContent = '';
