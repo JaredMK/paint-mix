@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=12';
+import * as G from '../daily/game.js?v=13';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
