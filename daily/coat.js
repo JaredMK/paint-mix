@@ -10,10 +10,10 @@ function noise(x, y) {                             // smooth, -1 to 1
 const kept = new Map(), sat = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 // w, h: the size in canvas pixels; u: canvas pixels to one of the page's; end: how far the strokes' ends wander, in page
 // pixels; calm: [x, y, r] in canvas pixels, a round kept perfectly flat (where colors are compared); dir: 1 every stroke
-// left to right, 0 there and back.
-export function coat(w, h, c, { seed = 1, u = 1, end = 12, calm = null, dir = 0 } = {}) {
+// left to right, 0 there and back; tint: a color for each column of the canvas (3 bytes each) in place of c, never kept.
+export function coat(w, h, c, { seed = 1, u = 1, end = 12, calm = null, dir = 0, tint = null } = {}) {
   w = Math.round(w); h = Math.round(h);
-  const key = [w, h, c, seed, u, end, calm, dir].join(); if (kept.has(key)) return kept.get(key);
+  const key = [w, h, c, seed, u, end, calm, dir].join(); if (!tint && kept.has(key)) return kept.get(key);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d'), im = g.createImageData(w, h), px = im.data, lum = .3 * c[0] + .59 * c[1] + .11 * c[2], amp = lum < 60 ? 10 : 6.5;
   const W = w / u, H = h / u, nb = Math.max(1, Math.round(H / 78)), bh = H / nb, lap = nb > 1 ? 5 : 0, sway = Math.min(3.2, bh * .05), pad = sway + 2.4, s = seed * 31.7;
@@ -47,9 +47,10 @@ export function coat(w, h, c, { seed = 1, u = 1, end = 12, calm = null, dir = 0 
       }
       if (A <= 0) continue;
       if (calm) v *= sat((Math.hypot(i - calm[0], j - calm[1]) - calm[2]) / (14 * u));
-      v *= amp; const p = j * w + i << 2; px[p] = c[0] + v; px[p + 1] = c[1] + v; px[p + 2] = c[2] + v; px[p + 3] = 255 * A;
+      v *= amp; const p = j * w + i << 2, q = i * 3; if (tint) { px[p] = tint[q] + v; px[p + 1] = tint[q + 1] + v; px[p + 2] = tint[q + 2] + v; } else { px[p] = c[0] + v; px[p + 1] = c[1] + v; px[p + 2] = c[2] + v; } px[p + 3] = 255 * A;
     }
   }
   g.putImageData(im, 0, 0);
+  if (tint) return cv;
   if (kept.size > 24) kept.clear(); kept.set(key, cv); return cv;
 }
