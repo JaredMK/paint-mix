@@ -106,7 +106,7 @@ function overview(M) {
     ${card('Players a day', bars(M.days, [{ name: 'Returning', cls: 's1', values: col(M, d => d.players.size - d.fresh) }, { name: 'New', cls: 's2', values: col(M, d => Math.min(d.fresh, d.players.size)) }], { label: 'Players' }))}
     ${card('Where the time goes', share(AREA.map(([k, n, c]) => ({ name: n, cls: c, v: M.areaTot[k] })), mins))}`;
 }
-// Today's Color (daily/), the daily's own site.
+// Today’s Color (daily/), the daily's own site.
 function dailySite(M) {
   const keys = new Set(M.days), ev = log.filter(e => /^daily-/.test(e.v) && (ui.mine || !e.x) && keys.has(dayKey(e.t)));
   const who = n => new Set(ev.filter(e => e.n === n).map(e => e.d)).size, done = ev.filter(e => e.n === 'done'), shares = ev.filter(e => e.n === 'share' && !['cancelled', 'failed'].includes(e.f.r));
