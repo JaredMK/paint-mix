@@ -46,6 +46,16 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Mixed difficulty: every level from 2 keeps at least 25% easy targets (`TIERS`, `LEVELS[].w` in `src/endless.js`).
 - A "Paints" picker practices any open exhibit's palette; its targets start easy and climb with good mixes, capped at player level. The picker uses an in-game card with palette swatches and marks the current choice.
 
+## Today's Color (the daily's own site, `daily/`)
+
+- Jared, 2026-12-31: the daily as a standalone website, totally separate from Perfect Palette but for a link at the bottom, polished like a NYT puzzle, quick to start, made to spread. The name "Today's Color", the look and the address are working picks until he says.
+- `daily/` holds everything and imports nothing from `src/`, so it can move to its own domain as it is (it links to `../` for the game, its icon and the privacy page: change those then, and the addresses in `index.html`'s meta tags). Records live per address: moving it loses streaks unless they are carried over.
+- Same days, mixing, scores, tries and hints as the game's daily; `tools/test-daily-site.mjs` holds them equal. `daily/mixes.js` is every possible mix, worked out ahead (`tools/daily-site-mixes.mjs`), so no mixing code ships. After any change to the paints, the mixing or the days: remake both.
+- The look: white page, black type (Schibsted Grotesk), the day's color as a field, the mix in a dish on it whose rim fades, so a close match disappears. At 100% the color floods the page and the tries paint themselves in.
+- It opens on the board, never on a menu or a rules pop-up. A first visit on a phone that has Perfect Palette's web save brings the daily record along once.
+- Before merging a change in `daily/`: `node tools/daily-site-bump.mjs`, then the test. Its service worker is its own; the game's leaves `daily/` alone.
+- The admin page shows it under Platform > Today's Color; its plays never count in the game's numbers.
+
 ## Daily color
 
 - One color a day, the same for everyone, new at local midnight, offline (decided 2026-12-22). `src/daily.js` holds the baked list of days: **never reorder it**, only `tools/daily-list.mjs` writes it. Day 0 is December 22, 2026.
