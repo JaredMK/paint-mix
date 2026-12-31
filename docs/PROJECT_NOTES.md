@@ -55,6 +55,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - Same days, mixing, scores, tries and hints as the game's daily; `tools/test-daily-site.mjs` holds them equal. `daily/mixes.js` is every possible mix, worked out ahead (`tools/daily-site-mixes.mjs`), so no mixing code ships. After any change to the paints, the mixing or the days: remake both.
 - The look: white page, black type (Schibsted Grotesk), the day's color as a field, the mix in a dish on it whose rim fades, so a close match disappears. At 100% the color floods the page and the tries paint themselves in.
 - It opens on the board, never on a menu or a rules pop-up. A first visit on a phone that has Perfect Palette's web save brings the daily record along once.
+- The build is at the foot of How to play and of the result. `daily/?preview` plays another day's color with nothing saved or counted: the way to see a change once today's is solved. An open page loads a new build by itself.
 - Before merging a change in `daily/`: `node tools/daily-site-bump.mjs`, then the test. Its service worker is its own; the game's leaves `daily/` alone.
 - The admin page shows it under Platform > Today's Color; its plays never count in the game's numbers.
 

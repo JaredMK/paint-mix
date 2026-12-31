@@ -1,9 +1,9 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=2';
-import { eyes } from './eyes.js?v=2';
-import { stir } from './stir.js?v=2';
-import { paintCard, cardFile, inkOn } from './card.js?v=2';
-import { track, flush, isNew } from './log.js?v=2';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=3';
+import { eyes } from './eyes.js?v=3';
+import { stir } from './stir.js?v=3';
+import { paintCard, cardFile, inkOn } from './card.js?v=3';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=3';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -13,9 +13,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, STIR = calm
 // S: { day: { n, seq, pre, tries: [{ c, pct, seq, h }], hints, done }, log: { day: tries } }. pre: how many of seq are already mixed.
 const KEY = 'todayscolor.v1', OLD = 'paintmix.v1';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private browsing: this visit only */ } };
+const save = () => { if (PREVIEW) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private browsing: this visit only */ } };
 const blank = n => ({ n, seq: [], pre: 0, tries: [], hints: [], done: false });
-let S = read(KEY);
+let S = PREVIEW ? { day: blank(dayNo() + 40 + Math.floor(Math.random() * 200)), log: {} } : read(KEY);
 if (!S || !S.log) {
   S = { day: null, log: {} };
   // Someone who played the daily inside Perfect Palette on this phone brings their record along, once.
@@ -27,10 +27,10 @@ let D, R, TC, busy = false;                        // today's play, its recipe, 
 function deal() {
   const n = dayNo();
   // a day back after flying west keeps the later one
-  if (!S.day || (S.day.n !== n && S.day.n !== n + 1)) S.day = blank(n);
+  if (!PREVIEW && (!S.day || (S.day.n !== n && S.day.n !== n + 1))) S.day = blank(n);
   D = S.day; R = dayRecipe(D.n); TC = mixOf(R);
   const st = document.documentElement.style; st.setProperty('--day', rgb(TC)); st.setProperty('--on', inkOn(TC));
-  $('date').textContent = dayDate(D.n);
+  $('date').textContent = PREVIEW ? 'Preview: not saved' : dayDate(D.n);
   save();
 }
 
@@ -126,12 +126,13 @@ function statsHtml() {
   return `<div class="nums">${nums}</div><div class="bars" role="list" aria-label="Tries">${st.bars.map((v, i) => `<div role="listitem" class="${i === on ? 'on' : ''}" aria-label="${i === 9 ? '10 or more tries' : triesWord(i + 1)}: ${v}"><b>${i === 9 ? '10+' : i + 1}</b><span><i style="width:${100 * v / most}%">${v}</i></span></div>`).join('')}</div>`;
 }
 const PP = `<a class="pp" href="../"><img src="../icons/icon-192.png" alt="" width="56" height="56" loading="lazy"><span><b>Perfect Palette</b>Endless colors, and famous paintings to fill in.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>`;
+const BUILD_LINE = `Build ${BUILD}`;
 let file = null;
 function showDone(reveal) {
   $('play').hidden = true; const el = $('done'); el.hidden = false; scrollTo(0, 0);
   el.innerHTML = `<canvas id="card" role="img" aria-label="Matched in ${triesWord(D.tries.length)}"></canvas>
     <div class="sharebar"><button class="pill go" id="share">Share</button><button class="pill" id="copy">Copy text</button></div>
-    <div class="pad"><div class="next" id="next"></div><h2>Your stats</h2>${statsHtml()}${PP}<p class="small"><a href="../privacy.html">Privacy</a></p></div>`;
+    <div class="pad"><div class="next" id="next"></div><h2>Your stats</h2>${statsHtml()}${PP}<p class="small"><a href="../privacy.html">Privacy</a> · ${BUILD_LINE}</p></div>`;
   const d = cardData(), cv = $('card'), t0 = performance.now(), ms = calm || !reveal ? 0 : 900 + Math.min(D.tries.length, 8) * 130;
   const tick = () => { const t = ms ? Math.min(1, (performance.now() - t0) / ms) : 1; if (!cv.isConnected) return; paintCard(cv, d, { screen: true, t }); if (t < 1) requestAnimationFrame(tick); };
   const faces = document.fonts.load('800 100px "Schibsted Grotesk"').catch(() => {});
@@ -141,6 +142,7 @@ function showDone(reveal) {
 }
 function clock() {
   const el = $('next'); if (!el) return;
+  if (PREVIEW) { if (!el.innerHTML) el.innerHTML = '<span>Preview</span><button class="pill go" onclick="location.reload()">Another color</button>'; return; }
   if (dayNo() > D.n) { if (!el.querySelector('button')) { el.innerHTML = '<span>A new color is here</span><button class="pill go" id="again">Play</button>'; } return; }
   const now = new Date(), s = Math.max(0, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000)), p = v => String(v).padStart(2, '0');
   el.innerHTML = `<span>Next color</span><b>${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}</b>`;
@@ -169,7 +171,7 @@ function help() {
   const T = mixOf({ y: 2, b: 1, w: 2 }), eg = [{ y: 1, b: 2 }, { y: 2, b: 1, w: 1 }, { y: 2, b: 1, w: 2 }];
   openDlg(`<h2>How to play</h2><p>Mix paints to match the color. Every mix is a try.</p>
     <div class="eg">${eg.map(m => { const c = mixOf(m), p = match(c, T); return `<section><div style="background:${rgb(T)}"><i style="background:${rgb(c)};color:${inkOn(c)}">${p}%</i></div></section>`; }).join('')}</div>
-    <p>Tap an old try to go back to it. You can get a hint after 8 tries.</p><p>New color every day.</p><button class="pill go" data-close>Play</button>`);
+    <p>Tap an old try to go back to it. You can get a hint after 8 tries.</p><p>New color every day.</p><button class="pill go" data-close>Play</button><p class="small">${BUILD_LINE}</p>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === $('dlg')) $('dlg').close(); return; }
@@ -194,4 +196,11 @@ addEventListener('pagehide', flush);
 deal();
 if (D.done) showDone(false); else { draw(); if (shut()) { busy = true; wait(1300).then(() => { busy = false; D.seq = D.hints.slice(); D.pre = 0; mix(); }); } }
 track('open', { nw: isNew ? 1 : 0 });
-if ('serviceWorker' in navigator && !/\.test$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && !/\.test$/.test(location.hostname)) {
+  // A new build takes over a page already open: the play is saved, so it loads again as soon as nothing is moving.
+  const sw = navigator.serviceWorker, had = !!sw.controller; let stale = false, reg = null;
+  const swap = () => { if (stale && !busy && !PREVIEW) { stale = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (had) { stale = true; swap(); } }); setInterval(swap, 1000);
+  addEventListener('load', () => sw.register('sw.js').then(r => { reg = r; }).catch(() => {}));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && reg) reg.update().catch(() => {}); });
+}
