@@ -1,9 +1,9 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=3';
-import { eyes } from './eyes.js?v=3';
-import { stir } from './stir.js?v=3';
-import { paintCard, cardFile, inkOn } from './card.js?v=3';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=3';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=4';
+import { eyes } from './eyes.js?v=4';
+import { stir } from './stir.js?v=4';
+import { paintCard, cardFile, inkOn } from './card.js?v=4';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=4';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
