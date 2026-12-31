@@ -1,8 +1,9 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=6';
-import { stir } from './stir.js?v=6';
-import { paintCard, cardFile, inkOn } from './card.js?v=6';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=6';
+import { coat } from './coat.js?v=7';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=7';
+import { stir } from './stir.js?v=7';
+import { paintCard, cardFile, inkOn } from './card.js?v=7';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=7';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -29,7 +30,7 @@ function deal() {
   if (!PREVIEW && (!S.day || (S.day.n !== n && S.day.n !== n + 1))) S.day = blank(n);
   D = S.day; R = dayRecipe(D.n); TC = mixOf(R);
   const st = document.documentElement.style; st.setProperty('--day', rgb(TC)); st.setProperty('--on', inkOn(TC));
-  $('date').textContent = PREVIEW ? 'Preview: not saved' : dayDate(D.n);
+  $('date').textContent = dayDate(PREVIEW ? dayNo() : D.n);
   save(); pour();
 }
 
@@ -37,42 +38,29 @@ function deal() {
 const SPOTS = [[-10, -9], [11, -4], [-2, 13], [-21, 6], [18, 13], [4, -21], [-16, -22], [-17, 22]];
 const at = i => ({ x: SPOTS[i % 8][0], y: SPOTS[i % 8][1], r: 11.5 });
 // A squirt: not quite round, with a wet light on it.
-const squirt = (k, i, nw) => { const { x, y, r } = at(i), c = paint(k)[2], a = i * 47; return `<g transform="translate(${x} ${y}) rotate(${a})"><g class="bl${nw ? ' new' : ''}"><path d="M${r} 0C${r + .6} ${r * .6} ${r * .5} ${r * 1.02} 0 ${r}S${-r * .98} ${r * .62} ${-r * 1.04} 0 ${-r * .6} ${-r} 0 ${-r * .97} ${r * .96} ${-r * .56} ${r} 0z" fill="${rgb(c)}"${k === 'w' ? ' stroke="#d5d2c8" stroke-width=".7"' : ''}/><path transform="rotate(${-a})" d="M${-r * .55} ${-r * .2}A${r * .62} ${r * .62} 0 0 1 ${-r * .05} ${-r * .6}" fill="none" stroke="#fff" stroke-opacity="${k === 'k' ? .3 : .55}" stroke-width="1.8" stroke-linecap="round"/></g></g>`; };
+const squirt = (k, i, nw) => { const { x, y, r } = at(i), c = paint(k)[2], a = i * 47; return `<g transform="translate(${x} ${y}) rotate(${a})"><g class="bl${nw ? ' new' : ''}"><path d="M${r} 0C${r + .6} ${r * .6} ${r * .5} ${r * 1.02} 0 ${r}S${-r * .98} ${r * .62} ${-r * 1.04} 0 ${-r * .6} ${-r} 0 ${-r * .97} ${r * .96} ${-r * .56} ${r} 0z" fill="${rgb(c)}"${k === 'w' ? ' stroke="#d5d2c8" stroke-width=".7"' : ''}/></g></g>`; };
 const same = (a, b) => a.length === b.length && [...a].sort().join('') === [...b].sort().join('');
 const locked = () => D.hints.length;
 const shut = () => locked() === sum(R);            // every splash of the answer locked in
 
 // The day's color as a pour of wet paint: soft uneven edges, a few drips, light along the top. Flat where colors are compared.
-const DROOP = 24;                                  // the room under the pour for its drips
+// The day's color: one dry coat of it, brushed across, perfectly flat round the dish where colors are compared.
 function pour() {
-  const box = $('swatch').getBoundingClientRect(), W = box.width, H = box.height - DROOP; if (W < 50 || H < 50) return;
-  const f = v => v.toFixed(1), e = (t, a) => a * (Math.sin(t * 2.1 + 1) + .6 * Math.sin(t * 4.7 + 2)), R = 30, P = [];
-  const side = (n, at) => { for (let i = 0; i <= n; i++) P.push(at(i / n)); };
-  side(7, t => [R + (W - 2 * R) * t, 4 + e(t * 3, 1.8)]);
-  side(5, t => [W - 4 + e(t * 3 + 2, 2), R + (H - 2 * R) * t]);
-  // the lower edge, right to left, letting go of a drip here and there: [where, how long, how wide]
-  const drips = [[.86, .95, 7], [.205, .62, 6], [.13, 1.12, 8]].map(([x, l, w]) => [W * x, l * DROOP * .85, w]);
-  let low = `L${f(W - R)} ${f(H)}`;
-  for (const [x, l, w] of drips) low += `L${f(x + w * 2.4)} ${f(H)}C${f(x + w * 1.1)} ${f(H)} ${f(x + w)} ${f(H + 3)} ${f(x + w)} ${f(H + l - w)}A${w} ${w} 0 0 1 ${f(x - w)} ${f(H + l - w)}C${f(x - w)} ${f(H + 3)} ${f(x - w * 1.1)} ${f(H)} ${f(x - w * 2.4)} ${f(H)}`;
-  const Q = []; for (let i = 0; i <= 5; i++) Q.push([4 + e(i / 5 * 3 + 4, 2), H - R - (H - 2 * R) * i / 5]);
-  const run = a => a.slice(1).map((p, i) => { const q = a[i + 2] || p, m = a[i + 2] ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : p; return `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`; }).join('');
-  const top = P.slice(0, 8), right = P.slice(8), [a, z] = [right[0], right[5]], b = Q[5];
-  const d = `M${f(top[0][0])} ${f(top[0][1])}${run(top)}Q${f(W - 3)} 3 ${f(a[0])} ${f(a[1])}${run(right)}Q${f(W - 3)} ${f(H)} ${f(W - R)} ${f(H)}${low}L${f(R * .5)} ${f(H)}Q3 ${f(H)} ${f(Q[0][0])} ${f(Q[0][1])}${run(Q)}Q3 3 ${f(top[0][0])} ${f(top[0][1])}z`;
-  const lum = .3 * TC[0] + .59 * TC[1] + .11 * TC[2], hi = lum > 200 ? .75 : .42;
-  const shine = `M13 ${f(R + 26)}Q11 14 ${f(R + 16)} 12.500M${f(R + 28)} 12h9` + drips.filter(p => p[1] > 14).map(([x, l, w]) => `M${f(x - w * .35)} ${f(H + l - w * 1.5)}v${f(w * .7)}`).join('');
-  $('swatch').setAttribute('viewBox', `0 0 ${f(W)} ${f(box.height)}`);
-  $('swatch').innerHTML = `<clipPath id="pc"><path d="${d}"/></clipPath><path class="f" d="${d}"/><g clip-path="url(#pc)" fill="none"><path d="${d}" stroke="#000" stroke-opacity=".07" stroke-width="5" transform="translate(-1 -1.500)"/><path d="${d}" stroke="${rgb(TC)}" stroke-width="5" transform="translate(2 2.500)"/></g><path d="${shine}" fill="none" stroke="#fff" stroke-opacity="${hi}" stroke-width="3.500" stroke-linecap="round"/>`;
+  const cv = $('swatch'), box = cv.getBoundingClientRect(), W = box.width, H = box.height; if (W < 50 || H < 50) return;
+  const u = Math.min(2, devicePixelRatio || 1), d = $('dish').getBoundingClientRect(); cv.width = Math.round(W * u); cv.height = Math.round(H * u);
+  cv.getContext('2d').drawImage(coat(cv.width, cv.height, TC, { seed: D.n + 3, u, end: 11, calm: [(d.left - box.left + d.width / 2) * u, (d.top - box.top + d.height / 2) * u, (d.width / 2 + 8) * u] }), 0, 0);
 }
 new ResizeObserver(() => pour()).observe($('field'));
-// A dab of thick paint: an uneven round, the brush's swoops in it (as in Perfect Palette).
+// A dab of paint: an uneven round, flat and dry, the brush's turn just showing in it.
+let dabs = 0;
 function dab(c, i) {
-  const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`, mx = (t, a) => rgb(c.map((v, j) => Math.round(v + (t[j] - v) * a))), lum = .3 * c[0] + .59 * c[1] + .11 * c[2];
-  const n = 40, ph = i * 1.9, tail = [-.5, .35, 2.6, -2.7, .1][i], pts = [];
-  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, d = Math.atan2(Math.sin(a - tail), Math.cos(a - tail)), q = 24.5 + 1.5 * Math.sin(2 * a + ph) + 1.1 * Math.sin(3 * a + ph * 2) + .7 * Math.sin(5 * a + ph) + 4 * Math.exp(-d * d / .07); pts.push([30 + q * Math.cos(a), 30 + q * Math.sin(a) * .97]); }
+  const id = `d${++dabs}`;
+  const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`, lum = .3 * c[0] + .59 * c[1] + .11 * c[2], tone = (t, a) => rgb(c.map((v, j) => Math.round(v + (t[j] - v) * a)));
+  const n = 40, ph = i * 1.9, pts = [], q = [0, .9, -1.2, 2, -.5][i];
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, r = 25.5 + 1.3 * Math.sin(2 * a + ph) + 1 * Math.sin(3 * a + ph * 2) + .6 * Math.sin(5 * a + ph); pts.push([30 + r * Math.cos(a), 30 + r * Math.sin(a) * .97]); }
   let o = ''; pts.forEach((a, k) => { const b = pts[(k + 1) % n], m = P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); o += k ? `Q${P(...a)} ${m}` : `M${m}`; }); o += `Q${P(...pts[0])} ${P((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)}z`;
-  const swoop = (r0, r1, a0, a1, w) => { const out = [], inn = []; for (let k = 0; k <= 22; k++) { const t = k / 22, a = a0 + (a1 - a0) * t, q = r0 + (r1 - r0) * t, h = w * Math.sin(Math.PI * Math.min(1, t * .85 + .08)) ** .7 / 2; out.push(P(30 + (q + h) * Math.cos(a), 30 + (q + h) * Math.sin(a) * .97)); inn.unshift(P(30 + (q - h) * Math.cos(a), 30 + (q - h) * Math.sin(a) * .97)); } return `M${out.concat(inn).join('L')}z`; };
-  const q = [0, .5, -.6, .9, -.3][i], dk = mx([28, 42, 74], lum > 200 ? .13 : .24), lt = mx([255, 255, 255], lum > 225 ? .9 : lum < 60 ? .2 : .3);
-  return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="${o}" fill="${rgb(c)}"${lum > 225 ? ' stroke="#cfccc2"' : ''}/><path d="${swoop(20.5, 18, -.35 + q * .4, 2.5 + q * .4, 4.6)}" fill="${dk}"/><path d="${swoop(19, 15.5, 2.9 + q * .4, 5.3 + q * .4, 4.2)}" fill="${lt}"/><path d="${swoop(11, 7.5, .1 + q, 2.7 + q, 3)}" fill="${dk}"/><path d="${swoop(10, 5, 3.3 + q, 5.6 + q, 2.6)}" fill="${lt}"/></svg>`;
+  const bristle = (L, col) => `<path d="${L.map(([y, a, b]) => `M${a + ph} ${y + q}L${b + ph} ${y + q + .4}`).join('')}" stroke="${col}" stroke-width="1"/>`;
+  return `<svg viewBox="3.5 3.5 53 53" aria-hidden="true"><clipPath id="${id}"><path d="${o}"/></clipPath><path d="${o}" fill="${rgb(c)}"${lum > 225 ? ' stroke="#cfccc2"' : ''}/><g clip-path="url(#${id})">${bristle([[13, 14, 40], [20, 0, 26], [27, 28, 60], [38, 0, 34], [46, 24, 52]], tone([20, 30, 50], lum > 225 ? .05 : .07))}${bristle([[16.5, 30, 60], [23.5, 6, 46], [33, 0, 30], [41.5, 30, 60], [50, 12, 34]], tone([255, 255, 255], lum > 225 ? .9 : .1))}</g></svg>`;
 }
 $('paints').innerHTML = PAINTS.map(([k, name, c], i) => `<button data-k="${k}" aria-label="${name}"><i>${dab(c, i)}</i>${name}</button>`).join('');
 
@@ -200,47 +188,58 @@ async function copy() {
 function openDlg(html) { $('dlgin').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); }
 function help() {
   openDlg(`<h2>How to play</h2><p class="step" aria-hidden="true"></p>
-    <div class="demo" aria-hidden="true"><div class="dsw"><div class="ddish"><svg viewBox="-39 -39 78 78"></svg><canvas></canvas><b></b></div></div>
+    <div class="demo" aria-hidden="true"><div class="dsw"><div class="ddish"><svg viewBox="-39 -39 78 78"></svg><canvas></canvas><b></b></div><em>Target color</em></div>
       <div class="dpaints">${PAINTS.map(([k, , c], i) => `<i data-p="${k}">${dab(c, i)}</i>`).join('')}</div><span class="dmix">Mix</span><span class="tap"></span></div>
+    <div class="dnav"><button data-step="-1" aria-label="Back">${ARROW('M15 5l-7 7 7 7')}</button><span aria-hidden="true">${STEPS.map(() => '<i></i>').join('')}</span><button data-step="1" aria-label="Next">${ARROW('M9 5l7 7-7 7')}</button></div>
     <ol class="vh">${STEPS.map(t => `<li>${t}</li>`).join('')}</ol>
     <p>Tap an old try to go back to it. You can get a hint after 8 tries.</p><p>New color every day.</p><button class="pill go" data-close>Play</button><p class="small">${BUILD_LINE}</p>`);
   demo();
 }
-// The steps, played on a small board of their own, round and round until the sheet closes.
-const STEPS = ['Tap paints to add them.', 'Tap Mix to see how close you are.', 'Add more paint and mix again.', 'Match it in as few tries as you can.'];
-let demoRun = 0;
-async function demo() {
-  const id = ++demoRun, box = $('dlg').querySelector('.demo'), $$ = q => box.querySelector(q), svg = $$('svg'), cv = $$('canvas'), pct = $$('b'), tap = $$('.tap'), dish = $$('.ddish');
+// The steps, played on a small board of their own, round and round until the sheet closes. Back and Next go to a step,
+// which then repeats until they are tapped again.
+const STEPS = ['Mix paints to match the target color.', 'Tap paints to add them.', 'Tap Mix to see how close you are.', 'Add more paint and mix again.', 'Match it in as few tries as you can.'];
+const ARROW = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+let demoRun = 0, demoAt = 0;
+async function demo(from = 0, stay = false) {
+  const id = ++demoRun, box = $('dlg').querySelector('.demo'), $$ = q => box.querySelector(q), svg = $$('svg'), pct = $$('b'), tap = $$('.tap'), dish = $$('.ddish');
+  const old = $$('canvas'), cv = old.cloneNode(); old.replaceWith(cv);          // a stir still running ends on the old one
+  box.querySelectorAll('.dn').forEach(e => e.classList.remove('dn')); tap.classList.remove('on');
   const goal = mixOf({ y: 3, b: 1 }), on = () => demoRun === id && box.isConnected && $('dlg').open;
-  box.style.setProperty('--t', rgb(goal));
+  box.style.setProperty('--t', rgb(goal)); box.style.setProperty('--ton', inkOn(goal));
   const pause = async ms => { await wait(ms); if (!on()) throw 0; };
-  const step = i => { $('dlg').querySelector('.step').innerHTML = `<b>${i + 1}</b>${STEPS[i]}`; };
   let seq = [], pre = 0;
   const show = nw => { cv.style.visibility = 'hidden'; svg.innerHTML = (pre ? `<rect x="-40" y="-40" width="80" height="80" fill="${rgb(mixOf(counts(seq.slice(0, pre))))}"/>` : '') + seq.slice(pre).map((k, i) => squirt(k, i, nw && pre + i === seq.length - 1)).join(''); };
+  const result = () => { const c = mixOf(counts(seq)); pct.style.color = inkOn(c); pct.textContent = `${match(c, goal)}%`; };
   const touch = async el => {
     const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
-    tap.style.transform = `translate(${a.left - b.left + a.width / 2}px, ${a.top - b.top + a.height / 2 + 4}px)`; tap.classList.add('on'); await pause(520);
+    tap.style.translate = `${a.left - b.left + a.width / 2}px ${a.top - b.top + a.height / 2 + 4}px`; tap.classList.add('on'); await pause(520);
     tap.classList.add('dn'); el.classList.add('dn'); await pause(150); tap.classList.remove('dn'); el.classList.remove('dn');
   };
   const add = async k => { await touch($$(`[data-p="${k}"]`)); pct.textContent = ''; dish.classList.remove('mixed'); seq.push(k); show(true); await pause(420); };
   const blend = async () => {
     await touch($$('.dmix')); const c = mixOf(counts(seq)); tap.classList.remove('on');
-    cv.style.visibility = 'visible'; setTimeout(() => dish.classList.add('mixed'), STIR * .7);
+    cv.style.visibility = 'visible'; setTimeout(() => { if (on()) dish.classList.add('mixed'); }, STIR * .7);
     await stir(cv, { blobs: seq.slice(pre).map((k, i) => ({ ...at(i), c: paint(k)[2] })), base: pre ? mixOf(counts(seq.slice(0, pre))) : null, pre, final: c, under: [255, 255, 255] }, STIR); await pause(0);
-    pre = seq.length; show(); pct.style.color = inkOn(c); pct.textContent = `${match(c, goal)}%`;
+    pre = seq.length; show(); result();
   };
+  // each step: what is in the dish as it starts (splashes, how many are mixed), then what happens
+  const play = [['', 0, () => pause(2600)], ['', 0, async () => { await pause(500); await add('y'); await add('b'); await pause(500); }], ['yb', 0, async () => { await pause(300); await blend(); await pause(1700); }],
+    ['yb', 2, async () => { await pause(500); await add('y'); await add('y'); await pause(200); await blend(); await pause(700); }], ['ybyy', 4, () => pause(2800)]];
   try {
-    for (;;) {
-      seq = []; pre = 0; show(); pct.textContent = ''; dish.classList.remove('mixed'); step(0); await pause(700);
-      await add('y'); await add('b'); await pause(250); step(1); await blend(); await pause(1500);
-      step(2); await add('y'); await add('y'); await pause(200); await blend(); step(3); await pause(2800);
+    for (let i = from; ; i = stay ? i : (i + 1) % STEPS.length) {
+      const [start, mixed, act] = play[i]; demoAt = i; seq = [...start]; pre = mixed; show(); pct.textContent = ''; if (pre) result();
+      dish.classList.toggle('mixed', !!pre); box.classList.toggle('goal', i === 0); if (i !== 2) tap.classList.remove('on');
+      $('dlg').querySelector('.step').innerHTML = `<b>${i + 1}</b>${STEPS[i]}`; $('dlg').querySelectorAll('.dnav i').forEach((e, k) => e.classList.toggle('on', k === i));
+      $('dlg').querySelector('[data-step="-1"]').disabled = i === 0; $('dlg').querySelector('[data-step="1"]').disabled = i === STEPS.length - 1;
+      await act();
     }
-  } catch (e) { if (e) throw e; }                  // the sheet closed
+  } catch (e) { if (e) throw e; }                  // the sheet closed, or another step was asked for
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === $('dlg')) $('dlg').close(); return; }
   if (e.detail) b.blur();                          // a clicked button lets go, so Enter is Mix
   if (b.dataset.k) add(b.dataset.k); else if (b.dataset.i) back(+b.dataset.i);
+  else if (b.dataset.step) demo(Math.max(0, Math.min(STEPS.length - 1, demoAt + +b.dataset.step)), true);
   else if (b.closest('dialog')) $('dlg').close();
   else ({ undo, clear, mix, hint, share, copy, bhelp: help, bstats: () => openDlg(`<h2>Your stats</h2>${statsHtml()}`), again: () => { deal(); $('done').hidden = true; $('play').hidden = false; document.querySelectorAll('.ring').forEach(x => x.remove()); draw(); scrollTo(0, 0); } }[b.id] || (() => {}))();
 });
