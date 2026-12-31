@@ -1,9 +1,10 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=10';
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=10';
-import { stir } from './stir.js?v=10';
-import { paintCard, cardFile, inkOn } from './card.js?v=10';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=10';
+import { coat } from './coat.js?v=11';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=11';
+import { stir } from './stir.js?v=11';
+import { paintCard, cardFile, inkOn } from './card.js?v=11';
+import { mini, sheet, paint as paintCal } from './cal.js?v=11';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=11';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -31,8 +32,26 @@ function deal() {
   D = S.day; R = dayRecipe(D.n); TC = mixOf(R);
   const st = document.documentElement.style; st.setProperty('--day', rgb(TC)); st.setProperty('--on', inkOn(TC));
   $('date').textContent = dayDate(PREVIEW ? dayNo() : D.n);
-  save(); pour();
+  save(); pour(); cal();
 }
+
+// The calendar's history. ?preview shows a made-up one, every day so far but one, so there is something to look at.
+const SAMPLE = PREVIEW ? Object.fromEntries(Array.from({ length: Math.max(0, dayNo()) }, (_, n) => [n, 2 + (n * 7) % 5]).filter(([n]) => n !== dayNo() - 6)) : null;
+function hist() {
+  const today = PREVIEW ? dayNo() : Math.max(dayNo(), D.n), log = PREVIEW ? { ...SAMPLE, ...(D.done ? { [today]: D.tries.length } : {}) } : S.log;
+  return { today, log, has: n => n >= 0 && n <= today && log[n] > 0, col: n => (PREVIEW && n === today ? TC : mixOf(dayRecipe(n))) };
+}
+const cal = () => { $('bcal').innerHTML = mini(hist()); };
+// Today's dot gets its color: a drop of it flies up from the result and lands there.
+function landDot() {
+  const el = $('bcal').querySelector('.now'), pop = () => { cal(); $('bcal').querySelector('.td')?.classList.add('pop'); };
+  if (!el || calm || !el.animate || !hist().has(hist().today)) { cal(); return; }
+  const b = el.getBoundingClientRect(), d = document.createElement('span'), x0 = innerWidth / 2, y0 = Math.min(innerHeight * .4, 300), x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+  d.className = 'fly'; d.style.background = rgb(TC); document.body.append(d);
+  d.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.5)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(${x1}px,${y1}px) scale(.26)`, opacity: 1 }], { duration: 640, easing: 'cubic-bezier(.5,0,.25,1)' }).onfinish = () => { d.remove(); pop(); buzz(8); };
+}
+function colors() { const H = hist(); openDlg(sheet(H)); paintCal($('dlgin'), H); track('cal'); }
+addEventListener('resize', () => { if ($('dlg').open && $('dlgin').querySelector('.mg')) paintCal($('dlgin'), hist()); });
 
 // ── The board ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const SPOTS = [[-10, -9], [11, -4], [-2, 13], [-21, 6], [18, 13], [4, -21], [-16, -22], [-17, 22]];
@@ -140,7 +159,7 @@ async function mix() {
   await wait(calm ? 700 : 1000); $('pct').classList.add('gone'); await wait(calm ? 200 : 450);   // the number goes: nothing left but the color
   const b = $('dish').getBoundingClientRect(), f = $('flood'); f.style.setProperty('--fx', `${b.left + b.width / 2}px`); f.style.setProperty('--fy', `${b.top + b.height / 2}px`);
   void f.offsetWidth; f.classList.add('go2'); await wait(calm ? 0 : 720);
-  showDone(true); f.classList.add('out'); await wait(calm ? 0 : 360); f.className = ''; busy = false;
+  showDone(true); f.classList.add('out'); await wait(calm ? 0 : 360); f.className = ''; busy = false; landDot();
 }
 
 // ── The result ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -248,7 +267,7 @@ document.addEventListener('click', e => {
   if (b.dataset.k) add(b.dataset.k); else if (b.dataset.i) back(+b.dataset.i);
   else if (b.dataset.step) demo(Math.max(0, Math.min(STEPS.length - 1, demoAt + +b.dataset.step)), true);
   else if (b.closest('dialog')) $('dlg').close();
-  else ({ undo, clear, mix, hint, share, copy, bhelp: help, bstats: () => openDlg(`<h2>Your stats</h2>${statsHtml()}`), again: () => { deal(); $('done').hidden = true; $('play').hidden = false; document.querySelectorAll('.ring').forEach(x => x.remove()); draw(); scrollTo(0, 0); } }[b.id] || (() => {}))();
+  else ({ undo, clear, mix, hint, share, copy, bhelp: help, bcal: colors, bstats: () => openDlg(`<h2>Your stats</h2>${statsHtml()}`), again: () => { deal(); $('done').hidden = true; $('play').hidden = false; document.querySelectorAll('.ring').forEach(x => x.remove()); draw(); scrollTo(0, 0); } }[b.id] || (() => {}))();
 });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || $('dlg').open || $('play').hidden) return;

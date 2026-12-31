@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=10';
+import * as G from '../daily/game.js?v=11';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
@@ -39,7 +39,8 @@ const R = G.dayRecipe(9), wrong = { r: 1, y: 1 };
 const jobs = [];
 for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], [1280, 800]]) jobs.push((async () => {
   const p = await open(w, h, { scale: shots ? 2 : 1 });
-  await p.fits('start'); assert((await p.page.locator('#dish').boundingBox()).width > 90, 'the dish has room'); await p.shot('1-start');
+  await p.fits('start'); assert.equal(await p.page.locator('#bcal .now.td').count(), 1); assert.equal(await p.page.locator('#bcal .done').count(), 0); assert.equal(await p.page.locator('#bcal i').count() % 7, 0);
+  assert((await p.page.locator('#dish').boundingBox()).width > 90, 'the dish has room'); await p.shot('1-start');
   await p.page.click('#bhelp'); await p.run(300); await p.shot('2-help'); await p.page.click('[data-close]');
   await p.add(wrong); await p.shot('3-paint'); await p.mix();
   let s = await p.get(); assert.equal(s.day.tries.length, 1); assert.equal(await p.page.locator('#pct b').innerText().then(t => parseInt(t)), s.day.tries[0].pct);
@@ -50,6 +51,7 @@ for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], 
   await p.page.click('#clear'); await p.add(R); await p.page.click('#mix'); await p.run(300); await p.shot('5-stir'); await p.run(850); await p.shot('6-win'); await p.run(4200);
   s = await p.get(); assert.equal(s.day.done, true); assert.equal(s.log[9], 3);
   await p.page.waitForSelector('#share'); await p.run(2500); await p.fits('result'); await p.shot('7-result');
+  assert.equal(await p.page.locator('#bcal .done.td').evaluate(e => e.style.background), `rgb(${G.mixOf(R).join(', ')})`, 'today’s dot has the color');
   if (shots) await p.page.screenshot({ path: `${shots}/${w}x${h}-8-full.png`, fullPage: true });
   await p.page.click('#copy'); await p.run(100); const text = await p.page.evaluate(() => navigator.clipboard.readText());
   assert.match(text, /^Today’s Color #10\n3 tries\n\n[\s\S]*100%\n\nhttps:\/\/color\.test\/daily\/$/);
@@ -74,7 +76,23 @@ jobs.push((async () => { // the record from the daily inside Perfect Palette com
   const p = await open(390, 664, { old: { dailyLog: { 6: 5, 7: 4, 8: 6 }, daily: { n: 9, r: { seq: ['r', 'y'], pre: 2, res: null }, tries: [{ c: G.mixOf(wrong), pct: 40, seq: ['r', 'y'] }], hints: [] } } });
   const s = await p.get(); assert.equal(s.day.tries.length, 1); assert.equal(Object.keys(s.log).length, 3); assert.equal(await p.page.locator('#tries .at').count(), 1);
   await p.page.click('#bstats'); assert.match(await p.page.locator('dialog .nums').innerText(), /3\s*Played\s*5\.0\s*Average\s*3\s*Streak/); await p.run(300); await p.shot('12-stats'); await p.page.keyboard.press('Escape');
+  assert.equal(await p.page.locator('#bcal .done').count(), 3); assert.equal(await p.page.locator('#bcal .miss').count(), 6);
+  await p.page.click('#bcal'); assert.match(await p.page.locator('dialog .tot').innerText(), /3\s*Day streak\s*3\s*Colors\s*5\.0\s*Average tries/); assert.match(await p.page.locator('dialog .mo h3').innerText(), /December\s*3 of 9/);
+  assert.equal(await p.page.locator('dialog .mo').count(), 1); assert.equal(await p.page.locator('dialog .mg i').count(), 14, 'from the week of the first color'); await p.page.waitForTimeout(150);
+  // the strokes: day 29's color under its number, running on into the 30th, and nothing under a missed day
+  const px = await p.page.evaluate(() => { const cv = document.querySelector('.mg canvas'), g = cv.getContext('2d'), at = t => { const i = [...document.querySelectorAll('.mg i')].find(e => e.textContent === t), b = i.getBoundingClientRect(), c = cv.getBoundingClientRect(), s = cv.width / c.width; return [...g.getImageData((b.left + b.width / 2 - c.left) * s, (b.top + b.height / 2 - c.top) * s, 1, 1).data]; }; return [at('29'), at('27'), at('31')]; });
+  assert.equal(px[0][3], 255); G.mixOf(G.dayRecipe(7)).forEach((v, i) => assert(Math.abs(px[0][i] - v) < 14, 'the 29th is in its color')); assert.equal(px[1][3], 0, 'a missed day is bare'); assert.equal(px[2][3], 0, 'today is bare until matched');
+  await p.shot('13-colors'); await p.page.keyboard.press('Escape');
   await p.page.keyboard.press('w'); await p.run(300); assert.equal((await p.get()).day.seq.length, 3); await p.page.keyboard.press('Enter'); await p.run(1500); assert.equal((await p.get()).day.tries.length, 2); assert.deepEqual(p.errors, []); await p.ctx.close();
+})());
+for (const [w, h] of ONLY ? [] : [[320, 568], [390, 750]]) jobs.push((async () => { // a month on: two months of strokes, a six-week January, a narrow phone
+  const log = {}; for (let n = 0; n < 29; n++) if (n !== 3 && n !== 11) log[n] = 2 + (n * 7) % 6;
+  const p = await open(w, h, { save: { day: null, log }, time: '2027-01-20T10:00:00-05:00', scale: shots ? 2 : 1 });
+  await p.fits('six weeks'); assert.equal(await p.page.locator('#bcal i').count(), 42); assert.equal(await p.page.locator('#bcal .done').count(), 18); assert((await p.page.locator('header').boundingBox()).height < 70, 'the tiny month takes no height');
+  const t = await p.page.locator('h1').boundingBox(), c = await p.page.locator('#bcal').boundingBox(); assert(t.x + t.width <= c.x + 1, 'the title and the month do not overlap'); await p.shot('14-month');
+  await p.page.click('#bcal'); assert.match(await p.page.locator('dialog .tot').innerText(), /17\s*Day streak\s*27\s*Colors/); assert.deepEqual(await p.page.locator('dialog .mo h3').allInnerTexts().then(a => a.map(x => x.replace(/\s+/g, ' '))), ['January 18 of 19', 'December 2026 9 of 10']);
+  assert.equal(await p.page.locator('dialog .tot').evaluate(e => e.scrollWidth <= e.clientWidth + 1 && [...e.querySelectorAll('small')].every(x => x.offsetHeight < 24)), true, 'the numbers fit on a line'); await p.page.waitForTimeout(200); await p.shot('15-colors');
+  assert.deepEqual(p.errors, []); await p.ctx.close();
 })());
 const bad = (await Promise.allSettled(jobs)).filter(r => r.status === 'rejected');
 for (const r of bad) console.error(r.reason);
