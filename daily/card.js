@@ -1,7 +1,6 @@
 // The day's result as a picture: a brush stroke a try, longer the nearer it came, the last one running off into the day's
 // color. The result screen draws the same thing stroke by stroke; Share sends it whole. It never shows the recipe.
 import { NAME, stars, triesWord } from './game.js?v=4';
-import { drawEyes } from './eyes.js?v=4';
 
 const FACE = '"Schibsted Grotesk", system-ui, sans-serif';
 const rgb = c => `rgb(${c.join(',')})`, sat = v => Math.max(0, Math.min(1, v));
@@ -55,7 +54,7 @@ export function paintCard(cv, d, o = {}) {
     say(triesWord(n), 60, FLOOD + 178, 170, 800, c); g.letterSpacing = '0px';
     if (!o.screen) { say(n === 1 ? 'Can you match that?' : 'Can you do better?', 66, FLOOD + 258, 52, 600, c); if (d.where) { g.globalAlpha *= .8; say(d.where, 66, FLOOD + 314, 34, 500, c); } }
     else say(d.word, 66, FLOOD + 246, 48, 600, c);
-    g.globalAlpha = 1; drawEyes(g, 880, FLOOD + 132, 5, 'happy', c);
+    g.globalAlpha = 1;
   }
 }
 export async function cardFile(d) {

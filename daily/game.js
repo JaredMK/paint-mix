@@ -33,9 +33,9 @@ export function match(a, b) {
   const rm = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
   return Math.max(0, 100 - Math.round(Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db) / 3));
 }
-// What the paint says, and the look in its eyes, by how close the mix came.
-const SAYS = [[100, 'Gone!', 'happy'], [95, 'Just a smidge off', 'wide'], [88, 'So close', 'wide'], [75, 'Nice, closer', 'ok'], [60, 'Getting warmer', 'ok'], [40, 'Keep going', 'ok'], [20, 'Way off', 'flat'], [0, 'Nope', 'flat']];
-export const saysOf = pct => { const [, word, mood] = SAYS.find(s => pct >= s[0]); return { word, mood }; };
+// A word on how close the mix came.
+const SAYS = [[100, 'Gone!'], [95, 'Just a smidge off'], [88, 'So close'], [75, 'Nice, closer'], [60, 'Getting warmer'], [40, 'Keep going'], [20, 'Way off'], [0, 'Nope']];
+export const saysOf = pct => SAYS.find(s => pct >= s[0])[1];
 export const triesWord = n => (n === 1 ? '1 try' : `${n} tries`);
 
 // Hints: from the 8th try and every 2 tries after. Each locks one right splash on the dish.
