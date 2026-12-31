@@ -1,14 +1,14 @@
 // The day's result as a picture: a brush stroke a try, longer the nearer it came, the last one running off into the day's
 // color. The result screen draws the same thing stroke by stroke; Share sends it whole. It never shows the recipe.
-import { coat } from './coat.js?v=7';
-import { NAME, stars, triesWord } from './game.js?v=7';
+import { coat } from './coat.js?v=8';
+import { NAME, stars, triesWord } from './game.js?v=8';
 
 const FACE = '"Schibsted Grotesk", system-ui, sans-serif';
 const rgb = c => `rgb(${c.join(',')})`, sat = v => Math.max(0, Math.min(1, v));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 export const inkOn = c => (.3 * c[0] + .59 * c[1] + .11 * c[2] > 125 ? '#121212' : '#ffffff');
 
-const stroke = (g, x, y, w, h, c, seed) => g.drawImage(coat(w, h, c, { seed, u: 2.7, end: 15 }), x, y);
+const stroke = (g, x, y, w, h, c, seed) => g.drawImage(coat(w, h, c, { seed, u: 2.7, end: 15, dir: 1 }), x, y);
 
 // d: { n, target, tries: [{ c, pct, h }], where: the address to print }. o.screen: the result screen's cut, with no title
 // or foot of its own. o.t: how far along the reveal is, 0 to 1.

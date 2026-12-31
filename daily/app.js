@@ -1,9 +1,9 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=7';
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=7';
-import { stir } from './stir.js?v=7';
-import { paintCard, cardFile, inkOn } from './card.js?v=7';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=7';
+import { coat } from './coat.js?v=8';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=8';
+import { stir } from './stir.js?v=8';
+import { paintCard, cardFile, inkOn } from './card.js?v=8';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=8';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -37,30 +37,44 @@ function deal() {
 // ── The board ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const SPOTS = [[-10, -9], [11, -4], [-2, 13], [-21, 6], [18, 13], [4, -21], [-16, -22], [-17, 22]];
 const at = i => ({ x: SPOTS[i % 8][0], y: SPOTS[i % 8][1], r: 11.5 });
-// A squirt: not quite round, with a wet light on it.
-const squirt = (k, i, nw) => { const { x, y, r } = at(i), c = paint(k)[2], a = i * 47; return `<g transform="translate(${x} ${y}) rotate(${a})"><g class="bl${nw ? ' new' : ''}"><path d="M${r} 0C${r + .6} ${r * .6} ${r * .5} ${r * 1.02} 0 ${r}S${-r * .98} ${r * .62} ${-r * 1.04} 0 ${-r * .6} ${-r} 0 ${-r * .97} ${r * .96} ${-r * .56} ${r} 0z" fill="${rgb(c)}"${k === 'w' ? ' stroke="#d5d2c8" stroke-width=".7"' : ''}/></g></g>`; };
+const mixc = (c, t, a) => rgb(c.map((v, j) => Math.round(v + (t[j] - v) * a)));
+// A squirt of wet paint in the dish: not quite round, a soft light on it.
+const squirt = (k, i, nw) => { const { x, y, r } = at(i), c = paint(k)[2], a = i * 47, w = k === 'w'; return `<g transform="translate(${x} ${y}) rotate(${a})"><g class="bl${nw ? ' new' : ''}"><path d="M${r} 0C${r + .6} ${r * .6} ${r * .5} ${r * 1.02} 0 ${r}S${-r * .98} ${r * .62} ${-r * 1.04} 0 ${-r * .6} ${-r} 0 ${-r * .97} ${r * .96} ${-r * .56} ${r} 0z" fill="${rgb(c)}"${w ? ' stroke="#d5d2c8" stroke-width=".7"' : ''}/><g transform="rotate(${-a})"><path d="M${-r * .56} ${-r * .3}C${-r * .46} ${-r * .52} ${-r * .28} ${-r * .64} ${-r * .04} ${-r * .66}" fill="none" stroke="#fff" stroke-opacity="${w ? .9 : .42}" stroke-width="${r * .13}" stroke-linecap="round"/><circle cx="${r * .22}" cy="${-r * .6}" r="${r * .07}" fill="#fff" fill-opacity="${w ? .9 : .5}"/></g></g></g>`; };
+// The round you mix in, painted by hand: an uneven edge, a little rough where the brush left it. Three of each, a breath apart.
+const round = (r0, ph, grow = 0) => { const n = 160, o = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, drag = Math.max(0, Math.cos(a - 2.2)) ** 8 + .7 * Math.max(0, Math.cos(a + .7)) ** 10, r = r0 * (1 + .006 * Math.sin(2 * a + ph) + .011 * Math.sin(3 * a + 1.7 * ph + 1) + .008 * Math.sin(5 * a + ph + 2) + .005 * Math.sin(8 * a + 2 * ph) + grow * .008 * Math.sin(4 * a + 3 * ph) + .009 * drag * Math.sin(19 * a) * Math.sin(31 * a + 1)); o.push(`${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`); } return `polygon(${o.join()})`; };
+[0, .55, -.5].forEach((d, i) => { document.documentElement.style.setProperty(`--blob${i}`, round(48.3, .8 + d)); }); document.documentElement.style.setProperty('--rimc', round(48.2, .8, 1));
 const same = (a, b) => a.length === b.length && [...a].sort().join('') === [...b].sort().join('');
 const locked = () => D.hints.length;
 const shut = () => locked() === sum(R);            // every splash of the answer locked in
 
-// The day's color as a pour of wet paint: soft uneven edges, a few drips, light along the top. Flat where colors are compared.
-// The day's color: one dry coat of it, brushed across, perfectly flat round the dish where colors are compared.
+// The day's color: one dry coat of it in thick strokes, perfectly flat round the dish where colors are compared.
 function pour() {
   const cv = $('swatch'), box = cv.getBoundingClientRect(), W = box.width, H = box.height; if (W < 50 || H < 50) return;
   const u = Math.min(2, devicePixelRatio || 1), d = $('dish').getBoundingClientRect(); cv.width = Math.round(W * u); cv.height = Math.round(H * u);
   cv.getContext('2d').drawImage(coat(cv.width, cv.height, TC, { seed: D.n + 3, u, end: 11, calm: [(d.left - box.left + d.width / 2) * u, (d.top - box.top + d.height / 2) * u, (d.width / 2 + 8) * u] }), 0, 0);
 }
 new ResizeObserver(() => pour()).observe($('field'));
-// A dab of paint: an uneven round, flat and dry, the brush's turn just showing in it.
+// A paint to pick from: a thick dab of wet paint, pressed down and pulled a little way by the brush. The furrows the
+// bristles left catch the light; no spirals (Jared, 2026-12-31).
 let dabs = 0;
 function dab(c, i) {
-  const id = `d${++dabs}`;
-  const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`, lum = .3 * c[0] + .59 * c[1] + .11 * c[2], tone = (t, a) => rgb(c.map((v, j) => Math.round(v + (t[j] - v) * a)));
-  const n = 40, ph = i * 1.9, pts = [], q = [0, .9, -1.2, 2, -.5][i];
-  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, r = 25.5 + 1.3 * Math.sin(2 * a + ph) + 1 * Math.sin(3 * a + ph * 2) + .6 * Math.sin(5 * a + ph); pts.push([30 + r * Math.cos(a), 30 + r * Math.sin(a) * .97]); }
+  const id = `d${++dabs}`, P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`, lum = .3 * c[0] + .59 * c[1] + .11 * c[2], pale = lum > 225, dark = lum < 60;
+  const n = 48, ph = i * 1.9, pts = [];
+  // fat where the brush came down, drawn out and a little ragged where it left
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, tail = Math.max(0, Math.cos(a)) ** 3, r = 23.4 + 1.2 * Math.sin(2 * a + ph) + .9 * Math.sin(3 * a + ph * 2) + tail * (2.6 + 1.5 * Math.sin(9 * a + ph * 3)); pts.push([28.6 + r * Math.cos(a), 30 + r * Math.sin(a) * .9]); }
   let o = ''; pts.forEach((a, k) => { const b = pts[(k + 1) % n], m = P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); o += k ? `Q${P(...a)} ${m}` : `M${m}`; }); o += `Q${P(...pts[0])} ${P((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)}z`;
-  const bristle = (L, col) => `<path d="${L.map(([y, a, b]) => `M${a + ph} ${y + q}L${b + ph} ${y + q + .4}`).join('')}" stroke="${col}" stroke-width="1"/>`;
-  return `<svg viewBox="3.5 3.5 53 53" aria-hidden="true"><clipPath id="${id}"><path d="${o}"/></clipPath><path d="${o}" fill="${rgb(c)}"${lum > 225 ? ' stroke="#cfccc2"' : ''}/><g clip-path="url(#${id})">${bristle([[13, 14, 40], [20, 0, 26], [27, 28, 60], [38, 0, 34], [46, 24, 52]], tone([20, 30, 50], lum > 225 ? .05 : .07))}${bristle([[16.5, 30, 60], [23.5, 6, 46], [33, 0, 30], [41.5, 30, 60], [50, 12, 34]], tone([255, 255, 255], lum > 225 ? .9 : .1))}</g></svg>`;
+  const hi = mixc(c, [255, 255, 255], pale ? 1 : dark ? .16 : .2), lo = mixc(c, [18, 22, 52], pale ? .16 : dark ? .5 : .3), tilt = [-12, 7, -5, 13, -8][i];
+  // three broad ridges the brush left: each shaded underneath, a soft sheen along its top and a wet glint or two on it
+  const F = [[15.5, 2.4, [[13, 11]]], [28, -2, [[22, 13], [39, 3]]], [40.5, 2, [[12, 7]]]];
+  const line = (y, bow, x0 = -2, x1 = 62) => `M${x0} ${y + bow * (x0 - 30) ** 2 / 900}Q30 ${y - bow} ${x1} ${y + bow * (x1 - 30) ** 2 / 900}`;
+  const seg = (y, bow, x, w) => { const f = t => y - bow + 2 * bow * ((t - 30) / 30) ** 2 * .5; return `M${x} ${f(x).toFixed(1)}L${x + w} ${f(x + w).toFixed(1)}`; };
+  const shade = F.map(([y, bow]) => line(y + 4.2, bow)).join(''), sheen = F.map(([y, bow]) => line(y, bow)).join(''), glint = F.map(([y, bow, G]) => G.map(([x, w]) => seg(y - .6, bow, x + (i * 5) % 7, w)).join('')).join('');
+  return `<svg viewBox="3.5 3.5 53 53" aria-hidden="true"><defs><clipPath id="${id}"><path d="${o}"/></clipPath><linearGradient id="${id}g" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".45" stop-color="${rgb(c)}"/><stop offset="1" stop-color="${mixc(c, [18, 22, 52], pale ? .08 : .16)}"/></linearGradient><filter id="${id}s" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="1.3"/></filter><filter id="${id}t" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation=".5"/></filter></defs>
+    <g transform="rotate(${tilt} 30 30)"><path d="${o}" transform="translate(.5 2.2)" fill="#1a1c30" fill-opacity=".3" filter="url(#${id}s)"/><path d="${o}" fill="url(#${id}g)"/>
+    <g clip-path="url(#${id})" fill="none" stroke-linecap="round"><path d="${shade}" stroke="${lo}" stroke-opacity="${pale ? .9 : .55}" stroke-width="4.6" filter="url(#${id}s)"/>
+      <path d="${sheen}" stroke="#fff" stroke-opacity="${pale ? 1 : dark ? .16 : .3}" stroke-width="3.6" filter="url(#${id}s)"/>
+      <path d="${o}" stroke="${lo}" stroke-opacity=".6" stroke-width="2.6" transform="translate(-.7 -1.1)" filter="url(#${id}s)"/>
+      <path d="${glint}" stroke="#fff" stroke-opacity="${pale ? 1 : dark ? .5 : .7}" stroke-width="1.6" filter="url(#${id}t)"/></g>${pale ? `<path d="${o}" fill="none" stroke="#c4c1b6" stroke-width=".8"/>` : ''}</g></svg>`;
 }
 $('paints').innerHTML = PAINTS.map(([k, name, c], i) => `<button data-k="${k}" aria-label="${name}"><i>${dab(c, i)}</i>${name}</button>`).join('');
 
