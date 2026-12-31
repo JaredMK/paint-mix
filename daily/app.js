@@ -1,8 +1,8 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=4';
-import { stir } from './stir.js?v=4';
-import { paintCard, cardFile, inkOn } from './card.js?v=4';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=4';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=5';
+import { stir } from './stir.js?v=5';
+import { paintCard, cardFile, inkOn } from './card.js?v=5';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=5';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -42,7 +42,24 @@ const same = (a, b) => a.length === b.length && [...a].sort().join('') === [...b
 const locked = () => D.hints.length;
 const shut = () => locked() === sum(R);            // every splash of the answer locked in
 
-$('paints').innerHTML = PAINTS.map(([k, name, c]) => `<button data-k="${k}" aria-label="${name}"><i style="--c:${rgb(c)}"><svg viewBox="0 0 60 60" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M14 26A17 17 0 0 1 27 13.500" stroke="#fff" stroke-opacity="${k === 'k' ? .28 : .6}" stroke-width="3.600"/><path d="M47 33A17.500 17.500 0 0 1 32 47" stroke="#000" stroke-opacity="${k === 'w' ? .08 : .13}" stroke-width="3.600"/></svg></i>${name}</button>`).join('');
+// The day's color laid on as a swatch: flat where colors are compared, brush-worn at its edges.
+{
+  let z = 7; const r = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 2 ** 32; }, L = [], Rt = [], n = 30;
+  for (let i = 0; i <= n; i++) { const y = 3 + 394 * i / n; L.push(`${(1 + r() * 5 + (i % 5 ? 0 : 4)).toFixed(1)} ${y.toFixed(1)}`); Rt.unshift(`${(399 - r() * 6 - (i % 4 ? 0 : 5)).toFixed(1)} ${y.toFixed(1)}`); }
+  const lines = Array.from({ length: 44 }, (_, i) => { const y = 5 + r() * 390, left = i % 2, w = 8 + r() * 30, x = left ? 7 : 391 - w; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}" stroke="${i % 3 ? '#fff' : '#000'}" stroke-opacity="${i % 3 ? .15 : .035}" stroke-linecap="round" stroke-width="${(1.2 + r() * 2.2).toFixed(1)}"/>`; }).join('');
+  $('swatch').innerHTML = `<path class="f" d="M${L[0]}Q200 -1 ${Rt[n]}L${[...Rt].reverse().slice(1).join('L')}Q200 401 ${L[n]}L${[...L].reverse().slice(1).join('L')}z"/>${lines}`;
+}
+// A dab of thick paint: an uneven round, the brush's swoops in it (as in Perfect Palette).
+function dab(c, i) {
+  const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`, mx = (t, a) => rgb(c.map((v, j) => Math.round(v + (t[j] - v) * a))), lum = .3 * c[0] + .59 * c[1] + .11 * c[2];
+  const n = 40, ph = i * 1.9, tail = [-.5, .35, 2.6, -2.7, .1][i], pts = [];
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, d = Math.atan2(Math.sin(a - tail), Math.cos(a - tail)), q = 24.5 + 1.5 * Math.sin(2 * a + ph) + 1.1 * Math.sin(3 * a + ph * 2) + .7 * Math.sin(5 * a + ph) + 4 * Math.exp(-d * d / .07); pts.push([30 + q * Math.cos(a), 30 + q * Math.sin(a) * .97]); }
+  let o = ''; pts.forEach((a, k) => { const b = pts[(k + 1) % n], m = P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); o += k ? `Q${P(...a)} ${m}` : `M${m}`; }); o += `Q${P(...pts[0])} ${P((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)}z`;
+  const swoop = (r0, r1, a0, a1, w) => { const out = [], inn = []; for (let k = 0; k <= 22; k++) { const t = k / 22, a = a0 + (a1 - a0) * t, q = r0 + (r1 - r0) * t, h = w * Math.sin(Math.PI * Math.min(1, t * .85 + .08)) ** .7 / 2; out.push(P(30 + (q + h) * Math.cos(a), 30 + (q + h) * Math.sin(a) * .97)); inn.unshift(P(30 + (q - h) * Math.cos(a), 30 + (q - h) * Math.sin(a) * .97)); } return `M${out.concat(inn).join('L')}z`; };
+  const q = [0, .5, -.6, .9, -.3][i], dk = mx([28, 42, 74], lum > 200 ? .13 : .24), lt = mx([255, 255, 255], lum > 225 ? .9 : lum < 60 ? .2 : .3);
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="${o}" fill="${rgb(c)}"${lum > 225 ? ' stroke="#cfccc2"' : ''}/><path d="${swoop(20.5, 18, -.35 + q * .4, 2.5 + q * .4, 4.6)}" fill="${dk}"/><path d="${swoop(19, 15.5, 2.9 + q * .4, 5.3 + q * .4, 4.2)}" fill="${lt}"/><path d="${swoop(11, 7.5, .1 + q, 2.7 + q, 3)}" fill="${dk}"/><path d="${swoop(10, 5, 3.3 + q, 5.6 + q, 2.6)}" fill="${lt}"/></svg>`;
+}
+$('paints').innerHTML = PAINTS.map(([k, name, c], i) => `<button data-k="${k}" aria-label="${name}"><i>${dab(c, i)}</i>${name}</button>`).join('');
 
 function draw(o = {}) {
   const n = D.seq.length, pre = D.pre, c = counts(D.seq), fresh = n > pre;
@@ -126,7 +143,7 @@ function statsHtml() {
 }
 const PP = `<a class="pp" href="../"><img src="../icons/icon-192.png" alt="" width="56" height="56" loading="lazy"><span><b>Perfect Palette</b>Endless colors, and famous paintings to fill in.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>`;
 const BUILD_LINE = `Build ${BUILD}`;
-let file = null;
+let file = null; const bgImg = new Image(); bgImg.src = 'bg.webp';                // the share picture has the same splotches behind it
 function showDone(reveal) {
   $('play').hidden = true; const el = $('done'); el.hidden = false; scrollTo(0, 0);
   el.innerHTML = `<canvas id="card" role="img" aria-label="Matched in ${triesWord(D.tries.length)}"></canvas>
@@ -136,7 +153,7 @@ function showDone(reveal) {
   const tick = () => { const t = ms ? Math.min(1, (performance.now() - t0) / ms) : 1; if (!cv.isConnected) return; paintCard(cv, d, { screen: true, t }); if (t < 1) requestAnimationFrame(tick); };
   const faces = document.fonts.load('800 100px "Schibsted Grotesk"').catch(() => {});
   if (ms) tick(); else faces.then(tick);
-  file = null; faces.then(() => cardFile(d)).then(f => { file = f; }).catch(() => {});   // ready before the tap: Safari shares only straight from one
+  file = null; Promise.all([faces, bgImg.decode().catch(() => {})]).then(() => cardFile(d, bgImg)).then(f => { file = f; }).catch(() => {});   // ready before the tap: Safari shares only straight from one
   clock();
 }
 function clock() {
@@ -151,7 +168,7 @@ let sharing = false;
 async function share() {
   if (sharing) return; sharing = true; buzz(8);
   try {
-    const f = file || await cardFile(cardData()); let r = 'saved';
+    const f = file || await cardFile(cardData(), bgImg); let r = 'saved';
     if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); r = 'shared'; } catch (e) { r = e.name === 'AbortError' ? 'cancelled' : 'failed'; if (r === 'failed') toast('Tap Share again'); } }
     else { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Picture saved'); }
     track('share', { r });
