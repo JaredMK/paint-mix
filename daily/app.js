@@ -1,9 +1,8 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=3';
-import { eyes } from './eyes.js?v=3';
-import { stir } from './stir.js?v=3';
-import { paintCard, cardFile, inkOn } from './card.js?v=3';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=3';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=4';
+import { stir } from './stir.js?v=4';
+import { paintCard, cardFile, inkOn } from './card.js?v=4';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=4';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
@@ -54,7 +53,7 @@ function draw(o = {}) {
   $('empty').hidden = n > 0; $('empty').innerHTML = D.tries.length ? 'Go again' : 'Tap a paint<br>to start';
   const pct = $('pct'), show = pre && !fresh;
   pct.className = show ? 'on' : ''; if (!o.landed && show) pct.style.animation = 'none'; else pct.style.animation = '';
-  if (show) { pct.style.color = inkOn(base); const p = match(base, TC), say = saysOf(p); pct.innerHTML = `${eyes(say.mood, inkOn(base))}<b>${p}%</b><small>${say.word}</small>`; } else pct.textContent = '';
+  if (show) { pct.style.color = inkOn(base); const p = match(base, TC), say = saysOf(p); pct.innerHTML = `<b>${p}%</b><small>${say}</small>`; } else pct.textContent = '';
   $('pips').innerHTML = Array.from({ length: CAP }, (_, i) => (D.seq[i] ? `<i class="on${i < locked() ? ' lk' : ''}" style="background:${rgb(paint(D.seq[i])[2])}"></i>` : '<i></i>')).join('');
   const x = $('tries').scrollLeft, now = pre && !fresh ? D.tries.map(t => same(t.seq, D.seq)).lastIndexOf(true) : -1;
   $('tries').innerHTML = D.tries.length ? D.tries.map((t, i) => `<button data-i="${i}" class="${i === now ? 'at' : ''}${o.landed && i === D.tries.length - 1 ? ' nw' : ''}" style="background:${rgb(t.c)};color:${inkOn(t.c)}" aria-label="Try ${i + 1}, ${t.pct}%. Go on from it">${t.pct}</button>`).join('') : '<span>Match the color in as few tries as you can.</span>';
@@ -111,7 +110,7 @@ async function mix() {
   if (pct < 100) { busy = false; return; }
   document.querySelectorAll('#desk button').forEach(b => { b.disabled = true; });
   $('dish').insertAdjacentHTML('beforeend', '<span class="ring"></span><span class="ring"></span>');
-  await wait(calm ? 700 : 1000); $('pct').classList.add('gone'); await wait(calm ? 300 : 800);   // the number goes; only the eyes are left
+  await wait(calm ? 700 : 1000); $('pct').classList.add('gone'); await wait(calm ? 200 : 450);   // the number goes: nothing left but the color
   const b = $('dish').getBoundingClientRect(), f = $('flood'); f.style.setProperty('--fx', `${b.left + b.width / 2}px`); f.style.setProperty('--fy', `${b.top + b.height / 2}px`);
   void f.offsetWidth; f.classList.add('go2'); await wait(calm ? 0 : 720);
   showDone(true); f.classList.add('out'); await wait(calm ? 0 : 360); f.className = ''; busy = false;
