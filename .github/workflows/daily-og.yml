@@ -1,0 +1,36 @@
+# A link to the daily shows a picture of today's color when it is texted or posted. The pictures are all drawn ahead
+# (daily/og/, tools/daily-site-og.mjs); this points the page at today's, at midnight in New York, and after any change
+# to the page. One line of daily/index.html changes a day.
+name: Daily link picture
+on:
+  schedule:
+    - cron: '3 4 * * *'   # midnight in New York in summer
+    - cron: '3 5 * * *'   # and in winter
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['daily/index.html', 'tools/daily-site-og-today.mjs', '.github/workflows/daily-og.yml']
+permissions:
+  contents: write
+concurrency:
+  group: daily-og
+  cancel-in-progress: false
+jobs:
+  point:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Point the page at today's picture and commit it if it changed
+        env:
+          TZ: America/New_York
+        run: |
+          node tools/daily-site-og-today.mjs
+          if git diff --quiet -- daily/index.html; then echo "already current"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Daily link picture: $(date +%F)" -- daily/index.html
+          git pull --rebase origin main
+          git push origin HEAD:main
