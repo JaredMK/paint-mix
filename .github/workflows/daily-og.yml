@@ -1,6 +1,6 @@
 # A link to the daily shows a picture of today's color when it is texted or posted. The pictures are all drawn ahead
 # (daily/og/, tools/daily-site-og.mjs); this points the page at today's, at midnight in New York, and after any change
-# to the page. One line of daily/index.html changes a day.
+# to the page. One line of daily/index.html changes a day, and the same line in each page of daily/s/.
 name: Daily link picture
 on:
   schedule:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['daily/index.html', 'tools/daily-site-og-today.mjs', '.github/workflows/daily-og.yml']
+    paths: ['daily/index.html', 'tools/daily-site-og-today.mjs', 'tools/daily-site-share.mjs', '.github/workflows/daily-og.yml']
 permissions:
   contents: write
 concurrency:
@@ -28,9 +28,11 @@ jobs:
           TZ: America/New_York
         run: |
           node tools/daily-site-og-today.mjs
-          if git diff --quiet -- daily/index.html; then echo "already current"; exit 0; fi
+          node tools/daily-site-share.mjs   # the pages a shared score links to carry the same picture
+          git add daily/s
+          if git diff --quiet HEAD -- daily/index.html daily/s; then echo "already current"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Daily link picture: $(date +%F)" -- daily/index.html
+          git commit -m "Daily link picture: $(date +%F)" -- daily/index.html daily/s
           git pull --rebase origin main
           git push origin HEAD:main

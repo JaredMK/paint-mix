@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=15';
+import * as G from '../daily/game.js?v=16';
+import * as SH from './daily-site-share.mjs';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
 
@@ -21,12 +22,15 @@ assert(fs.readFileSync(dir + 'log.js', 'utf8').includes(`BUILD = 'daily-${V}'`))
 // A link shows a picture of the day's color: one drawn for every color, the page pointing at one of them.
 for (let n = 0; n < G.DAY_COUNT; n++) assert(fs.statSync(`${dir}og/${n}.png`).size > 5000, `og/${n}.png`);
 assert.match(fs.readFileSync(dir + 'index.html', 'utf8'), /property="og:image" content="https:[^"]+\/daily\/og\/\d+\.png"/);
+// The pages a shared score links to are the page itself, with the score for a title (tools/daily-site-share.mjs).
+for (const k of SH.NAMES) assert.equal(fs.readFileSync(`${dir}s/${k}.html`, 'utf8'), SH.page(fs.readFileSync(dir + 'index.html', 'utf8'), k), `daily/s/${k}.html is stale: run node tools/daily-site-share.mjs`);
+assert.match(fs.readFileSync(dir + 's/12.html', 'utf8'), /og:title" content="I matched today’s color in 12 tries\. Can you do better\?"/);
 
 const browser = await chromium.launch(), shots = process.env.SHOTS, ROOT = fileURLToPath(new URL('..', import.meta.url));
 async function open(width, height, { save, old, time = '2026-12-31T12:00:00-05:00', scale = 1 } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: width < 600, permissions: ['clipboard-read', 'clipboard-write'], timezoneId: 'America/New_York', acceptDownloads: true });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(8000); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.route('**/*', r => { const u = new URL(r.request().url()); if (u.host !== 'color.test') { errors.push('asked ' + u.host); return r.abort(); } return r.fulfill({ path: ROOT + (u.pathname.endsWith('/') ? u.pathname + 'index.html' : u.pathname) }); });
+  await page.route('**/*', r => { const u = new URL(r.request().url()); if (u.host !== 'color.test') { errors.push('asked ' + u.host); return r.abort(); } return r.fulfill({ path: ROOT + (u.pathname.endsWith('/') ? u.pathname + 'index.html' : /\.\w+$/.test(u.pathname) ? u.pathname : u.pathname + '.html') }); });
   await page.clock.install({ time: new Date(time) });
   await page.addInitScript(([s, o]) => { if (sessionStorage.x) return; sessionStorage.x = 1; if (s) localStorage.setItem('todayscolor.v1', s); if (o) localStorage.setItem('paintmix.v1', o); }, [save && JSON.stringify(save), old && JSON.stringify(old)]);
   await page.goto('https://color.test/daily/'); await page.waitForSelector('#paints button'); await page.evaluate(() => document.fonts.ready);
@@ -60,7 +64,8 @@ for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], 
   if (shots) await p.page.screenshot({ path: `${shots}/${w}x${h}-8-full.png`, fullPage: true });
   await p.page.click('#copy'); await p.run(100); const text = await p.page.evaluate(() => navigator.clipboard.readText());
   assert.match(text, /^Today’s Color #10\n3 tries\n\n[\s\S]*100%\n\nhttps:\/\/color\.test\/daily\/$/);
-  const [dl] = await Promise.all([p.page.waitForEvent('download'), p.page.click('#share')]); assert.equal(dl.suggestedFilename(), 'daily-color-10.png'); if (shots) await dl.saveAs(`${shots}/share.png`);
+  await p.page.click('#share'); await p.run(100); assert.equal(await p.page.evaluate(() => navigator.clipboard.readText()), 'https://color.test/daily/s/3', 'Share sends the link with the score');
+  await p.page.goto('https://color.test/daily/s/3'); await p.page.waitForSelector('#share'); assert.equal(p.page.url(), 'https://color.test/daily/', 'a shared link opens the game at its own address'); assert.equal(await p.page.locator('#card').evaluate(e => e.width > 100), true);
   await p.page.reload(); await p.page.waitForSelector('#share'); assert.equal(await p.page.locator('#play').isVisible(), false);
   await p.page.clock.setFixedTime(new Date('2027-01-01T00:00:05-05:00')); await p.page.reload(); await p.page.waitForSelector('#paints button'); assert.equal((await p.get()).day.n, 10);
   assert.deepEqual(p.errors, []); await p.ctx.close();
@@ -87,9 +92,9 @@ jobs.push((async () => { // the record from the daily inside Perfect Palette com
   assert.equal(await p.page.locator('#bcal .done').count(), 3); assert.equal(await p.page.locator('#bcal .miss').count(), 1); assert.equal(await p.page.locator('#bcal .fut').count(), 2); assert.equal(await p.page.locator('#bcal .st b').innerText(), '3');
   await p.page.click('#bcal'); assert.match(await p.page.locator('dialog .tot').innerText(), /3\s*Day streak\s*3\s*Colors\s*5\.0\s*Average tries/); assert.match(await p.page.locator('dialog .mo h3').innerText(), /December\s*3 of 9/);
   assert.equal(await p.page.locator('dialog .mo').count(), 1); assert.equal(await p.page.locator('dialog .mg i').count(), 14, 'from the week of the first color'); await p.page.waitForTimeout(150);
-  // the strokes: day 29's color under its number, running on into the 30th, and nothing under a missed day
-  const px = await p.page.evaluate(() => { const cv = document.querySelector('.mg canvas'), g = cv.getContext('2d'), at = t => { const i = [...document.querySelectorAll('.mg i')].find(e => e.textContent === t), b = i.getBoundingClientRect(), c = cv.getBoundingClientRect(), s = cv.width / c.width; return [...g.getImageData((b.left + b.width / 2 - c.left) * s, (b.top + b.height / 2 - c.top) * s, 1, 1).data]; }; return [at('29'), at('27'), at('31')]; });
-  assert.equal(px[0][3], 255); G.mixOf(G.dayRecipe(7)).forEach((v, i) => assert(Math.abs(px[0][i] - v) < 14, 'the 29th is in its color')); assert.equal(px[1][3], 0, 'a missed day is bare'); assert.equal(px[2][3], 0, 'today is bare until matched');
+  // the drops: the 29th has one in its color, a missed day has none, today an empty one until matched
+  const dr = await p.page.evaluate(() => { const at = t => { const i = [...document.querySelectorAll('.mg i')].find(e => e.textContent === t), s = i.querySelector('path'), b = i.querySelector('svg')?.getBoundingClientRect(); return [s ? s.getAttribute('fill') : null, b ? Math.round(b.width) : 0, b ? Math.abs(b.left + b.width / 2 - (i.getBoundingClientRect().left + i.offsetWidth / 2)) < 1 : null]; }; return [at('29'), at('27'), at('31')]; });
+  assert.deepEqual(dr[0], [`rgb(${G.mixOf(G.dayRecipe(7)).join(',')})`, 42, true], 'the 29th is a drop in its color'); assert.equal(dr[1][0], null, 'a missed day is bare'); assert.equal(dr[2][0], '#fff', 'today is empty until matched');
   await p.shot('13-colors'); await p.page.keyboard.press('Escape');
   await p.page.keyboard.press('w'); await p.run(300); assert.equal((await p.get()).day.seq.length, 3); await p.page.keyboard.press('Enter'); await p.run(1500); assert.equal((await p.get()).day.tries.length, 2); assert.deepEqual(p.errors, []); await p.ctx.close();
 })());

@@ -1,12 +1,13 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=15';
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=15';
-import { stir } from './stir.js?v=15';
-import { paintCard, cardFile, inkOn } from './card.js?v=15';
-import { week, sheet, paint as paintCal } from './cal.js?v=15';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=15';
+import { coat } from './coat.js?v=16';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=16';
+import { stir } from './stir.js?v=16';
+import { paintCard, inkOn } from './card.js?v=16';
+import { week, sheet } from './cal.js?v=16';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=16';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
+if (/\/s\/[^/]*$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/s\/[^/]*$/, '') + location.search);   // came by a shared score's link (daily/s/12): the same page, at its own address
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, STIR = calm ? 60 : 900;
 
@@ -51,8 +52,7 @@ function landDot() {
   d.className = 'fly'; d.style.background = rgb(TC); document.body.append(d);
   d.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.5)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(${x1}px,${y1}px) scale(.8)`, opacity: 1 }], { duration: 640, easing: 'cubic-bezier(.5,0,.25,1)' }).onfinish = () => { d.remove(); pop(); buzz(8); };
 }
-function colors() { const H = hist(); openDlg(sheet(H)); paintCal($('dlgin'), H); track('cal'); }
-addEventListener('resize', () => { if ($('dlg').open && $('dlgin').querySelector('.mg')) paintCal($('dlgin'), hist()); });
+function colors() { const H = hist(); openDlg(sheet(H)); track('cal'); }
 
 // ── The board ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const SPOTS = [[-10, -9], [11, -4], [-2, 13], [-21, 6], [18, 13], [4, -21], [-16, -22], [-17, 22]];
@@ -190,7 +190,6 @@ function statsHtml() {
 }
 const PP = `<a class="pp" href="../"><img src="../icons/icon-192.png" alt="" width="56" height="56" loading="lazy"><span><b>Perfect Palette</b>Endless colors, and famous paintings to fill in.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>`;
 const BUILD_LINE = `Build ${BUILD}`;
-let file = null; const bgImg = new Image(); bgImg.src = 'bg.webp';                // the share picture has the same splotches behind it
 function showDone(reveal) {
   $('play').hidden = true; const el = $('done'); el.hidden = false; scrollTo(0, 0);
   el.innerHTML = `<canvas id="card" role="img" aria-label="Matched in ${triesWord(D.tries.length)}"></canvas>
@@ -200,7 +199,6 @@ function showDone(reveal) {
   const tick = () => { const t = ms ? Math.min(1, (performance.now() - t0) / ms) : 1; if (!cv.isConnected) return; paintCard(cv, d, { screen: true, t }); if (t < 1) requestAnimationFrame(tick); };
   const faces = document.fonts.load('800 100px "Schibsted Grotesk"').catch(() => {});
   if (ms) tick(); else faces.then(tick);
-  file = null; Promise.all([faces, bgImg.decode().catch(() => {})]).then(() => cardFile(d, bgImg)).then(f => { file = f; }).catch(() => {});   // ready before the tap: Safari shares only straight from one
   clock();
 }
 function clock() {
@@ -211,20 +209,19 @@ function clock() {
   el.innerHTML = `<span>Next color</span><b>${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}</b>`;
 }
 setInterval(() => { if (!$('done').hidden && document.visibilityState !== 'hidden') clock(); }, 1000);
+// Share sends a link, not a picture: it shows as a preview with the score for its title and today's color, and a tap
+// on it opens the game (Jared, 2027-01-01). The pages it links to: tools/daily-site-share.mjs.
+const put = async s => { try { await navigator.clipboard.writeText(s); return true; } catch (e) { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } };
 let sharing = false;
 async function share() {
   if (sharing) return; sharing = true; buzz(8);
-  try {
-    const f = file || await cardFile(cardData(), bgImg); let r = 'saved';
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); r = 'shared'; } catch (e) { r = e.name === 'AbortError' ? 'cancelled' : 'failed'; if (r === 'failed') toast('Tap Share again'); } }
-    else { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Picture saved'); }
-    track('share', { r });
-  } catch (e) { toast('That didn’t work. Try Copy text.'); }
-  sharing = false;
+  const url = `${HERE}s/${D.tries.length > 30 ? 'more' : D.tries.length}`; let r;
+  if (navigator.share) { try { await navigator.share({ url }); r = 'shared'; } catch (e) { r = e.name === 'AbortError' ? 'cancelled' : 'failed'; if (r === 'failed') toast('Tap Share again'); } }
+  else if (await put(url)) { r = 'link'; toast('Link copied'); } else { r = 'failed'; toast('Couldn’t copy'); }
+  track('share', { r }); sharing = false;
 }
 async function copy() {
-  buzz(8); const s = shareText(D.n, D.tries, HERE);
-  try { await navigator.clipboard.writeText(s); } catch (e) { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) { toast('Couldn’t copy'); return; } }
+  buzz(8); if (!await put(shareText(D.n, D.tries, HERE))) { toast('Couldn’t copy'); return; }
   toast('Copied'); track('share', { r: 'copy' });
 }
 

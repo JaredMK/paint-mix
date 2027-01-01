@@ -131,9 +131,8 @@ dialog .x { position: absolute; right: 8px; top: 8px; } dialog h2 { font-size: 2
 .tot { grid-template-columns: repeat(3, 1fr); }
 .mo h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; font-weight: 800; letter-spacing: -.02em; margin: 20px 0 6px; } .mo h3 small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--mute); }
 .wd, .mg { display: grid; grid-template-columns: repeat(7, 1fr); } .wd u { text-decoration: none; text-align: center; font-size: 11px; font-weight: 700; color: #8b8b8b; padding-bottom: 3px; }
-.mg { position: relative; grid-auto-rows: 44px; } .mg canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.mg i { position: relative; display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } .mg .miss { color: #a9a9a9; } .mg .fut, .mg .pre { color: #d0d0d0; }
-.mg .now::before { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 2px dashed var(--ink); }
+.mg { position: relative; grid-auto-rows: 44px; } .mg svg { position: absolute; inset: 0; margin: auto; width: min(42px, 96%); height: auto; aspect-ratio: 1; overflow: visible; pointer-events: none; }
+.mg i { position: relative; display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } .mg i b { position: relative; font-weight: inherit; } .mg .miss { color: #a9a9a9; } .mg .fut, .mg .pre { color: #d0d0d0; }
 dialog .pill { width: 100%; margin-top: 14px; } dialog .small { margin: 10px 0 0; }
 #toast { position: fixed; z-index: 9; left: 50%; top: 84px; transform: translate(-50%, -8px); background: var(--ink); color: #fff; font-weight: 700; padding: 11px 16px; border-radius: 6px; opacity: 0; transition: .2s; pointer-events: none; white-space: nowrap; } #toast.on { opacity: 1; transform: translate(-50%, 0); }
 
