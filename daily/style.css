@@ -22,7 +22,7 @@ h1 { font-size: 27px; line-height: 1.1; font-weight: 800; letter-spacing: -.025e
 #bcal .pop { animation: dot .5s cubic-bezier(.2, 1.6, .4, 1); } @keyframes dot { from { transform: scale(1.9); } }
 @media (max-height: 600px) { #bcal { padding-bottom: 5px; } #bcal .d i { width: 22px; height: 22px; } #bcal .st b { font-size: 20px; } }
 @media (max-width: 349px) { .tot small { font-size: 12px; white-space: nowrap; } }
-header p { font-size: 13px; color: var(--mute); margin-top: 1px; }
+header p { font-size: 13px; color: var(--ink); margin-top: 1px; }
 .ic { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .ic svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .ic .f { fill: currentColor; stroke: none; }
 
