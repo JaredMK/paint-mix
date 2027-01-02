@@ -9,7 +9,10 @@ const initialController = worker?.controller;
 // The iOS app: a newer game downloaded from the website earlier takes over here, before anything is drawn (src/liveupdate.js).
 const live = NATIVE && !code ? import('./liveupdate.js').catch(() => null) : null;
 const game = () => import('./app.js');
-const start = code ? import('./visit.js').then(m => m.start(code.toLowerCase()))
+// A daily result shared from the game before the daily left it (2027-01-02) opens the daily's own site, Kroma Mix.
+const daily = (() => { try { return !code && !NATIVE && new URLSearchParams(location.search).has('daily'); } catch (e) { return false; } })();
+if (daily) location.replace('daily/');
+const start = daily ? new Promise(() => {}) : code ? import('./visit.js').then(m => m.start(code.toLowerCase()))
   : !live ? game()
     : live.then(l => (l ? l.liveBoot() : false)).catch(() => false).then(going => (going ? new Promise(() => {}) : game()));
 
