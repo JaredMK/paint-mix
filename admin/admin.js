@@ -7,7 +7,7 @@ import { getFirestore, collection, doc, getDoc, getDocs, orderBy, query, serverT
 import { FIREBASE } from '../src/firebase-config.js';
 import { EXHIBITS_ALL } from '../src/exhibits.js';
 import { DEFAULTS } from '../src/remote.js';
-import { DAY, build, dayKey, events } from './stats.js';
+import { DAY, build, events } from './stats.js';
 import { bars, share, tips } from './charts.js';
 
 const main = document.getElementById('main'), who = document.getElementById('who');
@@ -21,6 +21,7 @@ tips(document.getElementById('tip'));
 
 const TABS = [['overview', 'Overview'], ['play', 'Play'], ['paintings', 'Paintings'], ['museum', 'Museum'], ['sharing', 'Sharing'], ['players', 'Players'], ['switches', 'Switches']];
 const ui = Object.assign({ tab: 'overview', days: 30, platform: 'all', mine: false }, (() => { try { return JSON.parse(localStorage.getItem('pp.admin') || '{}'); } catch (e) { return {}; } })());
+if (ui.platform === 'daily') ui.platform = 'all';   // Kroma Mix has its own page now (daily/admin/)
 const keepUi = () => { try { localStorage.setItem('pp.admin', JSON.stringify({ tab: ui.tab, days: ui.days, platform: ui.platform, mine: ui.mine })); } catch (e) { /* fine */ } };
 if (location.hash.slice(1) && TABS.some(t => t[0] === location.hash.slice(1))) ui.tab = location.hash.slice(1);
 
@@ -76,12 +77,12 @@ async function draw() {
   }
   const filters = `<div class="filters">
     <label>Range <select data-f="days">${[7, 14, 30, 90].map(d => `<option value="${d}"${ui.days === d ? ' selected' : ''}>Last ${d} days</option>`).join('')}</select></label>
-    <label>Platform <select data-f="platform">${[['all', 'All'], ['web', 'Web'], ['ios', 'iPhone app'], ['daily', 'Today’s Color']].map(([v, n]) => `<option value="${v}"${ui.platform === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label>Platform <select data-f="platform">${[['all', 'All'], ['web', 'Web'], ['ios', 'iPhone app']].map(([v, n]) => `<option value="${v}"${ui.platform === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="chk"><input type="checkbox" data-f="mine"${ui.mine ? ' checked' : ''}> Include my test phones</label>
-    <button class="btn small" data-a="reload">Refresh</button></div>`;
+    <button class="btn small" data-a="reload">Refresh</button><a href="daily/admin/">Kroma Mix’s numbers</a></div>`;
   if (busy || !log) { main.innerHTML = tabs + filters + `<p class="muted">${esc(busy || 'Loading…')}</p>`; if (!log && !busy) { try { await loadLog(); } catch (e) { busy = ''; main.innerHTML = tabs + filters + `<p class="err">Could not read the play log: ${esc(e.message)}</p>`; return; } draw(); } return; }
   const M = build(log, { to: Date.now(), days: ui.days, mine: ui.mine, platform: ui.platform });
-  const body = { overview: ui.platform === 'daily' ? dailySite : overview, play, paintings, museum, sharing, players }[ui.tab](M);
+  const body = { overview: overview, play, paintings, museum, sharing, players }[ui.tab](M);
   main.innerHTML = tabs + filters + (M.players ? body : `<section class="card"><p class="muted">No play in this range yet${ui.mine ? '' : ' (test phones left out)'}.</p></section>`);
 }
 
@@ -105,21 +106,6 @@ function overview(M) {
     </div>
     ${card('Players a day', bars(M.days, [{ name: 'Returning', cls: 's1', values: col(M, d => d.players.size - d.fresh) }, { name: 'New', cls: 's2', values: col(M, d => Math.min(d.fresh, d.players.size)) }], { label: 'Players' }))}
     ${card('Where the time goes', share(AREA.map(([k, n, c]) => ({ name: n, cls: c, v: M.areaTot[k] })), mins))}`;
-}
-// Today’s Color (daily/), the daily's own site.
-function dailySite(M) {
-  const keys = new Set(M.days), ev = log.filter(e => /^daily-/.test(e.v) && (ui.mine || !e.x) && keys.has(dayKey(e.t)));
-  const who = n => new Set(ev.filter(e => e.n === n).map(e => e.d)).size, done = ev.filter(e => e.n === 'done'), shares = ev.filter(e => e.n === 'share' && !['cancelled', 'failed'].includes(e.f.r));
-  const sharers = new Set(shares.map(e => e.d)).size, tries = done.length ? (done.reduce((a, e) => a + (e.f.tries || 0), 0) / done.length).toFixed(1) : '–', per = n => pctOf([who(n), M.players]);
-  return `<div class="tiles">
-      ${tile('Players', num(M.players), `${num(M.fresh)} new`, 'Devices that opened Today’s Color in the range')}
-      ${tile('Mixed at least once', per('start'), `${num(who('start'))} players`)}
-      ${tile('Matched a color', per('done'), `${num(done.length)} colors matched`)}
-      ${tile('Average tries', tries)}
-      ${tile('Shared', pctOf([sharers, who('done')]), `${num(shares.length)} shares`, 'Of players who matched a color')}
-      ${tile('Came back next day', pctOf(M.ret.d1), `${M.ret.d1[1]} new players counted`)}
-    </div>
-    ${card('Players a day', bars(M.days, [{ name: 'Returning', cls: 's1', values: col(M, d => d.players.size - d.fresh) }, { name: 'New', cls: 's2', values: col(M, d => Math.min(d.fresh, d.players.size)) }], { label: 'Players' }))}`;
 }
 function play(M) {
   const lv = Object.keys(M.levels).map(Number).sort((a, b) => a - b);

@@ -1,13 +1,14 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=20';
-import { carryOut, carryIn, mergeSave, NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=20';
-import { stir } from './stir.js?v=20';
-import { paintCard, inkOn } from './card.js?v=20';
-import { week, sheet } from './cal.js?v=20';
-import { track, flush, isNew, BUILD, PREVIEW, LIVE } from './log.js?v=20';
+import { coat } from './coat.js?v=21';
+import { carryOut, carryIn, mergeSave, NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=21';
+import { stir } from './stir.js?v=21';
+import { paintCard, inkOn } from './card.js?v=21';
+import { week, sheet } from './cal.js?v=21';
+import { track, flush, isNew, become, BUILD, PREVIEW, LIVE } from './log.js?v=21';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
-if (/\/s\/[^/]*$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/s\/[^/]*$/, '') + location.search);   // came by a shared score's link (daily/s/12): the same page, at its own address
+const VIA = (/\/s\/([^/]+)$/.exec(location.pathname) || [])[1];
+if (VIA) history.replaceState(null, '', location.pathname.replace(/s\/[^/]*$/, '') + location.search + location.hash);   // came by a shared score's link (daily/s/12): the same page, at its own address
 const HERE = location.origin + location.pathname.replace(/index\.html$/, ''), WHERE = (location.host + location.pathname).replace(/index\.html$/, '').replace(/^www\./, '').replace(/\/$/, '');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, STIR = calm ? 60 : 900;
 
@@ -32,10 +33,10 @@ const NEW = 'https://kromamix.art/', MOVED = false;
 const from = /[#&]from=([\w-]+)/.exec(location.hash);
 if (from && !PREVIEW) {
   const inc = carryIn(from[1]);
-  if (inc) { mergeSave(S, inc); save(); if (inc.id && isNew) try { localStorage.setItem('todayscolor.id', inc.id); } catch (e) { /* not kept */ } if (inc.x) try { localStorage.setItem('paintmix.devx', '1'); } catch (e) { /* not kept */ } track('moved', { days: Object.keys(inc.log).length }); }
+  if (inc) { mergeSave(S, inc); save(); if (inc.id && isNew) become(inc.id); if (inc.x) try { localStorage.setItem('paintmix.devx', '1'); } catch (e) { /* not kept */ } track('moved', { days: Object.keys(inc.log).length }); }
   history.replaceState(null, '', location.pathname + location.search);
 }
-if (MOVED && LIVE && !PREVIEW && location.origin !== new URL(NEW).origin) { let id = null, x = false; try { id = localStorage.getItem('todayscolor.id'); x = localStorage.getItem('paintmix.devx') === '1'; } catch (e) { /* none */ } location.replace(`${NEW}#from=${carryOut(S, id, x)}`); }
+if (MOVED && LIVE && !PREVIEW && location.origin !== new URL(NEW).origin) { let id = null, x = false; try { id = isNew ? null : localStorage.getItem('todayscolor.id'); x = localStorage.getItem('paintmix.devx') === '1'; } catch (e) { /* none */ } location.replace(`${NEW}${VIA ? `s/${VIA}` : ''}#from=${carryOut(S, id, x)}`); }
 let D, R, TC, busy = false;                        // today's play, its recipe, its color
 function deal() {
   const n = dayNo();
@@ -154,12 +155,12 @@ function back(i) {                                 // an earlier try's paints, t
 async function hint() {
   if (busy || D.done || hintsDue(R, taken(), D.tries.length) < 1) return;
   if (D.info < CLUES) {                            // first how many spots, then how many paints
-    D.info++; buzz([18, 60, 18]); track('hint', { n: D.n, tries: D.tries.length }); save(); draw({ keep: true });
+    D.info++; buzz([18, 60, 18]); track('hint', { n: D.n, tries: D.tries.length, h: taken() }); save(); draw({ keep: true });
     toast(D.info === 1 ? `It uses ${plural(sum(R), 'spot')}` : `It uses ${plural(Object.keys(R).length, 'paint')}`); return;
   }
   const best = D.tries.reduce((a, t) => (t.pct > a.pct ? t : a)), k = nextSplash(R, D.hints, best.seq);
   D.hints.push(k); D.seq = lockIn(D.seq, D.hints).seq; D.pre = 0; if (shut()) D.seq = D.hints.slice();
-  buzz([18, 60, 18]); track('hint', { n: D.n, tries: D.tries.length }); save(); draw({ added: locked() - 1 }); toast(`${paint(k)[1]} locked in`);
+  buzz([18, 60, 18]); track('hint', { n: D.n, tries: D.tries.length, h: taken() }); save(); draw({ added: locked() - 1 }); toast(`${paint(k)[1]} locked in`);
   if (shut()) { busy = true; await wait(1300); busy = false; mix(); }   // that was the last of the answer
 }
 async function mix() {
@@ -229,11 +230,11 @@ async function share() {
   const url = `${HERE}s/${D.tries.length > 30 ? 'more' : D.tries.length}`; let r;
   if (navigator.share) { try { await navigator.share({ url }); r = 'shared'; } catch (e) { r = e.name === 'AbortError' ? 'cancelled' : 'failed'; if (r === 'failed') toast('Tap Share again'); } }
   else if (await put(url)) { r = 'link'; toast('Link copied'); } else { r = 'failed'; toast('Couldn’t copy'); }
-  track('share', { r }); sharing = false;
+  track('share', { n: D.n, r }); sharing = false;
 }
 async function copy() {
   buzz(8); if (!await put(shareText(D.n, D.tries, HERE))) { toast('Couldn’t copy'); return; }
-  toast('Copied'); track('share', { r: 'copy' });
+  toast('Copied'); track('share', { n: D.n, r: 'copy' });
 }
 
 // ── Help and stats ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -289,12 +290,12 @@ async function demo(from = 0, stay = false) {
   } catch (e) { if (e) throw e; }                  // the sheet closed, or another step was asked for
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) { if (e.target === $('dlg')) $('dlg').close(); return; }
+  const b = e.target.closest('button'); if (e.target.closest('.pp')) track('pp'); if (!b) { if (e.target === $('dlg')) $('dlg').close(); return; }
   if (e.detail) b.blur();                          // a clicked button lets go, so Enter is Mix
   if (b.dataset.k) add(b.dataset.k); else if (b.dataset.i) back(+b.dataset.i);
   else if (b.dataset.step) demo(Math.max(0, Math.min(STEPS.length - 1, demoAt + +b.dataset.step)), true);
   else if (b.closest('dialog')) $('dlg').close();
-  else ({ undo, clear, mix, hint, share, copy, bhelp: help, bcal: colors, bstats: () => openDlg(`<h2>Your stats</h2>${statsHtml()}`), again: () => { deal(); $('done').hidden = true; $('play').hidden = false; document.querySelectorAll('.ring').forEach(x => x.remove()); draw(); intro(); scrollTo(0, 0); } }[b.id] || (() => {}))();
+  else ({ undo, clear, mix, hint, share, copy, bhelp: () => { help(); track('help', { n: D.n }); }, bcal: colors, bstats: () => openDlg(`<h2>Your stats</h2>${statsHtml()}`), again: () => { deal(); $('done').hidden = true; $('play').hidden = false; document.querySelectorAll('.ring').forEach(x => x.remove()); draw(); intro(); scrollTo(0, 0); } }[b.id] || (() => {}))();
 });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || $('dlg').open || $('play').hidden) return;
@@ -304,14 +305,23 @@ document.addEventListener('keydown', e => {
 $('dlg').addEventListener('close', () => setTimeout(() => document.activeElement?.blur()));
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') { flush(); return; }
+  if (document.visibilityState === 'hidden') { leave(); return; }
   if (!busy && dayNo() > D.n) { if (D.done) clock(); else if (!D.tries.length) { deal(); draw(); } }
 });
-addEventListener('pagehide', flush);
+addEventListener('pagehide', leave);
+// Put away part way: how far this play has come, once for every new try, for the admin page's "gave up after".
+let told = '';
+function leave() {
+  const k = `${D.n}:${D.tries.length}:${taken()}`;
+  if (!D.done && D.tries.length && k !== told) { told = k; track('left', { n: D.n, tries: D.tries.length, best: Math.max(...D.tries.map(t => t.pct)), hints: taken() }); }
+  flush();
+}
 
 deal();
 if (D.done) showDone(false); else { draw(); intro(); if (shut()) { busy = true; wait(1300).then(() => { busy = false; D.seq = D.hints.slice(); D.pre = 0; mix(); }); } }
-track('open', { nw: isNew ? 1 : 0 });
+// How they came: a shared score's link, or the site that linked here (its name alone).
+const FROM = (() => { try { const h = new URL(document.referrer).hostname.replace(/^www\./, ''); return h === location.hostname.replace(/^www\./, '') ? '' : h.slice(0, 60); } catch (e) { return ''; } })();
+track('open', { nw: isNew ? 1 : 0, n: D.n, ...(VIA ? { via: 'score' } : {}), ...(FROM ? { from: FROM } : {}) });
 if ('serviceWorker' in navigator && !/\.test$/.test(location.hostname)) {
   // A new build takes over a page already open: the play is saved, so it loads again as soon as nothing is moving.
   const sw = navigator.serviceWorker, had = !!sw.controller; let stale = false, reg = null;

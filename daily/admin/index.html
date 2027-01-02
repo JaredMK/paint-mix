@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kroma Mix · Admin</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<!-- Kroma Mix's private numbers. Signed in with Google; only accounts in Firestore's admins collection can read the
+     play log (firestore.rules enforces it, not just this page). -->
+<header class="top"><h1><img src="../logo.svg" alt="Kroma Mix"><span>Admin</span></h1><div id="who"></div></header>
+<main id="main"><p class="muted">Loading…</p></main>
+<div id="tip" class="tip" hidden></div>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

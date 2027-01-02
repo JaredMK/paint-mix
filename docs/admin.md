@@ -1,5 +1,7 @@
 # Admin site
 
+Kroma Mix (the daily's own site) has its own stats page, `daily/admin/`, on the same Firebase project and admin list.
+
 `admin.html` (https://jaredmk.github.io/paint-mix/admin.html): the game's switches and the beta's play numbers.
 Only Google accounts listed in Firestore's `admins` collection can read the numbers or change the switches; the
 database enforces that (`firestore.rules`), not just the page. Linked from nowhere, not in the iPhone app, and the
