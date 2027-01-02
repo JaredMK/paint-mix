@@ -74,6 +74,7 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 
 ## Daily color
 
+- **Off in the game since 2027-01-02** (Jared: "Don’t show the daily inside perfect palette"). It lives on as its own site, Kroma Mix (`daily/`, above). `DAILY = false` in `src/app.js` hides it: no card or done row on home, a save left on it opens home, and old `?daily` links go to `daily/` (`src/boot.js`). Saved records are kept, since Kroma Mix brings them along on a first visit to the same address. Everything below holds only if it is turned back on. The code stays because the test games' Endless daily uses it.
 - One color a day, the same for everyone, new at local midnight, offline (decided 2026-12-22). `src/daily.js` holds the baked list of days: **never reorder it**, only `tools/daily-list.mjs` writes it. Day 0 is December 22, 2026.
 - Every Mix is a try and shows its match; then add paint or Clear the bowl, with no limit, until 100%. A tap on an earlier try puts its paints back on the palette to go on from, spending no try. The score is the number of tries. One play a day.
 - The first paintings' five paints for everyone, whatever is unlocked. No brushes, points or streak at stake.

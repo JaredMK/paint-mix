@@ -877,6 +877,9 @@ function refillAlert() {
 const mixNo = n => `Mix #${n.toLocaleString('en-US')}`;
 // Home (Jared, 2026-12-23): the daily color on top for everyone, then the museum, then Endless. Once the day's color is
 // matched its card goes, what was under it moves up, and the daily stands last as a done row until the next one at midnight.
+// Off since 2027-01-02 (Jared: "Don’t show the daily inside perfect palette"): the daily is its own site, Kroma Mix
+// (daily/). Nothing in the game leads to it, and home is as it was once the day's color was done. A save's record is kept.
+const DAILY = false;
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const BLOB = 'M60 8c22-6 44 8 48 30 3 14-3 20 2 34 4 14-8 32-26 34-12 2-18-4-30 2-16 8-38-2-44-20-4-14 4-20 0-34C5 34 24 12 60 8z';
 const FRAME_ICON = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M4 4h40v32H4zM10 10h28v20H10zM10 27l8-9 7 7 5-4 8 7"/></svg>';
@@ -915,7 +918,7 @@ function homeHtml() {
   const pdone = [].concat(...EXHIBITS.map(x => x.paintings)).filter(p => S.pt.done[p.id]).length;
   const count = pdone ? `${pdone.toLocaleString('en-US')} completed` : '', isNew = ptNew() ? '<i class="pmnew">New</i>' : '';
   egg = { n: 0, a: 'r', b: 'y' };
-  const D = dailyRound(), done = !!D.r.res, museum = museumOpen();
+  const D = DAILY ? dailyRound() : null, done = !D || !!D.r.res, museum = museumOpen();
   const row = `<button class="mode alt practice hrow" data-act="play">${POTS}<span><b>Endless</b><small>${sub || 'Mix colors as long as you like'}</small></span></button>`;
   const modes = ptLocked()
     ? `${done ? `<button class="mode main" data-act="play"><b>Endless</b>${sub ? `<small>${sub}</small>` : ''}</button>` : row}
@@ -931,7 +934,7 @@ function homeHtml() {
         ${INK.map((k, i) => { const [x, y] = spot(i, INK.length); return `<button class="hdab" data-act="ink" data-v="${k}" style="left:${x.toFixed(2)}%;top:${(y + 3).toFixed(2)}%" aria-label="${INK_NAME[k]} paint">${paintDab(PM_PAINT[k].c, i)}</button>`; }).join('')}
       </div>
     </div>
-    <div class="modes">${done ? '' : dayCard(D)}${modes}${done ? dayDone(D) : ''}</div>
+    <div class="modes">${done ? '' : dayCard(D)}${modes}${D && done ? dayDone(D) : ''}</div>
     ${prefs.lab ? '<button class="aboutbtn labgo" data-act="lab">Test games</button>' : ''}<p class="foot">${storeOk ? '' : 'Progress can’t be saved in this browser mode'}</p>
   </div>`;
 }
@@ -2242,6 +2245,7 @@ function render(opts = {}) {
   if (S.screen === 'paint') { const p = paintingOf(S.pt.open), r = ptRound(), x = p && p.ex ? exhibitOf(p.ex) : null; if (r && ptReleased(p.id) && !(x && !exhibitOpen(x, S.pt.done))) ptTarget(p, r); else S.screen = 'gallery'; }
   if (S.screen === 'done' && !(paintingOf(S.pt.open) && ptReleased(S.pt.open) && (S.pt.done[S.pt.open] || (S.pt.last && S.pt.last.id === S.pt.open)))) S.screen = 'gallery';
   if (S.screen === 'warm' && !(S.warm && S.warm.round && exhibitOf(S.warm.x) && exhibitOpen(exhibitOf(S.warm.x), S.pt.done))) { S.warm = null; S.screen = 'gallery'; }
+  if (S.screen === 'daily' && !DAILY) S.screen = 'home';                  // a save left on it
   if (S.screen !== 'daily') dailyWin = false;
   if (S.screen === 'duet' && !duet) S.screen = 'home';
   if (S.screen === 'exhibit' && !(exhibitOf(S.pt.room) && exhibitOpen(exhibitOf(S.pt.room), S.pt.done))) S.screen = 'gallery';
@@ -2301,7 +2305,7 @@ function render(opts = {}) {
   musicTune();                                                     // in the hall its song; everywhere else the calm tracks
   const grid = app.querySelector('.galgrid');
   if (grid) { grid.dataset.scr = S.screen + (S.screen === 'exhibit' ? S.pt.room : ''); if (keep) grid.scrollTop = keep; }
-  if (S.screen === 'home') { bindHold(); if (S.daily && S.daily.r.res) dailyShare(S.daily); }   // the done row's Share: its picture ready before the tap
+  if (S.screen === 'home') { bindHold(); if (DAILY && S.daily && S.daily.r.res) dailyShare(S.daily); }   // the done row's Share: its picture ready before the tap
   if (S.screen === 'daily' && S.daily.r.shut && !S.daily.r.res) later(dailyMix, HINT_END);
   // Paintings: a result at rest (the paint is on, or the page came back to one) moves on by itself; Next only skips the wait.
   if (S.screen === 'paint' && !shop && !guide && !opts.anim && !opts.keepTimers && ptAuto()) { autoWait = true; later(ptNext, PT_AUTO + (ptRound().res.lvUp ? PT_LV : 0)); }
@@ -2792,7 +2796,7 @@ const ACT = {
   again: () => ptOpen(S.pt.open, true),
   share: async () => {
     const from = S.screen, id = from === 'done' ? S.pt.open : from === 'hall' ? hallPick : null;
-    const day = ['daily', 'home'].includes(from) && S.daily && S.daily.r.res ? S.daily : null;
+    const day = DAILY && ['daily', 'home'].includes(from) && S.daily && S.daily.r.res ? S.daily : null;
     if ((!day && !id) || Date.now() - sharedAt < 1200) return; sharedAt = Date.now(); haptic('tap');   // a double tap opens one sheet
     if (day) dailyShare(day);
     const r = await shareNow(); track('share', { ...(id ? { id } : {}), from: day ? 'daily' : from, r: r || 'ok' });
@@ -2933,7 +2937,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { gameCenter(true); hidAt = Date.now(); if (S.econ.graceUntil != null) { tick(S.econ, hidAt); save(); } return; }
   hallIdle();
   refreshClocks(); touch(); refillAlert(); sweep(); loadPrices();
-  if (['home', 'daily'].includes(S.screen) && S.daily && S.daily.n < dayNo() && !shop && !timers.length) render();   // a new day's color
+  if (DAILY && ['home', 'daily'].includes(S.screen) && S.daily && S.daily.n < dayNo() && !shop && !timers.length) render();   // a new day's color
   else if (['home', 'gallery'].includes(S.screen)) jarSync();                    // what the visitors left meanwhile
 });
 window.addEventListener('resize', () => { fitHall(app); fitNames(); });
@@ -2967,7 +2971,8 @@ initDebug({
 });
 if (/^#duet\b/.test(location.hash)) duetOpen();
 // The link in a shared daily result: straight into today's color (Jared, 2026-12-23); the address goes back to plain as below.
-if (new URLSearchParams(location.search).has('daily')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* the address stays */ } S.screen = 'daily'; dailyRound(); render(); save(); }
+// With the daily off, results shared before go to Kroma Mix (src/boot.js).
+if (DAILY && new URLSearchParams(location.search).has('daily')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* the address stays */ } S.screen = 'daily'; dailyRound(); render(); save(); }
 // The testers' link: Test games opens, and the address goes back to plain so a reload carries on where it was.
 if (new URLSearchParams(location.search).has('test')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* the address stays */ } labOpen(); }
 // The admin site: its switches downloaded for next time, the anonymous play log started (src/remote.js).
