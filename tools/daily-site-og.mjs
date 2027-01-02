@@ -19,7 +19,7 @@ h1 { position: absolute; left: 70px; top: 150px; font-size: 104px; font-weight: 
 p { position: absolute; left: 76px; top: 378px; font-size: 35px; line-height: 1.25; font-weight: 600; }
 .r { position: absolute; left: 76px; top: 498px; display: flex; gap: 14px; } .r i { width: 54px; height: 54px; border-radius: 50%; } .r i:last-child { box-shadow: inset 0 0 0 2px #cfccc2; }
 canvas { position: absolute; left: 596px; top: 46px; width: 560px; height: 538px; } svg { position: absolute; left: 596px; top: 46px; width: 560px; height: 538px; }
-</style><h1>Today’s<br>Color</h1><p>Mix paints to match<br>today’s color.</p><div class="r"></div><canvas></canvas><svg viewBox="0 0 560 538"><path fill="#fff"/></svg>
+</style><h1>Kroma<br>Mix</h1><p>Mix paints to match<br>today’s color.</p><div class="r"></div><canvas></canvas><svg viewBox="0 0 560 538"><path fill="#fff"/></svg>
 <script type="module">
 import { coat } from './coat.js'; import { PAINTS, dayRecipe, mixOf } from './game.js';
 document.querySelector('.r').innerHTML = PAINTS.map(p => '<i style="background:rgb(' + p[2] + ')"></i>').join('');

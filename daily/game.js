@@ -1,8 +1,8 @@
 // Today's Color: the rules. No page here, so tests run it alone. The days and the colors are the main game's own
 // (tools/test-daily-site.mjs holds them equal), so everyone has the same color on the same day, wherever they play.
-import MIXES from './mixes.js?v=16';
+import MIXES from './mixes.js?v=17';
 
-export const NAME = 'Today’s Color';
+export const NAME = 'Kroma Mix';
 export const PAINTS = [['r', 'Red', [226, 40, 70]], ['y', 'Yellow', [252, 214, 28]], ['b', 'Blue', [44, 84, 208]], ['k', 'Black', [46, 42, 44]], ['w', 'White', [250, 248, 242]]];
 export const paint = k => PAINTS.find(p => p[0] === k);
 export const CAP = 8;
