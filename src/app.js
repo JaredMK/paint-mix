@@ -154,7 +154,7 @@ function ptMerge(pt) {
       const r = pt.cur[p.id]; if (!r || !Array.isArray(r.cols)) continue;
       const m = r.cols.length; let j = 0; while (j < k.length && k[j] < m) j++;
       const c = r.cols, q = Array.isArray(r.pcts) ? r.pcts : [];
-      r.cols = k.slice(0, j).map(i => c[i]); r.pcts = k.slice(0, j).map(i => q[i] || 0); r.seq = []; r.res = null; r.pre = 0;
+      r.cols = k.slice(0, j).map(i => c[i]); r.pcts = k.slice(0, j).map(i => q[i] || 0); r.seq = []; r.res = null; r.pre = 0; r.old = null;
     }
   }
 }
@@ -170,7 +170,7 @@ function ptOrder(pt) {
       const r = pt.cur[p.id]; if (!r || !Array.isArray(r.cols)) continue;
       const m = r.cols.length; let j = 0; while (j < n && o[j] < m) j++;
       const c = r.cols, q = Array.isArray(r.pcts) ? r.pcts : [];
-      r.cols = o.slice(0, j).map(k => c[k]); r.pcts = o.slice(0, j).map(k => q[k] || 0); r.seq = []; r.res = null; r.pre = 0;
+      r.cols = o.slice(0, j).map(k => c[k]); r.pcts = o.slice(0, j).map(k => q[k] || 0); r.seq = []; r.res = null; r.pre = 0; r.old = null;
     }
   }
 }
@@ -632,9 +632,13 @@ const floorOf = r => Math.max(preOf(r), (r && r.lock) || 0);   // what Undo and 
 const preOf = r => (r && r.pre > 0 && r.pre <= r.seq.length ? r.pre : 0);
 const preColor = r => paintMix(counts(r.seq.slice(0, preOf(r))));
 const mixesOf = () => (prefs.one ? 1 : prefs.mixes > 2 ? prefs.mixes : remote.twoStep !== false ? 2 : 1);   // presses of Mix a color gets, the last one scored (3 and 4: a test, Jared 2026-12-22)
-const triesOf = r => (preOf(r) ? r.tn || 1 : 0);   // the presses already used on this bowl
-// Another press may show its color without scoring: one to spare, fresh paint, and room left in the bowl to answer it.
-const canTry = r => triesOf(r) < mixesOf() - 1 && r.seq.length > preOf(r) && r.seq.length < r.cap;
+const triesOf = r => (preOf(r) || oldOf(r) ? r.tn || 1 : 0);   // the presses already used on this color
+// Starting over (Jared, 2027-01-02): with only mixed paint in the bowl, Clear empties it, so the next try can be a whole new mix.
+// r.old: the squirts of the mix cleared away. Its color stays beside the target, and Undo on the empty bowl brings it back.
+const oldOf = r => (r && !preOf(r) && Array.isArray(r.old) && r.old.length ? r.old : null);
+const shownColor = r => (preOf(r) ? preColor(r) : oldOf(r) ? paintMix(counts(r.old)) : null);   // the last try's color, beside the target
+// Another press may show its color without scoring: one to spare and fresh paint (a full bowl too: it can be cleared).
+const canTry = r => triesOf(r) < mixesOf() - 1 && r.seq.length > preOf(r);
 const twoOn = () => mixesOf() > 1;   // two-step mixing is the default; the admin site can switch it off for everyone, the debug tools on one phone
 const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 
@@ -646,7 +650,7 @@ const outNow = r => !!r && !r.res && !r.gift && !canMix(S.econ, Date.now());
 function table(r, anim, justAdded, secret = false, trial = false, big = false) {
   // Two-step mixing: the squirts already mixed lie in the bowl as one color (base), the ones added after it on top.
   const pool = (cls, fill) => `<path class="${cls}" d="${PUD}" fill="${fill}"/>`;
-  const res = r.res, pre = res ? res.pre || 0 : preOf(r), base = pre ? (res ? res.preC : preColor(r)) : null;
+  const res = r.res, pre = res ? res.pre || 0 : preOf(r), base = pre ? (res ? res.preC : preColor(r)) : null, shown = res ? null : shownColor(r);
   const all = res ? (pre ? res.add : seqOf(res.m)) : r.seq, n = res ? paintSum(res.m) : r.seq.length, cap = r.cap;
   // pp (Duet mode's repeat mixing): the squirts mixed by the try before this one stay as one color under the new ones.
   const pp = trial && !res ? Math.min(r.pp || 0, pre) : 0, under = pp ? paintMix(counts(r.seq.slice(0, pp))) : null;
@@ -676,7 +680,7 @@ function table(r, anim, justAdded, secret = false, trial = false, big = false) {
   const bowl = `<g class="pmbowl${res ? (anim ? ' go' : ' at') : ''}"${trial ? ` style="--tm:${PMT.pre}ms;--tw:${PMT.swirl}ms"` : ''}><g class="pmblobs${res ? (anim ? ' go' : ' gone') : trial ? ' go' : ''}">${stirred ? `<g clip-path="url(#pmwellc)">${blobs}</g>` : blobs}${locks}${flecks}</g>${swirl}${fin}${marks}</g>`;
   const top = CHIP.h - CHIP.strip, cy0 = CHIP.y + CHIP.strip, R = CHIP.rx;   // MATCH along the card's top, the color under it (Jared, 2026-12-22)
   const dab = res ? `<g clip-path="url(#pmclip)"><circle class="pmdab${anim ? ' go' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${cy0 + top / 2}" r="25" fill="${rgb(mixed)}"/></g>`
-    : base ? `<g clip-path="url(#pmclip)"><circle class="pmdab${trial ? ' go trial' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${cy0 + top / 2}" r="25" fill="${rgb(base)}"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''}/></g>` : '';
+    : shown ? `<g clip-path="url(#pmclip)"><circle class="pmdab${trial ? ' go trial' : ''}" cx="${CHIP.x + CHIP.w - 17}" cy="${cy0 + top / 2}" r="25" fill="${rgb(shown)}"${trial ? ` style="--ts:${PMT.pre + PMT.swirl}ms"` : ''}/></g>` : '';
   const chip = `<g class="pmchip"><rect class="pmoff" x="${CHIP.x + 3}" y="${CHIP.y + 3}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect class="pmcard" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><rect x="${CHIP.x}" y="${cy0}" width="${CHIP.w}" height="${top}" fill="${rgb(r.target.c)}" clip-path="url(#pmclip)"/>${dab}<path class="pmstrip" d="M${CHIP.x} ${cy0}h${CHIP.w}"/><rect class="pmcard ol" x="${CHIP.x}" y="${CHIP.y}" width="${CHIP.w}" height="${CHIP.h}" rx="${R}"/><text class="pmlab2${res && !secret ? (anim ? ' out' : ' gone') : ''}"${res && anim && !secret ? ` style="--t:${Math.round(times(res.m).say)}ms"` : ''} x="${CHIP.x + CHIP.w / 2}" y="${cy0 - 8}" text-anchor="middle">MATCH</text>${res && !secret ? chipRecipe(r, anim) : ''}</g>`;
   const defs = `<defs><clipPath id="pmclip"><path d="M${CHIP.x} ${cy0}h${CHIP.w}v${top - R}a${R} ${R} 0 0 1-${R} ${R}h-${CHIP.w - 2 * R}a${R} ${R} 0 0 1-${R}-${R}z"/></clipPath><clipPath id="pmwellc"><path d="${PUD}"/></clipPath></defs>`;
   if (big) return `<svg class="pmsvg pud solo" viewBox="98 13 98 98" role="img" aria-label="The mix">${defs}${well}${bowl}</svg>`;
@@ -686,7 +690,7 @@ function table(r, anim, justAdded, secret = false, trial = false, big = false) {
 // Endless's target, where a painting would hang (Jared, 2026-12-22): the color as large as the room allows. The mix is
 // carried up from the palette onto its right side to compare (flyDab), and the strip over it turns from MATCH to the recipe once the result is said.
 function targetHtml(r, anim, trial, secret = false) {   // secret: MATCH stays, no recipe (Duet)
-  const res = r.res, pre = res ? 0 : preOf(r), c = res ? res.c : pre ? preColor(r) : null, go = anim || trial;
+  const res = r.res, c = res ? res.c : shownColor(r), go = anim || trial;
   const dab = c ? `<svg class="tgdab${go ? ' go' : ''}" viewBox="100 16 94 92"${trial ? ` style="--tc:${PMT.pre + PMT.swirl}ms;--tl:${PMT.slide}ms"` : ''} aria-hidden="true"><path d="${PUD}" fill="${rgb(c)}"/>${go ? strokes(false) : ''}</svg>` : '';
   const t = res && anim ? ` style="--t:${Math.round(times(res.m).say)}ms"` : '';
   const dots = res && !secret ? `<span class="tgrec${anim ? ' late' : ''}"${t} role="img" aria-label="Recipe">${seqOf(r.target.m, r.keys || PM_ALL).map(k => `<i style="background:${rgb(PM_PAINT[k].c)}"></i>`).join('')}</span>` : '';
@@ -1079,9 +1083,9 @@ function mixerParts(r, anim, o = {}) {
   const potsAt = at => keys.map((k, i) => pot(k, res ? 0 : m[k], can, o.tag ? o.tag(k) : '', i, i === handAt, at(i), out)).join('');
   // The palette: the board, the table (`mix`) at its top, what is said under that, the paints along its lower edge.
   const palette = mix => `<div class="pmpots pal${out ? ' shut' : ''}${count > 5 ? ' many' : ''} ${cls}" style="--hi:${spot(0, count)[1].toFixed(2)}">${board()}<div class="ponp">${mix}</div><div class="psay">${line}${recipe}</div>${potsAt(i => spot(i, count))}${o.ghost ? o.ghost(count - 1, spot(count - 1, count)) : ''}</div>`;
-  const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : pre && !canTry(r) ? 'Finish' : mixesOf() > 2 ? `Mix ${triesOf(r) + 1}` : 'Mix';
+  const pre = res ? 0 : preOf(r), two = twoOn() && !res, mixLabel = !two ? 'Mix!' : triesOf(r) && !canTry(r) ? 'Finish' : mixesOf() > 2 ? `Mix ${triesOf(r) + 1}` : 'Mix';
   const go = res ? `<button class="big pmgo next${o.nextCls || ''}" data-act="next"${anim && !o.nextNow ? ' disabled' : ''}>${o.nextLabel || 'Next ›'}</button>` : `<button class="big pmgo${o.first && r.seq.length ? ' nudge' : ''}" data-act="mix"${out ? ' aria-disabled="true"' : r.seq.length ? '' : ' disabled'}>${mixLabel}</button>`;
-  const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!out && !res && r.seq.length > pre ? '' : ' disabled'}>Undo</button><button class="big" data-act="clear"${!out && !res && r.seq.length > pre ? '' : ' disabled'}>Clear</button>${go}</div>`;
+  const btns = `<div class="pmbtns"><button class="big" data-act="undo"${!out && !res && (r.seq.length > pre || (!r.seq.length && oldOf(r))) ? '' : ' disabled'}>Undo</button><button class="big${pre && r.seq.length >= r.cap ? ' dfull' : ''}" data-act="clear"${!out && !res && r.seq.length ? '' : ' disabled'}>Clear</button>${go}</div>`;
   const vars = T ? `--tm:${T.mixAt}ms;--tw:${PMT.swirl}ms;--tc:${T.col}ms;--tl:${PMT.slide}ms;--ts:${T.side}ms` : '';
   return { T, line, key, recipe, palette, btns, vars, burst };
 }
@@ -2475,7 +2479,7 @@ function ptMix() {
 }
 function ptNext() {
   const p = paintingOf(S.pt.open), r = ptRound(); if (!p || !r || !r.res) return;
-  r.res = null; r.seq = []; r.pre = 0; peek = false;
+  r.res = null; r.seq = []; r.pre = 0; r.old = null; peek = false;
   if (r.cols.length < p.colors.length) { touch(); render(); return; }
   // the last color: the painting is finished. Its best version is the one kept for the gallery.
   const s = session(), avg = avgOf(r.pcts), d = S.pt.done[p.id];
@@ -2528,7 +2532,7 @@ function brush(ms) {
 const round = () => (S.screen === 'paint' ? ptRound() : S.screen === 'warm' ? (S.warm && S.warm.round) : S.screen === 'duet' ? (duet && duet.r) : dayPlay() ? dayPlay().r : S.round);      // the round the pots and buttons act on
 // Debug mode: the bowl filled with the target's recipe (the recipe's tap, and auto-mix).
 const recipeSeq = r => { const p = S.screen === 'paint' ? paintingOf(S.pt.open) : null; return seqOf(r.target.m, (p && p.keys) || r.keys || PM_KEYS).slice(0, r.cap); };
-function dbgFill() { const r = round(); if (!r || r.res || !r.target) return; r.seq = recipeSeq(r); r.pre = 0; peek = false; touch(); haptic('tap'); render(); }
+function dbgFill() { const r = round(); if (!r || r.res || !r.target) return; r.seq = recipeSeq(r); r.pre = 0; r.old = null; peek = false; touch(); haptic('tap'); render(); }
 // Debug auto-mix: on a mixing screen with nothing playing and nothing over it, the bowl fills with the recipe, then Mix
 // is pressed, a beat apart, so the game plays itself while Next, the menus and the cards are left to the player.
 const AUTO_MS = 450;
@@ -2546,15 +2550,15 @@ function autoKick() {
   }, AUTO_MS);
 }
 // Two-step mixing (Jared, 2026-12-13; the default for everyone 2026-12-15, one step only from the debug tools): the first Mix only mixes what is in the bowl and shows its color
-// (in the bowl and beside the target, no score, no brush). Those squirts stay mixed (Undo and Clear stop at them); more
+// (in the bowl and beside the target, no score, no brush). Those squirts stay mixed (Undo stops at them, and so does Clear while there is fresh paint; Clear again empties the bowl to start over); more
 // paint may go in up to the bowl's cap. Finish scores the result and only mixes again if there are fresh squirts.
 function tryMix() {
   const r = round();
-  if (!r || r.res || !canTry(r)) return false;       // out of tries, nothing new in the bowl, or a full one. A full bowl: nothing could be added, so it is the real mix at once (Jared, 2026-12-14)
+  if (!r || r.res || !canTry(r)) return false;       // out of tries, or nothing new in the bowl. A full bowl is a try like any other since it can be cleared (2027-01-02; the real mix at once before)
   // a mix that is already perfect is the real mix: scored 100% at once, no second press (Jared, 2026-12-14)
   if (paintScore(paintMix(counts(r.seq)), r.target.c).pct >= EXACT.at) return false;
   if (S.screen === 'paint' && peek) peek = false;
-  r.tn = triesOf(r) + 1; r.pp = preOf(r); r.pre = r.seq.length; touch(); save();
+  r.tn = triesOf(r) + 1; r.pp = preOf(r); r.pre = r.seq.length; r.old = null; touch(); save();
   const T = { mixAt: PMT.pre, col: PMT.pre + PMT.swirl };
   mixHaptic(0, T, PMT.drop); mixSound([], T, PMT.swirl, PMT.drop);
   render({ trial: true });
@@ -2805,8 +2809,8 @@ const ACT = {
   nextpt: () => { const p = paintingOf(S.pt.open), n = p && nextStop(p); if (!n) return; if (n.p) ptOpen(n.p.id); else if (n.g) { haptic('tap'); go('gallery'); } else { S.pt.room = n.x.id; haptic('good'); go('exhibit'); } },
   peek: () => { const r = ptRound(); if (S.screen !== 'paint' || !r || (timers.length && !autoWait)) return; peek = !peek; haptic('tap'); render(); },
   add: el => { if (outHere()) { outShake(); return; } const r = round(), k = el.dataset.v; if (!r || r.res || !(r.keys || PM_KEYS).includes(k) || r.shut || r.seq.length >= r.cap) return; r.seq.push(k); peek = false; touch(); haptic('tap', 'squirt', k); render({ justAdded: true, added: k }); },
-  undo: () => { const r = round(); if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
-  clear: () => { const r = round(); if (dayPlay() && r && !r.res) r.pre = 0; if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq = r.seq.slice(0, floorOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
+  undo: () => { const r = round(); if (r && !r.res && !r.seq.length && oldOf(r)) { r.seq = r.old; r.pre = r.seq.length; r.pp = 0; r.old = null; touch(); haptic('tap', 'undo'); render(); return; } if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq.pop(); peek = false; touch(); haptic('tap', 'undo'); render(); },
+  clear: () => { const r = round(); if (dayPlay() && r && !r.res) r.pre = 0; else if (S.screen !== 'duet' && r && !r.res && preOf(r) && r.seq.length === preOf(r)) { r.old = r.seq; r.pre = 0; } if (!r || r.res || r.seq.length <= floorOf(r)) return; r.seq = r.seq.slice(0, floorOf(r)); peek = false; touch(); haptic('tap', 'clear'); render(); },
   // Debug mode: a tap on the recipe shown while mixing fills the bowl with it.
   dbgfill: () => { if (canFill()) dbgFill(); },
   mix: () => (outHere() ? outShake() : S.screen === 'duet' ? duetTry() : dayPlay() ? dailyMix() : tryMix() ? null : S.screen === 'paint' ? ptMix() : S.screen === 'warm' ? warmMix() : mix()),
