@@ -135,6 +135,51 @@ async function check(width, height) {
   await pickPaints('');
   assert.deepEqual(await page.locator('.pmpot[data-v]').evaluateAll(els => els.map(el => el.dataset.v)), ['r', 'y', 'b']);
 
+  // Starting over after the first mix: Clear empties even a full bowl, Undo brings the mix back, and the second mix scores alone.
+  const button = act => page.locator(`[data-act="${act}"]`), bowl = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')).round);
+  await page.goto('https://palette.test/?all');
+  for (let i = 0; i < 8; i++) await add('b');
+  await mix();
+  await page.waitForSelector('.pmbase');
+  assert.equal((await bowl()).res, null, 'a full bowl is a first try, not the score');
+  assert.equal(await button('clear').evaluate(el => el.classList.contains('dfull')), true);
+  await button('clear').click({ force: true });
+  assert.equal(await page.locator('.pmbase, .pmblob').count(), 0);
+  assert.equal(await fill('.tgdab path'), blue, 'the first color stays beside the target');
+  assert.ok(await button('clear').isDisabled() && await button('mix').isDisabled());
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/redo-${width}.png` });
+  await button('undo').click();
+  assert.equal(await fill('.pmbase'), blue);
+  assert.equal((await bowl()).pre, 8);
+  await button('clear').click({ force: true });
+  await add('r');
+  await add('r');
+  assert.equal(await button('mix').innerText(), 'Finish');
+  await mix();
+  assert.deepEqual(Object.entries((await bowl()).res.m).filter(([, n]) => n), [['r', 2]], 'the second mix scores alone');
+  assert.equal(await fill('.pmfin'), rgb(PM_PAINT.r.c));
+
+  // In a painting: Clear takes the fresh paint, then the mix; the next color starts with both tries again.
+  const cur = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')).pt.cur.boat);
+  await page.goto('https://palette.test/?gallery');
+  await page.locator('[data-act="open"][data-v="boat"]').click();
+  await add('r');
+  await mix();
+  await page.waitForSelector('.pmbase');
+  await add('w');
+  await button('clear').click();
+  assert.deepEqual((await cur()).seq, ['r'], 'Clear takes the fresh paint first');
+  await button('clear').click();
+  assert.deepEqual((await cur()).seq, []);
+  assert.equal(await fill('.pmdab'), rgb(PM_PAINT.r.c));
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/redo-painting-${width}.png` });
+  await add('b');
+  await mix();
+  assert.equal(await fill('.pmfin'), blue);
+  await button('next').click();
+  await add('r');
+  assert.equal(await button('mix').innerText(), 'Mix');
+
   // Undo returns Sailboat's Sky to the trial color. Only the brush stroke should play.
   await page.goto('https://palette.test/?gallery');
   await page.locator('[data-act="open"][data-v="boat"]').click();
