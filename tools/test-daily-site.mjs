@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=17';
+import * as G from '../daily/game.js?v=18';
 import * as SH from './daily-site-share.mjs';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
@@ -48,7 +48,7 @@ const jobs = [];
 for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], [1280, 800]]) jobs.push((async () => {
   const p = await open(w, h, { scale: shots ? 2 : 1 });
   await p.fits('start'); assert.equal(await p.page.locator('#bcal .now.td').count(), 1); assert.equal(await p.page.locator('#bcal .done').count(), 0); assert.equal(await p.page.locator('#bcal .d').count(), 7); assert.equal(await p.page.locator('#bcal .st b').innerText(), '0');
-  assert((await p.page.locator('#dish').boundingBox()).width > 90, 'the dish has room'); await p.shot('1-start');
+  assert((await p.page.locator('#dish').boundingBox()).width > 90, 'the dish has room'); assert.equal(await p.page.locator('h1 img').evaluate(e => e.complete && e.naturalWidth > 0 && e.alt), 'Kroma Mix', 'the logo is up'); await p.shot('1-start');
   await p.page.click('#bhelp'); await p.run(300); await p.shot('2-help'); await p.page.click('[data-close]');
   await p.add(wrong); await p.shot('3-paint'); await p.mix();
   let s = await p.get(); assert.equal(s.day.tries.length, 1); assert.equal(await p.page.locator('#pct b').innerText().then(t => parseInt(t)), s.day.tries[0].pct);

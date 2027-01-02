@@ -19,7 +19,8 @@ h1 { position: absolute; left: 70px; top: 150px; font-size: 104px; font-weight: 
 p { position: absolute; left: 76px; top: 378px; font-size: 35px; line-height: 1.25; font-weight: 600; }
 .r { position: absolute; left: 76px; top: 498px; display: flex; gap: 14px; } .r i { width: 54px; height: 54px; border-radius: 50%; } .r i:last-child { box-shadow: inset 0 0 0 2px #cfccc2; }
 canvas { position: absolute; left: 596px; top: 46px; width: 560px; height: 538px; } svg { position: absolute; left: 596px; top: 46px; width: 560px; height: 538px; }
-</style><h1>Kroma<br>Mix</h1><p>Mix paints to match<br>today’s color.</p><div class="r"></div><canvas></canvas><svg viewBox="0 0 560 538"><path fill="#fff"/></svg>
+.lg { position: absolute; left: 70px; top: 146px; display: grid; gap: 12px; } .lg svg { position: static; display: block; width: auto; height: 90px; overflow: visible; }
+</style><p>Mix paints to match<br>today’s color.</p><div class="r"></div><canvas></canvas><svg viewBox="0 0 560 538"><path fill="#fff"/></svg><div class="lg"></div>
 <script type="module">
 import { coat } from './coat.js'; import { PAINTS, dayRecipe, mixOf } from './game.js';
 document.querySelector('.r').innerHTML = PAINTS.map(p => '<i style="background:rgb(' + p[2] + ')"></i>').join('');
@@ -27,6 +28,10 @@ document.querySelector('.r').innerHTML = PAINTS.map(p => '<i style="background:r
 const N = 90, P = []; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, r = 172 * (1 + .012 * Math.sin(2 * a + .8) + .013 * Math.sin(3 * a + 2.4) + .012 * Math.sin(5 * a + 2.8)); P.push((280 + r * Math.cos(a)).toFixed(1) + ' ' + (269 + r * Math.sin(a)).toFixed(1)); }
 document.querySelector('path').setAttribute('d', 'M' + P.join('L') + 'z');
 window.draw = n => { const cv = document.querySelector('canvas'); cv.width = 1120; cv.height = 1076; cv.getContext('2d').drawImage(coat(1120, 1076, mixOf(dayRecipe(n)), { seed: n + 3, u: 2, end: 13 }), 0, 0); };
+// the logo (daily/logo.svg: its shadows, then its letters), set on two lines: KROMA over MIX
+const lg = document.querySelector('.lg'), src = await (await fetch('logo.svg')).text();
+for (const [a, b] of [[0, 5], [5, 8]]) { lg.insertAdjacentHTML('beforeend', src); const s = lg.lastElementChild, sh = [...s.querySelectorAll('g path')], up = [...s.querySelectorAll('svg > path')];
+  [sh, up].forEach(L => L.forEach((e, i) => { if (i < a || i >= b) e.remove(); })); const q = s.getBBox(), v = s.viewBox.baseVal; s.setAttribute('viewBox', [q.x - 2, v.y, q.width + 4, v.height].join(' ')); }
 await document.fonts.load('800 100px S'); await document.fonts.load('600 30px S'); window.ready = true;
 </script>`;
 const b = await chromium.launch();
@@ -39,12 +44,12 @@ const work = async part => {
 };
 const all = []; for (let n = first; n <= last; n++) all.push(n);
 await Promise.all([0, 1, 2, 3].map(k => work(all.filter((_, i) => i % 4 === k)))); await b.close();
-// 64 colors are plenty for flat paint and type, and a third of the size
+// 128 colors: enough for flat paint, type and the logo (64 dulled the paint dots beside it), and still small
 execFileSync('python3', ['-c', `
 import sys
 from PIL import Image
 for n in range(${first}, ${last} + 1):
-    Image.open('${TMP}%d.png' % n).convert('RGB').quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save('${OUT}%d.png' % n, optimize=True)
+    Image.open('${TMP}%d.png' % n).convert('RGB').quantize(128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save('${OUT}%d.png' % n, optimize=True)
 `]);
 if (first === 0) fs.copyFileSync(`${OUT}0.png`, ROOT + 'daily/og.png');
 console.log(`daily link pictures: ${all.length} in daily/og/`);
