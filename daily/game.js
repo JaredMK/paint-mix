@@ -1,6 +1,6 @@
 // Today's Color: the rules. No page here, so tests run it alone. The days and the colors are the main game's own
 // (tools/test-daily-site.mjs holds them equal), so everyone has the same color on the same day, wherever they play.
-import MIXES from './mixes.js?v=19';
+import MIXES from './mixes.js?v=20';
 
 export const NAME = 'Kroma Mix';
 export const PAINTS = [['r', 'Red', [226, 40, 70]], ['y', 'Yellow', [252, 214, 28]], ['b', 'Blue', [44, 84, 208]], ['k', 'Black', [46, 42, 44]], ['w', 'White', [250, 248, 242]]];
@@ -84,4 +84,32 @@ export function shareText(n, tries, link) {
   const row = t => `${square(t.c).repeat(Math.max(1, Math.floor(t.pct / 20)))} ${t.pct}%${stars([t])}`;
   const rows = tries.length <= 12 ? tries.map(row) : [...tries.slice(0, 5).map(row), `… ${tries.length - 11} more${stars(tries.slice(5, -6))}`, ...tries.slice(-6).map(row)];
   return `${NAME} #${n + 1}\n${triesWord(tries.length)}\n\n${rows.join('\n')}${stars(tries) ? '\n\n* hint' : ''}\n\n${link}`;
+}
+
+// The move to a new address (kromamix.art): a browser keeps a site's save under its address, so the old address hands
+// the record over in the link it sends people on with (#from=…), and the new one takes it in. carryIn trusts nothing
+// in it: anyone can write a link, so only a record of exactly the save's shape comes through, and it only ever fills
+// what the new address lacks (mergeSave).
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, keys = a => Array.isArray(a) && a.length <= CAP && a.every(k => typeof k === 'string' && PAINTS.some(p => p[0] === k));
+export function carryOut(S, id, x) {
+  const s = JSON.stringify({ v: 1, log: S.log, day: S.day, id, ...(x ? { x: 1 } : {}) }), b = new TextEncoder().encode(s); let t = ''; for (const x of b) t += String.fromCharCode(x);
+  return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function carryIn(text) {
+  let o; try { const t = atob(String(text).replace(/-/g, '+').replace(/_/g, '/')); o = JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch (e) { return null; }
+  if (!o || o.v !== 1 || !o.log || typeof o.log !== 'object' || Array.isArray(o.log)) return null;
+  const log = {}; for (const [d, t] of Object.entries(o.log)) if (/^\d{1,5}$/.test(d) && int(t, 1, 9999)) log[+d] = t;
+  const D = o.day; let day = null;
+  if (D && int(D.n, 0, 99999) && keys(D.seq) && int(D.pre || 0, 0, D.seq.length) && keys(D.hints || []) && Array.isArray(D.tries) && D.tries.length <= 2000
+    && D.tries.every(t => t && Array.isArray(t.c) && t.c.length === 3 && t.c.every(v => int(v, 0, 255)) && int(t.pct, 0, 100) && keys(t.seq) && (t.h == null || int(t.h, 0, 99))))
+    day = { n: D.n, seq: D.seq.slice(), pre: D.pre || 0, tries: D.tries.map(t => ({ c: t.c.slice(), pct: t.pct, seq: t.seq.slice(), ...(t.h ? { h: t.h } : {}) })), hints: (D.hints || []).slice(), done: D.done === true && D.tries.some(t => t.pct === 100), ...(int(D.info, 0, CLUES) ? { info: D.info } : {}) };
+  return { log, day, id: typeof o.id === 'string' && /^[0-9a-f]{16}$/.test(o.id) ? o.id : null, x: o.x === 1 };
+}
+// What came along fills in what is missing here and never replaces a day played here: every day this address has no
+// tries for, and the day's own play when it is later, or the same day and further on.
+export function mergeSave(S, inc) {
+  for (const [d, t] of Object.entries(inc.log)) if (!(S.log[d] > 0)) S.log[d] = t;
+  const a = S.day, b = inc.day;
+  if (b && (!a || b.n > a.n || (b.n === a.n && !a.done && (b.done || b.tries.length > a.tries.length)))) S.day = b;
+  return S;
 }
