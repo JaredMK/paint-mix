@@ -1,4 +1,5 @@
 // node tools/test-daily.mjs — the daily color: the same for a date, played on the page to 100%, saved, shared, and new the next day.
+// The daily is off in the game (app.js DAILY, 2027-01-02); this turns it on in the page it serves, so it still works if it comes back.
 // SHOTS=dir keeps pictures of each step.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -31,11 +32,13 @@ for (let n = 0; n < 260; n++) { const m = dayRecipe(n), locks = []; for (let k; 
 assert.deepEqual(lockIn(['y', 'r', 'w'], ['r', 'r'], 8), { seq: ['r', 'r', 'y', 'w'], whole: false }); assert.deepEqual(lockIn(['y', 'r', 'w'], ['r'], 8), { seq: ['r', 'y', 'w'], whole: true });
 assert.equal(lockIn(Array(8).fill('b'), ['r'], 8).seq.length, 8);
 
+const src = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), on = (t, a, b) => { assert(t.includes(a), a); return t.replace(a, b); };
+const APP = on(src('app.js'), 'const DAILY = false;', 'const DAILY = true;'), BOOT = on(src('boot.js'), "if (daily) location.replace('daily/');\nconst start = daily ? new Promise(() => {}) : code", 'const start = code');
 const browser = await chromium.launch(), dir = process.env.SHOTS;
 async function play(width, height, veteran) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, serviceWorkers: 'block', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], timezoneId: 'America/New_York' });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
+  await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill(u.pathname === '/src/boot.js' ? { contentType: 'text/javascript', body: BOOT } : u.pathname === '/src/app.js' ? { contentType: 'text/javascript', body: APP } : { path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
   await page.clock.install({ time: new Date('2026-12-22T12:00:00-05:00') });
   const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
   const shot = async n => { if (dir) { await page.screenshot({ path: `${dir}/${width}x${height}-${veteran ? 'later' : 'new'}-${n}.png` }); } };
@@ -89,7 +92,7 @@ async function play(width, height, veteran) {
 const rest = (seq, locks) => { const r = seq.slice(); for (const k of locks) { const i = r.indexOf(k); if (i >= 0) r.splice(i, 1); } return r; };
 async function hints(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' }), errors = []; page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
+  await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill(u.pathname === '/src/boot.js' ? { contentType: 'text/javascript', body: BOOT } : u.pathname === '/src/app.js' ? { contentType: 'text/javascript', body: APP } : { path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
   await page.clock.install({ time: new Date('2026-12-22T12:00:00-05:00') });
   const hint = () => page.locator('.dhint').count(), save = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
   const shot = async n => { if (dir) await page.screenshot({ path: `${dir}/${width}x${height}-hint-${n}.png` }); };

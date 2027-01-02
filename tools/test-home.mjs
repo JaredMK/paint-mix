@@ -1,4 +1,4 @@
-// node tools/test-home.mjs — home: today's color on top and last once done, the museum's banner and its jar of drops, no pop-up.
+// node tools/test-home.mjs — home: no daily on it (it is its own site since 2027-01-02) whatever the save holds, its old link goes there, the museum's banner and its jar of drops, no pop-up.
 // SHOTS=dir keeps pictures.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ async function play(width, height) {
   const open = async (name, change) => {
     const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/New_York' });
     const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message));
-    await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname === '/' ? 'index.html' : u.pathname.slice(1)), import.meta.url)) }); });
+    await page.route('**/*', r => { const u = new URL(r.request().url()); return u.origin !== 'https://palette.test' ? r.abort() : r.fulfill({ path: fileURLToPath(new URL('../' + (u.pathname.slice(1) + (u.pathname.endsWith('/') ? 'index.html' : '')), import.meta.url)) }); });
     await page.clock.install({ time: NOON }); await page.goto('https://palette.test/'); await page.waitForSelector('.home');
     const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('paintmix.v1')));
     if (change) { const s = await save(); change(s); await page.addInitScript(x => { if (!sessionStorage.set) { sessionStorage.set = 1; localStorage.setItem('paintmix.v1', x); } }, JSON.stringify(s)); await page.reload(); await page.waitForSelector('.home'); }
@@ -45,13 +45,15 @@ async function play(width, height) {
   };
   const all = (...f) => s => f.forEach(x => x(s));
 
-  let t = await open('new'); assert.deepEqual(await order(t.page), ['daily', 'play', 'gallery']); assert.match(await t.page.locator('.hday').innerText(), /^(December 23\s+)?Today’s color\s+Same color for everyone\s+Play/); await t.end();
-  t = await open('new-trying', day(3)); assert.match(await t.page.locator('.hday').innerText(), /3 tries so far\s+Keep going/); await t.end();
-  t = await open('new-done', day(4, true)); assert.deepEqual(await order(t.page), ['play', 'gallery', 'daily', 'share']); await t.end();
-  t = await open('gallery', s => Object.assign(s, { xp: 80, rounds: 40, own: ['w', 'k'] })); assert.deepEqual(await order(t.page), ['daily', 'gallery', 'play']); await t.end();
+  const none = async t => { assert.equal(await t.page.locator('.hday, .hdone, [data-act^="daily"]').count(), 0, 'no daily'); assert(!/daily|today.s color/i.test(await t.page.locator('#app').innerText())); };
+  let t = await open('new'); assert.deepEqual(await order(t.page), ['play', 'gallery']); await none(t); await t.end();
+  t = await open('new-trying', all(day(3), s => { s.screen = 'daily'; })); assert.deepEqual(await order(t.page), ['play', 'gallery'], 'a save left on the daily opens home'); await none(t); await t.end();
+  t = await open('new-done', day(4, true)); assert.deepEqual(await order(t.page), ['play', 'gallery']); await none(t); assert.deepEqual((await t.save()).dailyLog, { 1: 4 }, 'the record is kept'); await t.end();
+  t = await open('gallery', s => Object.assign(s, { xp: 80, rounds: 40, own: ['w', 'k'] })); assert.deepEqual(await order(t.page), ['gallery', 'play']); await none(t);
+  await t.page.goto('https://palette.test/?daily'); await t.page.waitForURL('https://palette.test/daily/'); await t.page.waitForSelector('#paints button'); await t.end();
 
   t = await open('museum-empty-jar', museum(8, 0)); assert.equal(await t.page.locator('.hjar').count(), 0); await t.end();
-  t = await open('museum', museum(8, 30)); assert.deepEqual(await order(t.page), ['daily', 'hall', 'gallery', 'play']);
+  t = await open('museum', museum(8, 30)); assert.deepEqual(await order(t.page), ['hall', 'gallery', 'play']); await none(t);
   const n = +(await t.page.locator('.hjar b').innerText()).slice(1), before = (await t.save()).econ.coins; assert(n > 0);
   // the jar on the gallery's banner is the same one
   await t.page.click('.mrow [data-act="gallery"]'); await t.page.clock.runFor(800); assert.equal(await t.page.locator('.gal .hjar b').innerText(), '+' + n); if (dir) await t.page.screenshot({ path: `${dir}/${width}x${height}-gallery-jar.png` });
@@ -60,9 +62,8 @@ async function play(width, height) {
   await t.page.waitForFunction(v => document.querySelector('.wcc b').textContent === v, String(before + n));
   await t.page.clock.runFor(5 * 3600e3); await t.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); assert.equal(await t.page.locator('.hjar').count(), 1, 'back later: more in the jar'); assert.equal(await t.page.locator('.unl').count(), 0);
   await t.end();
-  t = await open('museum-done', all(museum(8, 30), day(12, true))); assert.deepEqual(await order(t.page), ['hall', 'gallery', 'play', 'daily', 'share']); assert.match(await t.page.locator('.hdone').innerText(), /Solved in 12 tries/);
-  await t.page.clock.setSystemTime(NOON + 12.1 * 3600e3); await t.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await t.page.waitForSelector('.hday');
-  assert.deepEqual(await order(t.page), ['daily', 'hall', 'gallery', 'play'], 'on top again the next day'); assert.match(await t.page.locator('.hday').textContent(), /December 24/); await t.end();
+  t = await open('museum-done', all(museum(8, 30), day(12, true))); assert.deepEqual(await order(t.page), ['hall', 'gallery', 'play']); await none(t);
+  await t.page.clock.setSystemTime(NOON + 12.1 * 3600e3); await t.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await t.page.clock.runFor(500); await none(t); await t.end();
 }
 await Promise.all([[390, 844], [360, 640], [375, 667], [320, 568], [430, 932]].map(([w, h]) => play(w, h)));
 await browser.close();
