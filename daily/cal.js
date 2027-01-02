@@ -2,8 +2,8 @@
 // its color with the date on it (Jared, 2026-12-31: "something players will want to keep filling out"; 2027-01-01:
 // "change calendar to drops", after a first go with a brush stroke a week).
 // H, the history to draw: { today, log: { day: tries }, has: day => solved, col: day => its color }.
-import { dayOf, dayAt, record } from './game.js?v=19';
-import { inkOn } from './card.js?v=19';
+import { dayOf, dayAt, record } from './game.js?v=20';
+import { inkOn } from './card.js?v=20';
 
 const rgb = c => `rgb(${c.join(',')})`;
 const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

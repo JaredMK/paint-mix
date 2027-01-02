@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=19';
+import * as G from '../daily/game.js?v=20';
 import * as SH from './daily-site-share.mjs';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
@@ -15,6 +15,11 @@ const K = 'rybkw', all = []; (function walk(i, left, m) { if (i === 5) { if (lef
 assert.equal(all.length, 1286);
 for (const m of all) { const c = paintMix(m); assert.deepEqual(G.mixOf(m), c); assert.equal(G.match(c, [200, 120, 90]), paintMatch(c, [200, 120, 90])); }
 assert.deepEqual(G.record({ 1: 4, 2: 12, 3: 4, 7: 1 }, 8), { played: 4, avg: 5.25, streak: 1, best: 3, bars: [1, 0, 0, 2, 0, 0, 0, 0, 0, 1] });
+// A record carried to a new address: whole when it is a real one, nothing but its shape when it is not, and it only fills gaps.
+{ const S0 = { log: { 1: 3, 2: 5 }, day: { n: 10, seq: ['r', 'y'], pre: 0, tries: [{ c: [1, 2, 3], pct: 40, seq: ['r'] }, { c: [9, 9, 9], pct: 100, seq: ['r', 'y'], h: 1 }], hints: ['r'], done: true, info: 2 } }, inc = G.carryIn(G.carryOut(S0, '0123456789abcdef'));
+  assert.deepEqual(inc, { log: S0.log, day: S0.day, id: '0123456789abcdef', x: false }); assert.equal(G.carryIn(G.carryOut(S0, null, true)).x, true); assert.equal(G.carryIn('zzz'), null);
+  assert.deepEqual(G.carryIn(btoa(JSON.stringify({ v: 1, log: { '<b>': 1, 3: 'x', 4: 2 }, day: { n: 1, seq: ['<'], tries: [] }, id: '<i>' }))), { log: { 4: 2 }, day: null, id: null, x: false });
+  assert.deepEqual(G.mergeSave({ log: { 1: 9 }, day: { n: 10, seq: [], pre: 0, tries: [], hints: [], done: false } }, inc), { log: { 1: 9, 2: 5 }, day: S0.day }); assert.equal(G.mergeSave({ log: {}, day: { n: 11, tries: [] } }, inc).day.n, 11); }
 // One build number everywhere.
 const dir = fileURLToPath(new URL('../daily/', import.meta.url)), V = /const V = (\d+)/.exec(fs.readFileSync(dir + 'sw.js', 'utf8'))[1];
 for (const f of fs.readdirSync(dir).filter(x => /\.(js|html)$/.test(x))) for (const [, v] of fs.readFileSync(dir + f, 'utf8').matchAll(/\?v=(\d+)/g)) assert.equal(v, V, `${f} asks for build ${v}`);
@@ -65,6 +70,8 @@ for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], 
   await p.page.click('#copy'); await p.run(100); const text = await p.page.evaluate(() => navigator.clipboard.readText());
   assert.match(text, /^Kroma Mix #10\n3 tries\n\n[\s\S]*100%\n\nhttps:\/\/color\.test\/daily\/$/);
   await p.page.click('#share'); await p.run(100); assert.equal(await p.page.evaluate(() => navigator.clipboard.readText()), 'https://color.test/daily/s/3', 'Share sends the link with the score');
+  // a record handed over in the link fills in the days this address lacks, and the link is tidied
+  await p.page.goto('https://color.test/daily/?m#from=' + G.carryOut({ log: { 2: 4, 9: 1 }, day: null }, null)); await p.page.waitForSelector('#share'); assert.equal(p.page.url(), 'https://color.test/daily/?m'); assert.deepEqual((await p.get()).log, { 2: 4, 9: 3 });
   await p.page.goto('https://color.test/daily/s/3'); await p.page.waitForSelector('#share'); assert.equal(p.page.url(), 'https://color.test/daily/', 'a shared link opens the game at its own address'); assert.equal(await p.page.locator('#card').evaluate(e => e.width > 100), true);
   await p.page.reload(); await p.page.waitForSelector('#share'); assert.equal(await p.page.locator('#play').isVisible(), false);
   await p.page.clock.setFixedTime(new Date('2027-01-01T00:00:05-05:00')); await p.page.reload(); await p.page.waitForSelector('#paints button'); assert.equal((await p.get()).day.n, 10);
