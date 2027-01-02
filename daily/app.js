@@ -1,10 +1,10 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=19';
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=19';
-import { stir } from './stir.js?v=19';
-import { paintCard, inkOn } from './card.js?v=19';
-import { week, sheet } from './cal.js?v=19';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=19';
+import { coat } from './coat.js?v=20';
+import { carryOut, carryIn, mergeSave, NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=20';
+import { stir } from './stir.js?v=20';
+import { paintCard, inkOn } from './card.js?v=20';
+import { week, sheet } from './cal.js?v=20';
+import { track, flush, isNew, BUILD, PREVIEW, LIVE } from './log.js?v=20';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 if (/\/s\/[^/]*$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/s\/[^/]*$/, '') + location.search);   // came by a shared score's link (daily/s/12): the same page, at its own address
@@ -25,6 +25,17 @@ if (!S || !S.log) {
   if (o && o.dailyLog) for (const [d, t] of Object.entries(o.dailyLog)) if (+t > 0) S.log[d] = +t;
   if (D && D.r && Array.isArray(D.r.seq) && Array.isArray(D.tries) && D.tries.every(t => Array.isArray(t.c) && Array.isArray(t.seq))) S.day = { n: D.n, seq: D.r.seq, pre: D.r.pre || 0, tries: D.tries, hints: D.hints || [], done: !!D.r.res };
 }
+// The move to kromamix.art (Jared bought it 2027-01-01). A streak is kept under the address it was played at, so the
+// old address sends everyone on with their record in the link, and the new one takes it in (game.js carryIn). MOVED
+// stays false until the new address serves this same build.
+const NEW = 'https://kromamix.art/', MOVED = false;
+const from = /[#&]from=([\w-]+)/.exec(location.hash);
+if (from && !PREVIEW) {
+  const inc = carryIn(from[1]);
+  if (inc) { mergeSave(S, inc); save(); if (inc.id && isNew) try { localStorage.setItem('todayscolor.id', inc.id); } catch (e) { /* not kept */ } if (inc.x) try { localStorage.setItem('paintmix.devx', '1'); } catch (e) { /* not kept */ } track('moved', { days: Object.keys(inc.log).length }); }
+  history.replaceState(null, '', location.pathname + location.search);
+}
+if (MOVED && LIVE && !PREVIEW && location.origin !== new URL(NEW).origin) { let id = null, x = false; try { id = localStorage.getItem('todayscolor.id'); x = localStorage.getItem('paintmix.devx') === '1'; } catch (e) { /* none */ } location.replace(`${NEW}#from=${carryOut(S, id, x)}`); }
 let D, R, TC, busy = false;                        // today's play, its recipe, its color
 function deal() {
   const n = dayNo();
