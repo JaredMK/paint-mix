@@ -1,10 +1,10 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=18';
-import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=18';
-import { stir } from './stir.js?v=18';
-import { paintCard, inkOn } from './card.js?v=18';
-import { week, sheet } from './cal.js?v=18';
-import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=18';
+import { coat } from './coat.js?v=19';
+import { NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=19';
+import { stir } from './stir.js?v=19';
+import { paintCard, inkOn } from './card.js?v=19';
+import { week, sheet } from './cal.js?v=19';
+import { track, flush, isNew, BUILD, PREVIEW } from './log.js?v=19';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 if (/\/s\/[^/]*$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/s\/[^/]*$/, '') + location.search);   // came by a shared score's link (daily/s/12): the same page, at its own address
