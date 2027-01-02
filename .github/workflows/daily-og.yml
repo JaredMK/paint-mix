@@ -1,11 +1,9 @@
 # A link to the daily shows a picture of today's color when it is texted or posted. The pictures are all drawn ahead
 # (daily/og/, tools/daily-site-og.mjs); this points the page at today's, at midnight in New York, and after any change
 # to the page. One line of daily/index.html changes a day, and the same line in each page of daily/s/.
+# Kroma Mix moved to kromamix.art (its own repository runs this nightly now); here it runs only by hand or on a change.
 name: Daily link picture
 on:
-  schedule:
-    - cron: '3 4 * * *'   # midnight in New York in summer
-    - cron: '3 5 * * *'   # and in winter
   workflow_dispatch:
   push:
     branches: [main]

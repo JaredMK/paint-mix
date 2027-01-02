@@ -1,10 +1,10 @@
 // Today's Color: the page. One color a day; mix five paints until yours disappears into it. The score is the tries it took.
-import { coat } from './coat.js?v=21';
-import { carryOut, carryIn, mergeSave, NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=21';
-import { stir } from './stir.js?v=21';
-import { paintCard, inkOn } from './card.js?v=21';
-import { week, sheet } from './cal.js?v=21';
-import { track, flush, isNew, become, BUILD, PREVIEW, LIVE } from './log.js?v=21';
+import { coat } from './coat.js?v=22';
+import { carryOut, carryIn, mergeSave, NAME, PAINTS, CAP, paint, dayNo, dayDate, dayRecipe, sum, counts, mixOf, match, triesWord, hintsDue, CLUES, nextSplash, lockIn, record, shareText, saysOf } from './game.js?v=22';
+import { stir } from './stir.js?v=22';
+import { paintCard, inkOn } from './card.js?v=22';
+import { week, sheet } from './cal.js?v=22';
+import { track, flush, isNew, become, BUILD, PREVIEW, LIVE } from './log.js?v=22';
 
 const $ = id => document.getElementById(id), rgb = c => `rgb(${c.join(',')})`, wait = ms => new Promise(ok => setTimeout(ok, ms));
 const VIA = (/\/s\/([^/]+)$/.exec(location.pathname) || [])[1];
@@ -29,14 +29,14 @@ if (!S || !S.log) {
 // The move to kromamix.art (Jared bought it 2027-01-01). A streak is kept under the address it was played at, so the
 // old address sends everyone on with their record in the link, and the new one takes it in (game.js carryIn). MOVED
 // stays false until the new address serves this same build.
-const NEW = 'https://kromamix.art/', MOVED = false;
+const NEW = 'https://kromamix.art/', MOVED = true;
 const from = /[#&]from=([\w-]+)/.exec(location.hash);
 if (from && !PREVIEW) {
   const inc = carryIn(from[1]);
   if (inc) { mergeSave(S, inc); save(); if (inc.id && isNew) become(inc.id); if (inc.x) try { localStorage.setItem('paintmix.devx', '1'); } catch (e) { /* not kept */ } track('moved', { days: Object.keys(inc.log).length }); }
   history.replaceState(null, '', location.pathname + location.search);
 }
-if (MOVED && LIVE && !PREVIEW && location.origin !== new URL(NEW).origin) { let id = null, x = false; try { id = isNew ? null : localStorage.getItem('todayscolor.id'); x = localStorage.getItem('paintmix.devx') === '1'; } catch (e) { /* none */ } location.replace(`${NEW}${VIA ? `s/${VIA}` : ''}#from=${carryOut(S, id, x)}`); }
+if (MOVED && !PREVIEW && location.hostname === 'jaredmk.github.io') {   /* the old address alone: a test's made-up host stays put */ let id = null, x = false; try { id = isNew ? null : localStorage.getItem('todayscolor.id'); x = localStorage.getItem('paintmix.devx') === '1'; } catch (e) { /* none */ } location.replace(`${NEW}${VIA ? `s/${VIA}` : ''}#from=${carryOut(S, id, x)}`); }
 let D, R, TC, busy = false;                        // today's play, its recipe, its color
 function deal() {
   const n = dayNo();
