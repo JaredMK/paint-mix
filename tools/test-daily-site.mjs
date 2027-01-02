@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import * as G from '../daily/game.js?v=16';
+import * as G from '../daily/game.js?v=17';
 import * as SH from './daily-site-share.mjs';
 import * as O from '../src/daily.js';
 import { paintMix, paintMatch } from '../src/mix.js';
@@ -63,7 +63,7 @@ for (const [w, h] of ONLY ? [[390, 664]] : [[390, 664], [320, 568], [430, 932], 
   assert.equal(await p.page.locator('#bcal .done.td path >> nth=0').getAttribute('fill'), `rgb(${G.mixOf(R).join(',')})`, 'today’s drop has the color'); assert.equal(await p.page.locator('#bcal .st b').innerText(), '1');
   if (shots) await p.page.screenshot({ path: `${shots}/${w}x${h}-8-full.png`, fullPage: true });
   await p.page.click('#copy'); await p.run(100); const text = await p.page.evaluate(() => navigator.clipboard.readText());
-  assert.match(text, /^Today’s Color #10\n3 tries\n\n[\s\S]*100%\n\nhttps:\/\/color\.test\/daily\/$/);
+  assert.match(text, /^Kroma Mix #10\n3 tries\n\n[\s\S]*100%\n\nhttps:\/\/color\.test\/daily\/$/);
   await p.page.click('#share'); await p.run(100); assert.equal(await p.page.evaluate(() => navigator.clipboard.readText()), 'https://color.test/daily/s/3', 'Share sends the link with the score');
   await p.page.goto('https://color.test/daily/s/3'); await p.page.waitForSelector('#share'); assert.equal(p.page.url(), 'https://color.test/daily/', 'a shared link opens the game at its own address'); assert.equal(await p.page.locator('#card').evaluate(e => e.width > 100), true);
   await p.page.reload(); await p.page.waitForSelector('#share'); assert.equal(await p.page.locator('#play').isVisible(), false);

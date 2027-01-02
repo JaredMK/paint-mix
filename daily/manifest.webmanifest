@@ -1,6 +1,6 @@
 {
-  "name": "Today’s Color",
-  "short_name": "Today’s Color",
+  "name": "Kroma Mix",
+  "short_name": "Kroma Mix",
   "description": "One color a day. Match it in as few tries as you can.",
   "start_url": "./",
   "scope": "./",
