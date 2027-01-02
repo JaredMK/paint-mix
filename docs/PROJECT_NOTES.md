@@ -70,7 +70,8 @@ Perfect Palette (repo `paint-mix`, App Store name "The Perfect Palette") is a mi
 - It opens on the board, never on a menu or a rules pop-up. A first visit on a phone that has Perfect Palette's web save brings the daily record along once.
 - The build is at the foot of How to play and of the result. `daily/?preview` plays another day's color with nothing saved or counted: the way to see a change once today's is solved. An open page loads a new build by itself.
 - Before merging a change in `daily/`: `node tools/daily-site-bump.mjs`, then the test. Its service worker is its own; the game's leaves `daily/` alone.
-- The admin page shows it under Platform > Today's Color; its plays never count in the game's numbers.
+- Its own stats page (Jared, 2027-01-01: "give me an admin site for Kroma mix": average players, sharing, tries to win, hints, "so we can see if we're getting traction and refine the game"): `daily/admin/`, self-contained so it moves with the site. Same Firebase project, sign-in and `admins` list as `admin.html`; never counted in the main game's numbers. `stats.js` counts (pure), `charts.js` draws, `cache.js` keeps read batches in the browser so a visit reads only new ones (free tier: 50,000 reads a day), `admin.js` is the page. A play = one device on one day's color; averages a day leave today out. "Leave this device out of the numbers" sets `paintmix.devx` on that address. On a new address, add it to Firebase's authorized domains or Google sign-in is refused.
+- What the site sends (`track` in `daily/app.js`, batched 15 s or on leaving): `open` {nw, n, via: 'score' from a shared score's link, from: linking site}, `start`, `hint` {tries, h}, `left` {tries, best, hints} put away unfinished, `done` {tries, hints}, `share` {r}, `help`, `cal`, `pp` (Perfect Palette link), `moved`. A new one: add it there and in `daily/admin/stats.js`, and keep `privacy.html` true. Test: `node tools/test-daily-admin.mjs`.
 
 ## Daily color
 

@@ -24,12 +24,12 @@ const inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 const avg = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 
-// Everything the page shows for one range. opts: { to (ms), days, mine (include test phones), platform ('all'|'web'|'ios'|'daily') }.
-// Today's Color (daily/) logs here too, as builds 'daily-N': only the 'daily' platform shows it, and nothing else counts it.
+// Everything the page shows for one range. opts: { to (ms), days, mine (include test phones), platform ('all'|'web'|'ios') }.
+// Kroma Mix (daily/) logs here too, as builds 'daily-N': never counted here, it has its own page (daily/admin/).
 export function build(all, opts) {
   const days = daysOf(opts.to, opts.days), first = days[0], last = days[days.length - 1];
   const own = e => /^daily-/.test(e.v);
-  const keep = all.filter(e => own(e) === (opts.platform === 'daily') && (opts.mine || !e.x) && (!opts.platform || opts.platform === 'all' || opts.platform === 'daily' || e.p === opts.platform));
+  const keep = all.filter(e => !own(e) && (opts.mine || !e.x) && (!opts.platform || opts.platform === 'all' || e.p === opts.platform));
   // A device's first sight is over everything we have (not just the range), so "new" means new.
   const firstSeen = {};
   for (const e of keep) { if (!(e.d in firstSeen) || e.t < firstSeen[e.d]) firstSeen[e.d] = e.t; if (e.n === 'open' && e.f.nw) firstSeen[e.d] = Math.min(firstSeen[e.d], e.t); }
